@@ -8,6 +8,8 @@ clang-cl. For the design, see [README.md](../README.md#how-stellar-blade-online-
 
 - Python 3 and Git.
 - Lua 5.4 (`lua5.4`), the version the game's UE4SS embeds, for the Lua tests.
+- `prlimit` (util-linux), which caps each Lua test's memory in `tools/install.py`. Without it, as on Windows, the Lua
+  tests run with no cap.
 - A host C++17 compiler (`c++`) for the native tests. If it can build and run binaries with AddressSanitizer and
   UndefinedBehaviorSanitizer, the native tests use both.
 - CMake 3.20 or newer and Ninja.
@@ -51,8 +53,9 @@ also need `<game>/SB/Content/Paks`. `--ue4ss` needs `<game>/SB/Binaries/Win64/SB
 
 A run does these steps in order:
 
-1. runs the Lua tests (`tests/lua/**/*_test.lua`), the Python tests (`tests/tools/*_test.py`) and the native tests
-   (`tests/native/**/*_test.cpp`, built and run on this machine as `build/host/<its path with _>_test`:
+1. runs the Lua tests (`tests/lua/**/*_test.lua`, each with 1 GiB of address space: `LUA_MEMORY`), the Python
+   tests (`tests/tools/*_test.py`) and the native tests (`tests/native/**/*_test.cpp`, built and run on this machine
+   as `build/host/<its path with _>_test`:
    `tests/native/online/lobby/loading_test.cpp` builds `online_lobby_loading_test` there). It builds
    `tests/native/online/auth/endpoint_test.cpp` a second time with `-DSBO_AUTH_LOCAL`, as
    `online_auth_endpoint_test_SBO_AUTH_LOCAL` (`TWICE` in `install.py`);
@@ -99,7 +102,7 @@ still a Git LFS pointer (a clone without `git lfs pull`) stops it with `run git 
 
 `--assets` copies both sets. A file already in the game folder with the same sha256 stays as it is. The files it
 replaces are backed up into `~/SBO-install-backups/<UTC time>/Paks`. `--zip` puts the `assets/sbo` set into the
-zip at the same paths (`SHA256SUMS.txt` lists the mod folder's files only). `assets/sp` also holds SP's menu icons and
+zip at the same paths. `SHA256SUMS.txt` lists them after the mod folder's files, each by its path from the mod folder. `assets/sp` also holds SP's menu icons and
 backgrounds, so `--assets` installs every SP asset. Players get the same files from the SP assets archive. SP's `RoguelikeMode_P` is not in `assets/`: SBO adds SP's rows
 at run time. SP's condition pak `zSBO_SPConditions_P` is in `assets/sp` (the build that passed the game test of 2026-12-06).
 The SP assets archive holds it too. `--sp-pak` copies it alone from a local folder (see
@@ -131,7 +134,7 @@ go to `Mods/StellarBladeOnline/SurvivalProtocol`, SP's folder beside its progres
 It keeps that folder and says so. The paks share their paths with SP's own install.
 
 The release zip from `--zip` holds the mod folder with `INSTALL.md`, `LICENSE`, `NOTICE`, `EXCLUDED-PARTIES.md`, a
-`CHANGELOG.md` and a `SHA256SUMS.txt` over every other file. It never holds `sbo-settings.txt`, and it leaves out
+`CHANGELOG.md` and a `SHA256SUMS.txt` over every other file and the paks. It never holds `sbo-settings.txt`, and it leaves out
 `Assets/MotherSphere.png`, which is not covered by the SBO License (an install still copies it). The zip's
 `CHANGELOG.md` is generated when the zip is built, from the commits after `051ab509`, the last commit under
 GPL-3.0-or-later; the repository's own `CHANGELOG.md` is the one Release Please writes (see [Releases](#releases)).

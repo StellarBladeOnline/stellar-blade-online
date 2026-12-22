@@ -623,8 +623,8 @@ tw17 = f"   {len(k17)} triangles share a UV place with a triangle of their own m
 assert any(l.startswith(tw17) and l.endswith(f"y < 0 for {len(k17)}, y >= 0 for 0; its UV keeps EVE's turn (w = 1) for {len(k17)}") for l in sb.LOG[n17:]), sb.LOG[n17:]
 
 # 18. a base colour whose EVE texture is DXT5 keeps EVE's alpha texel for texel (a masked suit's skin cut) and is cooked
-# DXT5; one whose EVE texture is DXT1 stays RGB and DXT1. Each map keeps its EVE texture's LOD bias (the inner suit's
-# hands and CH_P_EVE_19 have 1)
+# DXT5; one whose EVE texture is DXT1 stays RGB and DXT1. No map takes its EVE texture's LOD bias (the inner suit's
+# hands and CH_P_EVE_19 have 1): it is written at the size SB cooks to. source_settings keeps EVE's bias
 from PIL import Image
 td = tempfile.mkdtemp(); ea = np.full((8, 8, 4), 90, np.uint8); ea[..., 3] = 255; ea[2:5, 3:6, 3] = 40
 Image.fromarray(ea, 'RGBA').save(td + '/eve.png')
@@ -637,7 +637,7 @@ val = np.random.default_rng(3).random((8, 8, 3)).astype(np.float32); o3 = dict(S
 for src, fmt in (('/Game/E/T_Cut_A', 'PF_DXT5'), ('/Game/E/T_Plain_A', 'PF_DXT1')):
     o3['name'] = src.rsplit('/', 1)[1]; gp = bk3.write(o3, 'lily', 'A', src, val, 8, srgb_tex=True, full=True); rec = bk3.man['textures'][gp]
     got = np.asarray(Image.open(rec['file'])); assert rec['format'] == fmt and not bk3.fails, (rec['format'], bk3.fails)
-    assert rec['lod_bias'] == (fmt == 'PF_DXT5'), rec
+    assert 'lod_bias' not in rec and rec['source_settings']['lod_bias'] == (fmt == 'PF_DXT5'), rec
     assert np.array_equal(got[..., :3], np.round(val * 255).astype(np.uint8)), src
     assert (got.shape[2] == 4 and np.array_equal(got[..., 3], ea[..., 3])) if fmt == 'PF_DXT5' else got.shape[2] == 3, (src, got.shape)
 jd3 = tempfile.mkdtemp(); json.dump([dict(tx_('/Game/T/Biased'), Properties={'LODBias': 1}), tx_('/Game/T/Plain')], open(jd3 + '/t.json', 'w'))

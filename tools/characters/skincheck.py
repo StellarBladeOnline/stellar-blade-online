@@ -8,9 +8,16 @@
 #
 #   python3 -I skincheck.py --plan <plan.json> --bake <folder with manifest.json> --tri <census tri folder> --out <folder>
 #                           --group <g> (--suits <glb>... | --meshes <census meshes.txt>) [--size 384] [--control-eve]
+#                           [--necks <neck band manifest.json>] [--cuts <cut root> --legacy <suit root>]
 #
 # Each suit is worn on the joints of the group's first row as the stage master-poses it, with the row's neck band and
-# face. The map each slot shows comes from the manifest's Lua map of the group (the form the mod's skins map uses): the
+# face. With --necks (neckband.py's manifest of turned bands) the band is that manifest's part named as the row's band,
+# or for a suit mesh its suit_bands map names (object path -> suffix) the part '<row band>_<suffix>', as the mod's Lua
+# picks it. An FBX band's frames are then read as Unreal keeps them (int8, seam.q8), a re-extracted glb's as stored.
+# With --cuts (suitfit.py's cooked output root) each suit is its Lily cut of the group (else of the folder 'all') read as
+# baked, with no landing: LOD 0 positions and the int8 frames as stored (x / 127). The glb leaves out some render
+# vertices of the game mesh, so each glb vertex is taken as the next render vertex of the game suit (--legacy, retoc
+# to-legacy root) at its place within 0.001 cm. A missing cut or suit, or a glb vertex the suit lacks, is an input error. The map each slot shows comes from the manifest's Lua map of the group (the form the mod's skins map uses): the
 # key '<mesh object path>|<material object path>' first, then the material object path alone. A slot without a key
 # shows EVE's own material. --control-eve shows EVE's own skin in place of every baked one: the EVE-tone rule must
 # then fire on all of it. 20 views at --size px: front, back, both sides, 3/4 front L, 3/4 back R, top, low front, neck
@@ -49,6 +56,8 @@ import numpy as np
 
 _spec = importlib.util.spec_from_file_location('sbo_skinbake_check', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'skinbake.py'))
 K = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(K)
+_spec = importlib.util.spec_from_file_location('sbo_suitfit_check', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'suitfit.py'))
+SF = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(SF)
 S, NF, LIM = K.S, K.NF, K.LIM
 X, Y, Z = np.eye(3)
 EVE_TONE = dict(same=1.0, skin=6.0, her=2.0)   # dE2000
@@ -59,7 +68,8 @@ ALPHA_SHARE = 1e-4
 BLOCK = 16   # texels per block of the streak patches
 STEP = dict(r=16, n=12, eve=1.0, cm=1.0)   # texels at 4096 around a source border, samples per side, dE2000 over EVE's own, line length
 USAGE = ('usage: skincheck.py --plan <plan.json> --bake <folder> --tri <census tri folder> --out <folder> --group <g> '
-         '(--suits <glb>... | --meshes <census meshes.txt>) [--size 384] [--control-eve]')
+         '(--suits <glb>... | --meshes <census meshes.txt>) [--size 384] [--control-eve] [--necks <neck band manifest.json>] '
+         '[--cuts <cut root> --legacy <suit root>]')
 class InputError(Exception): pass
 
 # ---- rules ----
@@ -288,28 +298,36 @@ def render(parts, v, size):
     return img, pid, fid, zb
 
 class Check:
-    def __init__(s, plan, man, tri, group, control=False):
+    suit_bands = {}   # suit mesh object path -> band suffix (--necks)
+    cuts = None   # (cut root, game suit root) of --cuts
+    def __init__(s, plan, man, tri, group, control=False, necks=None, cuts=None):
         if group not in plan.get('groups', {}): raise InputError(f'no group {group} in the plan')
         if group not in man.get('lua', {}): raise InputError(f'no Lua map of group {group} in the manifest')
         if not os.path.isdir(tri): raise InputError(f'no census tri folder {tri}')
-        s.plan, s.man, s.tri, s.g, s.control = plan, man, tri, group, control
+        s.plan, s.man, s.tri, s.g, s.control, s.cuts = plan, man, tri, group, control, cuts
         s.pak = K.Pak(plan['json'], plan['export']); G = plan['groups'][group]; s.G = G; s.lua = man['lua'][group]
         s.mics = group_mics(man, group)
         fam = K.Pak.values(s.pak.get(G['mi'], 'MaterialInstanceConstant')); tint = np.array(fam['BaseTint'][1][:3]) if 'BaseTint' in fam else np.ones(3)
         fb = s.pak.png(fam['BaseColor'][1]); base = K.lin(K.image(fb)[..., :3]); her = []; s.rows = []
+        s.suit_bands = (necks or {}).get('suit_bands', {}); parts = {p['asset']: p['fbx'] for p in (necks or {}).get('parts', {}).values()}
+        def band(f):
+            bm = S.load(f, G['slot']); q = S.q8 if necks is not None and f.lower().endswith('.fbx') else (lambda v: v)
+            return dict(name='band', kind='band', P=bm['P'], F=bm['tris'], uv=bm['uv'], N=q(bm['N']), T=q(bm['T']), w=bm['w'], base=base,
+                        normal=K.image(s.pak.png(fam['BaseNormal'][1])), tint=tint)
         for r in G['rows']:
             body = K.glb_slots(r['body'], {G['slot'].lower()})
             if body is None: raise InputError(f"no slot {G['slot']} in {r['body']}")
             her.append(lab_at(base, body['uv'][body['F']].mean(1), tint))
-            bm = S.fbx_mesh(r['band'], G['slot'])
-            fixed = [dict(name='band', kind='band', P=bm['P'], F=bm['tris'], uv=bm['uv'], N=bm['N'], T=bm['T'], w=bm['w'], base=base,
-                          normal=K.image(s.pak.png(fam['BaseNormal'][1])), tint=tint)]
+            stem = os.path.basename(r['band']).rsplit('.', 1)[0]; names = {x: stem + ('_' + x if x else '') for x in {''} | set(s.suit_bands.values())}
+            if necks is not None and set(names.values()) - set(parts): raise InputError(f'no band {sorted(set(names.values()) - set(parts))} in the necks manifest')
+            bands = {x: band(parts[n] if necks is not None else r['band']) for x, n in names.items()}
+            fixed = [bands['']]
             if r.get('face'):
                 fm = K.glb_slots(r['face'], {r['face_slot'].lower()})
                 fixed.append(dict(name='face', kind='face', P=fm['P'], F=fm['F'], uv=fm['uv'], N=fm['N'], T=fm['T'], w=np.ones(len(fm['P'])),
                                   base=K.lin(K.image(r['face_base'])[..., :3]), normal=K.image(r['face_normal']), tint=np.array(r['face_tint'])))
-            bf, _ = border_seams(fixed, range(len(fixed)))
-            s.rows.append(dict(name=r['name'], W=body['W'], fixed=fixed, views=views_of(body['W'], neck_only=bool(s.rows)), band_face=bf.get('band | face')))
+            bfs = {x: border_seams([b] + fixed[1:], range(len(fixed)))[0].get('band | face') for x, b in bands.items()}
+            s.rows.append(dict(name=r['name'], W=body['W'], fixed=fixed, bands=bands, views=views_of(body['W'], neck_only=bool(s.rows)), band_faces=bfs))
         s.her = np.median(np.concatenate(her), 0)   # her rows' own skin tone: what EVE's skin is compared with
         s.plains = {e['path'] for e in plan['mis'] if e.get('plain')}   # EVE's plain skin MIs: skinbake bakes them whole
         s.matjson = material_jsons(plan['export'] if isinstance(plan['export'], list) else [plan['export']])
@@ -407,19 +425,44 @@ class Check:
                 p.update(kind='skin_eve' if sl in mi_of or (cls == 'a').mean() > 0.5 else 'cloth', base=p['eve'], tint=et)
             out.append(p)
         return out
-    def landed(s, slots, row):
-        out = list(row['fixed'])
+    def landed(s, slots, row, glb=None):
+        out = list(row['fixed']); x = s.suit_bands.get(game_path(glb)) if glb else None
+        if x: out[0] = row['bands'][x]   # the band the mod's Lua gives this suit mesh
+        b = s.baked(slots, glb) if s.cuts and glb else None
         for p in slots:
+            if b is not None:   # --cuts: the cut as baked, no landing
+                k = p['m']['k']; out.append(dict(p, P=b['P'][k], N=b['N'][k], T=b['T'][k], F=p['m']['F'], uv=p['m']['uv'], P_eve=p['m']['P'])); continue
             PL, NL, TL, _ = K.land(p['m'], row['W']); out.append(dict(p, P=PL, N=NL, T=TL, F=p['m']['F'], uv=p['m']['uv'], P_eve=p['m']['P']))
         return out
+    def baked(s, slots, glb):
+        """The group's cut of this suit as suitfit.py baked it, indexed by glb vertex: positions and int8 frames as stored."""
+        if ('cut', glb) in s.cache: return s.cache['cut', glb]
+        root, legacy = s.cuts; asset = os.path.basename(glb)[:-4]; obj = game_path(glb)
+        cuts = [os.path.join(root, (SF.CUT_ROOT + f + '/' + asset).replace('/Game/', 'SB/Content/', 1) + '.uasset') for f in (s.g, SF.SHARED)]
+        cut = next((c for c in cuts if os.path.exists(c)), None)
+        suit = os.path.join(legacy, obj.rsplit('.', 1)[0].replace('/Game/', 'SB/Content/', 1) + '.uasset') if obj else None
+        if cut is None: raise InputError(f'no cut of {asset} for {s.g} under {root}')
+        if not suit or not os.path.exists(suit): raise InputError(f'no game suit {suit}')
+        sp = SF.Package(suit); sv = SF.vertices(sp, SF.layout(sp)['lods'][0])[0]
+        cp = SF.Package(cut); cv, tx, tz, _, _ = SF.vertices(cp, SF.layout(cp)['lods'][0])
+        if len(cv) != len(sv): raise InputError(f'{cut} has {len(cv)} vertices, {suit} {len(sv)}')
+        ks = np.concatenate([p['m']['k'] for p in slots]); Ps = np.concatenate([p['m']['P'] for p in slots]); o = np.argsort(ks, kind='stable')
+        at, j = np.zeros(int(ks.max()) + 1 if len(ks) else 0, int), 0
+        for k, p in zip(ks[o], Ps[o]):   # glb order is the suit's render order with some vertices left out
+            while j < len(sv) and np.abs(sv[j] - p).max() > 1e-3: j += 1
+            if j == len(sv): raise InputError(f'{glb}: vertex {k} is not in {suit}')
+            at[k] = j; j += 1
+        s.cache['cut', glb] = b = dict(path=cut, P=cv[at], N=tz[at], T=tx[at])
+        return b
 
     def run(s, glb, size, png):
-        T = {}; t0 = time.time(); slots = s.suit(glb); row0 = s.rows[0]; parts = s.landed(slots, row0); T['load'] = time.time() - t0
+        T = {}; t0 = time.time(); slots = s.suit(glb); row0 = s.rows[0]; parts = s.landed(slots, row0, glb); T['load'] = time.time() - t0
         t0 = time.time(); shots = [(n, render(parts, v, size)) for n, v in row0['views']]; T['render'] = time.time() - t0
         t0 = time.time(); seen = [np.zeros(len(p['F']), bool) for p in parts]
         for _, (_, pid, fid, _) in shots:
             for i in range(len(parts)): seen[i][np.unique(fid[pid == i])] = True
-        R = dict(suit=os.path.basename(glb)[:-4], group=s.g, rows=[r['name'] for r in s.rows], control=s.control, parts={}, seams={}, fails=[])
+        R = dict(suit=os.path.basename(glb)[:-4], group=s.g, rows=[r['name'] for r in s.rows], band=s.suit_bands.get(game_path(glb), ''), control=s.control,
+                 parts={}, seams={}, fails=[], **({'cut': s.baked(slots, glb)['path']} if s.cuts else {}))
         flag = [np.zeros(len(p['F']), np.int8) for p in parts]   # 1 EVE tone, 2 painted skin left EVE's, 3 streaks, 4 tone steps
         steps = []
         area = dict(evetone=0.0, painted=0.0, streaks=0.0); largest = dict(evetone=0.0, painted=0.0, streaks=0.0)
@@ -471,7 +514,7 @@ class Check:
         t0 = time.time(); tiles = [(n, s.overlay(img, pid, fid, zb, v, parts, flag, bad, crk, size)) for (n, v), (_, (img, pid, fid, zb)) in zip(row0['views'], shots)]
         R['rows2'] = {}
         for row in s.rows[1:]:   # a second row: its band seams on the suit, its two neck views
-            p2 = s.landed(slots, row); sk = [i for i, p in enumerate(p2) if p['kind'] in ('band', 'face', 'skin_baked', 'skin_eve')]
+            p2 = s.landed(slots, row, glb); sk = [i for i, p in enumerate(p2) if p['kind'] in ('band', 'face', 'skin_baked', 'skin_eve')]
             sm, b2 = border_seams(p2, sk, skip=[('band', 'face')]); sm = {k_: v for k_, v in sm.items() if 'band' in k_}; R['rows2'][row['name']] = sm; over += sum(v['over'] for v in sm.values())
             for n, v in row['views']:
                 img, pid, fid, zb = render(p2, v, size); tiles.append((f"{row['name']} {n}", s.overlay(img, pid, fid, zb, v, p2, None, b2, np.zeros((0, 3)), size)))
@@ -527,16 +570,21 @@ def main(A):
     g = arg('--group'); out = arg('--out'); size = int(arg('--size', 384)); t0 = time.time()
     try:
         plan = json.load(open(arg('--plan'))); man = json.load(open(os.path.join(arg('--bake'), 'manifest.json')))
-        for what, o in (('plan', plan), ('manifest', man)):
+        necks = json.load(open(arg('--necks'))) if '--necks' in A else None
+        if ('--cuts' in A) != ('--legacy' in A) or '--cuts' in A and not (os.path.isdir(arg('--cuts')) and os.path.isdir(arg('--legacy'))):
+            raise InputError('--cuts and --legacy go together, each a folder')
+        for what, o in (('plan', plan), ('manifest', man)) + ((('necks manifest', necks),) if '--necks' in A else ()):
             if not isinstance(o, dict): raise InputError(f'the {what} is no JSON object')
-        suits = suit_list(A, plan); c = Check(plan, man, arg('--tri'), g, '--control-eve' in A)
+        suits = suit_list(A, plan); c = Check(plan, man, arg('--tri'), g, '--control-eve' in A, necks, cuts=(arg('--cuts'), arg('--legacy')) if '--cuts' in A else None)
     except (InputError, OSError, ValueError, KeyError) as e:
         print(f'input error: {why(e)}', file=sys.stderr); return 2
     os.makedirs(out, exist_ok=True); tinit = time.time() - t0; rows, code = [], 0
     for r in c.rows:
-        bf = r['band_face'] or {}; bad = bf.get('over', 0)
-        rows.append(dict(suit=f"{r['name']} band | face", status='flagged' if bad else 'clean', flagged_cm2=0.0, seams_over=bad, fails=[f'{bad} seam spots over the limit'] if bad else []))
-        code = max(code, 1 if bad else 0)
+        for x, bf in sorted(r['band_faces'].items()):
+            bf = bf or {}; bad = bf.get('over', 0)
+            rows.append(dict(suit=f"{r['name']} band{'_' + x if x else ''} | face", status='flagged' if bad else 'clean', flagged_cm2=0.0, seams_over=bad,
+                             fails=[f'{bad} seam spots over the limit'] if bad else []))
+            code = max(code, 1 if bad else 0)
     def key(sg):
         try: return (0, sorted(c.texset(sg[1])), sg[0]) if sg[1] else (1, [], sg[0])
         except (InputError, ValueError, KeyError): return (0, [], sg[0])

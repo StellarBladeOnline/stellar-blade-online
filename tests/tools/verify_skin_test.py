@@ -7,8 +7,8 @@ package. A MIC as skinbake.py's manifest wants it passes. Each broken copy fails
 parameters, inline shader maps, a base property override, a PhysMaterial, another parent, a profile without its
 override, a value off by more than 1e-6, a name missing or added, a layer parameter, a name outside the master's runtime
 list, a role of the master not set (BakedNormal and DMSE on MA_HumanSkin_Ver01), a feature the suit keeps set, a referenced texture missing, an export bundle of a permuted MI's size or none at all. A referenced texture list
-in another order is only a note. A map passes with Unreal's defaults for absent keys and fails on each setting, its LOD bias too. A biased map's first mip
-in the package is its LOD bias. A base colour of a DXT5 EVE texture
+in another order is only a note. A map passes with Unreal's defaults for absent keys and fails on each setting, its LOD bias too. A map cooked with
+LOD bias 1 fails even when its manifest names bias 1. A base colour of a DXT5 EVE texture
 fails when it is not DXT5. A cloth MIC (skinbake.py's cloth mode) passes with Raven's layer parameter its cloth MI
 lists, without a profile override where the manifest has none and with her profile where it has one. It fails on a
 profile override its manifest entry lacks or the reverse, its layer parameter as a global one or at another index, a
@@ -140,12 +140,11 @@ for what, change in (('DXT1', lambda o: o.update(PixelFormat='PF_DXT1')), ('size
                      ('LOD group by default', lambda o: o['Properties'].pop('LODGroup')), ('LOD bias', lambda o: o['Properties'].update(LODBias=1))):
     j = copy.deepcopy(tj); change(j[0])
     assert v.check_texture(j, tex), what + ' passed'
-# SB's own textures with LOD bias n always have their first n mips stripped (FirstMipToSerialize n, the mip list whole:
-# CH_P_EVE_25_Upper_A 2048, bias 1, first mip 1, 12 mips; 25_Upper_ORM bias 2, first mip 2): the cook does the same
+# every map cooks with LOD bias 0, whatever its manifest names: the bake has the size SB cooks the EVE texture to
+# (CH_P_EVE_19_BB_A: 4096, bias 1, first mip 1, 2048 cooked). Option 1a's manifest names bias 1 on 11 maps
 j = copy.deepcopy(tj); j[0]['Properties']['LODBias'] = 1; j[0]['FirstMipToSerialize'] = 1
-assert v.check_texture(j, dict(tex, lod_bias=1)) == [], ('the LOD bias of the manifest failed', v.check_texture(j, dict(tex, lod_bias=1)))
-j[0]['FirstMipToSerialize'] = 0; assert v.check_texture(j, dict(tex, lod_bias=1)), 'a biased map with its top mip in the package passed'
-assert v.check_texture(tj, dict(tex, lod_bias=1)), 'a map without the LOD bias of the manifest passed'
+assert v.check_texture(j, dict(tex, lod_bias=1)), 'a map cooked with LOD bias 1 passed on a manifest naming bias 1'
+assert v.check_texture(tj, dict(tex, lod_bias=1)) == [], ('a map cooked with bias 0 failed on a manifest naming bias 1', v.check_texture(tj, dict(tex, lod_bias=1)))
 # a base colour cooked DXT1 for a DXT5 EVE texture (a masked suit's skin cut) fails, even when the manifest says DXT1
 a1 = dict(tex, kind='A', srgb=True, format='PF_DXT1', source_settings={'format': 'PF_DXT5'})
 j = copy.deepcopy(tj); j[0].update(PixelFormat='PF_DXT1'); j[0]['Properties']['SRGB'] = True

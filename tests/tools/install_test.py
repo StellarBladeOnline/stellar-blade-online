@@ -9,6 +9,7 @@ import faulthandler
 import hashlib
 import io
 import json
+import posixpath
 import re
 import shutil
 import subprocess
@@ -479,6 +480,8 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # 12b. test_zip_with_paks_at_game_paths: write_zip with paks (assets/sbo's) adds each one at its path under the
     # game folder, such as SB/Content/Paks/~mods/SBORealm/, with the same time and mode. The mod's entries stay.
+    # SHA256SUMS.txt keeps the mod's lines first, then gives each pak a line with its path from the mod folder: every
+    # line resolves there to the entry it hashes, so `sha256sum -c SHA256SUMS.txt` in the mod folder checks the paks.
     paks_src = tmp / 'zip-realm'
     paks_src.mkdir()
     for name in install.REALM_PAK: (paks_src / name).write_bytes(f'{name} data'.encode())
@@ -492,8 +495,17 @@ with tempfile.TemporaryDirectory() as tmp:
         for e in realm:
             assert archive.read(e) == f'{e.filename.rsplit("/", 1)[1]} data'.encode()
             assert (e.date_time, e.external_attr) == (time.gmtime(when)[:6], 0o100644 << 16), e
-        assert {e.filename: archive.read(e) for e in archive.infolist() if e.filename.startswith(top)} == \
-            {e.filename: plain.read(e) for e in plain.infolist()}
+        sums_entry = top + 'SHA256SUMS.txt'
+        assert {e.filename: archive.read(e) for e in archive.infolist()
+                if e.filename.startswith(top) and e.filename != sums_entry} == \
+            {e.filename: plain.read(e) for e in plain.infolist() if e.filename != sums_entry}
+        sums, plain_sums = archive.read(sums_entry).decode(), plain.read(sums_entry).decode()
+        assert sums.startswith(plain_sums) and sums != plain_sums, sums
+        lines = [line.split('  ', 1) for line in sums.splitlines()]
+        assert {posixpath.normpath(top + rel): digest for digest, rel in lines} == \
+            {e.filename: hashlib.sha256(archive.read(e)).hexdigest()
+             for e in archive.infolist() if e.filename != sums_entry}, sums
+        assert len(lines) == len(archive.infolist()) - 1, sums
 
     def put(root, files):
         for rel, data in files.items():
@@ -1061,6 +1073,31 @@ started = []
 assert run(install.side_by_side, [wrote(b'a\n'), fails, lambda: started.append(1) or b'late\n'], 1) == (
     'Failed (exit code 3): lua5.4 x_test.lua', 'a\nboom\n') and not started
 assert install.JOBS >= 1
+
+# 14b. Each Lua test runs with its address space capped at LUA_MEMORY. One that asks for more stops with "not enough
+# memory" and fails the run before the other steps, never filling the PC's RAM (issue #192: one grew to 25 GB). Here
+# the cap is 64 MB and the test asks for 256 MB. Without prlimit (Windows) the Lua tests still run with no cap.
+with tempfile.TemporaryDirectory() as tmp:
+    repo, game = Path(tmp) / 'repo', Path(tmp) / 'game'
+    (game / 'SB/Binaries/Win64/ue4ss/Mods').mkdir(parents=True)
+    grow = repo / 'tests/lua/grow_test.lua'
+    grow.parent.mkdir(parents=True)
+    grow.write_text("local s = string.rep('x', 256 << 20)\nerror('256 MB allocated: no cap')\n")
+    saved = install.ROOT, install.LUA_MEMORY, install.shutil
+    install.ROOT, install.LUA_MEMORY = repo, 64 << 20
+    try:
+        if shutil.which('prlimit'):
+            code, out = run(install.main, ['--dry-run', '--game', str(game)])
+            assert str(code).startswith('Failed (exit code 1): '), code
+            assert str(code).endswith(' tests/lua/grow_test.lua'), code
+            assert 'not enough memory' in out and 'no cap' not in out, out
+        else:
+            print('install_test: 14b (the Lua memory cap) not tested: no prlimit here')
+        install.shutil = types.SimpleNamespace(which=lambda name: None)
+        code, out = run(install.main, ['--dry-run', '--game', str(game)])
+        assert code == f'Failed (exit code 1): lua5.4 {Path("tests/lua/grow_test.lua")}', code
+        assert 'no cap' in out, out
+    finally: install.ROOT, install.LUA_MEMORY, install.shutil = saved
 
 # 15. A native test is built again only when its source, a file it includes, the flags or the compiler changed, and
 # it is run every time. When the compiler cannot list what it includes, it is built every time.

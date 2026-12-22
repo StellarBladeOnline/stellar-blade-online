@@ -16,7 +16,9 @@ build/host/game_codec_test
 `tools/install.py` runs the tests side by side, as many at once as half the CPUs it may use. `STELLAR_JOBS=1` runs
 them one at a time. Each test's output is written in the tests' own order. The first failure writes its output and
 stops the run. A native test is built again only when its source, a file it includes, the compiler or its flags
-changed. It is run every time.
+changed. It is run every time. Each Lua test gets 1 GiB of address space (`LUA_MEMORY` in `install.py`, set with
+`prlimit`). Above it, `lua5.4` stops with `not enough memory` and the run fails there. Windows has no `prlimit`: the
+Lua tests run there with no cap. `install_test.py` then prints a `not tested` line for the cap.
 
 On Windows, `.gitattributes` keeps LF line ends in the checkout: several tests compare file text with LF patterns. A
 clone made before that file keeps its CRLF files. With no uncommitted changes, `git rm -r -q --cached .` then
@@ -2321,10 +2323,12 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   `--uninstall`. It stops before the tests on a missing executable, on a build with no set, on a missing `UE4SS.dll`
   build, on a `UE4SS.dll` of other bytes and on a cached zip of other bytes. Its dry run and its install say the mod's
   lines, then the UE4SS lines. The tests it runs side by side write their output in their own order and stop at the
-  first failure. A native test is built again only when its source, a file it includes, the flags or the compiler
-  changed. `main` refuses `--auth-local` with `--zip` before the tests. A dry run configures `build/windows` with
-  `-DSBO_AUTH_LOCAL=OFF`, or `build/windows-auth-local` with `ON` under `--auth-local`, which it says. Either way the
-  endpoint test is built twice, the second time with `-DSBO_AUTH_LOCAL`;
+  first failure. A Lua test that asks for more than `LUA_MEMORY` fails with `not enough memory`. Without
+  `prlimit` the Lua tests run with no cap. A native test is built again only when its source, a file it includes, the
+  flags or the compiler changed. `main` refuses `--auth-local` with `--zip` before the tests. A dry run
+  configures `build/windows` with `-DSBO_AUTH_LOCAL=OFF`, or `build/windows-auth-local` with `ON` under
+  `--auth-local`, which it says. Either way the endpoint test is built twice, the second time with
+  `-DSBO_AUTH_LOCAL`;
 - `ue4ss_test.py`: the files under `ue4ss/`. Each build set is named after its executable. The set's signature scripts
   run under `lua5.4` on made-up matches and, when this PC has Ghidra's copy of build 26123051, on its executable. Its
   `VTableLayout.ini` gives the offsets read in Ghidra. Its `MemberVariableLayout.ini` holds only values read there.
@@ -2508,10 +2512,10 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   files in a temporary folder. It also checks `float_repr.txt`, Python's `repr` of 2,331 doubles for the Lua side;
   `python3 tests/tools/story_lines_test.py --write` writes it again;
 - `windows_test.py`: `install_test.py`, `save_guard_test.py` and `story_lines_test.py` in a Python set up as on Windows:
-  text files and subprocess text in cp1252, `\n` written as CRLF and no `signal.alarm`. Symbolic links are first
-  refused with WinError 1314 (Windows without Developer Mode), then allowed where this machine can make links. Without
-  them, `install_test.py` and `save_guard_test.py` print a `not tested` line for each check they skip. Paths keep the
-  separators of the machine that runs it;
+  text files and subprocess text in cp1252, `\n` written as CRLF, no `signal.alarm` and no `prlimit`. Symbolic links
+  are first refused with WinError 1314 (Windows without Developer Mode), then allowed where this machine can make
+  links. Without them, `install_test.py` and `save_guard_test.py` print a `not tested` line for each check they skip.
+  `install_test.py` always prints one for the Lua memory cap. Paths keep the separators of the machine that runs it;
 - `closet_icons_test.py`: Stellar Closet's glyphs. Each SVG in `tools/closet_icons/svg/` has its PNG in
   `assets/sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/closet/ui/icons/` and each PNG has its SVG (63
   of them). A PNG is 8-bit RGBA at the size `render.py` gives it: 64 px for a small glyph, 256 px for a tile glyph. An
