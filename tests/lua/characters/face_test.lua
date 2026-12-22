@@ -322,6 +322,64 @@ dress(mine,0,Roster.get('hazel').body)
 has('face hidden'); hasnt('face mesh')
 dress(mine,0,SUIT)
 has('face shown')
+-- A body put on EVE with no slot event. Tachy mode with no cut for the row (another character, or Lily without the
+-- cuts' containers): EVE's own face and hair go with SB's Tachy mesh at once, the row's come back at End.
+local TMESH='/Game/Art/Character/PC/CH_P_EVE_10/CH_P_EVE_10.CH_P_EVE_10'
+local tcut -- What the row's cut of the Tachy mesh is, nil for none.
+local V=Face.new({log=function() end,her=function() return mine end,hook=function() end,rule=R,
+    tachy_cut=function() return tcut end,load=function() end})
+for _,id in ipairs({'hazel','raven','tachy','lily'}) do
+    st.slot5,st.row,tcut='SBOChar_'..id,id=='lily' and id or nil,id=='lily' and '/Game/no.no' or nil
+    local body=Roster.get(id).body
+    dress(mine,0,body); R.frame()
+    assert(R.worn()==id)
+    mine.Mesh.SkeletalMesh=asset(TMESH)
+    W={}
+    V.show(mine,'Tachy','Start')
+    has('SBPonytail shown',id=='hazel' and 'face shown' or 'face mesh CH_P_EVE_Face_Jali3',
+        id=='lily' and 'SBHair mesh EVE_HR_B' or 'SBHair shown')
+    assert(R.worn()==nil,id..': EVE in Tachy mode')
+    W={}
+    R.tick(); R.frame()
+    assert(#W==0,id..' stays aside during Tachy mode: '..table.concat(W,'; '))
+    mine.Mesh.SkeletalMesh=asset(body)
+    V.show(mine,'Tachy','End')
+    has('SBPonytail hidden',id=='hazel' and 'face hidden' or 'face mesh')
+    hasnt('band')
+    assert(R.worn()==id,id..' again after Tachy mode')
+end
+-- Lily's own item with the cut in Tachy mode: the tick decides nothing again, no band on her own body after End.
+mine.Mesh.SkeletalMesh=asset(CUT)
+R.tachy(mine,true); R.frame()
+W={}
+R.tick(); R.frame()
+assert(#W==0 and R.worn()=='lily','The cut in Tachy mode is no new body: '..table.concat(W,'; '))
+mine.Mesh.SkeletalMesh=asset(Roster.get('lily').body)
+W={}
+R.tachy(mine,false)
+has('band emptied'); hasnt('band SBO')
+-- A Stellar Closet look or a sbo wear suit over a character: the tick gives EVE's face and hair back. The character's
+-- body handed back brings hers on again. A body with no mesh yet decides nothing.
+st.slot5,st.row='SBOChar_hazel',nil
+dress(mine,0,Roster.get('hazel').body); R.frame()
+mine.Mesh.SkeletalMesh=asset('/Game/OutfitMods/x/Look.Look')
+W={}
+R.tick()
+has('face shown','SBHair shown')
+assert(R.worn()==nil)
+mine.Mesh.SkeletalMesh=nil
+W={}
+R.tick()
+assert(#W==0,'No mesh: nothing')
+mine.Mesh.SkeletalMesh=asset(Roster.get('hazel').body)
+R.tick()
+has('face hidden','SBHair hidden')
+assert(R.worn()=='hazel')
+W={}
+R.tick()
+assert(#W==0,'The same body: no new decision')
+st.slot5='BS_Green_Suit'
+dress(mine,0,SUIT)
 -- Scarlet's slot 1 skin on her body.
 st.slot5='SBOChar_scarlet'
 dress(mine,0,Roster.get('scarlet').body)
