@@ -448,7 +448,7 @@ function Stage.new(o)
     local function unpreview(f)
         local s=again()
         local p=assert(s and parts(s),'the stage went')
-        f.preview=nil
+        f.preview,f.cut_at=nil,nil
         assert(swap(p,Roster.get(f.id)))
     end
     -- A kept value back on each field that the swap changed and that still holds what it put.

@@ -1431,6 +1431,22 @@ do
     closet(nil)
     f.frame()
     shows_her_own("SB's own item of hers under the same closet row")
+    -- That character previewed a second time, after Lily's own item or under a look: whole again both times. The first
+    -- preview's body address must not outlive it. off then gives EVE SB's item.
+    for _,under in ipairs({false,LOOK}) do
+        lily_in_coop(FT.body)
+        if under then closet(under) else preview(s,LILYR.body) end
+        f.frame()
+        preview(s,FT.body)
+        f.frame()
+        closet(nil)
+        f.frame()
+        assert(path(s.MeshBody)==FT.body and s.MeshBody.bHiddenInGame==false and path(s.Mesh_Face_Jali)==FT.face
+            and path(c)==nil and not band_on(),'Previewed again, a look between: '..tostring(under))
+        w.worn=nil
+        assert(f.off())
+        assert(path(s.MeshBody)==FT.body and path(s.Mesh_Face_Jali)==EVE_FACE,'off after it: '..path(s.MeshBody))
+    end
     -- off with that character previewed: EVE gets SB's item, not Lily's body.
     lily_in_coop(FT.body)
     w.worn=nil
