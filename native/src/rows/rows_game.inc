@@ -25,6 +25,13 @@ namespace {
 // turns every batch not in yet to fault and leaves the rest of the mod running.
 constexpr uint64_t kCopyStruct = 0x1429de290, kMapFind = 0x140e8ca00, kIdName = 0x141a2cf40,
                    kCharacterById = 0x141a9ee40, kSkillById = 0x141a9e920, kStanceName = 0x141a2cfe0;
+// SB's lookups of an EquipmentTable row (FUN_141a9b810) and of an ItemTable row (FUN_141a9b870) by FName, read on
+// 2026-12-19 (decompile and disassembly): each takes the tables manager (the global 0x1470373b0, fight::kTables, that
+// FUN_141a98e30 allocates when null), an unused RDX and a pointer to the FName; None or no registry at manager +0x20
+// gives 0. Each searches its table through FUN_141a9f510 (key 7) or FUN_141a9f680 (key 0x2a) and runs the row's lazy
+// init (row +8 set, then its vtable +0x20) on a row not used yet, as SB's own row apply and item equip
+// (0x141a72390, 0x141a884d0) do at first use.
+constexpr uint64_t kEquipmentByName = 0x141a9b810, kItemByName = 0x141a9b870;
 constexpr size_t kInitializeSlot = 0x2a8;
 // RowMap, a TMap<FName, uint8 *>: its TSet's elements first, 0x18 bytes each ({FName, row, hash next, hash index}).
 constexpr size_t kRowMap = 0x30, kRowPair = 0x18, kPairRow = 8;
@@ -38,11 +45,12 @@ using IdName = uint64_t *(*)(void *table, uint64_t *out, int32_t id);         //
 using AddRow = void (*)(void *table, uint64_t name, const void *row);
 using RowById = void *(*)(void *registry, uint64_t unused, int32_t id);
 using StanceName = uint64_t *(*)(void *registry, uint64_t *out, int32_t table, int32_t id);
+using RowByFName = void *(*)(void *manager, uint64_t unused, const uint64_t *name);
 
 static_assert(lion::kTableCount == kLionTableCount, "the rows requests name each of rows/rows.h's tables");
-// One batch's ask and answer. The worker's side: the ask, its number and the 45 tables, taken by the game thread with
+// One batch's ask and answer. The worker's side: the ask, its number and the 46 tables, taken by the game thread with
 // try_lock only. What the game thread did, for the worker: the answer (lion::pack, with the asks finished), the
-// read-back (character, skills and stance counts, a byte each) and the frames the waiting ask waited. The game thread's
+// read-back (character, skills, stance, equipment and item counts, a byte each) and the frames the waiting ask waited. The game thread's
 // own: the rows added so far, the ask being served and its tables, the asks finished.
 struct RowsJob {
   explicit RowsJob(const lion::Batch &b) : batch(b), builder(b) {}
@@ -51,7 +59,8 @@ struct RowsJob {
   uint32_t asked = 0;
   uint64_t ask_tables[lion::kTableCount] = {};
   std::atomic<uint64_t> word{0};
-  std::atomic<uint32_t> read{0}, ticks{0};
+  std::atomic<uint64_t> read{0};
+  std::atomic<uint32_t> ticks{0};
   lion::Builder builder;
   uint64_t tables[lion::kTableCount] = {};
   uint32_t taken = 0, done = 0, waited = 0;
@@ -64,12 +73,12 @@ RowsJob lion_job{lion::kLion}, gardener_job{lion::kGardener}, tendril_job{lion::
     mxnames_job{lion::kMxnames}, mxlily_job{lion::kMxlily}, mxrecords_job{lion::kMxrecords}, halls_job{lion::kHalls},
     teamshop_job{lion::kTeamshop}, nikke_job{lion::kNikke}, sboxion_job{lion::kSboxion}, sp1_job{lion::kSp1},
     sp2_job{lion::kSp2}, sp3_job{lion::kSp3}, sp4_job{lion::kSp4}, sp5_job{lion::kSp5}, sp6_job{lion::kSp6},
-    sp7_job{lion::kSp7}, onlinemap_job{lion::kOnlinemap};
+    sp7_job{lion::kSp7}, onlinemap_job{lion::kOnlinemap}, characters_job{lion::kCharacters};
 RowsJob *const kJobs[] = {&lion_job,   &gardener_job, &tendril_job, &bolt_job,    &mxiii_job,    &shop_job,
                           &signal_job, &mxspawn_job,  &mxenv_job,   &mxupper_job, &mxmiddle_job, &mxlower_job,
                           &mxnames_job, &mxlily_job, &mxrecords_job, &halls_job, &teamshop_job,
                           &nikke_job,  &sboxion_job, &sp1_job, &sp2_job, &sp3_job, &sp4_job, &sp5_job,
-                          &sp6_job,    &sp7_job, &onlinemap_job};
+                          &sp6_job,    &sp7_job, &onlinemap_job, &characters_job};
 static_assert(sizeof kJobs / sizeof kJobs[0] == kRowWordCount, "a job for each rows request word");
 // Shared: the spawn manager's counter (INT64_MIN until read) and the latch. No batch gets a latch of its own: no part
 // of its call stays clear of what the others use. The gate reads SB's globals; every row is built in the one lion_block
@@ -94,7 +103,7 @@ alignas(16) uint8_t lion_block[lion::kBlock]; // Where each row is built for Add
 // rows/rows.h's Game: its reads (only the tables' headers) through safe_read (ReadProcessMemory on the pinned build),
 // so an address Lua got wrong is refused, never a fault; plain writes into our block; SB's functions.
 struct WinLionGame {
-  uintptr_t registry = 0;
+  uintptr_t registry = 0, manager = 0;
   bool read(uint64_t address, void *out, size_t n) { return safe_read(address, out, n); }
   void write(uint64_t address, const void *in, size_t n) { std::memcpy(reinterpret_cast<void *>(address), in, n); }
   uint64_t name(const char *text, size_t len, uint32_t number) {
@@ -137,6 +146,13 @@ struct WinLionGame {
       game_function<StanceName>(kStanceName)(reinterpret_cast<void *>(registry), &out, kStanceTable, int32_t(id));
     return out;
   }
+  uint64_t equipment(uint64_t name) { return by_name(kEquipmentByName, name); }
+  uint64_t item(uint64_t name) { return by_name(kItemByName, name); }
+  uint64_t by_name(uint64_t fn, uint64_t name) {
+    return manager ? reinterpret_cast<uintptr_t>(
+                         game_function<RowByFName>(fn)(reinterpret_cast<void *>(manager), 0, &name))
+                   : 0;
+  }
   uint64_t by_id(uint64_t fn, uint32_t id) {
     return registry ? reinterpret_cast<uintptr_t>(
                           game_function<RowById>(fn)(reinterpret_cast<void *>(registry), 0, int32_t(id)))
@@ -168,8 +184,10 @@ __declspec(noinline) lion::Answer lion_body(RowsJob &j, lion::Why &why, uint32_t
     g.registry = game::plausible(holder) ? at<uintptr_t>(holder + fight::kTablesAt) : 0;
     if (!game::plausible(g.registry))
       g.registry = 0;
+    g.manager = g.registry ? holder : 0; // The by-name lookups read the registry at holder +0x20 themselves.
     const lion::Builder::ReadBack b = j.builder.read_back(g, j.tables);
-    j.read = uint32_t(b.character) | uint32_t(b.skills) << 8 | uint32_t(b.stance) << 16;
+    j.read = uint64_t(b.character) | uint64_t(b.skills) << 8 | uint64_t(b.stance) << 16 | uint64_t(b.equipment) << 24 |
+             uint64_t(b.items) << 32;
   }
   return a;
 }

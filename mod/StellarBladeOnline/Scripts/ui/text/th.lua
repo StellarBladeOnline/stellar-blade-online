@@ -533,7 +533,10 @@ return {
         closet_back='ลุค Stellar Closet กลับมาแล้ว',
         closet_lost='นำลุค Stellar Closet กลับมาตอนนี้ไม่ได้ sbo character off จะลองอีกครั้ง',
         closet_stuck='พักลุค Stellar Closet ไม่ได้ ใช้ sbo closet off ก่อน',said='%s',
+        own_save='ตัวละครใช้ได้เฉพาะในเซฟ coop โหลดเซฟ coop แล้วเลือกใหม่',
+        dlc='%s ต้องใช้ DLC %s',
         creator={
+            dlc='ต้องใช้ DLC %s',
             id_label='SBO ID (ครั้งเดียว ถาวร)',id_warn='เลือกได้ครั้งเดียว เปลี่ยนไม่ได้อีก',
             id_free='ID นี้ว่าง เปลี่ยนไม่ได้อีก',name_label='ชื่อตัวละคร',
             name_note='อิสระ: ผู้เล่นอื่นใช้ชื่อเดียวกันได้',sbo_id='SBO ID',char_name='ชื่อ',

@@ -566,7 +566,10 @@ return {
         closet_back='Stellar Closet-lookket er tilbage.',
         closet_lost='Stellar Closet-lookket kunne ikke komme tilbage nu. sbo character off prøver igen.',
         closet_stuck='Stellar Closet-lookket kunne ikke lægges til side. Brug først sbo closet off.',said='%s',
+        own_save='Figurer spilles kun i et gemt coop-spil. Indlæs et gemt coop-spil og vælg igen.',
+        dlc='%s kræver DLC\'en %s.',
         creator={
+            dlc='Kræver DLC\'en %s.',
             id_label='SBO-id (én gang, permanent)',id_warn='Du vælger det én gang. Det kan aldrig ændres.',
             id_free='Dette id er ledigt. Det kan aldrig ændres.',name_label='Figurens navn',
             name_note='Frit: andre spillere må have samme navn.',sbo_id='SBO-id',char_name='Navn',

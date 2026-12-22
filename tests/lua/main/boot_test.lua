@@ -976,11 +976,13 @@ assert(ch.o.store=='store sbo-character.txt' and ch.o.log and ch.o.status and ch
     'sbo-character.txt through the link')
 ch.o.log('put tachy: CH_NPC_TachyNPC_Body')
 assert(last()=='[SBO][CH] put tachy: CH_NPC_TachyNPC_Body\n',last())
+-- On SB's own save (this fixture's) plan C's switch refuses a pick (D2: characters on the coop save and in Online);
+-- its 250 ms tick runs wear's sword find there, wear's own tick in Online only.
 sbo('character','raven')
-assert(last()=='[SBO] OK: ch put raven\n',last())
-ch.t=ch.ticks
+assert(last()=='[SBO] STOP: pick raven refused: characters play on the coop save only\n',last())
+ch.t,ch.s=ch.ticks,ch.swords
 loops[2].f()
-assert(ch.ticks==ch.t+1,'Its tick in the 250 ms pass')
+assert(ch.ticks==ch.t and ch.swords==ch.s+1,'Its tick in the 250 ms pass: the sword find outside Online')
 -- sbo scene: a scene's name on a coop save only, the list and stop on any (an extra word reaches it, to be refused
 -- there); each frame its restore (done once, inside it) and its tick, whose message is reported.
 sc.o.log('play: CreateSBZoneEvent(6, LYC02GO_E_Theater_002) called')
@@ -1257,7 +1259,7 @@ assert(#asked==before and #printed==lines+4 and printed[lines+1]=='[SBO] key F5:
 sbo('status'); assert(last():find('OK: mod=v',1,true),'status still answers')
 local drawn,probed,recruited=notice_ticks,probe_ticks,rc_ticks
 dr.t,ra.t,ra.s,lv.t,li.t,wr.t,sc.t,ln.t=dr.ticks,ra.ticks,ra.steers,lv.ticks,li.ticks,wr.ticks,sc.ticks,ln.ticks
-ch.t=ch.ticks
+ch.t,ch.s=ch.ticks,ch.swords
 gl.t,em.t,gd.t,td.t,mx.t=gl.ticks,em.ticks,gd.ticks,td.ticks,mx.ticks
 loops[1].f(); assert(ticks==23 and notice_ticks==drawn,'No native tick and nothing drawn after sbo off')
 assert(mx.ticks==mx.t,'No sbo mxiii tick after sbo off')
@@ -1267,7 +1269,7 @@ assert(li.ticks==li.t,'No Lion tick after sbo off')
 assert(gd.ticks==gd.t,'No Gardener tick after sbo off')
 assert(td.ticks==td.t,'No Tendril tick after sbo off')
 assert(wr.ticks==wr.t,'No sbo wear tick after sbo off')
-assert(ch.ticks==ch.t,'No sbo character tick after sbo off')
+assert(ch.ticks==ch.t and ch.swords==ch.s,'No sbo character tick after sbo off')
 assert(sc.ticks==sc.t,'No sbo scene tick after sbo off')
 assert(ln.ticks==ln.t,'No sbo lines tick after sbo off')
 assert(gl.ticks==gl.t,'No sbo glide tick after sbo off')

@@ -512,8 +512,9 @@ void lion_pass() {
     }
     say(lion::describe(j.batch, a));
     if (a.state == lion::State::rows) {
-      const uint32_t r = j.read;
-      say(lion::describe_read(j.batch, {uint8_t(r), uint8_t(r >> 8), uint8_t(r >> 16)}));
+      const uint64_t r = j.read;
+      say(lion::describe_read(j.batch,
+                              {uint8_t(r), uint8_t(r >> 8), uint8_t(r >> 16), uint8_t(r >> 24), uint8_t(r >> 32)}));
     }
   }
   uint32_t asks = 0;

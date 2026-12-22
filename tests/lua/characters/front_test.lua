@@ -108,4 +108,160 @@ local f=Front.new({commands={character=function() return false,'sbo character ne
     tell=function(key) w.no_link=key end})
 f.character('tachy')
 assert(w.no_link=='no_link','Without the link: said on screen')
+
+-- Plan C's pick (the switch on): SB's equipment instead of today's path.
+local Sb=require('characters.sb')
+local function plan(t)
+    local w={told={},calls={},logs={},gives={},equips={},rows={},where='coop',on=true}
+    w.items={}
+    for _,id in ipairs(Sb.ids()) do w.items[id]={held=false,pass=true} end
+    w.slot5='BS_05'
+    w.f=Front.new({commands={character=function(sub) w.calls[#w.calls+1]=tostring(sub); return true,
+            'EVE plays as Tachy. sbo character off gives her own look back.' end},
+        wear={worn=function() end},
+        tell=function(key,...)
+            assert(T.en.characters[key],key)
+            local a={...}
+            w.told[#w.told+1]=key..(#a>0 and ' '..table.concat(a,' ') or '')
+        end,
+        native=function() return w.on end,where=function() return w.where end,
+        sb=function() if w.unread then return nil,'off' end return {slot5=w.slot5,items=w.items} end,
+        give=function(a) w.gives[#w.gives+1]=a; return true end,
+        equip=function(a) w.equips[#w.equips+1]=a; return true end,
+        row=function(id) w.rows[#w.rows+1]=tostring(id); return w.store end,
+        suit=function() return w.suit end,reads=function() return w.count end,chosen=function() return w.chosen end,
+        log=function(m) w.logs[#w.logs+1]=m end})
+    for k,v in pairs(t or {}) do w[k]=v end
+    return w
+end
+w=plan()
+assert(w.f.character('tachy') and w.gives[1]=='SBOChar_tachy' and w.equips[1]=='SBOChar_tachy' and #w.calls==0,
+    'An item she does not hold is given, then equipped; today\'s path does not run')
+assert(told(w)=='on Tachy','The pick says her notice')
+w=plan()
+w.items.tachy.held=true
+w.f.character('tachy')
+assert(#w.gives==0 and w.equips[1]=='SBOChar_tachy','A held item is only equipped')
+w=plan({where='save'})
+assert(not w.f.character('tachy') and #w.gives==0 and #w.equips==0 and told(w)=='own_save' and #w.logs==1,
+    'SB\'s own save refuses with one line and its notice')
+w=plan({where='online'})
+w.f.character('tachy')
+assert(#w.gives==0 and #w.equips==0 and w.calls[1]=='tachy' and #w.logs==1,
+    'Online gives and equips nothing (the server does, D8): one line, today\'s path')
+w=plan()
+w.items.scarlet.pass=false
+assert(not w.f.character('scarlet') and #w.gives==0 and #w.equips==0 and told(w)=='dlc Scarlet NIKKE' and #w.logs==1,
+    'A missing DLC refuses with one line and its notice')
+w=plan({unread=true})
+w.f.character('scarlet')
+assert(w.gives[1]=='SBOChar_scarlet' and w.equips[1]=='SBOChar_scarlet',
+    'An unknown answer lets the pick go on: SB\'s own gate decides')
+local unknown=false
+for _,l in ipairs(w.logs) do unknown=unknown or l:find('unknown',1,true)~=nil end
+assert(unknown,'The unknown answer is logged')
+w=plan({store=true})
+w.f.character('lily_rainy')
+assert(#w.gives==0 and w.rows[1]=='lily_rainy' and w.equips[1]=='BS_05' and #w.equips==1,
+    'A Lily row over an EVE suit: the row goes to the store, SB\'s equip of that suit runs again, nothing is given')
+-- With the DLL's read count (review F3): SB's equip waits until two store reads began after the row's write.
+w=plan({store=true,count=62})
+w.f.character('lily_rainy')
+assert(#w.equips==0 and w.rows[1]=='lily_rainy' and told(w)=='on Lily (Rainy Day)',
+    'The row kept, no equip before the DLL read it')
+w.count=0
+w.f.tick()
+assert(#w.equips==0,'One read since the pick may have begun before the write: no equip yet')
+w.count=1
+w.f.tick()
+assert(w.equips[1]=='BS_05' and #w.equips==1,'Two reads since the pick, across the count\'s wrap: SB\'s equip asked')
+w.count=5
+w.f.tick()
+assert(#w.equips==1,'Asked once')
+w=plan({store=true,count=3})
+w.f.character('lily_rainy')
+w.slot5,w.count='BS_21',9
+w.f.tick()
+assert(#w.equips==0 and w.logs[#w.logs]:find('no longer holds',1,true),'Slot 5 changed meanwhile: no equip, one line')
+w=plan({store=true,count=3})
+w.f.character('lily_rainy')
+w.f.stop()
+local stopped=#w.equips
+w.count=9
+w.f.tick()
+assert(#w.equips==stopped,'sbo off drops the waiting equip')
+w=plan({store=nil})
+w.f.character('lily_rainy')
+assert(#w.equips==0 and w.logs[#w.logs]:find('next dress',1,true),'No store yet: one line says the next dress shows it')
+w=plan()
+w.f.character('tachy')
+w.slot5='SBOChar_tachy'
+w.f.character('off')
+assert(w.equips[2]=='BS_05' and told(w)=='on Tachy; off Tachy','off equips the suit kept before the pick')
+w=plan()
+w.f.seen('BS_37_Var2')
+w.f.seen('SBOChar_kaya')
+w.slot5='SBOChar_kaya'
+w.f.character('off')
+assert(w.equips[1]=='BS_37_Var2' and w.rows[1]=='nil',
+    'off after an SBOChar_ item equipped from SB\'s menu equips the suit seen before it, the Lily row cleared')
+w=plan()
+w.slot5='BS_37_Var2'
+w.f.character('off')
+assert(#w.equips==0 and told(w)=='none','An EVE suit on with no Lily row: off equips nothing')
+-- A Lily row over an EVE suit (review F5): off clears the row, then asks SB's equip of that suit again, once the DLL
+-- read the cleared row when it gives its read count.
+w=plan({slot5='BS_37_Var2',chosen='lily_rainy'})
+w.f.character('off')
+assert(w.rows[1]=='nil' and w.equips[1]=='BS_37_Var2' and told(w)=='off Lily (Rainy Day)',
+    'off over an EVE suit with a Lily row: the row cleared, SB\'s equip of the suit asked again')
+w=plan({slot5='BS_37_Var2',chosen='lily_rainy',count=10})
+w.f.character('off')
+assert(#w.equips==0,'With the DLL\'s count: no equip before it read the cleared row')
+w.count=12
+w.f.tick()
+assert(w.equips[1]=='BS_37_Var2','Two reads later: SB\'s equip of the suit asked again')
+w=plan()
+w.slot5='SBOChar_kaya'
+assert(not w.f.character('off') and #w.equips==0,'No suit kept: off equips nothing and says so')
+w=plan()
+w.f.seen('BS_37_Var2')
+w.slot5,w.suit='SBOChar_kaya','BS_21'
+w.f.character('off')
+assert(w.equips[1]=='BS_21','off equips the suit the per-slot store keeps for the slot played')
+-- sbo off and the module off (H4 default): the kept suit at once over an SBOChar_ item, the Lily row kept; nothing over
+-- one of SB's suits, in Online, on SB's own saves, with the switch off or with no suit kept (one line).
+w=plan()
+w.f.seen('BS_37_Var2')
+w.slot5='SBOChar_lily'
+w.f.stop()
+assert(w.equips[1]=='BS_37_Var2' and #w.rows==0 and #w.told==0,'stop: the kept suit equipped, the row kept')
+w=plan({slot5='BS_37_Var2',chosen='lily',count=4})
+w.f.stop()
+assert(w.equips[1]=='BS_37_Var2' and #w.rows==0,
+    'stop over an EVE suit with a Lily row: its equip asked at once, the row kept')
+for _,t in ipairs({{slot5='BS_37_Var2'},{where='online',slot5='SBOChar_lily'},{where='save',slot5='SBOChar_lily'},
+    {on=false,slot5='SBOChar_lily'},{where='online',slot5='BS_37_Var2',chosen='lily'}}) do
+    w=plan(t)
+    w.f.seen('BS_05')
+    w.f.stop()
+    assert(#w.equips==0,'stop equips nothing: '..tostring(t.where or t.slot5))
+end
+w=plan({slot5='SBOChar_kaya'})
+w.f.stop()
+assert(#w.equips==0 and w.logs[#w.logs]:find('no suit of SB kept',1,true),'No suit kept: one line')
+w=plan()
+w.items.scarlet.pass=false
+assert(w.f.locked('scarlet')=='NIKKE' and w.f.locked('lily_yorha')==nil and w.f.locked('tachy')==nil,
+    'The creator and the list read the DLC SB keeps from her')
+w.f.character('list')
+assert(w.told[#w.told]=='dlc Scarlet NIKKE','sbo character list names the DLC a greyed character needs')
+w=plan({on=false})
+w.f.character('tachy')
+assert(#w.gives==0 and w.calls[1]=='tachy' and w.f.locked('scarlet')==nil,'The switch off: today\'s path')
+-- Two coop slots: each pick reads SB's own answer for the slot loaded, nothing is kept between them but the suit.
+local a,b=plan(),plan()
+a.items.kaya.held=true
+a.f.character('kaya'); b.f.character('kaya')
+assert(#a.gives==0 and b.gives[1]=='SBOChar_kaya','Each slot gives by its own answer')
 print('characters_front_test ok')

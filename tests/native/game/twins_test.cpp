@@ -336,6 +336,14 @@ int main() {
   for (const char *other : {"SBOTeamless", "BS_Attacker", "SBOTeam_", "XSBOTeam_GothicRose"})
     assert(mod_only(clean_body() + name_field("ItemAlias", other)).empty());
   assert(mod_only(clean_body() + names_field("ItemQuickSlotArray", "ArrayProperty", {"XSBOTeam_GothicRose"})).empty());
+  // A characters' item (kCharItems, plan C's SBOChar_<roster id> suits): Artemis (SBOChar_lily) held keeps the save a
+  // coop save, named apart from the team shop's; a name that only starts with SBOChar does not count.
+  const std::string lily = mod_only(clean_body() + name_field("ItemAlias", "SBOChar_lily"));
+  assert(lily == "the characters' items SBOChar_lily: this save stays a coop save while EVE holds one");
+  assert(mod_only(clean_body() + name_field("ItemAlias", "SBOTeam_GothicRose") + name_field("ItemAlias", "SBOChar_lily")) ==
+         team + "; " + lily);
+  for (const char *other : {"SBOCharacter", "SBOChar_", "XSBOChar_lily"})
+    assert(mod_only(clean_body() + name_field("ItemAlias", other)).empty());
   // The record of limited buys keeps a bought item's alias for good (SB's FUN_141cc48a0 only adds to its count): a
   // team item named there alone does not count, one EVE still holds does, as do the fields after the record.
   const std::string bought =

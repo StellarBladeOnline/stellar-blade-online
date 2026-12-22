@@ -139,7 +139,8 @@ struct Game {
   uint32_t skill_override_id = 0;
   std::set<std::string> no_name; // Texts the game makes no FName for.
 
-  Game() {
+  // extra: a test's own batches, whose templates are made as the shipped recipes' are.
+  explicit Game(std::initializer_list<const Batch *> extra = {}) {
     const uint64_t vtable = rebased(kTableVtable); // SB's UDataTable vtable, in the image.
     const auto donor_rows = [this](const Batch &b) {
       for (size_t i = 0; i < b.count; ++i) {
@@ -204,6 +205,8 @@ struct Game {
     for (const Batch *b : kSpBatches)
       donor_rows(*b);
     donor_rows(kOnlinemap);
+    for (const Batch *b : extra)
+      donor_rows(*b);
   }
   uint64_t vtable_at = 0;
 
@@ -299,6 +302,9 @@ struct Game {
     return skill_override && id == skill_override_id ? skill_override : by_id(Table::skill, id);
   }
   uint64_t stance(uint32_t id) { return id_name(tables[size_t(Table::stance)], id); }
+  // SB's lookups by FName (FUN_141a9b810, FUN_141a9b870): the row RowMap holds for that name.
+  uint64_t equipment(uint64_t n) { return find(tables[size_t(Table::equipment)], n); }
+  uint64_t item(uint64_t n) { return find(tables[size_t(Table::item)], n); }
   uint64_t by_id(Table t, uint32_t id) { return find(tables[size_t(t)], id_name(tables[size_t(t)], id)); }
 
   // A field of the added row's block: its FString text, its FName list's texts, its FString list's texts.
@@ -549,8 +555,13 @@ int main() {
       assert(size_t(world[k].t) == 25 + k && !std::strcmp(info.name, world[k].name) && info.size == world[k].size &&
              info.id && !info.transient[0]);
     }
-    static_assert(kTableCount == 45, "25 tables, Matrix XIII's seven, Lily's two, the records' three, the hall "
-                                     "lobbies' two, gun mode's one and Survival Protocol's five");
+    static_assert(kTableCount == 46, "25 tables, Matrix XIII's seven, Lily's two, the records' three, the hall "
+                                     "lobbies' two, gun mode's one, Survival Protocol's five and the characters' one");
+    // The characters' one, last: EquipmentTable (FStructParams 0x146db3a70: SizeOf 0x258, an Id at +0x10, no
+    // Transient property).
+    assert(size_t(Table::equipment) == 45 && !std::strcmp(table_info(Table::equipment).name, "EquipmentTable") &&
+           table_info(Table::equipment).size == 0x258 && table_info(Table::equipment).id &&
+           !table_info(Table::equipment).transient[0]);
     // Survival Protocol's five, last: each with its FStructParams' SizeOf in Ghidra on 26123051, an Id (UInt32) at
     // +0x10 and no Transient property.
     const struct {
@@ -1316,12 +1327,12 @@ int main() {
 
     // SB's lookups by ID find our rows: both CharacterTable rows, the 23 skills, both stances' names.
     Builder::ReadBack rb = b.read_back(g, g.tables);
-    assert(rb.character == 2 && rb.skills == 23 && rb.stance == 2);
+    assert(rb.character == 2 && rb.skills == 23 && rb.stance == 2 && rb.items == 2 && rb.equipment == 0);
     g.skill_override = 0x12345678, g.skill_override_id = 5002003;
     rb = b.read_back(g, g.tables);
     assert(rb.skills == 22);
     assert(describe_read(kLion, rb) == "lion rows by SB's lookups: CharacterTable 50020-50021 2/2, SkillTable "
-                                       "1004500-6000101 22/23, stance 500200-500201 2/2");
+                                       "1004500-6000101 22/23, stance 500200-500201 2/2, ItemTable 300013-300014 2/2");
 
     // A second run adds nothing: every row is in.
     const Answer again = b.run(g, kBase, g.tables, g.block);
@@ -1370,7 +1381,7 @@ int main() {
     rb = ob.read_back(g, g.tables);
     assert(rb.character == 0 && rb.skills == 1 && rb.stance == 0);
     assert(describe_read(kBolt, rb) ==
-           "bolt rows by SB's lookups: CharacterTable - 0/0, SkillTable 1003401 1/1, stance - 0/0");
+           "bolt rows by SB's lookups: CharacterTable - 0/0, SkillTable 1003401 1/1, stance - 0/0, ItemTable 32 1/1");
 
     // Matrix XIII's camp batch after them all, on its own Builder: its new rows from its own patches (AddRow), its
     // shipped rows copied back over themselves and never handed to AddRow, so the ID map still names each and RowMap
@@ -1459,7 +1470,7 @@ int main() {
            g.list_field(coop, 0x38, Kind::names) + "|NightOperation_Bullet_Shock_Buy");
     rb = sb.read_back(g, g.tables);
     assert(describe_read(kShop, rb) ==
-           "shop rows by SB's lookups: CharacterTable - 0/0, SkillTable - 0/0, stance - 0/0");
+           "shop rows by SB's lookups: CharacterTable - 0/0, SkillTable - 0/0, stance - 0/0, ItemTable 9011 1/1");
     // Lily's signal batch last, on its own Builder: its 24 quest rows added from its own patches (the groups' task
     // containers and the filters' list built in the pool and read back through their headers, the IDs in the quest
     // tables' ID maps), then TS_GoToTest_2 copied back over itself, never handed to AddRow, with no ID in the row or map
@@ -2016,6 +2027,28 @@ int main() {
     tables[size_t(Table::skill)] = 0x8;
     a = b.run(g, kBase, tables, g.block);
     assert(a.why == Why::table && g.adds.empty());
+  }
+
+  // ---- EquipmentTable: a Body row copied from BS_20 (40040) with its own ID and mesh path, then found by SB's lookup
+  // by FName ----
+  {
+    static constexpr Patch kPatches[] = {
+        {0x30, Kind::string, 0, "/Game/Art/Character/SBO/Lily/SBO_Lily_Artemis_Body.SBO_Lily_Artemis_Body"}};
+    static constexpr Row kRecipe[] = {{Table::equipment, "SBOChar_lily", "BS_20", 72000u, 0, 1}};
+    static constexpr Batch kEquip{"equiptest", kRecipe, 1, kPatches};
+    Game g({&kEquip});
+    Builder b(kEquip);
+    const Answer a = b.run(g, kBase, g.tables, g.block);
+    assert(a.state == State::rows && a.added == 1 && g.adds.size() == 1);
+    const Game::Add &row = g.adds[0];
+    assert(row.table == size_t(Table::equipment) && g.name_text(row.name) == "SBOChar_lily" &&
+           Game::field<uint32_t>(row, kIdAt) == 72000 &&
+           g.string_field(row, 0x30) == "/Game/Art/Character/SBO/Lily/SBO_Lily_Artemis_Body.SBO_Lily_Artemis_Body");
+    assert(g.id_name(g.tables[size_t(Table::equipment)], 72000) == g.name("SBOChar_lily"));
+    const Builder::ReadBack rb = b.read_back(g, g.tables);
+    assert(rb.equipment == 1 && rb.items == 0);
+    assert(describe_read(kEquip, rb) == "equiptest rows by SB's lookups: CharacterTable - 0/0, SkillTable - 0/0, "
+                                        "stance - 0/0, EquipmentTable 72000 1/1");
   }
 
   // ---- The answer word, the status line, the log lines ----

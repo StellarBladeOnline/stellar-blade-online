@@ -569,7 +569,10 @@ return {
         closet_back='Образ Stellar Closet вернулся.',
         closet_lost='Образ Stellar Closet сейчас не удалось вернуть. sbo character off попробует снова.',
         closet_stuck='Не удалось отложить образ Stellar Closet. Сначала sbo closet off.',said='%s',
+        own_save='Персонажи доступны только в кооперативном сохранении. Загрузите кооперативное сохранение и выберите снова.',
+        dlc='%s: нужно DLC %s.',
         creator={
+            dlc='Нужно DLC %s.',
             id_label='ID SBO (один раз, навсегда)',id_warn='Он выбирается один раз. Его нельзя будет изменить.',
             id_free='Этот ID свободен. Его нельзя будет изменить.',name_label='Имя персонажа',
             name_note='Свободно: у других игроков может быть такое же имя.',sbo_id='ID SBO',char_name='Имя',
