@@ -446,6 +446,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'story/adam/squad/ready', 'story/adam/ui/talk_box', 'story/adam/spot',
                               'story/adam/probe', 'story/adam/commands', 'story/adam/body/stand', 'story/adam/body/game', 'story/adam/body/holo',
                               'story/adam/body/load', 'story/adam/body/gestures', 'story/adam/talk/mouth',
+                              'story/adam/voice/voice', 'story/adam/voice/lengths', 'story/adam/voice/mouths',
                               'world/areas/commands', 'world/areas/lines', 'world/areas/rule',
                               'world/areas/voice', 'world/areas/lengths',
                               'world/markers/markers',

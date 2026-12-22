@@ -58,11 +58,14 @@ local function away()
     local read,held=pcall(function() return Player.her():IsAttachedToLevelSequenceWithoutPlayable()==true end)
     return read and held
 end
--- His mouth and his gestures while a line of his shows (talk/mouth.lua, body/gestures.lua), on his body.
+-- His voice (voice/voice.lua), his mouth and his gestures while a line of his shows (talk/mouth.lua, body/gestures.lua),
+-- on his body.
 local stand -- body/stand.lua's, made below.
 local U,Keep=require('core.unreal'),require('core.keep')
 local Mouth,Gestures=require('story.adam.talk.mouth'),require('story.adam.body.gestures')
 Keep.want(Gestures.paths())
+local Voice=require('story.adam.voice.voice')
+local voice=Voice.new({log=log})
 local names={} -- The engine's name of each text used here, made once.
 local function fname(s)
     names[s]=names[s] or FName(s)
@@ -78,9 +81,14 @@ local function gesture(f,...)
     local ok,why=pcall(f,...)
     if not ok then log('gesture: '..tostring(why)) end
 end
+-- His mouth follows the wave when it plays, else the letters of the text.
 local function speak(line,text,secs)
-    mouth.say(line and Mouth.of(text) or nil)
-    gesture(gestures.line,line,secs)
+    if not line then voice.stop() end
+    local wave=line and Voice.wave(line)
+    local voiced=wave and voice.play(wave)
+    mouth.say(line and (voiced and require('story.adam.voice.mouths')[wave] or Mouth.of(text)) or nil)
+    gesture(gestures.line,line,voiced or secs)
+    return voiced
 end
 local talk=require('story.adam.talk.talk').new({speak=speak,words=M.words,class=function() return M.classes.state() end,
     seen=function() return seen()==true end,mark=mark,

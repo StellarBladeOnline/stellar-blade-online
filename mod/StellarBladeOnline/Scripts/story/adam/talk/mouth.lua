@@ -2,8 +2,9 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- story.adam's copy of online/tour/voice/mouth.lua (Lily's), with Adam's shapes and a mouth made from the text.
--- story/adam/talk/mouth.lua: Adam's mouth while a line of his shows. He has no voice yet, so of() makes the opening
--- from the letters: a digit 0 (shut) to 9 (wide) for each byte. talk.lua gives a line PER s for each byte. Each frame
+-- story/adam/talk/mouth.lua: Adam's mouth while a line of his shows. Its opening is a digit 0 (shut) to 9 (wide) for
+-- each PER s of the line. voice/mouths.lua has the digits of each wave. of() makes them from the letters for a line
+-- with no wave: one a byte, as talk.lua gives a line PER s for each byte. Each frame
 -- of a line the digits give the opening, eased, and SHAPES the weights of his face's mouth shapes (the morph targets of
 -- CH_NPC_Adam_01_Face_Jali). His face follows his body's pose. A following face adds its own weights last
 -- (USkeletalMeshComponent::UpdateSlaveComponent 0x144116570, Ghidra on build 26123051, 21 December 2026). The per-frame
