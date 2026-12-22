@@ -432,6 +432,7 @@
 #include "online/modes/nightop/probe.h"
 #include "online/modes/nightop/roxanne.h"
 #include "online/modes/nightop/shop_ui.h"
+#include "world/residents/salon.h"
 #include "world/teamshop/shop_ui.h"
 #include "world/maps/sboxion/sboxion.h"
 #include "world/maps/outlands/outlands.h"
@@ -449,6 +450,8 @@
 #include "fight/classes/wheel/lock.h"
 #include "world/raids/beat.h"
 #include "world/raids/raid.h"
+#include "world/markers/markers.h"
+#include "world/mapmarks/mapmarks.h"
 #include "story/escalation/ending.h"
 #include "story/escalation/missions.h"
 #include "online/modes/photohunt/photohunt.h"
@@ -533,6 +536,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "online/entry/title_game.inc" // After fight_game_shared.inc: its game_function and fault_filter.
 #include "online/modes/nightop/nightop_game.inc"
 #include "world/teamshop/teamshop_game.inc" // After debug_game_shared.inc and rows_game.inc: its UI calls and names.
+#include "world/residents/salon_game.inc"   // After debug_game_shared.inc: its UI calls and ui_reads.
 // After debug_game_shared.inc and fight_game_shared.inc: its UI finder and game_function.
 #include "online/modes/photohunt/photohunt_game.inc"
 #include "glue/tick/anim_game_shared.inc"
@@ -583,6 +587,8 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "fight/tiers/remix/remix_game.inc" // After tiers_game.inc: its group, hold, loads and latch.
 #include "world/raids/raid_game.inc"
 #include "fight/scaling/scaling_game.inc" // Likewise.
+#include "world/markers/markers_game.inc" // Likewise.
+#include "world/mapmarks/mapmarks_game.inc" // Likewise. Also after rows_game.inc: its MapFind.
 #include "glue/tick/worker.inc"
 #include "online/partner/bench_worker.inc" // After worker.inc: its dir, read_file, capture and sent_table.
 #include "glue/tick/saves_worker_shared.inc"
@@ -622,6 +628,8 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "fight/tiers/tiers_worker.inc"         // After fight_worker_shared.inc: its fault_where.
 #include "fight/scaling/scaling_worker.inc"     // Likewise.
 #include "world/raids/raid_worker.inc"
+#include "world/markers/markers_worker.inc" // After fight_worker_shared.inc: its fault_where.
+#include "world/mapmarks/mapmarks_worker.inc" // Likewise. Also its swap_slot.
 #include "online/group/travel_worker.inc"
 #include "online/saves/shortcut_worker.inc"
 #include "cutmenus/items_worker.inc"
@@ -919,6 +927,16 @@ extern "C" __declspec(dllexport) int sbo_pause_open_equip(void *) noexcept {
 extern "C" __declspec(dllexport) int sbo_class_open_skills(void *) noexcept {
   using namespace sbo::pose;
   return static_cast<int>(game_pinned && !blocked ? class_open_skills() : sbo::skills_open::Open::off);
+}
+
+// Called by Lua on the game thread at the press at Kasim in SBO Xion (package.loadlib(dll, "sbo_salon_open")), in
+// lua_CFunction's shape, the Lua state ignored. The answer is the result count, world/residents/salon.h's Open: Lua
+// passes 4 arguments and gets back 1 when SB's Hair Salon page opened, 2 when it was open, 3 when nothing changed (not
+// playing, the pause menu open, a request waiting, SB's refusal), 4 when the part is off (not the pinned build, sbo
+// off, or after its fault). Never throws, never waits.
+extern "C" __declspec(dllexport) int sbo_salon_open(void *) noexcept {
+  using namespace sbo::pose;
+  return static_cast<int>(game_pinned && !blocked ? salon_open() : sbo::salon::Open::off);
 }
 
 // Called by Lua on the game thread each 250 ms pass near a camp phone booth (package.loadlib(dll, "sbo_phone")), in
@@ -1264,6 +1282,14 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // or its first fault (the job then ends at its next turn).
   if (game_pinned && !scaling_faulted && !blocked)
     scaling_tick();
+  // SBO's targets in SB's quest target list, their own latch: a look each frame while Lua wants some or some are in it;
+  // after sbo off only until they are out, none after their first fault.
+  if (game_pinned && !markers_faulted)
+    markers_tick();
+  // SB's map in SBO Xion, its own latch: a look each frame while Lua wants marks on it or SB's row is SBO Xion's; after
+  // sbo off only until the row is back, none after its first fault.
+  if (game_pinned && !mapmarks_faulted)
+    mapmarks_tick();
   // The class wheel, its own latch: the detour in while Lua asks it, then the grenades each 250 ms; after sbo off or its
   // first fault only to take the detour out (fight/classes/wheel_game.inc).
   if (game_pinned)

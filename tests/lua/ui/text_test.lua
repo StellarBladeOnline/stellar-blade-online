@@ -74,11 +74,11 @@ end end
 -- Every one of the 22 tables names the ghost's drone, sounds and faces rows.
 for culture,t in pairs(T) do if type(t)=='table' and t.row and t.row.dyes then
     assert(type(t.row.drone)=='string' and type(t.row.sounds)=='string' and type(t.row.faces)=='string',culture) end end
--- The modules' names for the off notice: exactly T.en's 46 keys in every table (tests/tools/modules_test.py checks
+-- The modules' names for the off notice: exactly T.en's 49 keys in every table (tests/tools/modules_test.py checks
 -- them against main.lua's MODULES).
 local MODULE_KEYS=0
 for _ in pairs(T.en.modules) do MODULE_KEYS=MODULE_KEYS+1 end
-assert(MODULE_KEYS==46,'T.en.modules: '..MODULE_KEYS..' names')
+assert(MODULE_KEYS==49,'T.en.modules: '..MODULE_KEYS..' names')
 for name,t in pairs(T) do
     if type(t)=='table' and next(t) then
         local n=0
@@ -845,17 +845,17 @@ for name in pairs(CULTURES) do
         assert(label:find(tier,1,true) and label:find(tostring(i),1,true),name..'.escalation.tier '..i..': '..label)
         local raised=e.raised:format(tier,i)
         assert(raised:find(tier,1,true) and Chat.clean(raised)==raised,name..'.escalation.raised '..i..': '..raised)
-        local done=e.mission:format(tier,11)
-        assert(done:find(tier,1,true) and done:find('11.*11') and Chat.clean(done)==done,name..'.escalation.mission '..i)
+        local done=e.mission:format(tier,13)
+        assert(done:find(tier,1,true) and done:find('13.*13') and Chat.clean(done)==done,name..'.escalation.mission '..i)
     end
-    fits(name..'.escalation.done',e.done:format(11),LABEL)
-    assert(e.done:format(5):find('11',1,true) and e.how:find('10',1,true) and not e.how:find('13',1,true),
-        name..'.escalation.how: missions 1 to 10 and one ending, 11 clears')
+    fits(name..'.escalation.done',e.done:format(13),LABEL)
+    assert(e.done:format(5):find('13',1,true) and e.how:find('12',1,true) and not e.how:find('15',1,true),
+        name..'.escalation.how: missions 1 to 12 and one ending, 13 clears')
     for _,k in ipairs({'broken_why','how','top'}) do
         fits(name..'.escalation.'..k,e[k],156)
         assert(not e[k]:find('%',1,true),name..'.escalation.'..k..': a %')
     end
-    assert(e.areas==nil and #e.names==13,name..'.escalation.names: 13 missions')
+    assert(e.areas==nil and #e.names==15,name..'.escalation.names: 15 missions')
     for i,text in ipairs(e.names) do fits(name..'.escalation.names.'..i,i..'  '..text,LABEL) end
     for _,k in ipairs({'is_done','is_open'}) do fits(name..'.escalation.'..k,e[k],VALUE) end
     for _,k in ipairs({'mission_fresh','end_fresh','mission_open','mission_end'}) do

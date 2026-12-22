@@ -2,10 +2,10 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Its camera calls (take and give back the view, the sweep) are a copy of fight/enemies/spectate.lua's.
--- online/tour/intro/pan.lua: the camera of Lily's intro (LILY-03). look('adam') or look('aria') blends this player's
--- view to a fixed shot before that NPC (Schizo, 17 December: a blend to a fixed shot near each, the pans always play in
--- full). look(nil) blends it back to EVE. busy() is true while a pan plays (its BLEND, then HOLD) and for the BLEND
--- back to EVE, so her input never comes back before her view. Only this player's camera moves and nothing is paused.
+-- online/tour/intro/pan.lua: the camera of Lily's intro (LILY-03). look('adam'), look('aria') or look('lily') blends
+-- this player's view to a fixed shot before that NPC (Schizo, 17 December: a blend to a fixed shot near each, the pans
+-- always play in full). look(nil) blends it back to EVE. busy() is true while a pan plays (its BLEND, then HOLD) and for
+-- the BLEND back to EVE, so her input never comes back before her view. Only this player's camera moves and nothing is paused.
 -- The view is taken only from EVE's pawn or from a camera of ours, so a cutscene keeps its own. An NPC past REACH of
 -- EVE has no body (story/adam/body/stand.lua's and fight/classes/trainer/aria.lua's NEAR), so there is no pan. A pan
 -- that fails is logged and the intro goes on.
@@ -14,15 +14,25 @@
 -- paths stay in the stores, so the next Lua load removes the cameras this one left.
 local Pan={BLEND=1.2,HOLD=3,GONE=1, -- s
     BACK=260,UP=150,AIM=120,REACH=15000} -- cm: before the NPC, over their floor, the height it looks at.
-local IDS={'adam','aria'}
+-- Lily speaks, so her shot is close: her mouth and her hands. SIDE: degrees round her to her right, where her gestures
+-- look (seen in game on 21 December 2026), or to her left while EVE stands within NEAR cm on her right. No hold: a press
+-- goes on once the blend is over.
+Pan.SHOTS={lily={BACK=160,UP=145,AIM=128,SIDE=30,NEAR=300,HOLD=0}}
+local IDS={'adam','aria','lily'}
 -- Where the camera stands and how it turns: BACK before place p ({feet, yaw}), looking back at them. Without a yaw (no
--- body stands there) it is on the side of eve.
-function Pan.shot(p,eve)
-    local f=p.feet
-    local yaw=p.yaw or math.deg(math.atan(eve.Y-f.Y,eve.X-f.X))
+-- body stands there) it is on the side of eve. id: SHOTS' numbers in place of Pan's.
+function Pan.shot(p,eve,id)
+    local f,s=p.feet,Pan.SHOTS[id] or Pan
+    local dx,dy=eve.X-f.X,eve.Y-f.Y
+    local toward=math.deg(math.atan(dy,dx)) -- EVE's side.
+    local yaw=p.yaw or toward
+    if s.SIDE then
+        local theirs=dx*dx+dy*dy<s.NEAR*s.NEAR and (toward-yaw)%360<180
+        yaw=yaw+(theirs and -s.SIDE or s.SIDE)
+    end
     local r=math.rad(yaw)
-    return {X=f.X+math.cos(r)*Pan.BACK,Y=f.Y+math.sin(r)*Pan.BACK,Z=f.Z+Pan.UP},
-        {Pitch=math.deg(math.atan(Pan.AIM-Pan.UP,Pan.BACK)),Yaw=yaw+180,Roll=0}
+    return {X=f.X+math.cos(r)*s.BACK,Y=f.Y+math.sin(r)*s.BACK,Z=f.Z+s.UP},
+        {Pitch=math.deg(math.atan(s.AIM-s.UP,s.BACK)),Yaw=yaw+180,Roll=0}
 end
 -- o: place(id) ({feet, yaw or nil} or nil), me() (core/where.lua's), store(id) (core/link.lua's store), log(m), now()
 -- in s, actors (core/actors.lua), player (core/player.lua), unreal (core/unreal.lua).
@@ -44,7 +54,7 @@ function Pan.new(o)
         end
         return false
     end
-    local function take(id)
+    local function take(id,cut)
         local pc,eve,m,p=player.controller(),player.her(),o.me(),o.place(id)
         if not (pc and eve and m and p) then return false end
         local dx,dy=m.at.X-p.feet.X,m.at.Y-p.feet.Y
@@ -53,14 +63,15 @@ function Pan.new(o)
         if not view or not (U.address(view)==U.address(eve) or ours(view)) then return false end
         local c=alive(id)
         if not c then
-            local at,rot=Pan.shot(p,m.at)
+            local at,rot=Pan.shot(p,m.at,id)
             c=actors.spawn(eve:GetWorld(),at,rot,{camera=true})
             cams[id]=c
             o.store(id).save(c.path)
             c.mesh:SetFieldOfView(U.value_of(pc.PlayerCameraManager:GetFOVAngle()))
         end
-        pc:SetViewTargetWithBlend(c.actor,Pan.BLEND,0,0,false)
-        shown,till,gone_at=id,o.now()+Pan.BLEND+Pan.HOLD,nil
+        local blend=cut and 0 or Pan.BLEND
+        pc:SetViewTargetWithBlend(c.actor,blend,0,0,false)
+        shown,till,gone_at=id,o.now()+blend+(Pan.SHOTS[id] or Pan).HOLD,nil
         o.log('intro: camera on '..id)
         return true
     end
@@ -99,10 +110,10 @@ function Pan.new(o)
             end
         end
     end
-    -- id: 'adam', 'aria' or nil (EVE). One that cannot be shown gives the view back.
-    function self.look(id)
+    -- id: 'adam', 'aria', 'lily' or nil (EVE). One that cannot be shown gives the view back. cut: no blend.
+    function self.look(id,cut)
         if id and id==shown then return end
-        if not (id and guard(function() return take(id) end)) then guard(give) end
+        if not (id and guard(function() return take(id,cut) end)) then guard(give) end
     end
     function self.busy() return o.now()<till end
     -- The cameras an earlier Lua load left: the view back on EVE if one had it, then swept.

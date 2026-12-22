@@ -16,11 +16,12 @@
 #include "game/bike.h" // object_path: the form SB's streamable manager takes.
 
 namespace sbo::keep {
-// About 190 paths are asked today (the UI kit's 74, SBO Xion's people 27, the weather 24, gun mode 20 and the rest):
-// 128 filled up on 2026-12-04 (keep=128 128 125, the rest refused), so twice that leaves room. Every array sized from
-// it grows with it (glue/tick/keep_game.inc's batches, 256 x 193 bytes of path text; kFileBytes); core/keep.lua's
-// Keep.MAX is the same number.
-constexpr int kMaxPaths = 256;
+// About 280 paths are asked today (the UI kit's 77, SBO Xion's people and their gestures 50, the weather 24, gun mode
+// 20 and the rest): 128 filled up on 2026-12-04, 256 on 2026-12-21 (keep=256 256 254, the UI's last refused). Half as
+// many again leaves room for the mission menu's pictures. Every array sized from it grows with it
+// (glue/tick/keep_game.inc's batches, 384 x 193 bytes of path text; kFileBytes). core/keep.lua's Keep.MAX is the same
+// number.
+constexpr int kMaxPaths = 384;
 constexpr size_t kMaxPath = 192; // As anim::kMaxPath.
 constexpr uint64_t kPollMs = 250;
 constexpr size_t kFileBytes = kMaxPaths * (kMaxPath + 2); // sbo-keep.txt at its longest, "\r\n" line ends.

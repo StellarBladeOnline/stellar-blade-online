@@ -123,6 +123,14 @@ The class emblems are pictures of the mod folder, `Scripts/fight/classes/emblems
 drawn with Gemini). Each is imported once with `ImportFileAsTexture2D`, as the guide's art. A failed import is logged
 once a class. The middle then shows SB's frame alone.
 
+### Lieutenant Aria's training ground
+
+In SBO Xion a small training ground stands around Lieutenant Aria: a light post over her, a hologram of SB's common
+infected soldier on a projector plate, a crate with a case, a cabinet and an ammunition dispenser. Every part is a mesh of
+SB on one plain actor with no collision. The hologram is no SB character. It has no row and no AI, so it cannot fight,
+die or reach a save. The ground stands while her body stands and goes with it, also at `sbo off`. Its parts load off the
+game thread, one prop a pass. A part that is late or missing is said once in the log and the others stand without it.
+
 ### Talking to Lieutenant Aria
 
 Her talk works like Roxanne's in SB (Schizo, 15 December). SB's interact button near her starts a short back and forth
@@ -326,7 +334,10 @@ EVE, every 2 s at most and not while she is down or in a cutscene.
 | `fight/classes/ui/tree/view.lua` | the tree screen drawn with the kit: its two groups, the input, the hover, the textures, the guards |
 | `fight/classes/trainer/talk.lua` | Lieutenant Aria's talk: the sets, the choice list, the picks, the wait for her page or the tree screen |
 | `fight/classes/trainer/voice.lua` | her talk's waves played as 2D sounds, one at a time; logs the step that failed |
+| `fight/classes/trainer/gestures.lua` | her gestures while she speaks, SB's own talk clips of EVE in the realm AnimBP's slot |
 | `fight/classes/trainer/lengths.lua` | each wave's length in seconds, written by `tools/classes/aria_voice/build.py` |
+| `fight/classes/trainer/ground/ground.lua` | her training ground: the props, their places, the lights, when it stands |
+| `fight/classes/trainer/ground/game.lua` | the engine calls of the training ground |
 | `fight/classes/ui/talk_box.lua` | her talk drawn with the kit: the line, the list, the input, the hover, the guards |
 | `fight/classes/ui/wheel.lua` | the class wheel's pages on the kit's wheel (`ui/kit/wheel.lua`) and what a choice does |
 | `fight/classes/commands.lua` | `sbo class` |
@@ -487,12 +498,11 @@ pays 400 XP a mission. The nodes of tier 1 can be bought. A raid kill pays 100 X
   chosen at that moment. With no class its XP is lost.
 - The file keeps the highest tier and count of missions that was paid. A tier that rose also pays what was left of the
   tiers before it. Missions done before the file existed are paid once. With no class chosen the missions wait. A tier
-  has 13 story missions. The next tier opens after 11 clears (missions 1 to 10 and one finale), so a tier passed since
-  pays 11 missions at most. A finale played at that tier after it rose is not paid. A paid count of 14 in a file from
-  when a tier had 14 counts as all 13. The file does not say which count it is of, so a paid count of 13 or less from
-  then stays as it is: a player in the middle of a tier at the update may get no XP for one mission of that tier. The
-  escalation file moved to 13 the same way can count fewer missions done than were paid. Those pay nothing until the
-  count passes the paid one. No XP is paid twice.
+  has 15 story missions. The next tier opens after 13 clears (missions 1 to 12 and one finale), so a tier passed since
+  pays 13 missions at most. A finale played at that tier after it rose is not paid. The file does not say how many
+  missions a tier had when it was written, so a paid count from when it had 13 or 14 stays as it is. Matrix 11 counted as
+  one mission then, so its two new parts are paid once after the update. The escalation file moved from 14 missions can
+  count fewer missions done than were paid. Those pay nothing until the count passes the paid one.
 - Skill XP waits in memory for the next write, 30 s after the last one at most. It goes to the class that used the
   skill, also when another one was chosen since. Nothing is read or written in a frame.
 - While the difficulty file does not read or `story.escalation` is off, nothing counts. The ledger's lines and the

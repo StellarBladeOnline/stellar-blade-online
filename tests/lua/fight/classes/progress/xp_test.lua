@@ -160,12 +160,11 @@ g.fight,g.done=false,nil
 -- off a coop save the ledger is not read
 g.key,g.asked=nil,0; x.used(); pass(); assert(g.asked==0)
 -- Story missions: 400 x tier each, once for each mission and tier, also those of the tiers passed since.
--- A tier has 13. A tier passed since pays 11 at most: it rose after 11 clears. A paid count of 14 (a file from when a
--- tier had 14) is all of them.
-for _,c in ipairs({{2,5,2,7,1600},{1,12,2,0,0},{1,12,3,2,8800+2400},{1,0,1,3,1200},{1,0,2,5,4400+4000},
-        {1,11,2,0,0},{1,10,2,0,400},{1,12,2,3,2400},
-        {1,0,1,0,0},{1,13,2,0,0},{1,14,2,0,0},{1,14,2,3,2400},{1,14,1,13,0},{3,4,1,0,0},{3,4,1,5,0},{3,4,3,4,0},
-        {3,4,3,3,0},{3,4,3,5,1200},{6,0,6,13,31200},{1,3,nil,5,0},{1,3,false,5,0},{1,3,0,5,0}}) do
+-- A tier has 15. A tier passed since pays 13 at most: it rose after 13 clears.
+for _,c in ipairs({{2,5,2,7,1600},{1,14,2,0,0},{1,14,3,2,10400+2400},{1,0,1,3,1200},{1,0,2,5,5200+4000},
+        {1,13,2,0,0},{1,12,2,0,400},{1,14,2,3,2400},
+        {1,0,1,0,0},{1,15,2,0,0},{1,15,2,3,2400},{1,15,1,15,0},{3,4,1,0,0},{3,4,1,5,0},{3,4,3,4,0},
+        {3,4,3,3,0},{3,4,3,5,1200},{6,0,6,15,36000},{1,3,nil,5,0},{1,3,false,5,0},{1,3,0,5,0}}) do
     local got=Xp.missions({c[1],c[2]},c[3],c[4])
     assert(got==c[5],('%d.%d to %s.%d: %d'):format(c[1],c[2],tostring(c[3]),c[4],got))
 end
@@ -187,9 +186,9 @@ local function mark() return saved and saved:match(' missions=(%S+) ') end
 V2='v2 day=2026-12-14 got=0 used=0 missions=%s last=-\n'
 begin(nil); assert(play('lancer',1,3)==1200 and mark()=='1.3' and play('lancer',1,3)==0 and writes==1)
 assert(play('lancer',1,4)==400 and mark()=='1.4' and saved:find(' got=0 ',1,true),'the day does not count them')
-begin(nil); assert(play('lancer',2,5)==8400 and mark()=='2.5')
--- tier 1 rose after 11 clears: its third finale was never played and pays nothing
-begin(V2:format('1.12')); assert(play('lancer',2,0)==0 and mark()=='1.12' and play('lancer',2,1)==800 and mark()=='2.1')
+begin(nil); assert(play('lancer',2,5)==9200 and mark()=='2.5')
+-- tier 1 rose after 13 clears: its third finale was never played and pays nothing
+begin(V2:format('1.14')); assert(play('lancer',2,0)==0 and mark()=='1.14' and play('lancer',2,1)==800 and mark()=='2.1')
 -- no class: the XP waits for one and comes once
 begin(nil)
 for done=1,3 do assert(play(nil,1,done)==0) end

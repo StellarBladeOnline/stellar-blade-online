@@ -11,6 +11,8 @@ local UE=require('UEHelpers')
 local Stand=require('story.adam.body.stand')
 local Load=require('story.adam.body.load')
 local Holo=require('story.adam.body.holo')
+local Gestures=require('story.adam.body.gestures')
+local Keep=require('core.keep')
 local valid,find=U.valid,U.find
 local Game={}
 local SKINNED='/Script/Engine.SkeletalMeshComponent'
@@ -39,14 +41,29 @@ local function follow(actor,body,mesh)
     c:SetMasterPoseComponent(body,false)
     return c
 end
--- The parts as one actor: {actor=, path=, mesh=, face=}. Raises with nothing left behind.
+-- His idle: a montage his gestures blend with (gestures.lua): the instance it plays on. Without his idle clip his
+-- standing blend space alone, and nil.
+local function animate(mesh,stand)
+    local idle=Keep.get(Gestures.IDLE_PATH)
+    if idle then
+        mesh:PlayAnimation(idle,true)
+        local anim=valid(mesh:GetAnimInstance())
+        local montage=anim and valid(Gestures.play(anim,idle,FName(Gestures.SLOT),Gestures.LOOPS))
+        if montage then
+            mesh:PlayAnimation(montage,true) -- Looped for good, at full weight at once.
+            return anim
+        end
+    end
+    mesh:PlayAnimation(stand,true)
+end
+-- The parts as one actor: {actor=, path=, mesh=, face=, anim= (animate's)}. Raises with nothing left behind.
 function Game.spawn(got,at,yaw)
     local eve=assert(valid(UE.GetPlayer()),'no EVE in the world')
     local d=Actors.spawn(eve:GetWorld(),{X=at.X,Y=at.Y,Z=at.Z-down(eve)},{Pitch=0,Yaw=yaw,Roll=0},
         {path=Stand.PARTS[1].path})
     local ok,why=pcall(function()
         d.mesh.VisibilityBasedAnimTickOption=ONLY_WHEN_RENDERED
-        d.mesh:PlayAnimation(got.stand,true)
+        d.anim=animate(d.mesh,got.stand)
         d.face=follow(d.actor,d.mesh,got.face)
     end)
     if not ok then

@@ -38,6 +38,9 @@ local shipped=new()
 assert(shipped.hint()==nil and shipped.press()==false and #f.opened==0,'Far from both spots: no spot')
 f.me={at={X=c[1],Y=c[2],Z=c[3]},map=MAP}
 assert(shipped.hint().say(W)==W.spmenu.cabinet,'On the shipped cabinet spot')
+assert(shipped.hint().npc==nil,'The cabinet is nobody')
+f.me={at={X=v[1],Y=v[2],Z=v[3]},map=MAP}
+assert(shipped.hint().say(W)==W.spmenu.vending and shipped.hint().npc.Y==-2105.1,'At Kaya\'s counter: her talk prompt')
 f.me={at={X=0,Y=0,Z=0},map=MAP}
 
 -- Made-up coordinates, test only.

@@ -2,16 +2,16 @@
 
 Module `story.escalation` (the code keeps that name, so files and other modules keep working). Every coop save has a
 difficulty tier from its first moment, story finished or not: Dawn (1), Dusk (2), Eclipse (3), Abyss (4), Void (5) and
-Extinction (6). A save starts on Dawn. The next tier opens once the current one is cleared: missions 1 to 10 and one of
-the three finales done at it, 11 clears. One ending is enough. Raid
+Extinction (6). A save starts on Dawn. The next tier opens once the current one is cleared: missions 1 to 12 and one of
+the three finales done at it, 13 clears. One ending is enough. Raid
 zone bosses count as above, at or below that tier. The save's enemies and bosses fight at that tier. Nothing has to be
 opened and there is no way back.
 
 The page as it was then and the gap rule passed a game test alone on 14 December 2026 (8dcb960df). The
 enemies' tier and the page's list of missions passed another one that day (2bfe3b863), with a save whose first 8
 missions were done before: none counted. Dawn on a save with no file, the count of a first story run, the new game rule
-and the rise by story missions are not tested in the game yet. No Coop session was tried. The 13 missions of 16 December
-2026 (the boss kills, the v2 file moved to v3) are not tested in the game yet.
+and the rise by story missions are not tested in the game yet. No Coop session was tried. The missions that
+end at a boss kill and an old file moved to the 15 missions are not tested in the game yet.
 
 ## What players see
 
@@ -21,7 +21,7 @@ The page Difficulty on the SBO menu's Modes tab:
 |---|---|
 | No coop save loaded | Load a coop save first |
 | The save's file cannot be read | The difficulty file is damaged |
-| Otherwise | The tier by its name and its place (`Dusk, tier 2 of 6`), its clears of 11 there, then a row for each mission |
+| Otherwise | The tier by its name and its place (`Dusk, tier 2 of 6`), its clears of 13 there, then a row for each mission |
 
 A save with no file shows `Dawn, tier 1 of 6` at once. The page shows only while the module `world.raids` is on and
 Survival Protocol with its SBO mode is installed. It needs no raid line of Survival Protocol, so it also shows while the
@@ -30,7 +30,7 @@ Raid bosses page has no title. Online has no Difficulty page.
 A mission's row has its number, its name and Done or Open. Select on a mission that is not done says how to do it now. A
 mission seen not done at this tier (`fresh`) is finished on the coop slot the tier belongs to. A mission done before it
 was counted (`open`) needs New Game+ on that slot. For missions 1 to 3 it also names the [replay](replay.md) and its
-command, unless the save is in coop slot 5, which the replay save replaces. For the finales (11 to 13) it says to load the
+command, unless the save is in coop slot 5, which the replay save replaces. For the finales (13 to 15) it says to load the
 save once after the ending. In a replay save the slot named is that of the save it was made from.
 
 Missions 4, 5, 6, 7 and 10 are one whole quest each. Their name is the game's own title of that quest in the game's
@@ -47,7 +47,7 @@ reached.
 No raid boss raises the tier. What the tier changes in a raid zone's fight and in its pay is in
 [Raid bosses](../world/raids.md#difficulty).
 
-`sbo difficulty` (or `sbo difficulty status`) logs the tier by its name, the 13 missions with their state and the raw
+`sbo difficulty` (or `sbo difficulty status`) logs the tier by its name, the 15 missions with their state and the raw
 reads below. No command sets a tier.
 
 ## The enemies' tier
@@ -71,10 +71,10 @@ run does not have to hold them all. Each mission has one of three states:
 | `fresh` | Seen not done at this tier and on this New Game+ count: it counts once it is done |
 | `done` | Done at this tier |
 
-A notice says each mission done and the clears of 11. With missions 1 to 10 and one finale done the next tier opens by
+A notice says each mission done and the clears of 13. With missions 1 to 12 and one finale done the next tier opens by
 itself and every mission is `open` again. At tier 6 the list stays full.
 
-A read counts once the same 13 digits stood for 3 s and place 1 is not `0` (`Quest_Epic_01` or `Quest_Epic_02` is
+A read counts once the same 15 digits stood for 3 s and place 1 is not `0` (`Quest_Epic_01` or `Quest_Epic_02` is
 held). The game clears the quests while a save loads, so a read without the first quest proves nothing. Another save starts the 3 s anew. The missions done
 are written before the tier rises, so a game closed in between raises it after the next load.
 
@@ -91,7 +91,7 @@ Dawn is the game's own enemies, so nothing fights below it: its missions count w
 done then does not count later either. A mission not done yet gets its mark again once the enemies are at the tier. A stop
 under 3 s changes nothing. `UE4SS.log` says once when it starts. A host at the guest's tier or above gives her the tick.
 
-The finales (places 11 to 13), the story's end, are read in the world like the others. New Game+ clears them. So when no
+The finales (places 13 to 15), the story's end, are read in the world like the others. New Game+ clears them. So when no
 notice came after the ending, load that save once before you start New Game+ on it. The start of a New Game+ is no proof of the ending: the game
 also offers it on a save whose count is above 0 and whose story is not finished (`FUN_141cd7310`).
 
@@ -116,7 +116,7 @@ applies in a replay save. `sbo difficulty` adds the save to its line, for exampl
 
 ## The story's end
 
-The three finales (places 11 to 13) are each the story's end: the achievement `Nest_Ending` (AchievementTable ID 10144)
+The three finales (places 13 to 15) are each the story's end: the achievement `Nest_Ending` (AchievementTable ID 10144)
 is completed. Every ending completes it. Until SBO replays the finale, any ending ticks all three: save Lily
 (`Quest_Epic_14_1`, 900119), kill Lily (`Quest_Epic_14_2`, 900120) and kill the Elder (`Quest_Epic_14_3`, 900121) are not
 told apart. `native/src/story/escalation/ending.h` looks the achievement up in the set at EVE's FSBActor
@@ -142,7 +142,7 @@ is in the world. `sbo difficulty` shows both reads.
 
 ## The story missions
 
-The status line `missions=<13 digits>` says how far each story mission is on the loaded coop save
+The status line `missions=<15 digits>` says how far each story mission is on the loaded coop save
 (`native/src/story/escalation/missions.h`):
 
 | Place | Mission | Held while | Done when |
@@ -151,13 +151,15 @@ The status line `missions=<13 digits>` says how far each story mission is on the
 | 2 | Eidos 7 to the Corrupter | `Quest_Epic_02` is held | 900125 is completed |
 | 3 | Eidos 7 to Gigas | `Quest_Epic_02` is held | `Quest_Epic_02` is complete |
 | 4 | Altess Levoire | `Quest_Epic_04` (17) | it is complete |
-| 5 | Matrix 11 | `Quest_Epic_06` (19) | it is complete |
-| 6 | Abyss Levoire | `Quest_Epic_08` (21) | it is complete |
-| 7 | Secret Garden | `Quest_Epic_Hidden` (30) | it is complete |
-| 8 | Spire 4 to the second Belial fight | `Quest_Epic_10` (23) | 900138 is completed |
-| 9 | Spire 4 to the end | `Quest_Epic_10` | `Quest_Epic_10` is complete |
-| 10 | Last Fragment | `Quest_Epic_12` (25) | it is complete |
-| 11 to 13 | The finales: save Lily, kill Lily, kill the Elder | - | the story's end (`ending=1`) |
+| 5 | Matrix 11 to the Stalker | `Quest_Epic_06` (19) is held | 900130 is completed |
+| 6 | Matrix 11 to the Juggernaut | `Quest_Epic_06` is held | 900131 is completed |
+| 7 | Matrix 11 to Tachy | `Quest_Epic_06` is held | `Quest_Epic_06` is complete |
+| 8 | Abyss Levoire | `Quest_Epic_08` (21) | it is complete |
+| 9 | Secret Garden | `Quest_Epic_Hidden` (30) | it is complete |
+| 10 | Spire 4 to the second Belial fight | `Quest_Epic_10` (23) | 900138 is completed |
+| 11 | Spire 4 to the end | `Quest_Epic_10` | `Quest_Epic_10` is complete |
+| 12 | Last Fragment | `Quest_Epic_12` (25) | it is complete |
+| 13 to 15 | The finales: save Lily, kill Lily, kill the Elder | - | the story's end (`ending=1`) |
 
 `Quest_Epic_01`, `03`, `05`, `07` and `09` are talks. Burning Xion (`Quest_Epic_11`) and `Quest_Epic_13` are no mission
 either. A replay save starts at `Quest_Epic_02`, so that quest holds mission 1 too.
@@ -175,7 +177,7 @@ quests.
 answer or the quests cannot be read. There is no line after `sbo off`, on another build of the game and after a fault in this read. The fault is
 logged once.
 
-The game clears the quests while a save loads and then puts them back. So thirteen zeros do not prove that no mission was
+The game clears the quests while a save loads and then puts them back. So fifteen zeros do not prove that no mission was
 started. After a load the line may still show the last save's answer for a second.
 
 ## The file
@@ -183,7 +185,7 @@ started. After a load the line may still show the last save's answer for a secon
 `sbo-escalation-<SteamID>-<coop index>.txt` beside the mod's other files, one line:
 
 ```
-v3 tier=2 cycle=1 fresh=1111111111111 done=1100000000000
+v4 tier=2 cycle=1 fresh=111111111111111 done=110000000000000
 ```
 
 `cycle` is the New Game+ count the `fresh` marks are of. `fresh` and `done` have one digit for each mission, the first
@@ -194,11 +196,14 @@ then never written over and the log says so once. A file that another program ho
 
 A file that starts with `v1` is from the time when raid bosses raised the tier. The save is on Dawn there. A file that
 starts with `v2` is from the time of 14 missions (`Quest_Epic_01` to `13`, then the story's end). Its marks move to the
-13 and nothing done is lost: `Quest_Epic_02` gives missions 1 to 3, 04, 06 and 08 give 4 to 6, `Quest_Epic_10` gives 8
-and 9, 12 gives 10 and the story's end gives the three finales. Secret Garden starts `open`. The marks of the talks, of
-Burning Xion and of `Quest_Epic_13` go. A `fresh` mark of a quest says nothing of a kill inside it, which may be behind
-already. So Abaddon (mission 1) takes the `fresh` mark of `Quest_Epic_01`. The Corrupter (2) and the second Belial
-fight (8) take none: they are `open` unless done. Either old file is kept beside the new one and the log says so once.
+15 and nothing done is lost: `Quest_Epic_02` gives missions 1 to 3, 04 gives 4, 06 gives 5 to 7, 08 gives 8,
+`Quest_Epic_10` gives 10 and 11, 12 gives 12 and the story's end gives the three finales. Secret Garden starts `open`.
+The marks of the talks, of Burning Xion and of `Quest_Epic_13` go. A file that starts with `v3` is from the time of 13
+missions, when Matrix 11 was one of them. Matrix 11 done gives its three parts. Every other mission keeps its marks.
+
+A `fresh` mark of a quest says nothing of a kill inside it, which may be behind already. So Abaddon (mission 1) takes
+the `fresh` mark of `Quest_Epic_01`. The Corrupter (2), the Stalker (5), the Juggernaut (6) and the second Belial fight
+(10) take none: they are `open` unless done. An old file is kept beside the new one and the log says so once.
 
 The key is the slot, not the save in it. In a replay save it is the slot of the save it was made from. A new game in a
 slot with a file starts on Dawn again. Its sign has three parts, each read stood for 3 s. The New Game+ count is 0.
@@ -245,10 +250,10 @@ host plus one guest share enemies and story in a Coop session. Nothing of this i
 |---|---|
 | `M.escalation.tier()` | 1 (Dawn) to 6 (Extinction). nil off a coop save, in Online, after `sbo off` and while the file cannot be read |
 | `M.escalation.state()` | `nosave`, `open` (the tier second) or `broken` |
-| `M.escalation.missions()` | The 13 missions at this tier, each `open`, `fresh` or `done`. nil without a tier |
-| `M.escalation.done_at(i, t)` | Whether mission i was done at tier t. A tier below the current one reads all 13 done: the file keeps the current tier's marks only. nil without a tier |
+| `M.escalation.missions()` | The 15 missions at this tier, each `open`, `fresh` or `done`. nil without a tier |
+| `M.escalation.done_at(i, t)` | Whether mission i was done at tier t. A tier below the current one reads all 15 done: the file keeps the current tier's marks only. nil without a tier |
 | `M.escalation.ever_done(i)` | Whether mission i was done at any tier. nil without a tier |
-| `M.escalation.open(i)` | Whether mission i can be played: mission 1 always, any other once the one before it was done at any tier, the finales once mission 10 was. One done once stays open. A new tier locks nothing. When it is not: false, `previous`. nil without a tier |
+| `M.escalation.open(i)` | Whether mission i can be played: mission 1 always, any other once the one before it was done at any tier, the finales once mission 12 was. One done once stays open. A new tier locks nothing. When it is not: false, `previous`. nil without a tier |
 | `M.escalation.top()` | The highest tier open: the tier itself. nil without a tier |
 | `M.escalation.name(i)` | Mission i's name in the player's language: the game's quest title where one quest is the mission, else SBO's |
 | `M.escalation.run()` | Her open run in Online, `{run, mission, tier, step}`. nil without one, off Online and while she plays a host's run |
@@ -271,7 +276,7 @@ host plus one guest share enemies and story in a Coop session. Nothing of this i
 | `story/escalation/wiring.lua` | The save's key, the reads, the file |
 | `native/src/story/escalation/ending.h` | The achievements' lookup: the story's end and the three kills |
 | `native/src/story/escalation/ending_game.inc` | The way to EVE's set once a second on the game thread, the status line `ending=` |
-| `native/src/story/escalation/missions.h` | The 13 missions from the quest unit and the achievements, the line's text |
+| `native/src/story/escalation/missions.h` | The 15 missions from the quest unit and the achievements, the line's text |
 | `native/src/story/escalation/missions_game.inc` | That read once a second on the game thread, the status line `missions=` |
 
 `tests/lua/story/escalation/`: `tier_test`, `missions_test`, `online_test`, `ui/page_test`, `commands_test`, `wiring_test`

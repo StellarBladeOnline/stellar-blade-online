@@ -124,7 +124,7 @@ taken back.
   the game thread. Its one write to game memory is the setup byte SB itself sets on a photo challenge row before it
   checks it. Not tested in game yet (see [online/modes/photohunt.md](online/modes/photohunt.md)).
 - Difficulty: every coop save has a difficulty tier from its first moment, Dawn (1) to Extinction (6). A save starts
-  on Dawn. The next tier opens once missions 1 to 10 and one ending are done at the current one. A first story run
+  on Dawn. The next tier opens once missions 1 to 12 and one ending are done at the current one. A first story run
   counts on Dawn. Raid kills never raise it. The tier sets the enemies' world tier line, the raid bosses' gap rule and pay and the
   classes' XP. The page Difficulty on the SBO menu's Modes tab and `sbo difficulty` show it. Dawn on a fresh save and
   the rise by story missions are not tested in game yet (see [story/escalation.md](story/escalation.md)).

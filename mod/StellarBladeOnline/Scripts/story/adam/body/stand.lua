@@ -158,6 +158,8 @@ function Stand.new(o)
     end
     -- The way he faces, nil while he has no body.
     function self.yaw() return body and yaw or nil end
+    -- A part of his body while he stands ('face', 'anim': game.lua's spawn), else nil.
+    function self.part(key) return body and o.game.same(body) and body[key] or nil end
     function self.status() return 'body: '..(body and 'here' or failed and 'none' or 'away') end
     -- sbo adam here: his body stands at EVE's place now ({X, Y, Z}, her capsule centre), until the mod reloads; his
     -- spot stays at Spot.AT. A game test of the body away from his spot. Gives the line for Spot.AT.

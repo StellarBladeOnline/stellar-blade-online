@@ -11,19 +11,30 @@ local M
 local run=Loader.run
 Loader.run=function(state,list) M=state; return run(state,list) end
 local Pan=require('online.tour.intro.pan') -- Its wiring only: intro/pan_test.lua tests the camera.
-local pan,looks,panning,pan_ticks=nil,{},false,0
+local pan,looks,cuts,panning,pan_ticks=nil,{},{},false,0
 Pan.new=function(o)
     pan=o
-    return {look=function(id) looks[#looks+1]=id or 'eve' end,busy=function() return panning end,
+    return {look=function(id,cut)
+            looks[#looks+1]=id or 'eve'
+            if cut then cuts[#cuts+1]=#looks end
+        end,busy=function() return panning end,
         tick=function() pan_ticks=pan_ticks+1 end}
 end
+local kept={}
+local Keep=require('core.keep')
+local want=Keep.want
+Keep.want=function(paths) for _,p in ipairs(paths) do kept[p]=true end return want(paths) end
 load_main(true)
+for _,p in ipairs(require('online.tour.lily').PARTS) do
+    assert(kept[p.path] and Keep.path_ok(p.path),p.path..' is kept: she stands when EVE arrives')
+end
 assert(not M.off_modules['online.tour'],tostring(M.off_modules['online.tour']))
 assert(type(M.commands.tour)=='function' and M.SPOTS[#M.SPOTS]=='tour_spot')
 for _,k in ipairs({'hint','press'}) do assert(type(rawget(M.tour_spot,k))=='function',k) end
 local status='slot=main index=0 marker=none saves=main\n'
+local engine='engine=on fight=waiting warp=idle me=764\n' -- SB's loading screen is gone.
 local files={}
-M.link.status=function() return 'mod=x steamid=7656\n'..status end
+M.link.status=function() return 'mod=x steamid=7656\n'..status..engine end
 M.link.read_file=function(n) return files[n] end
 M.link.write_file=function(n,t) files[n]=t; return true end
 local said={}
@@ -54,21 +65,28 @@ local met=M.classes.met
 M.classes.met=function() return true end
 assert(M.tour.target()=='adam',tostring(M.tour.target()))
 M.classes.met=met
-assert(M.tour.objective(W)=='Next: Get a discipline from Lieutenant Aria',M.tour.objective(W))
+assert(M.tour.objective(W)=='Get a discipline from Lieutenant Aria',M.tour.objective(W))
 M.classes.state=function() return 'lancer',nil,'k' end
-assert(M.tour.target()=='adam' and M.tour.objective(W)=='Next: Talk to Adam')
+assert(M.tour.target()=='adam' and M.tour.objective(W)=='Talk to Adam')
 -- the HUD line shows in the world only: never on the entry flow's screens (Characters, Identity...), another of our
 -- screens or at the title (17 Dec game test)
-local drawn='-'
-M.tour.hud={draw=function(t) drawn=t end}
-M.tour.tick(); assert(drawn=='Next: Talk to Adam',tostring(drawn))
+local drawn,title='-','-'
+M.tour.hud={draw=function(q,t) title,drawn=q,t end}
+M.tour.tick(); assert(drawn=='Talk to Adam' and title==W.tour.title,tostring(drawn))
 local flow_open=M.entry_flow.is_open
 M.entry_flow.is_open=function() return true end
 M.tour.tick(); assert(drawn==nil,'the entry flow open: hidden')
 M.entry_flow.is_open=flow_open
-M.tour.tick(); assert(drawn=='Next: Talk to Adam')
-M.at_title=true; M.tour.tick(); assert(drawn==nil,'the title: hidden'); M.at_title=false
-M.tour.hud=nil
+M.tour.tick(); assert(drawn=='Talk to Adam')
+M.at_title=true; M.tour.tick(); assert(drawn==nil and title==nil,'the title: hidden'); M.at_title=false
+local lit=engine
+engine='engine=on fight=waiting warp=busy me=764\n'
+M.tour.tick(); assert(drawn==nil,'the loading screen: hidden')
+engine=lit; M.tour.tick(); assert(drawn=='Talk to Adam','the loading screen lifted: back')
+local box=M.box
+M.box={is_open=function() return true end}
+M.tour.tick(); assert(drawn==nil,'the chat\'s open box covers its place: hidden')
+M.box=box
 -- the world markers (Q14): Adam's at his talk spot (story.adam's adam.at()), Aria's none while fight.classes exports
 -- no place; each with one until its first talk
 M.classes.state=function() return nil,nil,'k' end
@@ -78,6 +96,7 @@ assert(next(M.tour.marks())==nil and pan.place('adam')==nil,'on another map: no 
 bt.me.map='/game/sbo_world/xion_p'
 local mk=M.tour.marks()
 assert(mk.aria==nil and mk.adam.feet.X==spot.X and mk.adam.feet.Y==spot.Y,'Adam\'s marker at his spot')
+assert(pan.place('lily')==nil,'Lily has no body here')
 assert(pan.place('adam').feet.X==spot.X and pan.place('adam').yaw==nil,'the intro\'s camera: Adam\'s spot, no body yet')
 local adam_at,aria_at=M.adam.at,M.classes.at
 assert(type(aria_at)=='function' and aria_at()==nil,'Aria\'s place is exported, nil while her record is unread')
@@ -85,6 +104,35 @@ M.classes.at=function() return {at={X=1,Y=2,Z=3}} end
 M.adam.at=function() return {at={X=4,Y=5,Z=6}} end
 mk=M.tour.marks()
 assert(mk.aria.at.X==1 and mk.adam.at.X==4,'both until their first talk')
+-- SB draws them (world.markers): the main target first with the main quest's icon, the other with a side quest's; out
+-- while a screen of ours is open. The quest line comes and goes with SB's markers. The kit's own markers draw nothing.
+local want=M.markers.want
+local wanted,hid,shows,kit_marks=nil,nil,true,nil
+M.markers.want=function(list,hide) wanted,hid=list,hide return true,shows end
+M.tour.marker={draw=function(list) kit_marks=list end}
+M.tour.tick()
+assert(#wanted==2 and wanted[1].type==0 and wanted[1].at.X==1 and wanted[2].type==1 and wanted[2].at.X==4)
+assert(hid==false and next(kit_marks)==nil and drawn=='Get a discipline from Lieutenant Aria')
+shows=false; M.tour.tick(); assert(drawn==nil,'SB hid its markers: the line goes too')
+shows=true; M.entry_flow.is_open=function() return true end
+M.tour.tick(); assert(#wanted==2 and hid==true and drawn==nil,'a screen of ours: out, not forgotten')
+M.entry_flow.is_open=flow_open
+engine='engine=on fight=waiting warp=busy me=764\n'
+M.tour.tick(); assert(#wanted==0,'the loading screen: forgotten, so SB shows them again after it')
+engine='engine=on fight=waiting me=764\n'
+M.tour.tick(); assert(#wanted==2 and drawn,'the warp read faulted (no warp=): nothing is hidden for good')
+engine=lit
+local playing=M.tour_intro.is_open
+M.tour_intro.is_open=function() return true end
+M.tour.tick(); assert(#wanted==0,'Lily\'s intro: forgotten, so SB shows them again after it')
+M.tour_intro.is_open=playing
+M.classes.state=function() return nil,'server' end
+M.tour.tick(); assert(#wanted==1 and wanted[1].type==1,'no main target known yet: Adam as a side quest')
+M.classes.state=function() return nil,nil,'k' end
+-- without SB's (the module off, an older DLL): the kit's own markers and the line stay
+M.markers.want=function() end
+M.tour.tick(); assert(kit_marks.aria and kit_marks.adam and drawn=='Get a discipline from Lieutenant Aria')
+M.markers.want,M.tour.marker,M.tour.hud=want,nil,nil
 assert(pan.place('aria').at.X==1 and pan.place('eve')==nil,'the intro\'s camera: Aria\'s place')
 M.classes.state=function() return 'lancer',nil,'k' end
 mk=M.tour.marks()
@@ -133,19 +181,24 @@ played='../x'; assert(intro.seen()==nil,'an id unfit for a file name')
 -- me around, the slot's file marks it seen; the next arrival plays nothing
 played='c3'; kit_ready=true
 bt.me={map='/game/sbo_world/xion_p',at={X=0,Y=0,Z=0}}
-for _=1,3 do M.tour.tick() end
-assert(not M.tour_intro.is_open(),'not before the black lifts')
+for _=1,39 do M.tour.tick() end
+assert(not M.tour_intro.is_open(),'Lily has no body yet: it waits for her, up to 10 s')
 M.tour.tick(); assert(M.tour_intro.is_open() and M.open_screen()==M.tour_intro,'the intro holds the keys')
 panning=true; M.tour_intro.nav('select'); assert(#looks==1,'a pan plays in full'); panning=false
 for _=1,5 do M.tour_intro.nav('select') end
-assert(table.concat(looks,' ')=='eve eve adam aria aria eve',table.concat(looks,' '))
+assert(table.concat(looks,' ')=='lily lily adam aria aria lily',table.concat(looks,' '))
+assert(#cuts==1 and cuts[1]==1,'only the arrival\'s first shot is a cut')
 M.tour_intro.nav('back'); assert(M.tour_intro.is_open(),'Back never skips it')
 M.tour_intro.nav('select'); M.tour_intro.nav('select')
 assert(not M.tour_intro.is_open() and files['sbo-tour-intro-c3.txt']=='v1 seen\n','closed and marked seen')
 bt.me=nil; M.tour.tick(); bt.me={map='/game/sbo_world/xion_p',at={X=0,Y=0,Z=0}}
 said={}
 M.classes.state=function() return nil,nil,'k' end
+engine='engine=on fight=waiting warp=busy me=764\n'
 for _=1,8 do M.tour.tick() end
+assert(#said==0,'the loading screen still covers the map: Lily says nothing yet')
+engine=lit
+M.tour.tick()
 assert(not M.tour_intro.is_open(),'seen: no intro at the next arrival')
 assert(#said==1 and said[1]==W.tour.says:format(W.tour.lily,W.tour.reminders.aria),'one reminder: Aria waits')
 M.classes.state=state
@@ -158,6 +211,7 @@ pick('intro'); M.tour.tick()
 assert(closed==1 and M.tour_intro.is_open() and M.open_screen()==M.tour_intro,'the intro plays again')
 for _=1,7 do M.tour_intro.nav('select') end
 assert(not M.tour_intro.is_open() and intro.seen())
+assert(#cuts==1,'played again: the camera blends')
 M.menu.close=close
 -- the tour with Survival Protocol installed: listed, played again from the page; the marker on the next stop, Lily's
 -- radio line at each stop, her end line after the last, then the quest's end
@@ -166,6 +220,9 @@ M.sp_tour.installed=function() return true end
 local Stops=require('online.tour.stops.stops')
 said={}
 pick('quest_tour'); M.tour.tick()
+bt.me={map='/game/x_mission',at={X=0,Y=0,Z=0}}
+assert(M.tour.target()=='tour' and next(M.tour.marks())==nil,'on another map: no stop')
+bt.me.map=Stops.MAP
 assert(M.tour.target()=='tour' and M.tour.marks().stop.feet.X==Stops.LIST[1].at.X,'the marker on the kiosk')
 for _,s in ipairs(Stops.LIST) do
     bt.me={map=Stops.MAP,at={X=s.at.X,Y=s.at.Y,Z=s.at.Z}}; M.tour.tick()

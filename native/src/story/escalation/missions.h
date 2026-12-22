@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // missions() is story.escalation's copy of story.quests' walk of the quest unit (story/quests/own.h's look).
 //
-// The state of each of the 13 story missions on the loaded coop save or Online save (read_on()), from the local
+// The state of each of the 15 story missions on the loaded coop save or Online save (read_on()), from the local
 // player's quest unit, the kill
 // achievements (ending.h's kills()) and the story's end (ending.h). Reads only, through a Game:
 // read(address, out, n), thread() and unit(manager), FUN_141c5fad0. That getter makes the world when it is missing, so
@@ -28,7 +28,7 @@
 
 namespace sbo::escalation {
 
-constexpr int kMissions = 13;
+constexpr int kMissions = 15; // 15 at most: missions()'s word holds 2 bits each and ~0 is unread.
 constexpr uint32_t kMissionsUnread = ~0u;
 constexpr uint64_t kUnitOf = 0x141c5fad0; // The local player's quest unit, or 0.
 
@@ -43,15 +43,17 @@ constexpr Mission kMission[kMissions] = {
     {15, 0, 1},   // 2 Eidos 7 to the Corrupter: Quest_Epic_02, 900125
     {15, 0, -1},  // 3 Eidos 7 to Gigas: Quest_Epic_02 (Scavenger Adam)
     {17, 0, -1},  // 4 Quest_Epic_04 (Altess Levoire)
-    {19, 0, -1},  // 5 Quest_Epic_06 (Alpha Signal, Matrix 11)
-    {21, 0, -1},  // 6 Quest_Epic_08 (Abyss Levoire)
-    {30, 0, -1},  // 7 Quest_Epic_Hidden (Secret Garden)
-    {23, 0, 2},   // 8 Spire 4 to the second Belial fight: Quest_Epic_10, 900138
-    {23, 0, -1},  // 9 Spire 4 to the end: Quest_Epic_10 (Eye of the Hurricane)
-    {25, 0, -1},  // 10 Quest_Epic_12 (Last Fragment)
-    {0, 0, -1},   // 11 Save Lily (Quest_Epic_14_1): the story's end
-    {0, 0, -1},   // 12 Kill Lily (Quest_Epic_14_2): the story's end
-    {0, 0, -1},   // 13 Kill the Elder (Quest_Epic_14_3): the story's end
+    {19, 0, 3},   // 5 Matrix 11 to the Stalker: Quest_Epic_06, 900130
+    {19, 0, 4},   // 6 Matrix 11 to the Juggernaut: Quest_Epic_06, 900131
+    {19, 0, -1},  // 7 Matrix 11 to Tachy: Quest_Epic_06 (Alpha Signal)
+    {21, 0, -1},  // 8 Quest_Epic_08 (Abyss Levoire)
+    {30, 0, -1},  // 9 Quest_Epic_Hidden (Secret Garden)
+    {23, 0, 2},   // 10 Spire 4 to the second Belial fight: Quest_Epic_10, 900138
+    {23, 0, -1},  // 11 Spire 4 to the end: Quest_Epic_10 (Eye of the Hurricane)
+    {25, 0, -1},  // 12 Quest_Epic_12 (Last Fragment)
+    {0, 0, -1},   // 13 Save Lily (Quest_Epic_14_1): the story's end
+    {0, 0, -1},   // 14 Kill Lily (Quest_Epic_14_2): the story's end
+    {0, 0, -1},   // 15 Kill the Elder (Quest_Epic_14_3): the story's end
 };
 constexpr int32_t kLastQuest = 30; // The highest ID above.
 
@@ -129,7 +131,7 @@ template <class Game> uint32_t missions(Game &g, uint64_t base, bool coop, int e
   return out;
 }
 
-// sbo-status.txt's line: missions=<13 digits, the first mission first>, or missions=- when not read.
+// sbo-status.txt's line: missions=<15 digits, the first mission first>, or missions=- when not read.
 inline std::string missions_line(uint32_t word) {
   if (word == kMissionsUnread)
     return "missions=-";

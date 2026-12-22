@@ -189,7 +189,8 @@ return {
         ['story.replay']='Story replay',
         ['fight.density']='Enemy density',
         ['story.adam']='Adam',
-        ['world.areas']='Areas',
+        ['world.areas']='Areas',['world.markers']='Quest markers',['world.mapmarks']='Map marks',
+        ['world.residents']="Xion's residents",
         ['online.notices']='Announcements and notices'},
     -- The shared enemies' notices (main.lua): on, off, stopped, and what keeps sbo fight on from sharing (%s: her
     -- name). The title question's buttons are saves.convert and saves.play.
@@ -805,7 +806,7 @@ return {
         skipped='Skipped. Every quest below can still be played.',
         later='This quest opens later in the guide.',again='That is how it works. Come back any time.',
         finished='That was everything I can show you. The rest is yours.',
-        objective={line='Next: %s',aria='Get a discipline from Lieutenant Aria'},
+        objective={aria='Get a discipline from Lieutenant Aria'},
         skip_line='Skipping this? You can always do it later from my page.',
         reminders={aria='Welcome back. Aria\'s still waiting for you.',
             adam='Welcome back. Adam has a mission ready when you are.',
@@ -1261,25 +1262,26 @@ return {
     -- and mission: the tier's name (difficulty above) first. is_done and is_open: a mission's state. mission_fresh and
     -- end_fresh: where a mission seen not done at this tier can be done; mission_open, mission_replay and mission_end:
     -- where one done before it counted can be done. %d the coop slot (from 1), then the number the command takes (from
-    -- 0). names: each of the 13 missions' names. The game's own quest title replaces those of 4, 5, 6, 7 and 10 (one
+    -- 0). names: each of the 15 missions' names. The game's own quest title replaces those of 4, 8, 9 and 12 (one
     -- whole quest each) when it is read: then these are the areas they play in. The parts of a quest and the finales
     -- keep SBO's names.
     escalation={title='Difficulty',no_save='Load a coop save first',
         broken='The difficulty file is damaged',
         broken_why='The difficulty file of this save cannot be read. It stays as it is. Repair or remove it, then load the save again.',
         tier='%s, tier %d of 6',
-        done='Missions at this tier: %d of 11',
+        done='Missions at this tier: %d of 13',
         top='You reached the highest tier',
-        how='Finish story missions 1 to 10 and one ending at this tier to open the next one. Raid bosses pay Beta Seeds. They never raise the tier.',
+        how='Finish story missions 1 to 12 and one ending at this tier to open the next one. Raid bosses pay Beta Seeds. They never raise the tier.',
         raised='Difficulty: you reached %s, tier %d of 6.',
-        mission='Mission done on %s: %d of 11.',
+        mission='Mission done on %s: %d of 13.',
         is_done='Done',is_open='Open',
         mission_fresh='Finish this mission on coop slot %d. It counts for this tier.',
         end_fresh='Finish the story on coop slot %d. Then load that save once before you start New Game+.',
         mission_open='Finish this mission in New Game+ on coop slot %d. What you finished before this tier opened does not count.',
         mission_replay='Finish this mission in New Game+ on coop slot %d. Or replay it: type sbo replay eidos7 %d at the title.',
         mission_end='Finish the story in New Game+ on coop slot %d. Then load that save once before you start New Game+ again.',
-        names={'Eidos 7: Abaddon','Eidos 7: Corrupter','Eidos 7: Gigas','Altess Levoire','Matrix 11',
+        names={'Eidos 7: Abaddon','Eidos 7: Corrupter','Eidos 7: Gigas','Altess Levoire','Matrix 11: Stalker',
+            'Matrix 11: Juggernaut','Matrix 11: Tachy',
             'Abyss Levoire','Eidos 9','Spire 4: Belial','Spire 4: Demogorgon','Wasteland',
             'Ending: save Lily','Ending: kill Lily','Ending: kill Elder Naytiba'}},
     -- Nova at the raid kiosk (world/raids/nova/talk.lua, world/raids/nova/ui/talk_box.lua): who, her name on the
@@ -1301,6 +1303,15 @@ return {
         wasteland="Whoa, not yet. The Wasteland opens once you've beaten Gigas in Eidos 7. Talk to Adam.",
         desert="Hold on. The Great Desert opens after Matrix 11. Talk to Adam.",
         other="That area's still sealed. Adam can send you there once you're ready."},
+    -- SBO's places on SB's map in SBO Xion (world/mapmarks/): an icon's name and the line under it.
+    mapmarks={places={
+        adam={name="Adam",line="Your missions start here, at his pod."},
+        aria={name="Lieutenant Aria",line="Choose or change your class."},
+        lily={name="Lily",line="She shows you around."},
+        cabinet={name="Survival Protocol",line="Fight waves of Naytiba for rewards."},
+        vending={name="Beta Seeds shop",line="Spend Beta Seeds on supplies and outfits."},
+        salon={name="Hair salon",line="Change your hairstyle and hair colour."},
+        raids={name="Nova",line="She puts squads together for raids."}}},
     raids={near='Raid: the boss is here.',
         -- graded: a kill's grade points, said after its paid or capped notice (world/raids/grades.lua). grades and
         -- grades_note: the raid page's row of them and its note.

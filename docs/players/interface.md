@@ -15,7 +15,7 @@ class's XP, its skills and their [nodes](../fight/classes.md#what-players-see). 
 Its first row, Skill tree, opens the [tree screen](../fight/classes.md#the-tree-screen): the same skills in the shape
 of SB's own skill tree.
 With no page to list, the tab is not in the strip. At SP's
-cabinet and vending kiosk in SBO Xion, F5 or View held opens the Modes tab on SP's page. Stellar Closet has a row on the
+cabinet and at Kaya's shop in SBO Xion, F5 or View held opens the Modes tab on SP's page. Stellar Closet has a row on the
 Online tab, no tab: it opens the pause menu's [Equipment page](#equipment-page).
 The [Online page](#pause-menu) of the game's pause menu stays as it was.
 In Online (the MMO on the Online save) the strip has no Settings tab and no Help tab: no player changes a setting

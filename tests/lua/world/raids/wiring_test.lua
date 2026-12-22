@@ -294,6 +294,7 @@ M.link.write_file=function(name,text)
     return write(name,text)
 end
 assert(M.nova_met()==false,'not met yet')
+local kiosk_at=Spots.KIOSK.at
 Spots.KIOSK.at={100,200,300}
 bt.me={map=Spots.XION,at={X=100,Y=200,Z=300}}
 online_was=M.online
@@ -311,7 +312,7 @@ assert(nova_text=='met=1\n' and M.nova_met()==true,'the first talk marks her met
 M.nova_talk.stop(); assert(not M.nova_talk.is_open())
 M.online=online_was
 assert(M.raid_kiosk.hint()==nil or M.raid_kiosk.hint().say(EN)==EN.raids.title,'off Online: not Nova')
-Spots.KIOSK.at=nil
+Spots.KIOSK.at=kiosk_at
 status=''; assert(M.nova_met()==nil,'no SteamID: nil')
 M.link.read_file,M.link.write_file=read,write
 M.escalation=nil; bt.me=me

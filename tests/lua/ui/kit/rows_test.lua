@@ -57,7 +57,9 @@ for _,over in ipairs({v.list,v.side}) do
   over[2].hover=true; assert(r.hovered()==2,'under an empty row'); over[2].hover=false
   over[3].hover=true; assert(r.hovered()==nil,'a slot that shows nothing'); over[3].hover=false
 end
-v.rows[2].hover=true
+local list=v.list
+v.list={list[1]} assert(r.hovered()==nil,'a list shorter than the wide rows')
+v.rows[2].hover=true assert(r.hovered()==2) v.list=list
 r.drop(); assert(#dropped==2 and v.note.s=='' and v.status.s=='','drop clears its parts and both lines')
 local side=Rows.new{kit=kit,parts=Parts.new(kit,function() end,'hub'),group='sbo_menu_body',slots='side',
   layout={x=600,y=300,w=1450,count=11}}

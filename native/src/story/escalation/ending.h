@@ -61,12 +61,14 @@ template <class Read> int completed(uint64_t container, int32_t id, Read &&read)
   return 0;
 }
 
-// The kill achievements that end three story missions (missions.h), AchievementTable rows of build 26123051. Each has
+// The kill achievements that end five story missions (missions.h), AchievementTable rows of build 26123051. Each has
 // bMaintainNewGamePlus false (row byte +0xe4, read by FUN_141cfa010), so New Game+ does not carry it.
 constexpr int32_t kKills[] = {
     900124, // Kill_Character_DED_M_Opener_01: Abaddon, Eidos 7 (DED10)
     900125, // Kill_Character_DED_M_GrubShooterElite_01: the Corrupter, Eidos 7 (DED20)
     900138, // Kill_Character_SE_M_WeaponMasterA_01: the second Belial fight, Raphael Space Center (SE_06)
+    900130, // Kill_Character_UME_M_Sawshark_01: the Stalker, Matrix 11
+    900131, // Kill_Character_UME_M_SkullJuggernaut_01: the Juggernaut, Matrix 11
 };
 constexpr int kKillCount = int(sizeof kKills / sizeof kKills[0]);
 

@@ -215,6 +215,9 @@ feature or drops the input.
   - The [teleport screen's extra tabs](../online/group-internals.md#the-teleport-screens-extra-tabs) use `0x145c44978`.
     It is swapped once a run on the pinned build, with no setting in front of it, and swapped back at `sbo off` or
     after a fault. If it will not swap back, the hook stays in it and passes every call on to the game's function.
+  - The [map marks](../world/mapmarks.md) use `0x145c27da8` and `0x145c27e00`, the map page's tick and its unlock test.
+    Both are swapped the first time there is a place to show and swapped back at `sbo off`. Outside SBO Xion both hooks
+    pass every call on to the game's functions.
   - The [level flight](../eve/eve-internals.md#developer-flight-and-slow-motion) uses `0x145ccd738` and `0x145cd9a38`,
     swapped together at the first `sbo fly on` of a run. If the second will not swap, the first is swapped back. Both
     are swapped back at `sbo off` or after a fault, and a slot that will not swap back keeps a hook that does nothing

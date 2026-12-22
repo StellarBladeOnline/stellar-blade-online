@@ -268,6 +268,8 @@ private:
     case Command::raid:
     case Command::scaling:
     case Command::tool:
+    case Command::markers:
+    case Command::mapmarks:
     case Command::roxanne:
     case Command::signal:
     case Command::sbo:

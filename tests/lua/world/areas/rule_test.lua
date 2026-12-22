@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/areas/rule.lua and sbo areas: in Online the Wasteland opens after mission 3 at any tier, the Great Desert after
--- mission 5, both Xions always; an unknown mission state opens nothing past them; off the Online save all is open.
+-- mission 7, both Xions always; an unknown mission state opens nothing past them; off the Online save all is open.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Rule=require('world.areas.rule')
 local function done(set) return function(i) return set[i]==true end end
@@ -13,9 +13,10 @@ assert(Rule.open('SBOXion',true,done({}))==true and Rule.open('Xion',true,done({
 same(Rule.list(true,done({})),{'SBOXion','Xion'})
 -- Mission 3 done (at tier 2: ever_done says true at any tier): the Wasteland only.
 same(Rule.list(true,done({[3]=true})),{'SBOXion','Xion','WasteLandA'})
--- Missions 3 and 5: both. Mission 5 alone opens the Great Desert alone.
-same(Rule.list(true,done({[3]=true,[5]=true})),{'SBOXion','Xion','WasteLandA','WasteLandB'})
-same(Rule.list(true,done({[5]=true})),{'SBOXion','Xion','WasteLandB'})
+-- Missions 3 and 7: both. Missions 5 and 6, the first two parts of Matrix 11, open nothing. Mission 7 alone opens the Great Desert alone.
+same(Rule.list(true,done({[3]=true,[7]=true})),{'SBOXion','Xion','WasteLandA','WasteLandB'})
+same(Rule.list(true,done({[5]=true,[6]=true})),{'SBOXion','Xion'})
+same(Rule.list(true,done({[7]=true})),{'SBOXion','Xion','WasteLandB'})
 -- Not known (ever_done nil, or no reader): nothing past Xion.
 same(Rule.list(true,function() return nil end),{'SBOXion','Xion'})
 same(Rule.list(true,nil),{'SBOXion','Xion'})

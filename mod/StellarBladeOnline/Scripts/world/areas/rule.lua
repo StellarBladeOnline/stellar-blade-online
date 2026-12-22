@@ -2,8 +2,8 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/areas/rule.lua: which areas an Online character may be in (Schizo, 17 Dec). The Wasteland (WasteLandA) opens
--- once story mission 3 (Eidos 7 to Gigas) is done at any tier, the Great Desert (WasteLandB) once mission 5 (Matrix 11)
--- is. SBO Xion is always open. SB's own Xion is open too until MotherSphere says whether it is a place in Online (Q2).
+-- once story mission 3 (Eidos 7 to Gigas) is done at any tier, the Great Desert (WasteLandB) once mission 7 (Matrix 11 to
+-- Tachy) is. SBO Xion is always open. SB's own Xion is open too until MotherSphere says whether it is a place in Online (Q2).
 -- The rule holds on the Online save only: off it every area is open. Pure.
 local Rule={}
 -- Each area in order: id (the world FName of core/worlds.lua; SBOXion is SBO's name for its hub) and after (the story
@@ -12,7 +12,7 @@ Rule.AREAS={
     {id='SBOXion'},
     {id='Xion'}, -- shortcut: open while Q2 is open, close it if MotherSphere answers SBO Xion only.
     {id='WasteLandA',after=3},
-    {id='WasteLandB',after=5},
+    {id='WasteLandB',after=7},
 }
 Rule.BY={}
 for _,a in ipairs(Rule.AREAS) do Rule.BY[a.id]=a end

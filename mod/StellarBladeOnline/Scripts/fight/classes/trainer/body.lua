@@ -10,10 +10,13 @@ local Actors=require('core.actors')
 local UE=require('UEHelpers')
 local Aria=require('fight.classes.trainer.aria')
 local Load=require('fight.classes.trainer.load')
+local Keep=require('core.keep')
+local Gestures=require('fight.classes.trainer.gestures')
 local valid,find=U.valid,U.find
 local Body={}
 local SKINNED='/Script/Engine.SkeletalMeshComponent'
 local KEEP_RELATIVE,ONLY_WHEN_RENDERED=0,3
+local ANIM_BLUEPRINT,SINGLE_NODE=0,1 -- EAnimationMode
 -- Her parts off the game thread (load.lua). Found by core/unreal.lua's object_at: no walk of the object
 -- array, 25 to 35 ms for a path that is not in memory.
 local uuid=3100000 -- LatentInfo UUIDs of their own (closet: from 1, 1000000 and 2000000; Lily: from 3000000).
@@ -39,14 +42,27 @@ local function follow(actor,body,mesh,socket)
     if not socket then c:SetMasterPoseComponent(body,false) end
     return c
 end
--- The parts as one actor: {actor=, path=, mesh=}. Raises with nothing left behind.
+-- Her idle: on SBO's realm AnimBP, whose slot takes her gestures (online/mmo/bodies/build.lua's animate): its instance.
+-- Without it her standing blend space alone, and nil.
+local function animate(mesh,stand)
+    local class=Keep.get(Gestures.ANIM)
+    if class then
+        mesh:SetAnimationMode(ANIM_BLUEPRINT)
+        mesh:SetAnimClass(class)
+        local anim=valid(mesh:GetAnimInstance())
+        if anim and anim:IsA(class) then return anim end
+        mesh:SetAnimationMode(SINGLE_NODE)
+    end
+    mesh:PlayAnimation(stand,true)
+end
+-- The parts as one actor: {actor=, path=, mesh=, anim= (animate's)}. Raises with nothing left behind.
 function Body.spawn(got,at,yaw)
     local eve=assert(valid(UE.GetPlayer()),'no EVE in the world')
     local d=Actors.spawn(eve:GetWorld(),{X=at.X,Y=at.Y,Z=at.Z-down(eve)},{Pitch=0,Yaw=yaw,Roll=0},
         {path=Aria.PARTS[1].path})
     local ok,why=pcall(function()
         d.mesh.VisibilityBasedAnimTickOption=ONLY_WHEN_RENDERED
-        d.mesh:PlayAnimation(got.stand,true)
+        d.anim=animate(d.mesh,got.stand)
         follow(d.actor,d.mesh,got.face)
         local hair=follow(d.actor,d.mesh,got.hair,Aria.HAIR.socket)
         hair:K2_SetRelativeRotation(Aria.HAIR.rotation,false,{},false)

@@ -12,26 +12,37 @@
 -- ends the talk. ui/talk_box.lua draws view().
 local Talk={MIN=2.0,PER=0.055,LINE=0.6}
 -- o: words() (ui/text's table), class() the class played or nil, seen() whether the framing line was heard, mark()
--- marks it heard, missions() (ok, why), squad() (ok, why), say(f) a notice, now() in s.
+-- marks it heard, missions() (ok, why), squad() (ok, why), say(f) a notice, now() in s; speak(key,text,secs) (optional)
+-- at each line, its key <set>_<number>, and speak(nil) once none shows: his mouth and his gesture.
 function Talk.new(o)
     local self={}
     local now=o.now or os.clock
+    local speak=o.speak or function() end
+    local kind=nil -- The set that plays.
     local lines,at,until_t=nil,0,0 -- The lines playing, the one shown and when it ends.
     local rows,focus=nil,1 -- The list shown, nil while lines play.
     local open=false
     local leave=nil -- Called before a page opens: the box gives the input back first.
     local function T() return o.words().adam.talk end
-    local function stop() open,lines,rows=false,nil,nil end
+    local function stop()
+        speak(nil)
+        open,lines,rows=false,nil,nil
+    end
     local function show(i)
         at=i
-        until_t=now()+math.max(Talk.MIN,Talk.LINE+#lines[i]*Talk.PER)
+        local secs=math.max(Talk.MIN,Talk.LINE+#lines[i]*Talk.PER)
+        until_t=now()+secs
+        speak(('%s_%02d'):format(kind,i),lines[i],secs)
     end
     local function list_rows()
         local t=T().rows
         if not o.class() then return {{id='end',text=t.close}} end
         return {{id='missions',text=t.missions},{id='squad',text=t.squad},{id='end',text=t.close}}
     end
-    local function to_list() rows,focus,lines=list_rows(),1,nil end
+    local function to_list()
+        speak(nil)
+        rows,focus,lines=list_rows(),1,nil
+    end
     local function away(fn)
         if leave then leave() end
         local ok,why=fn()
@@ -59,7 +70,7 @@ function Talk.new(o)
         local set=not o.class() and 'none' or not o.seen() and 'first' or nil
         if set=='first' then o.mark() end
         if not set then to_list() return true end
-        lines=T()[set]
+        kind,lines=set,T()[set]
         show(1)
         return true
     end

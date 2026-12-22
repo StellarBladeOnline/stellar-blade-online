@@ -15,19 +15,22 @@ A warp costs 10 Beta Seeds. A kill pays `25 x tier` for the first kill of that t
 boss is down for one hour of real time after a kill. Raids are single play: a Coop session refuses them.
 
 Every tier is fought in SP's arena for now. `world/raids/spots.lua` has no open-world place yet, so the open-world
-path (leave SBO Xion, travel, `raid spawn`) is not reached. The kiosk in SBO Xion has no place either.
+path (leave SBO Xion, travel, `raid spawn`) is not reached.
+
+The kiosk in SBO Xion is the raid post by the Tetrapod, between Lieutenant Aria and Adam. It answers within 2.5 m of
+Nova's place.
 
 ## Nova
 
 Nova is the raid NPC at the kiosk, on the Online save only. SB's interact button, menu_key or View held at the kiosk
-starts her talk (`world/raids/nova/talk.lua`, drawn by `world/raids/nova/ui/talk_box.lua`). She has subtitles only and
-no body yet: her look is open. Her first talk plays three lines. Then the rows Find a party and Not now show. A return
+starts her talk (`world/raids/nova/talk.lua`, drawn by `world/raids/nova/ui/talk_box.lua`). She has subtitles only.
+Her body is one of [Xion's residents](residents.md). Her first talk plays three lines. Then the rows Find a party and Not now show. A return
 visit plays one of three return lines at random, then the same rows. Not now plays her answer and ends the talk. Find a
 party says it is not available yet: no party finder exists.
 
 The first talk completes the Wasteland unlock event. It writes `met=1` to `sbo-nova-<SteamID>.txt`, one file a Steam
 account. The export `nova_met()` reads it: true or false, nil while the SteamID cannot be read. This local file is
-interim. It moves to the Online save's ledger with ESC-4. While the kiosk has no place, she has no spot either.
+interim. It moves to the Online save's ledger with ESC-4.
 
 An arena raid writes the pending file, spends the seeds, then starts SP's raid trip. A won fight pays the kill. A lost
 fight pays nothing. A trip that ends with no result gives the 10 seeds back. A refund is paid only for a warp the

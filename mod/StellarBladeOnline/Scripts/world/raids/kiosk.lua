@@ -6,7 +6,7 @@
 -- the raid page on its raid rows, on Leave the raid while a raid is under way. Away from the kiosk the press is never
 -- the kiosk's: menu_key opens the SBO menu as it does anywhere, where the Modes tab's raid page leaves a raid.
 -- On the Online save Nova stands at the kiosk (nova/talk.lua): there the hint names her and the press starts her talk,
--- SP or not. shortcut: no body stands there, Nova's look is open (Q105); add one as story/adam's once it is decided.
+-- SP or not. Her body is world.residents'.
 local Spots=require('world.raids.spots')
 local Kiosk={}
 -- o: me (core/where.lua's), installed() (true with SP's raid lines), under_way() (true while a raid is on), open(pick)
@@ -23,6 +23,11 @@ function Kiosk.new(o)
     local function nova() return o.nova~=nil and o.nova.shown()==true end
     -- SP is asked only on the spot: its catalogue is a file read.
     local function at_kiosk() return near()~=nil and o.installed()==true end
+    -- Its place {X,Y,Z} for SB's map (world.mapmarks), EVE near it or not; nil while nothing answers there.
+    function self.place()
+        local s=o.spot or Spots.KIOSK
+        if s.at and (nova() or o.installed()==true) then return {X=s.at[1],Y=s.at[2],Z=s.at[3]} end
+    end
     -- The menu's hint at the kiosk ({say=function(words)}; Nova's with npc={X,Y,Z}, her point for the talk prompt),
     -- else nil.
     function self.hint()

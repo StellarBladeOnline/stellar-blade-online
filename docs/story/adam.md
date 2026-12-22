@@ -19,6 +19,9 @@ end of SB's story.
   place EVE arrives at. Nothing starts at the pod itself: his talk opens the missions page.
 - He does not wait for the materials and the pod. SB's own load of the city can hold them back for more than 10 s. One
   log line names a part that is late. It is asked for again after 2 s, then every 30 s.
+- His mouth and his hands move while a line shows (`talk/mouth.lua`, `body/gestures.lua`). He has no voice yet, so the
+  mouth follows the letters of the line. The gestures are SB's own clips of him, blended over his idle.
+  `sbo adam gesture <name>` plays one.
 - `sbo adam here` and `sbo adam pod` place the body and the pod where EVE stands, for a look in the game. The log gives
   the numbers to write into `stand.lua`.
 
@@ -34,7 +37,7 @@ On the SBO menu's Modes tab in Online (never on a coop save: Adam is Online's), 
 | Talk to Adam | Closes the menu and opens his talk, as his spot in SBO Xion does. |
 | Missions are not available yet | Shown in place of the rows below while there is no mission record. The SBO server keeps the record in Online (ESC-4). Until it does, the page shows this row. |
 | Tier | Left and right change the tier, within the tiers every squad member has open. It starts at the highest of them. The squad is the player alone until the Online party exists. |
-| 1 to 13 | Each mission at that tier: Done, Open or Locked. Select on a locked one names the mission to finish first (the one before it; mission 10 for the three endings). Select on another one picks it. |
+| 1 to 15 | Each mission at that tier: Done, Open or Locked. Select on a locked one names the mission to finish first (the one before it; mission 12 for the three endings). Select on another one picks it. |
 | Start | Refuses with a reason: without a class, "See Lieutenant Aria for a discipline first". With one, mission instances are not on the server yet. |
 
 The mission record is Difficulty's (`story.escalation`, exports `open`, `done_at`, `top`, `name`, `run`, `resumable`,

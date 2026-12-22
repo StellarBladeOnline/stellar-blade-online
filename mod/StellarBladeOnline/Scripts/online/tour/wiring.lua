@@ -14,17 +14,20 @@
 -- story.adam is on and the server has the class record (its export adam: seen() the framing line heard); the optional
 -- stops wait for the first story mission, whose record is the SBO server's (first_mission() false until then).
 -- The objective (objective/objective.lua): M.tour.target() the first hour's next target ('tour', 'social', 'aria',
--- 'adam' or nil) for the map icons; its build step hud draws it as one HUD line (ui/objective_hud.lua). Aria counts
+-- 'adam' or nil) for the map icons; its build step hud draws it as SB's quest line (ui/objective_hud.lua). Aria counts
 -- while fight.classes reads a save with no class (M.classes.state() nil with a key) and Aria not met (M.classes.met(),
 -- the Online class record's), nothing while that record is unread (state()'s why 'server'), Adam while story.adam's
--- framing line is unheard. Its build step hud also adds the world markers (ui/marker.lua, Q14): one on each of Aria and Adam
--- until the first talk with each, at the place fight.classes' classes.at() and story.adam's adam.at() give.
+-- framing line is unheard. The world markers (Q14): one on each of Aria and Adam until the first talk with each, at the
+-- place fight.classes' classes.at() and story.adam's adam.at() give. SB draws them as its own quests' through
+-- world.markers (M.markers.want). Without it the kit's own do (ui/marker.lua, which the build step hud adds too).
 -- Lily's intro (intro/intro.lua drawn by ui/intro_box.lua, its camera intro/pan.lua, export tour_intro: main/base.lua's open_screen gives it the
--- keys): once a character slot, ARRIVE passes after EVE stands on SBO Xion's map (online.entry's black is down then).
+-- keys): once a character slot, when EVE stands on SBO Xion's map and the loading screen is gone.
 -- Lily's voice (voice/voice.lua): each of her lines here plays its wave of zSBO_LilyVoice_P as its text shows; without
--- the pak the text shows alone. Her lines with no wave (tour.finished, tour.again) stay text only.
+-- the pak the text shows alone. Her lines with no wave (tour.finished, tour.again) stay text only. Her mouth moves with
+-- each wave (voice/mouth.lua). She has a gesture for each line of her intro (voice/gestures.lua).
 return {
-uses={'online.modes.sp','online.entry','story.adam','fight.classes','closet','fight.gunmode'},
+uses={'online.modes.sp','online.entry','online.session','story.adam','fight.classes','closet','fight.gunmode',
+    'world.markers'},
 exports={'tour','tour_page','tour_spot','tour_intro'},
 new=function(M)
 local log=function(m) M.print('[SBO][TOUR] '..tostring(m)..'\n') end
@@ -33,8 +36,41 @@ local me=require('core.where').me
 local Lily=require('online.tour.lily')
 local Voice=require('online.tour.voice.voice')
 local voice=Voice.new({log=log})
--- Plays the wave of a line's key (voice/voice.lua's keys); nil stops the one playing.
-local function speak(k) if k then voice.play(Voice.wave(k)) else voice.stop() end end
+local Gestures=require('online.tour.voice.gestures')
+local U,Keep=require('core.unreal'),require('core.keep')
+Keep.want(Gestures.paths())
+-- Her parts too. Asked for at the arrival they waited behind the map's own loads: she stood 15 s after EVE (game log of
+-- 21 December 2026), after her first line.
+for _,p in ipairs(Lily.PARTS) do Keep.want({p.path}) end
+local lily -- Lily where she stands (lily.lua), made below.
+local names={} -- The engine's name of each text used here, made once.
+local function fname(s)
+    names[s]=names[s] or FName(s)
+    return names[s]
+end
+local mouth=require('online.tour.voice.mouth').new({log=log,now=os.clock,
+    face=function() return U.valid(lily.part('face')) end,
+    set=function(face,name,v) face:SetMorphTarget(fname(name),v,true) end,
+    loop=function(f) LoopInGameThreadWithDelay(1,f) end})
+local gestures=Gestures.new({fname=fname,clip=Keep.get,anim=function() return U.valid(lily.part('anim')) end})
+-- A gesture's call of the engine that raises is only logged: it never holds the intro open.
+local function gesture(f,...)
+    local ok,why=pcall(f,...)
+    if not ok then log('gesture: '..tostring(why)) end
+end
+-- Plays the wave of a line's key (voice/voice.lua's keys) with her mouth and her gesture: its seconds, or nil. nil
+-- stops the one playing.
+local function speak(k)
+    gesture(gestures.line,k)
+    if not k then
+        voice.stop() mouth.say(nil)
+        return
+    end
+    local wave=Voice.wave(k)
+    local secs=voice.play(wave)
+    mouth.say(secs and require('online.tour.voice.mouths')[wave] or nil)
+    return secs
+end
 -- The account's key on the Online save: <SteamID>-online; nil off the Online save.
 local function key()
     if not (M.link and (M.slot_line() or ''):find('^slot=online ')) then return nil end
@@ -116,7 +152,7 @@ M.tour_page=require('online.tour.ui.page').new({chain=chain,off=function() retur
     key=function(id) return keys[id] and keys[id]() end,
     intro_seen=intro.seen,play_intro=function() return M.tour_intro.play() end,voice=speak})
 local Body=require('online.tour.body')
-local lily=Lily.new({
+lily=Lily.new({
     me=me,game=Body,skel=require('core.skeleton_size'),
     shown=function() return key()~=nil end,
     open=function()
@@ -133,11 +169,13 @@ local function in_xion()
     return m~=nil and m.map==Lily.MAP
 end
 -- Lily's intro: the logic. Its box is made at the first tick with the kit (main/ui.lua makes it after every new).
--- Its camera shows Adam and Aria at the places their modules export (M.adam.at(), M.classes.at()).
+-- Its camera shows Lily where she stands (lily.at()), Adam and Aria at the places their modules export (M.adam.at(),
+-- M.classes.at()).
 local pan=require('online.tour.intro.pan').new({log=log,now=os.clock,me=me,actors=require('core.actors'),
     player=require('core.player'),unreal=require('core.unreal'),
     place=function(id)
         if not in_xion() then return nil end
+        if id=='lily' then return lily.at() end
         local e=id=='adam' and M.adam or id=='aria' and M.classes
         return type(e)=='table' and type(e.at)=='function' and e.at() or nil
     end,
@@ -145,9 +183,18 @@ local pan=require('online.tour.intro.pan').new({log=log,now=os.clock,me=me,actor
         return M.link and M.link.store('sbo-tour-pan-'..id..'.txt')
             or {load=function() end,save=function() end,clear=function() end}
     end})
+local looked=nil -- Whom the camera shows: 'adam', 'aria', 'lily' or nil for EVE.
+local arrival=false -- The intro starts as the loading screen lifts: its first shot is a cut under the black.
 local talk=require('online.tour.intro.intro').new({words=M.words,
     tour=function() chain.start() end,
-    done=function() if not intro.mark() then log('intro: not marked seen') end end,voice=speak,look=pan.look})
+    done=function() if not intro.mark() then log('intro: not marked seen') end end,voice=speak,
+    look=function(id)
+        pan.look(id,arrival)
+        if id==looked then return end -- Two lines on the same one: one greeting.
+        looked=id
+        local shown=id=='adam' and M.adam or id=='aria' and M.classes -- The camera shows them close: they greet.
+        if shown and shown.greet then gesture(shown.greet) end
+    end})
 local box=nil
 local function noop() end
 M.tour_intro={is_open=function() return box~=nil and box.is_open() end,
@@ -162,21 +209,34 @@ M.tour_intro={is_open=function() return box~=nil and box.is_open() end,
         return true
     end,
     tick=noop,frame=noop}
-local ARRIVE=4 -- 250 ms passes on SBO Xion's map before the intro: the entry's loading screen lifts first.
+local ARRIVE=4 -- 250 ms passes on SBO Xion's map before the intro: the entry's black is down then.
+local LATE=40 -- Passes the intro waits for the loading screen and for Lily's body, some seconds each. Then it plays.
+-- SB's loading screen is gone: it covers the map until SB's warp ends (warp=busy in the DLL's engine line).
+local function engine_line() return ('\n'..(M.link and M.link.status() or '')):match('\nengine=([^\r\n]*)') or '' end
+local function lifted() return engine_line():find(' warp=idle',1,true)~=nil end
 local here=0 -- Passes EVE has stood on SBO Xion's map since she came.
--- Each tick: the box. Once an arrival is ARRIVE passes old: the intro when this slot's is not seen, else Lily's one
--- reminder line for the first hour's next target (Aria, Adam or the social quest) when there is one.
+local came=false -- This arrival had its intro or its reminder.
+-- Each tick: the box. Once an arrival is ARRIVE passes old and the loading screen lifted: the intro when this slot's is
+-- not seen, once Lily stands and no screen of ours is open, else Lily's one reminder line for the first hour's next
+-- target (Aria, Adam or the social quest) when there is one.
 local function intro_tick()
     if not box and M.kit then
         box=require('online.tour.ui.intro_box').new({kit=M.kit,intro=talk,words=M.words,log=log,now=os.clock,
             busy=pan.busy})
     end
     pan.tick()
-    if M.off then voice.stop() return M.tour_intro.stop() end
+    gesture(gestures.tick)
+    if M.off then speak(nil) return M.tour_intro.stop() end
     here=in_xion() and here+1 or 0
-    if here==ARRIVE then
+    if here==0 then came=false end
+    local late=here>=LATE
+    if here>=ARRIVE and not came and (late or lifted()) then
         local seen=intro.seen()
-        if seen==false and box and talk.start() then log('intro: plays')
+        came=seen~=false or box~=nil and M.open_screen()==nil and (late or lily.at()~=nil)
+        arrival=true
+        local plays=came and seen==false and talk.start()
+        arrival=false
+        if plays then log('intro: plays')
         elseif seen==true then
             local t=M.tour.target()
             if t=='aria' or t=='adam' or t=='social' then say('reminder',t) end
@@ -211,9 +271,8 @@ end
 -- SBO Xion (story/adam/spot.lua), Aria's where she stands (fight/classes/trainer/aria.lua).
 local function marks()
     local v,out=state(),{}
-    if not v then return out end
+    if not v or not in_xion() then return out end
     if v.at=='tour' then out.stop=stops.mark() end
-    if not in_xion() then return out end
     local from={aria=v.class==false and M.classes,adam=v.adam==true and M.adam}
     for _,id in ipairs(require('online.tour.objective.objective').marks(v)) do
         local e=from[id]
@@ -222,12 +281,21 @@ local function marks()
     end
     return out
 end
--- The objective's line in words w (M.words() when nil, read only when there is a target), or nil.
+-- marks() as world.markers takes them: target()'s first with the main quest's icon, the others with a side quest's.
+local function quests(places)
+    local out,main={},target()
+    if main=='tour' then main='stop' end
+    for _,id in ipairs({main or false,'stop','aria','adam'}) do
+        if places[id] and (id~=main or not out[1]) then out[#out+1]={type=id==main and 0 or 1,at=places[id].at} end
+    end
+    return out
+end
+-- The objective in words w (M.words() when nil, read only when there is a target), or nil.
 local function objective(w)
     local t=target()
     if not t then return nil end
     local o=(w or M.words()).tour
-    return o.objective.line:format(t=='aria' and o.objective.aria or o.quests[t].name)
+    return t=='aria' and o.objective.aria or o.quests[t].name
 end
 local touring=false -- The tour was Lily's current quest at the last tick.
 M.tour={intro=intro,target=target,marks=marks,objective=objective,tick=function()
@@ -242,19 +310,25 @@ M.tour={intro=intro,target=target,marks=marks,objective=objective,tick=function(
     lily.tick()
     intro_tick()
     -- The line and the markers show in the world only: not at the title, on the entry flow's screens (Characters,
-    -- Identity...) or another of our screens (main/base.lua's open_screen), nor while the game is paused.
-    local world=M.at_title~=true and M.open_screen()==nil
+    -- Identity...) or another of our screens (main/base.lua's open_screen), nor while the game is paused or SB's
+    -- loading screen still covers the map. An engine line without warp= (its read faulted) hides nothing. No target
+    -- while Lily's intro plays: SB shows them anew after it.
+    local map=M.at_title~=true and not engine_line():find(' warp=busy',1,true)
+    local world=map and M.open_screen()==nil
+    local places=map and not M.tour_intro.is_open() and marks() or {}
+    local ours,shown=M.markers.want(quests(places),not world) -- nil: SB does not draw them.
     if M.tour.hud then
-        local line=world and objective()
-        M.tour.hud.draw(line and not (M.kit and M.kit.paused()==true) and line or nil)
+        -- SB's quest line comes and goes with its markers. The chat's open box covers its place.
+        local line=world and (not ours or shown) and not (M.box and M.box.is_open()) and objective()
+        M.tour.hud.draw(line and not (M.kit and M.kit.paused()==true) and M.words().tour.title or nil,line or nil)
     end
-    -- shortcut: placed every 250 ms, so a marker trails a fast camera turn; a frame hook needs a main/frame.lua line.
+    -- shortcut: placed every 250 ms, so a marker trails a fast camera turn; only without SB's own.
     if M.tour.marker then
         local m=me()
-        M.tour.marker.draw(world and marks() or {},m and m.at,os.clock())
+        M.tour.marker.draw(world and not ours and places or {},m and m.at,os.clock())
     end
 end}
-return require('online.tour.commands').new({chain=chain,lily=lily,place=function()
+return require('online.tour.commands').new({chain=chain,lily=lily,gesture=gestures.show,place=function()
     local m=me()
     return m and m.map==Lily.MAP and Body.here() or nil
 end})
@@ -262,7 +336,7 @@ end,
 build={
 hud=function(M,Ui)
     if not (M.kit and M.tour) then return end
-    M.tour.hud=require('online.tour.ui.objective_hud').new({kit=M.kit,theme=Ui.THEME})
+    M.tour.hud=require('online.tour.ui.objective_hud').new({kit=M.kit})
     M.tour.hud.build()
     M.tour.marker=require('online.tour.ui.marker').new({kit=M.kit,theme=Ui.THEME})
     M.tour.marker.build()

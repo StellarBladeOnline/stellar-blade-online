@@ -4,7 +4,7 @@
 -- story/adam/ui/page.lua: Adam's missions page (export adam_page) on the SBO menu's Modes tab. Talk to Adam first (his
 -- only way in while he has no body). Without a mission record: one row that says why. With one: Start first, so it is
 -- in sight after a pick (Schizo, 18 December: at the bottom it was hard to find), then Talk, the Tier row (left and
--- right over the tiers every member has open, by default the highest of them) and the 13 missions at that tier (Done,
+-- right over the tiers every member has open, by default the highest of them) and the 15 missions at that tier (Done,
 -- Open or Locked: Select on a locked one names the mission to finish first; on another one picks it). Mid-mission play
 -- above Start: Join the host while the host of her Coop session invited her, Resume and Give up while her own run is
 -- open (Schizo, 19 December).
