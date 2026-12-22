@@ -376,7 +376,8 @@ the game yet.
 
 Button 4 is always her own. The table has the numbers before any step. A skill does what the tool of the same name does,
 with the steps the player bought. Vital strike is one heavy blow of 600 % that heals 15 % of max HP when it hits. It is
-not on the wheel.
+not on the wheel. It has a stab of its own in the Vitalist's green ([what a skill looks
+like](#what-a-skill-looks-like)).
 
 - A button takes the Burst with no enemy near, as EVE's own Burst skills do. The wheel refuses there.
 - Both ways share one clock a skill. A start from a button adds the button's cooldown. A use from the wheel adds the
@@ -443,6 +444,9 @@ EVE, every 2 s at most and not while she is down or in a cutscene.
 | `fight/classes/commands.lua` | `sbo class` |
 | `fight/classes/tools/cooldown.lua` | the seconds each skill owes, those its effect runs (a running one can go on for longer) and those until it may start again |
 | `fight/classes/tools/use.lua` | a skill used from the wheel or a button: the checks, the tier band, the effect put on EVE, the charges |
+| `fight/classes/looks/list.lua` | [the look](#what-a-skill-looks-like) of each active skill of the four starter classes and the light of a passive, data only |
+| `fight/classes/looks/shows.lua` | builds the shows of the class played in memory, writes them into the live rows and puts the game's shows back |
+| `fight/classes/looks/lights.lua` | the lights of a skill on EVE, from their times to their ends |
 | `fight/classes/passives/list.lua` | the passives and the actives that a trigger changes, their triggers and their rows, data only |
 | `fight/classes/passives/engine.lua` | runs the passives and Field dressing: their rows on EVE, the triggers, the sums, their cooldowns, the end after `sbo off` |
 | `fight/classes/passives/give.lua` | the HP, the shield, the Burst and the Beta that a passive gives, within the limits |
@@ -456,7 +460,7 @@ EVE, every 2 s at most and not while she is down or in a cutscene.
 | `fight/classes/progress/xp.lua` | the XP read from the Beta Seeds ledger, the story missions and the skills used, the notice that a step can be bought |
 | `fight/classes/rows/list.lua` | the skills' table rows as the native part writes them, for the read-back |
 | `fight/classes/rows/rows.lua` | asks for the rows at the title and reads them back |
-| `fight/classes/rows/live.lua` | writes the numbers of the steps bought into the live rows |
+| `fight/classes/rows/live.lua` | writes the numbers of the steps bought into the live rows. How a number and a name are written there |
 | `fight/classes/wheel/button.lua` | the grenade button: asks the native part for it, polls the hold each frame, reads the grenades and the locked enemy's distance |
 | `fight/classes/wheel/keys.lua` | the player's buttons of the grenade action, read from the game's input settings |
 | `fight/classes/wiring.lua` | the save's key, the two files, where the tools are off, what the skills read of other modules (the grade points of `world.raids` among them), the test words' state, the exports `classes`, `classes_page`, `class_tree_page` and `class_rows` |
@@ -778,6 +782,41 @@ the chosen class, then those of a skill `sbo class burst` put on a button. Nothi
 `Steps.values` gives `burst/slots.lua` the Burst and the cooldown. What a node names in `last` is among these values
 from its tenth step on. Its `also` is no value: `Steps.tool` hands that row out.
 
+### What a skill looks like
+
+`looks/list.lua` has the look of each active skill of the Vitalist, the Exoguard, the Descender and the Tachyon: the
+clip EVE plays, the glow of her body in the colour of the class and up to two lights. The values were chosen in the
+game on 22 December from a script that showed them. Blink strike keeps the game's own show. A passive has a light alone.
+The other four classes have no entry.
+
+**The shows.** The game plays a clip from a show asset. No pak holds one for these clips, so `looks/shows.lua` makes them
+in memory, as `fight/bosses/tendril.lua` does. A clip is a copy of `Test/T_Eve_Sword_Normal_TestBuff`, a glow a copy of
+`CH_P_EVE_01/Basic/P_Eve_GunNikke_Potion`. The copies stand in the root set, so they stay for the game run. A Lua reload
+finds them again. They are made in the 250 ms pass, one a pass, for the class played and only from what the
+[keep](#the-skills-rows) has in memory.
+
+**The rows.** Once every show of a skill is made, its name goes into the live rows that `rows` names in the list: the
+`ShowPath` of its step, the `ActiveShowPath` of an effect row, with the length and the moves of the step. The rows hold a
+show of the game before that. They get it back when a show cannot be made, after `sbo off` and when the module is turned
+off. Each of these fields is left out of the [read-back](#the-skills-rows), or a Lua reload would refuse every row.
+
+- `ShowPath` is an FName. `ActiveShowPath` is an FString and takes a Lua string: the wrong kind crashes the game.
+- The game reads these fields in the live row each time the step or the effect starts.
+- A list of moves keeps its length. `None` stands in the places that are not used.
+
+**The lights.** `tools/use.lua` calls `lights.start(id)` when a skill started, from a button or from the wheel. A passive
+calls `x.p.look(id)`. A light is a Niagara component on a socket of the player's own EVE. It is taken away after its
+seconds. The clock stands in a pause. No light begins while EVE is down, in a cutscene or after `sbo off`, and those that
+shine then go out. A light that fails is logged once.
+
+Others see the move. A Coop session sends EVE's pose and Online sends the name of the clip. The glow shows on the
+player's own screen alone. A light may reach a friend as any effect on her body does ([her
+effects](../online/partner-internals.md)), without our colour. SBO puts no light on a friend's or an Online player's
+body.
+
+Vital strike is the one active skill with `rows` today. The others share `SBOClass_BurstCast` and look as before, with
+no light. Not tried in the game yet.
+
 ### A new skill
 
 1. `burst/skills.lua`: its id in `OF` at the place of its button, or in `PASSIVE`. The first two ids of a class are open
@@ -790,7 +829,9 @@ from its tenth step on. Its `also` is no value: `Steps.tool` hands that row out.
 4. `ui/text/`: nothing for one of the 64 skills of the design. Their names stand in `classes.tools` and their lines in
    `classes.about`, in every language, and `Skills.ALL` in `burst/skills.lua` has their order on the screens. A number with a new name also needs its entry in `SAYS` or
    `OWN` of `ui/steps_page.lua`.
-5. What starts it. A skill that Lua starts by an EffectTable row needs an entry in `classes.lua`, which puts it on the
+5. `looks/list.lua`: how it looks. A skill with a first step of its own names its rows in `rows`, each field with the
+   value the row holds and the one beside our show. Those fields stay out of `rows/list.lua`.
+6. What starts it. A skill that Lua starts by an EffectTable row needs an entry in `classes.lua`, which puts it on the
    wheel as well. A passive needs one entry in `passives/list.lua`: the triggers it waits for and what it does then,
    what it adds while it lasts or the rows it keeps on EVE. The head of the file says what each field means. It also
    lists what an entry can do at a trigger. `engine.power` of `passives/engine.lua` adds one more. An active skill that

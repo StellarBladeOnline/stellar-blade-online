@@ -1,0 +1,96 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- fight/classes/looks/list.lua: how the skills of the starter classes look, data only. shows.lua builds the shows,
+-- lights.lua starts the lights. Every asset here is one of classes.lua's SHOWS, which core/keep.lua holds. LOOKS, by
+-- the skill's id:
+--   move    the clip EVE plays: clip its path, seconds of it, from start (0 without one) at rate (1 without one)
+--   after   a second clip that follows at seconds after the first, for a cast with a step of its own for it
+--   glow    her body in the colour of the class: at seconds after its row starts, for seconds (GLOW without). material:
+--           another one than the class's in GLOWS. The Vitalist has none there: the show it is built from is green
+--   lights  what lights up on her: at seconds after the skill started, for seconds. system on socket with scale (1
+--           without one). colours and values are the parameters it starts with. One without colours takes none
+--   rows    by row of rows/list.lua, what Lua writes there once the shows are made: show, which of the three above, and
+--           fields. A field has what the row holds and what stands there beside our show. The field with one value
+--           alone names the show. shows.lua's stop writes the first values back
+-- A skill with a cast row of its own gets rows with it. Without rows it looks as the game's shows in its row do, with
+-- no show and no light of ours. The read-back of rows/list.lua must not check a field that stands here: it would differ
+-- after a Lua reload. A passive has lights alone. passives/list.lua's x.p.look starts them.
+local EVE='/Game/Art/Character/PC/CH_P_EVE_01/Animation/'
+local function clip(name) return EVE..name end -- As a show's key names one: without the object's name.
+local function fx(path) return '/Game/Art/FX/'..path..'.'..path:match('[^/]+$') end
+-- Linear colours. The class's, then the green that NS_A_ClothChange shows as such.
+local GREEN,BLUE,RED,GOLD={0.5,1.2,0.9},{0.64,1.66,3},{2,0.25,0.2},{2.4,1.7,0.7}
+local CLOTH_GREEN={0.15,1.6,0.35}
+local BODY,FEET,BLADE='FX_CenterofMass','RootSocket','FX_WeaponFX_Begin'
+local CLOTH=fx('Char/PC/Common/Cloth/NS_A_ClothChange')
+local BOLTS=fx('Char/PC/Common/ExMode/NS_A_LightningForce')
+local RADIAL=fx('Char/PC/Common/SkillFX/Lightning/NS_A_LightningForce_radial')
+local RING=fx('Char/Monster/Crawler/NS_A_CRW_RingDefault_2') -- Blue alone: it turns cyan in green.
+local CUSTOM={UseCustomColor=true} -- RADIAL takes its colour with it alone.
+local WIDE={UseCustomColor=true,StartRadius=300,Brightness=3}
+local function light(at,system,socket,colour,seconds,values)
+    return {at=at,system=system,socket=socket,colours=colour and {Color=colour} or {},values=values or {},
+        seconds=seconds}
+end
+local List={GLOW=0.35}
+List.GLOWS={
+    exoguard=fx('Char/PC/Skill/BurstStance/MI_A_ObjDecal_MassiveAtk_1'),
+    descender=fx('Char/PC/Skill/Buff/MI_A_ObjDecal_RimLight_01_3'),
+    tachyon=fx('Char/PC/Common/ExMode/MI_A_ObjDecal_ParryMode'),
+}
+List.LOOKS={
+    -- Vitalist
+    heal_pulse={move={clip=clip('P_Eve_Sword_Normal_Buff1'),seconds=1.2},glow={at=0.15},
+        lights={light(0.3,CLOTH,BODY,CLOTH_GREEN,1.5)}},
+    -- Its glow comes with the heal, which starts with the hit, 0.2 s into the clip.
+    vital_strike={move={clip=clip('Eve_Sword_Beta_Absorption'),seconds=1},glow={at=0},
+        lights={light(0.2,BOLTS,BLADE,GREEN,1)},
+        rows={
+            SBOClass_VitalCast={show='move',fields={ShowPath={'CH_P_EVE_01/Skill/P_Eve_Sword_Burst_FinishAttack1'},
+                Duration={0.85,0.2},SelfMoveAliasArray={{'P_Eve_Sword_Burst_FinishAttack1_1_Move1',
+                    'P_Eve_Sword_Burst_FinishAttack1_1_Move2'},{'P_Eve_Sword_Beta_ChainStab1_Ex_Move1'}}}},
+            SBOClass_VitalHeal={show='glow',fields={ActiveShowPath={'CH_P_EVE_01/Basic/P_EVE_SWORD_USE_POTION'},
+                bKeepPlayedShowWhenDeactive={false,true}}},
+        }},
+    purge={move={clip=clip('P_Eve_Sword_StanceBurst_E'),seconds=1.2},glow={at=0.15},
+        lights={light(0.05,CLOTH,BODY,GREEN,1.5),light(0.15,RADIAL,FEET,GREEN,1.2,CUSTOM)}},
+    revive={move={clip=clip('P_Eve_Sword_StanceSB_S'),seconds=1.6},glow={at=0.4,seconds=0.5},
+        lights={light(0.4,CLOTH,BODY,CLOTH_GREEN,1.5),light(0.45,BOLTS,BODY,CLOTH_GREEN,1.2)}},
+    second_wind={lights={light(0,CLOTH,BODY,CLOTH_GREEN,1.5)}},
+    -- Exoguard
+    shield_boost={move={clip=clip('Eve_Sword_DoubleParry_Start'),seconds=1},glow={at=0.2},
+        lights={light(0.2,CLOTH,BODY,BLUE,1.5),light(0.45,BOLTS,BODY,BLUE,1)}},
+    brace={move={clip=clip('P_Eve_Sword_SuitNormal_SuperGuard_S'),seconds=1},glow={at=0.2,seconds=0.5},
+        lights={light(0.2,RING,FEET,BLUE,1.5)}},
+    challenge={move={clip=clip('Proto_Battle_start'),seconds=1.2},glow={at=0.5},
+        lights={light(0.45,fx('Char/Monster/Lion/NS_Lion_RoarShockWv'),FEET,nil,2),
+            light(0.5,RADIAL,FEET,BLUE,1.5,WIDE)}},
+    guard_slam={move={clip=clip('P_Eve_Sword_SlotNormal_ShieldCrush'),seconds=1.5},glow={at=0.2},
+        lights={light(0.62,fx('Char/Monster/Juggernaut/NS_C_Juggernaut_ShockWv_02'),FEET,nil,2.5),
+            light(0.62,RADIAL,FEET,BLUE,1.2,CUSTOM)}},
+    -- Descender
+    shockwave={move={clip=clip('Proto_Sword_Chargeattack_01_end'),seconds=1.4},glow={at=0.2},
+        lights={light(0.38,RADIAL,FEET,RED,1.5,WIDE),light(0.38,BOLTS,BODY,RED,0.8)}},
+    ricochet={move={clip=clip('Proto_Sword_Parryattack_01'),seconds=1.4},glow={at=0.15},
+        lights={light(0.25,BOLTS,BLADE,RED,1.5)}},
+    drop_strike={move={clip=clip('P_Eve_Sword_SlotNormal_PushBackAttack2'),seconds=1.4},glow={at=0.2},
+        lights={light(0.7,fx('Char/PC/Skill/BurstStance/NS_A_PCBurstFinishImpact_Heavy'),FEET,nil,1.5),
+            light(0.7,RADIAL,FEET,RED,1.2,CUSTOM)}},
+    -- The second clip puts the sword back into her right hand.
+    frenzy={move={clip=clip('P_Eve_Sword_StanceBurst_S'),seconds=0.8},
+        after={at=0.75,clip=clip('P_Eve_Sword_StanceBurst_E'),seconds=1},glow={at=0.2},
+        lights={light(0.25,BOLTS,BODY,RED,1.5),light(0.75,CLOTH,BODY,RED,1.5)}},
+    -- Tachyon
+    counter_window={move={clip=clip('P_Eve_Tachy_Skill_ParrySlash1_Parry'),seconds=1},glow={at=0.15},
+        lights={light(0.2,BOLTS,BLADE,GOLD,1)}},
+    surge={move={clip=clip('P_Eve_Sword_Beta_ChargeSlash_Charging'),seconds=1},
+        glow={at=0.3,material=fx('Char/PC/Common/ExMode/MI_A_ObjDecal_TachyModeSkill')},
+        lights={light(0.3,BOLTS,BODY,GOLD,1.2),light(0.5,CLOTH,BODY,GOLD,1.5)}},
+    blink_strike={}, -- The game's own show: CH_P_EVE_01/Skill/P_Eve_Tachy_Normal_DashAttackCombo1.
+    afterimage={move={clip='/Game/DLC_2/Art/Character/Monster/CH_M_NA_961/Animation/M_Scarlet_CounterMove',seconds=1},
+        glow={at=0.15},
+        lights={light(0.02,fx('Char/PC/Skill/ChainStab/NS_PC_ChainStab_Shadow_only'),FEET,nil,1.5),
+            light(0.1,BOLTS,BODY,GOLD,0.8)}},
+}
+return List

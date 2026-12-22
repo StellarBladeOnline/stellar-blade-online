@@ -95,6 +95,7 @@ function Use.new(o)
         if row and not ask(t.id,pc,guid,seen and locked and lock or row,band) then return false end
         o.cooldown.start(t.id,seconds,type(active)=='table' and active[band] or active,t.renew)
         for _,a in ipairs(t.also) do ask(t.id,pc,guid,a.row,band) end
+        if o.started then o.started(t.id) end
         return true
     end
     -- Tool i of the class: true, or false, why and the seconds left for why wait.

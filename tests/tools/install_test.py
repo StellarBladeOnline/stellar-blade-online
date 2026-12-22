@@ -423,6 +423,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/tour/voice/mouth', 'online/tour/voice/mouths', 'online/tour/voice/gestures',
                               'fight/classes/burst/hud_icons', 'fight/classes/burst/skills', 'fight/classes/burst/slots', 'fight/classes/burst/watch',
                               'fight/classes/choice', 'fight/classes/classes', 'fight/classes/commands',
+                              'fight/classes/looks/lights', 'fight/classes/looks/list', 'fight/classes/looks/shows',
                               'fight/classes/passives/engine', 'fight/classes/passives/give', 'fight/classes/passives/list',
                               'fight/classes/progress/skill_nodes', 'fight/classes/progress/skill_variants',
                               'fight/classes/progress/steps',

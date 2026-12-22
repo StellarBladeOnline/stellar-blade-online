@@ -27,6 +27,7 @@
 -- A skill's variant bought with grade points and switched.
 -- A class has its own skills alone. The four Burst buttons (burst/): the class's skills on them, a start, the gauge opened, sbo class burst, EVE's own
 -- again wherever the tools are off, after sbo off and with an older native part.
+-- The looks (looks/): the shows built with the passes, the lights started with a skill, both ended with the module.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')
 local W=require('ui.text').en
@@ -1023,6 +1024,7 @@ do
     -- opens in the frame of the trigger. It reads the clock of the skills on the buttons
     local wind,since=require('fight.classes.passives.list').PASSIVES.second_wind,nil
     quarter(); assert(slot_skills.SBOClass_Burst1.CoolTime==12)
+    local wind_on,wind_run=wind.on,wind.run
     wind.soon,wind.on,wind.run='heal_pulse',{'just'},function(x)
         x.p.sooner(20,'heal_pulse')
         x.p.longer('heal_pulse',1,99,0,'none') -- Heal pulse has no effect that runs: nothing to make longer.
@@ -1032,7 +1034,7 @@ do
     ct.burst={1}; frame(); seconds(4); assert(slot_skills.SBOClass_Burst1.UseEnergyAmount==1000000)
     ct.burst={5}; frame(); assert(slot_skills.SBOClass_Burst1.UseEnergyAmount==500)
     assert(since and since>=4 and since<5,tostring(since))
-    wind.soon,wind.on,wind.run=nil,nil,nil
+    wind.soon,wind.on,wind.run=nil,wind_on,wind_run
     M.run('class','ready')
     -- sbo class events: the rows of the triggers with no passive that needs them, never with a friend linked
     on_her('9101002'); assert(M.run('class','events','on')==true); seconds(1)
@@ -1046,6 +1048,52 @@ do
     assert(M.classes.pick('exoguard')); quarter(); assert(asked(9101316)==1)
     on_her('-'); assert(M.classes.pick('vitalist')); seconds(3); on_her('9101002'); quarter(); from=#asks
     M.off=true; status=COOP; seconds(6); assert(asked(9101316)==3 and #asks==from+3,asked(9101316)); M.off=false
+end
+-- The looks (looks/): the shows of the class played with each pass, the lights of a skill with its start from a button or
+-- the wheel and those of a passive with its trigger, none where it did not start. Both put away after sbo off and once
+-- a kit step has turned the module off. No light while EVE is down, in a cutscene or off
+do
+    local Shows,Lights=require('fight.classes.looks.shows'),require('fight.classes.looks.lights')
+    local new_shows,new_lights=Shows.new,Lights.new
+    local did,shows,lights={},nil,nil
+    local function note(o,made,name)
+        for word,fn in pairs(made) do
+            made[word]=function(...) did[#did+1]=name..' '..word..' '..tostring((...)) return fn(...) end
+        end
+        return made
+    end
+    Shows.new=function(o) shows=o return note(o,new_shows(o),'shows') end
+    Lights.new=function(o) lights=o return note(o,new_lights(o),'lights') end
+    local function count(what)
+        local n=0
+        for _,d in ipairs(did) do if d:find('^'..what) then n=n+1 end end
+        did={}
+        return n
+    end
+    buttons('vitalist'); assert(shows and lights)
+    count(''); quarter(); assert(count('shows tick vitalist')==1)
+    frame(); frame(); assert(count('lights frame')==2)
+    ct.burst={2}; frame(); assert(count('lights start vital_strike')==1)
+    M.run('class','ready'); count(''); assert(M.classes.use(1)==true and count('lights start heal_pulse')==1)
+    assert(M.classes.use(1)==false and count('lights start')==0,'it waits')
+    status=status:gsub('bike_life=1','bike_life=3'); ct.burst={2}; frame(); assert(count('lights start')==0)
+    assert(lights.off()==true,'EVE down')
+    status=COOP..READY:gsub('\n',' theater=LS_Boss_Intro\n'); assert(lights.off()==true,'a cutscene')
+    status=COOP..READY..IN; assert(not lights.off() and shows.ready()==true)
+    local her,eve=Player.her,{} -- Our own EVE alone: no friend's body, no Online player's.
+    Player.her=function() return eve end; assert(lights.eve()==eve); Player.her=her
+    M.off=true; assert(lights.off()==true); count(''); quarter(); assert(#did==2)
+    assert(did[1]=='lights stop nil' and did[2]=='shows stop nil'); M.off=false
+    files[FILE]=file(0,0,'1.0','-','vitalist earned=1 xp=1 second_wind=0.0.0\n'); begin(); quarter(); count('')
+    ct.burst={14}; frame(); assert(count('lights start second_wind')==1)
+    -- A loop of its own from the first row written on: the exports of a module that is off answer nothing
+    local n=#loops
+    shows.written(); shows.written(); assert(#loops==n+1 and loops[#loops].ms==1000)
+    count(''); loops[#loops].f(); assert(#did==0)
+    M.off_modules['fight.classes']='a kit step'; assert(lights.off()==true)
+    assert(loops[#loops].f()==nil and count('lights stop')==1); loops[#loops].f(); assert(count('shows stop')==1)
+    M.off_modules['fight.classes']=nil
+    Shows.new,Lights.new=new_shows,new_lights
 end
 -- an older native part: no button is ever pointed
 ct.missing=true

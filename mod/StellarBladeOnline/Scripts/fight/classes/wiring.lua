@@ -38,6 +38,9 @@
 -- The game's four Burst buttons start the class's open skills where the tools are on (burst/): classes.tick puts them
 -- there or puts EVE's own back, classes.frame asks the native part for a start. class_rows.tick puts EVE's own back
 -- after sbo off, since main/pass.lua runs no classes.tick then.
+-- What a skill looks like (looks/): classes.tick builds the shows of the class played, one a pass, and writes them into
+-- the live rows. classes.frame starts and ends the lights of a skill that started. class_rows.tick puts the game's
+-- shows back after sbo off. Once a kit step has turned this module off a loop of its own does that.
 -- classes.tick also runs the passives of the class and Field dressing, the self-heal of every class but the Vitalist
 -- (passives/engine.lua). Their triggers come with the Burst poll of classes.frame. class_rows.tick ends their rows on
 -- EVE after sbo off.
@@ -400,6 +403,23 @@ local rifle_bar=false
 -- sbo class drone on or the mod reloads.
 local drone_off=false
 local cooldown=require('fight.classes.tools.cooldown').new({clock=os.clock,paused=M.logic_paused})
+-- The looks of the skills. class_rows as it is now: once this module is off the export answers nothing.
+local rows=M.class_rows
+local lights=require('fight.classes.looks.lights').new({get=require('core.keep').get,log=log,clock=os.clock,
+    paused=M.logic_paused,eve=function() return Player.her() end,
+    off=function() return M.off or M.off_modules['fight.classes']~=nil or away(status()) end})
+local shows,guarded=nil,false
+shows=require('fight.classes.looks.shows').new({get=require('core.keep').get,log=log,
+    ready=function() return rows~=nil and rows.ready()==true end,written=function()
+        if guarded then return end
+        guarded=true
+        -- A kit step that raises turns this module off after its load (main/loader.lua). None of its ticks run then.
+        LoopInGameThreadWithDelay(1000,function()
+            if not M.off_modules['fight.classes'] then return end
+            lights.stop()
+            shows.stop()
+        end)
+    end})
 use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=cooldown,log=log,
     bought=bought,
     rows=function() return M.class_rows.ready()==true end,
@@ -420,7 +440,7 @@ use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=coold
     end,
     linked=linked,
     drone=function() return not drone_off end,soon=function(id) return passives.soon(id) end,
-    apply=Effect.apply})
+    apply=Effect.apply,started=lights.start})
 -- Why no tool may be used where EVE is, or nil and the class.
 local function off()
     local why,id=use.off()
@@ -519,6 +539,7 @@ passives=require('fight.classes.passives.engine').new({off=use.off,bought=bought
         local numbers={...}
         M.tell(function(w) return w.classes[word]:format(table.unpack(numbers)) end)
     end})
+passives.power('look',lights.start)
 -- SBO's drawn icons on SB's Burst slots of the HUD (burst/hud_icons.lua), for the class skills on the buttons.
 local hud_icons=require('fight.classes.burst.hud_icons').new({id=slots.id,picture=skill_icon,keep=require('core.keep'),
     hook=function(path,cb)
@@ -600,6 +621,8 @@ if M.class_rows then
             back_to,going_back=nil,nil -- No menu asked after a later sbo on.
             point({})
             passives.stop()
+            lights.stop()
+            shows.stop()
             aria.tick() -- After sbo off main/pass.lua runs no classes.tick: her body goes here.
         end
         tick(off)
@@ -627,6 +650,7 @@ function M.classes.tick()
     use.tick()
     if M.link then passives.tick() end
     write_steps()
+    shows.tick((chosen()))
     point(wanted())
     hud_icons.tick()
     watch.tick()
@@ -675,6 +699,7 @@ function M.classes.frame()
     if entry then entry.frame() end
     button.frame()
     watch.frame()
+    lights.frame()
 end
 function M.classes.open(device,held)
     local ok,why=wheel.open(device,held)

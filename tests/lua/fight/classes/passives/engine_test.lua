@@ -23,6 +23,7 @@ local HOLD,END=9101002,List.END
 local now,g=100,nil -- g: the game and the save as they are now.
 local pauses=0 -- How often the engine asked whether the game is paused.
 local asks,said,logs,sooner={},{},{},{}
+local lit={} -- The skills whose lights were started.
 local rests,actives,e -- actives: the cooldown of the skills on the buttons.
 local function new()
     actives=require('fight.classes.tools.cooldown').new({clock=function() return now end,
@@ -55,6 +56,7 @@ local function new()
         sooner=function(ids,s) sooner[#sooner+1]=table.concat(ids,' ')..' '..s end,
         ago=actives.ago,longer=actives.longer,
         say=function(...) said[#said+1]=table.concat({...},' ') end,log=function(m) logs[#logs+1]=m end})
+    e.power('look',function(id) lit[#lit+1]=id end)
 end
 local function start(class,steps)
     g={class=class,steps=steps or {},rows={},eve=228,hp=1000}
@@ -112,8 +114,8 @@ g.rows[9101023]=true; pass(3); g.rows[9101023]=nil
 
 -- it saved her: the row ended by itself, its heal is the trigger. Its clock by the steps, its notice, then again
 local function wind(steps,seconds)
-    start('vitalist',{second_wind=steps}); pass(1,'9101002')
-    e.event('wind')
+    start('vitalist',{second_wind=steps}); pass(1,'9101002'); lit={}
+    e.event('wind'); assert(#lit==1 and lit[1]=='second_wind','its light')
     assert(e.left('second_wind')==seconds and said[1]=='wind '..seconds and #said==1,tostring(said[1]))
     assert(logs[#logs]:find('second_wind: '..seconds..' s',1,true),logs[#logs])
     pass(0.25) -- The status is a moment old.

@@ -26,6 +26,7 @@
 --   ago(id)   the seconds since that active's last start
 --   longer(id, by, most, row, name)  its running effect goes on (tools/cooldown.lua's longer): the seconds left become
 --             the LifeTime of our EffectTable row name, then row, its ID, is asked. Nothing once it ran out
+--   look(id)  the lights of that skill on EVE (looks/list.lua), once at a time
 --   once(key, seconds)  true, then false until so many seconds are over: a clock of its own by that key
 -- and what Engine.power adds.
 local List={
@@ -50,6 +51,6 @@ local List={
 }
 List.PASSIVES={
     -- Its row stops EVE's HP at 5 %, then ends and heals. The heal's start is the trigger wind.
-    second_wind={hold={9101002},rest=true,fires='wind'},
+    second_wind={hold={9101002},rest=true,fires='wind',on={'wind'},run=function(x) x.p.look(x.id) end},
 }
 return List

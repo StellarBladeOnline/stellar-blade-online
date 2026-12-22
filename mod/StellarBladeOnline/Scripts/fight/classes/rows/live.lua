@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/rows/live.lua: the numbers of the steps bought (progress/steps.lua) in our live table rows, as FindRow
 -- gives them, on the game thread. The game reads a row when an effect starts, so a change counts from the next use.
--- No row is kept between passes. burst/slots.lua writes its fields with row and number too.
+-- No row is kept between passes. burst/slots.lua and looks/shows.lua write their fields with row, name and number too.
 local U=require('core.unreal')
 local Steps=require('fight.classes.progress.steps')
 local Live={
@@ -20,6 +20,16 @@ end
 function Live.row(t,key)
     return assert(U.value_of(U.find('/Game/Local/Data/'..t..'.'..t):FindRow(key)),'no '..t..' row '..key)
 end
+-- A row of ours by its name alone.
+function Live.ours(name) return Live.row(TABLES[name],name) end
+-- Names are compared in any case: the game keeps the case it saw first.
+function Live.reads(row,field,name) return U.text(row[field]):lower()==name:lower() end
+-- Writes an FName field unless it reads that name already. Raises when it does not hold.
+function Live.name(row,field,value)
+    if Live.reads(row,field,value) then return end
+    row[field]=FName(value,1)
+    assert(Live.reads(row,field,value),field..' reads '..tostring(U.text(row[field])))
+end
 -- Writes a float field unless it holds the number already. The game keeps it in 4 bytes, so 0.14 reads back as
 -- another number. Raises when it does not hold.
 function Live.number(row,field,value)
@@ -29,7 +39,7 @@ function Live.number(row,field,value)
     assert(row[field]==value,field..' reads '..tostring(row[field]))
 end
 -- The value of an effect row of ours by its ID, for the passives (passives/).
-function Live.value(id,value) Live.number(Live.row('EffectTable',NAMES[id]),'CalculationValue',value) end
+function Live.value(id,value) Live.number(Live.ours(NAMES[id]),'CalculationValue',value) end
 -- o: ready() whether our rows are in; clock() in seconds; log(text).
 function Live.new(o)
     local self={}
@@ -59,7 +69,7 @@ function Live.new(o)
             else
                 looked=looked+1
                 local ok,why=pcall(function()
-                    local row=Live.row(TABLES[name],name)
+                    local row=Live.ours(name)
                     for field,value in pairs(rows[name]) do
                         Live.number(row,field,value)
                         holds[name..'.'..field]=value

@@ -19,19 +19,12 @@
 local U=require('core.unreal')
 local Skills=require('fight.classes.burst.skills')
 local Live=require('fight.classes.rows.live')
-local row_of,number=Live.row,Live.number
+local row_of,number,reads,name=Live.row,Live.number,Live.reads,Live.name
 local Slots={
     LOCKED=1000000, -- The Burst a locked skill costs: more than any gauge holds.
     LEAST=require('fight.classes.tools.cooldown').AGAIN, -- The CoolTime of a skill with two charges or soon ready.
     CHECK=2,        -- Seconds between two looks at rows that should not have changed.
 }
--- Names are compared in any case: the game keeps the case it saw first.
-local function reads(row,field,name) return U.text(row[field]):lower()==name:lower() end
-local function name(row,field,value)
-    if reads(row,field,value) then return end
-    row[field]=FName(value)
-    assert(reads(row,field,value),field..' reads '..tostring(U.text(row[field])))
-end
 -- As shipped. SkillAlias last: while it is ours the row is known as ours, should the second write fail.
 local function ship(row,b)
     name(row,'SkillPriorityAlias',b.priority)
