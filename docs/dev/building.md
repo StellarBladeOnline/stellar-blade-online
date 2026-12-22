@@ -85,8 +85,8 @@ on the first copy whose SHA-256 differs from its source's. `--uninstall` handles
 folder: it backs them up into their own `Paks` backup folder and removes them. No other file in `~mods` or `LogicMods`
 is read, backed up or removed, so other mods' files stay. The Matrix XIII pak `zMXIII_P` is in assets/sbo: `--assets`
 installs it, `--uninstall` removes it and the release zip leaves it out. The same goes for Aria's voice
-(`zSBO_AriaVoice_P`), the title music (`zSBO_Title_P`) and the title movie (`SBO_Title.bk2`) until their origin is written
-down (`ZIP_LEFT_OUT` in `install.py`). Without them Aria's talk shows as text and the game's own title plays.
+(`zSBO_AriaVoice_P`), Adam's voice (`zSBO_AdamVoice_P`), the title music (`zSBO_Title_P`) and the title movie (`SBO_Title.bk2`) until their origin is written
+down (`ZIP_LEFT_OUT` in `install.py`). Without them both talks show as text and the game's own title plays.
 
 ### Paks in the repository
 
@@ -96,7 +96,7 @@ The paks that SBO ships are in `assets/`, stored by Git LFS (see Git LFS in [CON
 
 | Set | Paks |
 | --- | --- |
-| `assets/sbo` | `zSBO_Characters_P`, `zSBO_Xion`, `zSBO_Online`, `zSBO_Lobby`, `SBORealm/zSBO_Realm_P`, `SBOAriaVoice/zSBO_AriaVoice_P`, `zSBO_BikeKit_P` |
+| `assets/sbo` | `zSBO_Characters_P`, `zSBO_Xion`, `zSBO_Online`, `zSBO_Lobby`, `SBORealm/zSBO_Realm_P`, `SBOAriaVoice/zSBO_AriaVoice_P`, `SBOAdamVoice/zSBO_AdamVoice_P`, `zSBO_BikeKit_P` |
 | `assets/sp` | `SurvivalProtocolAudio/zSBO_SPAudio_P`, `SurvivalProtocolMusic/SurvivalProtocolMusic_P`, `SurvivalProtocolOutfits/SurvivalProtocolOutfits_P` |
 
 `assets/manifest.json` gives each file's sha256, size and version: the day of the build for SBO's paks, the SP assets
