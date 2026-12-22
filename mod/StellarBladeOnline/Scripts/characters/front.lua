@@ -227,7 +227,12 @@ function Front.new(o)
             return ok,line
         end
         local took,why=nil,nil
-        if plan and row and o.where()=='coop' and o.aside and o.wear then took,why=o.aside.take() end
+        local coop=plan and row and o.where()=='coop'
+        if coop and not List.BY_ID[row.id] then -- The test tries (Roster.tries) have no item to equip.
+            local line=row.name..' can be tried in Online only.'
+            return refuse('said','pick '..row.id..' refused: '..line,line)
+        end
+        if coop and o.aside and o.wear then took,why=o.aside.take() end
         if took==false then
             o.tell('closet_stuck')
             return false,'Stellar Closet look not set aside: '..tostring(why)

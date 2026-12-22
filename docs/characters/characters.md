@@ -170,7 +170,7 @@ with no cut: her own outfit in Coop. A character with a late asset is not previe
 band or skin material is left out. The next preview that needs the asset asks for it again. When the background load
 cannot be used, every asset is loaded in its frame.
 
-Raven in EVE's outfits is a set of tries for tests. `sbo character raven_47` puts her in the Cyber Bunny. The ids and
+Raven in EVE's outfits is a set of tries for tests, in Online only. `sbo character raven_47` puts her in the Cyber Bunny. The ids and
 the game's names are in `characters/raven.lua` (133 rows). The list, the creator and the title do not show them. A row
 wears the game's own suit mesh with that suit's physics asset. The pak `zSBO_RavenTest_P2_P` holds her head fitted to
 EVE's neck ring, a second one without hair for the suits that bring their own hair or a closed head, and her skin

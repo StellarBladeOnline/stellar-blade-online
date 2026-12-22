@@ -142,9 +142,10 @@ local function plan(t)
     w.items={}
     for _,id in ipairs(Sb.ids()) do w.items[id]={held=false,pass=true} end
     w.slot5='BS_05'
+    w.aside=t and t.aside
     w.f=Front.new({commands={character=function(sub) w.calls[#w.calls+1]=tostring(sub); return true,
             'EVE plays as Tachy. sbo character off gives her own look back.' end},
-        wear={worn=function() end,loading=function() end},
+        wear={worn=function() end,loading=function() end},aside=w.aside,
         tell=function(key,...)
             assert(T.en.characters[key],key)
             local a={...}
@@ -169,6 +170,30 @@ w=plan()
 w.items.tachy.held=true
 w.f.character('tachy')
 assert(#w.gives==0 and w.equips[1]=='SBOChar_tachy','A held item is only equipped')
+-- The closet look on a coop save: set aside before the pick. In Online the wear does it (o.wear.set_aside).
+local function closet_on()
+    local a={takes=0,gives=0}
+    a.take=function() a.takes=a.takes+1; return true end
+    a.give=function() a.gives=a.gives+1; return true end
+    a.kept=function() return false end
+    return a
+end
+w=plan({aside=closet_on()})
+assert(w.f.character('tachy') and w.aside.takes==1 and told(w)=='on Tachy; closet_aside',told(w))
+w=plan({aside=closet_on(),where='online'})
+w.f.character('tachy')
+assert(w.aside.takes==0,'Online: the put takes it')
+-- A row with no item of its own (Raven in EVE's suits, the test tries): refused on a coop save, the closet look kept.
+for _,id in ipairs({'raven_29','raven_sbo'}) do
+    w=plan({aside=closet_on()})
+    local on,why=w.f.character(id)
+    assert(on==false and why:find('in Online only',1,true) and told(w):find('^said .+ in Online only%.$')
+        and #w.logs==1,told(w))
+    assert(w.aside.takes==0 and #w.gives==0 and #w.equips==0 and #w.calls==0)
+    w=plan({where='online'})
+    w.f.character(id)
+    assert(w.calls[1]==id,'Online: today\'s path')
+end
 w=plan({where='save'})
 assert(not w.f.character('tachy') and #w.gives==0 and #w.equips==0 and told(w)=='own_save' and #w.logs==1,
     'SB\'s own save refuses with one line and its notice')
