@@ -195,6 +195,7 @@ end}
 List.PASSIVES.t_bad={on={'kill'},run=function() error('broken') end}
 List.PASSIVES.t_sum={on={'kill'},run=function() ran[#ran+1]='sum' end,sum=function(x,s)
     local near,bosses=s.near(8)
+    ran.close=s.near(7.8)
     ran.s=('%g %g %d %d %s'):format(s.share,s.shield,near,bosses,tostring(s.now==now))
     return {guard=x.v.less,power=ran.power,speed=near}
 end}
@@ -219,8 +220,8 @@ e.event('parry'); assert(ran[5]:find('parry 1 0',1,true)); asks={}
 
 -- an error in one does not stop another. Said once
 start('tachyon',{t_bad={0,0,0},t_sum={0,0,0}}); ran={}
-g.near,g.shield='3,8b,9','50/200'
-pass(1,'9101310 9101313 9101300'); assert(ran.s=='100 25 2 1 true',ran.s)
+g.near,g.shield='30,79b,81','50/200' -- The distances in tenths of a metre.
+pass(1,'9101310 9101313 9101300'); assert(ran.s=='100 25 2 1 true' and ran.close==1,ran.s)
 e.event('kill'); e.event('kill'); assert(ran[1]=='sum' and ran[2]=='sum')
 assert(logs[#logs]:find('t_bad',1,true) and logs[#logs]:find('broken',1,true))
 n=#logs; e.event('kill'); assert(#logs==n)

@@ -111,8 +111,8 @@ function Engine.new(o)
         used=used or holding
         shield,top=line:match(' shield=(%d+)/(%d+)')
         shield,top=tonumber(shield) or 0,tonumber(top) or 0
-        for metres,boss in (line:match(' near=(%S+)') or ''):gmatch('(%d+)(b?)') do
-            near[#near+1]={tonumber(metres),boss=='b'}
+        for tenths,boss in (line:match(' near=(%S+)') or ''):gmatch('(%d+)(b?)') do
+            near[#near+1]={tonumber(tenths)/10,boss=='b'}
         end
     end
     -- The open entries of the class with their numbers now.

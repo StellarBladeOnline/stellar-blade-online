@@ -345,10 +345,11 @@ The limits of the class design, for all passives of a class together:
 
 Second wind and Field dressing heal past the first one: each is a row of its own.
 
-The status file's line `passive=on shield=<n>/<max> rows=<id,...> near=<metres,...>` stands behind the `burst=` line. It
-has her shield, our rows on her and the enemies within 15 m, a boss with a `b`. It is `passive=-` while nothing polls,
-`passive=unread` when EVE cannot be read and `passive=off` after `sbo off`. An older native part has no such line. Then
-no passive runs and one log line says so. Field dressing still does.
+The status file's line `passive=on shield=<n>/<max> rows=<id,...> near=<tenths,...>` stands behind the `burst=` line. It
+has her shield, our rows on her and the enemies within 15 m, a boss with a `b`. Each enemy is the distance to its side in
+tenths of a metre, rounded up: 7.81 m is `79`. The line is `passive=-` while nothing polls, `passive=unread` when EVE
+cannot be read and `passive=off` after `sbo off`. An older native part has no such line. Then no passive runs and one log
+line says so. Field dressing still does.
 
 ## The Burst buttons
 

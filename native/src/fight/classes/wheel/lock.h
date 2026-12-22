@@ -25,11 +25,16 @@ constexpr size_t kRadius = 0x328, kRadiusOther = 0x32c;
 
 inline bool alive(int32_t life) { return life == 1 || life == 6; }
 
+// The cm from her centre to an enemy's side, below 0 inside its radius. A NaN stays one.
+inline float side_cm(const float her[3], const float target[3], float radius, float other) {
+  const float x = target[0] - her[0], y = target[1] - her[1], z = target[2] - her[2];
+  return std::sqrt(x * x + y * y + z * z) - std::max(0.0f, std::min(radius, other));
+}
+
 // sbo_tool_lock's answer: the metres to a locked enemy's side, rounded up, 1 to kLockMetres; 0 for none or farther.
 constexpr int kLockMetres = 60;
 inline int lock_metres(const float her[3], const float target[3], float radius, float other) {
-  const float x = target[0] - her[0], y = target[1] - her[1], z = target[2] - her[2];
-  const float cm = std::sqrt(x * x + y * y + z * z) - std::max(0.0f, std::min(radius, other));
+  const float cm = side_cm(her, target, radius, other);
   if (!(cm <= kLockMetres * 100.0f)) // A NaN too.
     return 0;
   return std::max(1, static_cast<int>(std::ceil(cm / 100.0f)));

@@ -197,11 +197,11 @@ int main() {
     w.stats(0, 100, 100, 0, 0);
     assert(w.pass().empty());
   }
-  { // The enemies near her: 15 m to their side, nearest first, 12 at most, a b behind a boss. A dead one, a hidden
-    // one, a friend and a free slot of the map are none. The enemies are read every 250 ms.
+  { // The enemies near her: 15 m to their side in tenths of a metre, rounded up, nearest first, 12 at most, a b behind
+    // a boss. A dead one, a hidden one, a friend and a free slot of the map are none. They are read every 250 ms.
     World w;
     w.actor(3, 1500, 10, 10);
-    w.actor(4, 1580, 10, 10);
+    w.actor(4, 1590, 10, 10);
     w.put(World::fsb(2) + 0x328, 100.0f), w.put(World::fsb(2) + 0x32c, 90.0f); // The smaller radius is taken off.
     w.actor(3, 1501, 10, 10);
     const int dead = w.actor(3, 100, 10, 10), hidden = w.actor(3, 100, 10, 10), freed = w.actor(3, 100, 10, 10);
@@ -210,25 +210,31 @@ int main() {
     w.actor(2, 100, 10, 10);
     w.actor(3, 201, 10, 10);
     w.pass();
-    assert(w.line() == "passive=on shield=5/20 rows=- near=3,15b,15");
+    assert(w.line() == "passive=on shield=5/20 rows=- near=21,150b,150");
     w.put(World::fsb(freed) + 0x4cc, 100.0f), w.put(World::la(freed) + 0x20, uint32_t(100 + freed));
     w.stats(0, 100, 100, 7.1f, 20);
     w.pass(249);
-    assert(has(w.line(), "shield=5/20 ") && has(w.line(), "near=3,15b,15"));
+    assert(has(w.line(), "shield=5/20 ") && has(w.line(), "near=21,150b,150"));
     w.pass(1);
-    assert(w.line() == "passive=on shield=8/20 rows=- near=1,3,15b,15");
+    assert(w.line() == "passive=on shield=8/20 rows=- near=10,21,150b,150");
     for (int i = 0; i < 12; ++i)
       w.actor(3, 900, 10, 10);
     w.pass(250);
-    assert(has(w.line(), " near=1,3,9,9,9,9,9,9,9,9,9,9"));
-    assert(!has(w.line(), "15") && !has(w.line(), "9,9,9,9,9,9,9,9,9,9,9"));
+    assert(has(w.line(), " near=10,21,90,90,90,90,90,90,90,90,90,90"));
+    assert(!has(w.line(), "150") && !has(w.line(), "90,90,90,90,90,90,90,90,90,90,90"));
     // The map's list unread: the last ones stay. Then no enemy at all.
     w.bad = kElements;
     w.pass(250);
-    assert(has(w.line(), " near=1,3,9"));
+    assert(has(w.line(), " near=10,21,90"));
     w.bad = 0, w.put(kLogic + 0x178, int32_t(1));
     w.pass(250);
     assert(has(w.line(), " near=-"));
+    // 7.81 m are 79 tenths. A boss on top of her is 1, never 0.
+    World close;
+    close.actor(3, 781, 10, 10), close.actor(3, 780, 10, 10), close.actor(4, 20, 10, 10);
+    close.put(World::fsb(3) + 0x328, 100.0f), close.put(World::fsb(3) + 0x32c, 100.0f);
+    close.pass();
+    assert(has(close.line(), " near=1b,78,79"));
   }
   { // A boss loses 5 % of its max HP: once in 10 s, for all bosses. HP it gets back starts the count again.
     World w;

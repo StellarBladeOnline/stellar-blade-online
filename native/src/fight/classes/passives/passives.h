@@ -213,8 +213,9 @@ public:
     look_around(now, base, read, her, event);
   }
 
-  // sbo-status.txt's line at now: "passive=on shield=<n>/<max> rows=<id,id,...> near=<metres,...>", "-" for an empty
-  // list. near: the enemies within 15 m, nearest first, a b behind a BossMonster.
+  // sbo-status.txt's line at now: "passive=on shield=<n>/<max> rows=<id,id,...> near=<tenths,...>", "-" for an empty
+  // list. near: the tenths of a metre to the side of each enemy within 15 m, rounded up, nearest first, a b behind a
+  // BossMonster.
   std::string line(State state, uint64_t now) const {
     if (state != State::on)
       return state == State::off ? "passive=off" : "passive=-";
@@ -330,7 +331,7 @@ private:
   // near_ and the bosses: every Monster and BossMonster that lives and can be a target.
   template <class Read, class F>
   void look_around(uint64_t now, uint64_t base, Read &&read, const Body &her, F &&event) {
-    std::vector<std::pair<int, bool>> near_by; // The metres, true for a normal one, so a boss stands before it.
+    std::vector<std::pair<int, bool>> near_by; // The tenths, true for a normal one, so a boss stands before it.
     const bool walked = each_actor(base, read, [&](uint32_t guid, uint64_t, uint64_t fsb) {
       Body body;
       uint8_t state[kActive + 1 - fight::kLife];
@@ -338,20 +339,22 @@ private:
           !read(fsb + fight::kLife, state, sizeof state) || !class_wheel::alive(game::get<int32_t>(state, 0)) ||
           !state[kActive - fight::kLife])
         return;
-      const int metres = class_wheel::lock_metres(her.at, body.at, body.radius, body.other);
+      const float cm = class_wheel::side_cm(her.at, body.at, body.radius, body.other);
+      if (!(cm <= class_wheel::kLockMetres * 100.0f)) // A NaN too.
+        return;
       const bool boss = body.type == fight::kTypeBoss;
-      if (metres && boss)
+      if (boss)
         bosses_.see(now, guid, fsb, body, event);
-      if (metres && metres <= kNearMetres)
-        near_by.push_back({metres, !boss});
+      if (cm <= kNearMetres * 100.0f)
+        near_by.push_back({std::max(1, static_cast<int>(std::ceil(cm / 10.0f))), !boss});
     });
     if (!walked)
       return;
     std::sort(near_by.begin(), near_by.end());
     near_by.resize(std::min(near_by.size(), kNearest));
     near_.clear();
-    for (const auto &[metres, normal] : near_by)
-      near_ += (near_.empty() ? "" : ",") + std::to_string(metres) + (normal ? "" : "b");
+    for (const auto &[tenths, normal] : near_by)
+      near_ += (near_.empty() ? "" : ",") + std::to_string(tenths) + (normal ? "" : "b");
   }
 
   uint64_t eve_ = 0, actor_ = 0; // Her FSBActor and her logic actor, 0 while not found.
