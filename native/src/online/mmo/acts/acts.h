@@ -339,4 +339,75 @@ private:
   int32_t index_ = 0, number_ = 0;
 };
 
+// The sword's real place for the probe's line (#240, DESIGN 5 and 9: commit 1 logs it, nothing goes on the wire). An
+// FName as its pair (comparison index, number); index 0 is None.
+struct NamePair {
+  int32_t index = 0, number = 0;
+};
+inline bool same_name(NamePair a, NamePair b) { return a.index && a.index == b.index && a.number == b.number; }
+// In hand: the sword component hangs on her Mesh (its AttachParent; 0 when there is no component) at the hand socket.
+inline bool sword_in_hand(uint64_t parent, uint64_t mesh, NamePair socket, NamePair weapon_socket) {
+  return parent && parent == mesh && same_name(socket, weapon_socket);
+}
+// The two sockets SB moves the sword between, as measured in game on 2026-12-07 (characters/wear.lua). The pak writes
+// the hand one `Weapon`: an FName compares without case, so the text does too.
+constexpr std::string_view kHandSocket = "weapon", kHairSocket = "SC_SwordingPoint";
+enum class SwordAt : uint8_t { other, hand, hair };
+inline const char *sword_word(SwordAt a) {
+  return a == SwordAt::hand ? "hand" : a == SwordAt::hair ? "hair" : "other";
+}
+inline bool same_text(std::string_view a, std::string_view b) {
+  if (a.size() != b.size())
+    return false;
+  for (size_t i = 0; i < a.size(); ++i) {
+    const char x = a[i] >= 'A' && a[i] <= 'Z' ? char(a[i] - 'A' + 'a') : a[i];
+    const char y = b[i] >= 'A' && b[i] <= 'Z' ? char(b[i] - 'A' + 'a') : b[i];
+    if (x != y)
+      return false;
+  }
+  return true;
+}
+// Her sword's place against battle mode, a frame at a time: frame() is true at the first frame and at each change of
+// either, when the probe writes its line. A socket's text is read once per new pair: the hand's and the hair's pairs
+// are learnt, the last other one is kept.
+class SwordProbe {
+public:
+  explicit SwordProbe(NameFn name) : name_(name) {}
+  // parent: the sword component's AttachParent (0: no component); mesh: her Mesh; socket: its AttachSocketName.
+  bool frame(uint64_t parent, uint64_t mesh, NamePair socket, bool battle) {
+    learn(socket);
+    const SwordAt at = sword_in_hand(parent, mesh, socket, hand_)                ? SwordAt::hand
+                       : parent && parent == mesh && same_name(socket, hair_) ? SwordAt::hair
+                                                                              : SwordAt::other;
+    const bool changed = !seen_ || at != at_ || battle != battle_;
+    seen_ = true, at_ = at, battle_ = battle;
+    return changed;
+  }
+  void forget() { seen_ = false; } // The probe went off: its next frame says the place again.
+  SwordAt at() const { return at_; }
+  bool battle() const { return battle_; }
+
+private:
+  void learn(NamePair s) {
+    if (!s.index || same_name(s, hand_) || same_name(s, hair_) || same_name(s, other_))
+      return;
+    char text[64];
+    size_t len = 0;
+    if (!name_(s.index, s.number, text, sizeof text, len))
+      return; // Unread: tried again next frame.
+    const std::string_view t(text, len);
+    if (same_text(t, kHandSocket))
+      hand_ = s;
+    else if (same_text(t, kHairSocket))
+      hair_ = s;
+    else
+      other_ = s;
+  }
+
+  NameFn name_;
+  NamePair hand_, hair_, other_;
+  bool seen_ = false, battle_ = false;
+  SwordAt at_ = SwordAt::other;
+};
+
 } // namespace sbo::mmo::acts

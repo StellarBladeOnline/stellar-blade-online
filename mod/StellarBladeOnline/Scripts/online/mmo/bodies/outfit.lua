@@ -65,7 +65,8 @@ function Outfit.new(o)
     end
     local function equip(key) return key and rows('EquipmentTable')[key] or nil end
     -- The parts of a record (hex): {body=<mesh path>, pieces={{part=, path=, anim=, socket=, loc=, rot=}},
-    -- materials={{part=, index=, material=}}, unknown={<part>=true}}.
+    -- materials={{part=, index=, material=}}, unknown={<part>=true}, hide_pony=true when her ponytail is removed or a
+    -- worn row hides it: SB then shows no sword in her hair either (#240, its NonPonyTail rule)}.
     function self.parts(hex)
         local r=Outfit.decode(hex)
         local out={pieces={},materials={},unknown={}}
@@ -98,6 +99,7 @@ function Outfit.new(o)
         if suit and hair and enum(hair.ForceBodyType)==1 then
             out.body=path_of(suit.MountingResourcePathWhenForceBodyType1) or out.body
         end
+        out.hide_pony=hide_pony
         local hidden={}
         for _,w in ipairs(worn) do
             local slot=w.row and PART[enum(w.row.HideMeshSlot)]
