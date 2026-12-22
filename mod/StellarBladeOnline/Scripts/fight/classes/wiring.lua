@@ -546,7 +546,11 @@ talk=require('fight.classes.trainer.talk').new({words=M.words,state=M.classes.st
                 kept.save(text)
             end}
     end)(),
-    say=M.tell,now=os.clock,voice=require('fight.classes.trainer.voice').new({log=log}),gesture=gestures.line,
+    say=M.tell,now=os.clock,voice=require('fight.classes.trainer.voice').new({log=log}),
+    gesture=function(wave,secs) -- A call of the engine that raises is only logged: it never holds her talk open.
+        local ok,why=pcall(gestures.line,wave,secs)
+        if not ok then log('gesture: '..tostring(why)) end
+    end,
     online=M.online,eve=function() return (M.character_look() or 0)==0 end}) -- An off characters module: EVE.
 -- Lieutenant Aria's body and spot.
 local Aria=require('fight.classes.trainer.aria')

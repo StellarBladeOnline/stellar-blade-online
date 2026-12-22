@@ -3,11 +3,11 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- story.adam's copy of online/tour/voice/mouth.lua (Lily's), with Adam's shapes and a mouth made from the text.
 -- story/adam/talk/mouth.lua: Adam's mouth while a line of his shows. He has no voice yet, so of() makes the opening
--- from the letters: a digit 0 (shut) to 9 (wide) for each byte, and talk.lua gives a line PER s for each byte. Each
--- frame of a line the digits give the opening, eased, and SHAPES the weights of his face's mouth shapes (the morph
--- targets of CH_NPC_Adam_01_Face_Jali). His face follows his body's pose, and a following face adds its own weights
--- last (USkinnedMeshComponent::UpdateSlaveComponent, Ghidra on build 26123051, 21 December 2026). The per-frame loop
--- runs from a line's start until his mouth is shut again, and never when he is silent.
+-- from the letters: a digit 0 (shut) to 9 (wide) for each byte. talk.lua gives a line PER s for each byte. Each frame
+-- of a line the digits give the opening, eased, and SHAPES the weights of his face's mouth shapes (the morph targets of
+-- CH_NPC_Adam_01_Face_Jali). His face follows his body's pose. A following face adds its own weights last
+-- (USkeletalMeshComponent::UpdateSlaveComponent 0x144116570, Ghidra on build 26123051, 21 December 2026). The per-frame
+-- loop runs from a line's start until his mouth is shut again, never while he is silent.
 local Mouth={RATE=1/require('story.adam.talk.talk').PER,OPEN=0.05,SHUT=0.09,BEAT=0.9,DONE=0.01}
 -- name, its weight all through a line, what a full opening adds. From SB's own talk clip of him (jaw_open up to 0.6).
 Mouth.SHAPES={{'jaw_open',0,0.6},{'jaw_thrust',0,0.1},{'lowerLip_down_left',0.1,0.15},{'lowerLip_down_right',0.1,0.15},
@@ -42,12 +42,15 @@ function Mouth.new(o)
     local open,lip=0,0 -- The opening, and the weight of what holds all through a line.
     local running,told=false,false
     local function step()
-        local face=o.face()
-        if not face then return true end
         local t=o.now()
         local dt=math.max(0,t-last)
         last=t
         if curve and (t-from)*Mouth.RATE>=#curve then curve=nil end
+        local face=o.face()
+        if not face then -- His body may still come during the line.
+            open,lip=0,0
+            return not curve
+        end
         local to=curve and Mouth.level(curve,t-from) or 0
         open=ease(open,to,dt,to>open and Mouth.OPEN or Mouth.SHUT)
         lip=ease(lip,curve and 1 or 0,dt,Mouth.SHUT)

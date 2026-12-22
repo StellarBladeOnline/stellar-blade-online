@@ -2,15 +2,15 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight.classes' copy of online/tour/voice/gestures.lua (Lily's), cut to what Lieutenant Aria needs.
--- fight/classes/trainer/gestures.lua: Aria's gestures while she speaks, SB's own clips of EVE's skeleton (hers; her mask
--- hides her mouth). Her body runs SBO's realm AnimBP (zSBO_Realm_P, tools/realm/README.md): it stands her on the same
+-- fight/classes/trainer/gestures.lua: Aria's gestures while she speaks, SB's own clips of EVE's skeleton (hers). Her
+-- mask hides her mouth. Her body runs SBO's realm AnimBP (zSBO_Realm_P, tools/realm/README.md): it stands her on the same
 -- idle and its slot UpperSlot blends a clip over it from the spine up. body.lua puts it on her. Without that pak, or
 -- with a clip that is not in, she stands as before. core/keep.lua loads the clips and holds them.
 local Gestures={BLEND=0.25,SLOT='UpperSlot',DIR='/Game/Art/Character/PC/CH_P_EVE_01/Animation/',SHORT=2.5,LONG=5,
     ANIM='/Game/Mods/SBORealm/SBO_Realm_AnimBP.SBO_Realm_AnimBP_C'}
 Gestures.CLIPS={nod='Social/Social_New/P_EVE_Talk_Affirm',talk='Social/Social_New/P_EVE_Talk_Serious_Loop',
     arms='P_EVE_Talk_Arms',hand='Social/P_EVE_Talk_Hand',sure='Social/Social_New/P_EVE_Talk_Determination',
-    no='Social/Social_New/P_EVE_Talk_Denial',resolve='Social/Social_New/P_EVE_Talk_Resolve'}
+    no='Social/Social_New/P_EVE_Talk_Denial',resolve='Social/P_EVE_Talk_Resolve'}
 -- By a line's name in talk.lua's waves (<kind>_<set>_<line>) or by its kind alone. The others go by their length.
 Gestures.LINES={first_01_01='arms',first_01_03='resolve',first_online_01_04='hand',changed_to='sure',respec_ask='hand',
     respec_ask_solo='hand',respec_nothing='no'}

@@ -2,10 +2,10 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- story/adam/body/gestures.lua: Adam's gestures while he speaks, SB's own clips of him. No AnimBP of his has a slot, so
--- his idle and each gesture are montages on his body's single node (game.lua's stand starts the idle): it blends all
--- montages of the slot DefaultSlot, and a new one fades the one before out in its own blend time (FAnimNode_SingleNode's
+-- his idle and each gesture are montages on his body's single node (game.lua's stand starts the idle). It blends all
+-- montages of the slot DefaultSlot. A new one fades the one before out in its own blend time (FAnimNode_SingleNode's
 -- Evaluate 0x143fe1330 and Montage_Play 0x143fa22a0, Ghidra on build 26123051, 21 December 2026). Under them is the
--- reference pose, arms out. So an idle must be on its way before a gesture ends, and a montage never starts while two
+-- reference pose, arms out. So an idle must be on its way before a gesture ends. A montage must never start while two
 -- others still blend. tick() keeps both rules. core/keep.lua loads the clips and holds them.
 local Gestures={BLEND=0.25,SLOT='DefaultSlot',DIR='/Game/Art/Character/NPC/CH_NPC_Adam_01/Animation/Social/'}
 Gestures.GAP=0.3 -- s between two montages: over one blend.
@@ -13,8 +13,9 @@ Gestures.EARLY=0.55 -- s before a gesture's end its idle starts: one blend and o
 Gestures.LOOPS=1048576 -- An idle looped this often holds for hours (LoopCount 0 gives no montage).
 Gestures.IDLE='N_Adam_Idle'
 -- The clip's file and its length in s.
-Gestures.CLIPS={talk={'N_Adam_Talk_01',7.77},talk2={'N_Adam_Talk_03',9.4},notice={'Social_New/N_Adam_Talk_Notice',4.37},
-    guide={'Social_New/N_Adam_Talk_Guide',3.07},nod={'N_Adam_Stand_Affirm2',1.5},no={'Social_New/N_Adam_Talk_Denial',3.33},
+Gestures.CLIPS={talk={'N_Adam_Talk_01',7.77},talk2={'N_Adam_Talk_03',9.4},
+    notice={'Social_New/N_Adam_Talk_Notice',4.37},guide={'Social_New/N_Adam_Talk_Guide',3.07},
+    nod={'N_Adam_Stand_Affirm2',1.5},no={'Social_New/N_Adam_Talk_Denial',3.33},
     bow={'Social_New/N_Adam_Talk_Bow',4.67}}
 -- talk.lua's lines, <set>_<number>. A line without one goes by its length.
 Gestures.LINES={first_01='notice',first_02='talk',none_01='no'}
@@ -47,8 +48,8 @@ function Gestures.new(o)
         if ends and t>=ends then want=want or 'idle' end
         if not want or t-from<Gestures.GAP then return end
         local a,name=o.anim(),want
-        want=nil
-        if not a then ends=nil return end -- He is gone or stands on his blend space.
+        want,ends=nil,nil -- Before the engine's calls: one that raises is not tried again each tick.
+        if not a then return end -- He is gone or stands on his blend space.
         local c=Gestures.CLIPS[name]
         local clip=o.clip(c and Gestures.path(name) or Gestures.IDLE_PATH)
         if not clip then return end
@@ -61,6 +62,7 @@ function Gestures.new(o)
         if not name and not ends then want=nil return true end
         if name and not Gestures.CLIPS[name] then return false,'no clip '..tostring(name) end
         if not o.anim() then return false,'Adam does not stand on his idle montage' end
+        if name and not o.clip(Gestures.path(name)) then return false,'no clip '..name end
         want=name or 'idle'
         self.tick()
         return true

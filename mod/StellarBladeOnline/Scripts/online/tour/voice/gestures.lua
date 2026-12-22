@@ -29,8 +29,10 @@ end
 function Gestures.new(o)
     local self={}
     local playing=false
+    local due=nil -- The line's gesture while she does not stand yet: at an arrival her body comes some seconds late.
     -- The gesture by its name, blended over the one before; nil: back to the idle. true, or false and why.
     function self.show(name)
+        due=nil
         if not name and not playing then return true end
         playing=false
         local a=o.anim()
@@ -47,7 +49,17 @@ function Gestures.new(o)
         return true
     end
     -- The gesture of the line key; a line without one, or nil: back to the idle.
-    function self.line(key) return self.show(Gestures.LINES[key or '']) end
+    function self.line(key)
+        local name=Gestures.LINES[key or '']
+        local ok,why=self.show(name)
+        if not ok then due=name end
+        return ok,why
+    end
+    -- Each 250 ms: the gesture of a line that began before she stood.
+    function self.tick()
+        local name=due
+        if name and not self.show(name) then due=name end
+    end
     return self
 end
 return Gestures

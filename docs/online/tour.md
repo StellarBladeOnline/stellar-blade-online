@@ -63,11 +63,13 @@ advanced with A, Enter or a left click. Back skips nothing: the intro cannot be 
 game's input (UI-only input mode), so EVE does not move and the camera does not turn. Under the last line two rows:
 Show me around and Later, reached with the D-pad or arrow keys and Select, or with a mouse click. Show me around plays
 Lily's answer and starts the guide. Later plays hers and leaves the guide on her page. The answer closes by itself once
-her voice is over, or with a press. Then the slot's intro file marks it seen. An intro closed before its end (its view gone, `sbo off`) is not marked and plays at the next arrival.
+her voice is over, or with a press. Then the slot's intro file marks it seen. An intro closed before its end (its view
+gone, `sbo off`) is not marked and plays at the next arrival.
 
-Her mouth follows her voice: `online/tour/voice/mouths.lua` holds how loud each wave is, 30 values a second, written by
-the voice build, and `voice/mouth.lua` turns them into the mouth shapes of her face each frame. She has a gesture for
-each line (`voice/gestures.lua`), one of SB's own talk clips of EVE blended over her idle by SBO's realm AnimBP. Without
+Her mouth follows her voice. `online/tour/voice/mouths.lua` holds how loud each wave is, 30 values a second, written by
+the voice build. `voice/mouth.lua` turns them into the mouth shapes of her face each frame. At an arrival her body can
+come some seconds after her first line begins: her mouth and her gesture start as soon as she stands. She has a gesture
+for each line (`voice/gestures.lua`), one of SB's own talk clips of EVE blended over her idle by SBO's realm AnimBP. Without
 that pak she stands still. Adam and Aria greet when the camera shows them. `sbo tour gesture <name>` plays one gesture.
 
 The camera (`online/tour/intro/pan.lua`) shows Adam with line 3 and Aria with lines 4 and 5, then EVE again with line 6.

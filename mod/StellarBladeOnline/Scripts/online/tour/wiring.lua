@@ -23,7 +23,7 @@
 -- keys): once a character slot, ARRIVE passes after EVE stands on SBO Xion's map (online.entry's black is down then).
 -- Lily's voice (voice/voice.lua): each of her lines here plays its wave of zSBO_LilyVoice_P as its text shows; without
 -- the pak the text shows alone. Her lines with no wave (tour.finished, tour.again) stay text only. Her mouth moves with
--- each wave (voice/mouth.lua), and she has a gesture for each line of her intro (voice/gestures.lua).
+-- each wave (voice/mouth.lua). She has a gesture for each line of her intro (voice/gestures.lua).
 return {
 uses={'online.modes.sp','online.entry','story.adam','fight.classes','closet','fight.gunmode'},
 exports={'tour','tour_page','tour_spot','tour_intro'},
@@ -48,10 +48,15 @@ local mouth=require('online.tour.voice.mouth').new({log=log,now=os.clock,
     set=function(face,name,v) face:SetMorphTarget(fname(name),v,true) end,
     loop=function(f) LoopInGameThreadWithDelay(1,f) end})
 local gestures=Gestures.new({fname=fname,clip=Keep.get,anim=function() return U.valid(lily.part('anim')) end})
+-- A gesture's call of the engine that raises is only logged: it never holds the intro open.
+local function gesture(f,...)
+    local ok,why=pcall(f,...)
+    if not ok then log('gesture: '..tostring(why)) end
+end
 -- Plays the wave of a line's key (voice/voice.lua's keys) with her mouth and her gesture: its seconds, or nil. nil
 -- stops the one playing.
 local function speak(k)
-    gestures.line(k)
+    gesture(gestures.line,k)
     if not k then
         voice.stop() mouth.say(nil)
         return
@@ -167,13 +172,16 @@ local pan=require('online.tour.intro.pan').new({log=log,now=os.clock,me=me,actor
         return M.link and M.link.store('sbo-tour-pan-'..id..'.txt')
             or {load=function() end,save=function() end,clear=function() end}
     end})
+local looked=nil -- Whom the camera shows: 'adam', 'aria' or nil for EVE.
 local talk=require('online.tour.intro.intro').new({words=M.words,
     tour=function() chain.start() end,
     done=function() if not intro.mark() then log('intro: not marked seen') end end,voice=speak,
     look=function(id)
         pan.look(id)
+        if id==looked then return end -- Two lines on the same one: one greeting.
+        looked=id
         local shown=id=='adam' and M.adam or id=='aria' and M.classes -- The camera shows them close: they greet.
-        if shown and shown.greet then shown.greet() end
+        if shown and shown.greet then gesture(shown.greet) end
     end})
 local box=nil
 local function noop() end
@@ -199,6 +207,7 @@ local function intro_tick()
             busy=pan.busy})
     end
     pan.tick()
+    gesture(gestures.tick)
     if M.off then speak(nil) return M.tour_intro.stop() end
     here=in_xion() and here+1 or 0
     if here==ARRIVE then

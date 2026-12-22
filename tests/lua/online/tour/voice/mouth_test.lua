@@ -36,9 +36,14 @@ run(0.5) assert(w.jaw_open<0.01,'the new line is silent there') assert(run(5))
 -- stopped in the middle: it shuts within half a second
 m.say(('9'):rep(300)) run(1) m.say(nil) assert(w.jaw_open>0.3) assert(run(0.5) and w.jaw_open==0)
 m.say(nil) assert(#loops==3,'silent and shut: no loop')
--- she is gone in the middle of a line: nothing is set again, and a later line works
-m=new() m.say(('9'):rep(300)) run(0.2) face=nil w={} assert(run(0.1) and next(w)==nil)
+-- she is gone in the middle of a line: nothing is set again, the loop ends with the line. A later line works
+m=new() m.say(('9'):rep(30)) run(0.2) face=nil w={} assert(not run(0.5) and run(0.5) and next(w)==nil)
 face={} m.say('99999') assert(#loops==2 and not run(0.1))
+-- she comes in the middle of a line (an arrival): her mouth goes on from there
+m=new() face=nil m.say(('9'):rep(60)) assert(not run(1) and next(w)==nil)
+face={} assert(not run(0.5) and w.jaw_open>0.34) assert(run(2) and w.jaw_open==0 and #loops==1)
+-- stopped before she came: the loop ends
+m=new() face=nil m.say(('9'):rep(300)) run(0.1) m.say(nil) assert(run(0.1) and #loops==1)
 -- a failing call ends the loop and is logged once
 m=new() bad=true m.say('999') assert(run(0.1) and #logs==1) m.say('999') assert(run(0.1) and #logs==1)
 

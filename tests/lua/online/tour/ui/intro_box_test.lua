@@ -62,5 +62,12 @@ busy=false; held.nav('select'); assert(view.line.get()==I.lines[2],'then the lin
 held.close(); assert(not held.is_open(),'after the pan the menu key closes it')
 busy=true; t=t+1; held.tick(); assert(holds(),'the input waits for the view to be back on EVE')
 busy=false; held.tick(); assert(not holds(),'then it comes back')
+-- her answer spoken to its end closes the box with no press (intro.lua's tick, from the box's)
+local spoken=Intro.new({words=function() return W end,tour=function() end,done=function() end,
+    now=function() return t end,voice=function(k) return k=='answer_later' and 2 or nil end})
+local own=Box.new({kit=kit,intro=spoken,words=function() return W end,now=function() return t end})
+spoken.start(); own.tick(); for _=1,5 do own.nav('select') end
+own.nav('down'); own.nav('select'); t=t+2; own.tick(); assert(own.is_open() and view.line.get()==I.answers.later)
+t=t+Intro.GAP; own.tick(); assert(not own.is_open(),'closed by itself')
 busy=true; intro.start(); held.tick(); held.stop(); assert(not held.is_open(),'sbo off closes it during a pan too')
 print('tour_intro_box_test ok')

@@ -22,6 +22,14 @@ local ok,why=g.line('intro_05') assert(ok==false and why:find('smile') and #call
 missing=false anim=nil
 ok,why=g.show('nod') assert(ok==false and why:find('AnimBP'),'without the realm pak')
 assert(g.show('nope')==false)
+-- a line that begins before she stands: its gesture once she does, and none after the line
+local stands=anim
+calls={} g.line('intro_01') g.tick() assert(#calls==0)
+anim={StopSlotAnimation=function() calls[#calls+1]='stop' end,
+    PlaySlotAnimationAsDynamicMontage=function(_,clip) calls[#calls+1]=clip end}
+g.tick() assert(#calls==1 and calls[1]:find('Hello_Selfie_L')) g.tick() assert(#calls==1,'once')
+g.line(nil) stands,anim=anim,nil calls={} g.line('intro_01') g.line(nil) anim=stands g.tick()
+assert(#calls==0,'the line was over before she came')
 local t=require('ui.text').en.tour.intro
 for i in ipairs(t.lines) do assert(G.path(G.LINES[('intro_%02d'):format(i)]),'line '..i) end
 for k in pairs(t.answers) do assert(G.path(G.LINES['answer_'..k]),k) end

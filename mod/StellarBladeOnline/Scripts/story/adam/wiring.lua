@@ -73,9 +73,14 @@ local mouth=Mouth.new({log=log,now=os.clock,face=function() return U.valid(stand
     loop=function(f) LoopInGameThreadWithDelay(1,f) end})
 local gestures=Gestures.new({fname=fname,now=os.clock,clip=Keep.get,
     anim=function() return U.valid(stand.part('anim')) end})
+-- A gesture's call of the engine that raises is only logged: it never holds his talk open.
+local function gesture(f,...)
+    local ok,why=pcall(f,...)
+    if not ok then log('gesture: '..tostring(why)) end
+end
 local function speak(line,text,secs)
     mouth.say(line and Mouth.of(text) or nil)
-    gestures.line(line,secs)
+    gesture(gestures.line,line,secs)
 end
 local talk=require('story.adam.talk.talk').new({speak=speak,words=M.words,class=function() return M.classes.state() end,
     seen=function() return seen()==true end,mark=mark,
@@ -141,7 +146,7 @@ local talk_tick=M.adam_talk.tick
 M.adam_talk.tick=function()
     stand.tick()
     talk_tick()
-    gestures.tick()
+    gesture(gestures.tick)
 end
 -- His missions page. The mission record is story.escalation's (open, done_at, top and name: nil in Online and off a
 -- coop save, so in Online the page says the record is not there yet; ESC-4 moves it to the Online save). shortcut: the

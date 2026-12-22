@@ -39,6 +39,10 @@ assert(run(3) and t<3,'the loop ends once his mouth is shut')
 for name,v in pairs(w) do assert(v==0,name..' is back to 0') end
 m.say(('9'):rep(300)) run(1) m.say(('0'):rep(300)) assert(#loops==2,'one loop at a time') run(0.5)
 assert(w.jaw_open<0.01) m.say(nil) assert(run(1))
-m=new() m.say(('9'):rep(300)) run(0.2) face=nil w={} assert(run(0.1) and next(w)==nil,'gone: nothing is set')
+-- he is gone in the middle of a line: nothing is set. The loop ends with the line
+m=new() m.say(('9'):rep(20)) run(0.2) face=nil w={} assert(run(3) and next(w)==nil,'gone: nothing is set')
+-- he comes in the middle of one: his mouth goes on from there
+m=new() face=nil m.say(('9'):rep(60)) assert(not run(1) and next(w)==nil)
+face={} assert(not run(0.5) and w.jaw_open>0.59 and #loops==1)
 m=new() bad=true m.say('999') assert(run(0.1) and #logs==1) m.say('999') assert(run(0.1) and #logs==1,'logged once')
 print('adam_mouth_test ok')
