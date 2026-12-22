@@ -1466,8 +1466,8 @@ do
     link.changes()
     assert(link.uidev()==nil and link.me()==nil and link.owner()==nil,'Not from a name')
 end
--- The type of the Coop session we host (who= on the link line, online/presence/ reads it) and the lobby's random number
--- (group=, last): nil as a guest, without the field or from a name a player chooses.
+-- The type of our lobby (who= on the link line, online/presence/ reads it) and its random number (group=, last), as its
+-- host or a guest: nil without the field or from a name a player chooses.
 do
     files[STATUS]='mod=v proto=4 steam=ready steamid=1\nlink=host lobby=7 who=public group=18446744073709551615\n'
     link.changes()
@@ -1478,6 +1478,9 @@ do
     files[STATUS]='mod=v proto=4 steam=ready steamid=1\nlink=host lobby=7 pending=1 who=invitation\n'
     link.changes()
     assert(link.who()=='invitation')
+    files[STATUS]='mod=v proto=4 steam=ready steamid=1\nlink=guest lobby=7 owner=2 hour=60 who=invitation\n'
+    link.changes()
+    assert(link.who()=='invitation' and link.mode()=='guest')
     files[STATUS]='mod=v proto=4 steam=ready steamid=1\nlink=guest lobby=7\n'
     link.changes()
     assert(link.who()==nil)

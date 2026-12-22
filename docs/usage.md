@@ -484,9 +484,10 @@ line the mod writes to its logs. `sbo-status.txt` in the mod folder holds the sa
   [block list](players/playing-with-a-friend.md#block-list). A `block=<SteamID> <name>` line follows for each player you
   blocked in this game run.
 - Link: `link=<none|host|guest> lobby=<id>`, with `pending=1` while a lobby call runs, `held=<lobby>` for an invite held
-  and `rejoin=<n>/3` while rejoining. While you host a Coop session, `who=<friends|public|invitation|closed>` follows:
-  the type the lobby was made with. In a Public or Friends only one, as a guest too, `group=<number>` ends the line: the
-  random number your Steam friends see as your group ([Presence](online/presence.md)). While you host, a
+  and `rejoin=<n>/3` while rejoining. In a lobby, `who=<friends|public|invitation|closed>` follows: the type it was
+  made with. A match lobby is `public` or, joined with its code, `invitation`. In a Public or Friends only Coop session,
+  `group=<number>` ends the line: the random number your Steam friends see as your group
+  ([Presence](online/presence.md)). While you host, a
   `code=<join code|none> refused=<n>` line follows: the join code (`none` outside an Invitation session) and the number
   of players refused for the rest of this lobby, blocked players who came in included; then a `pending=<SteamID>
   <name>` line for each player who waits for your answer (not your Steam friend, or any player with `friends_ask=on`),

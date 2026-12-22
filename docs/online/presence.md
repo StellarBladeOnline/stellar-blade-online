@@ -13,9 +13,10 @@ application ID`.
 | Coop session running Night Operation, a fishing tournament or a photo hunt | as above | The mode's name, "Coop", (players of max) |
 | Coop session with a [raid boss](../world/raids.md) up | as above | "Raid bosses", "Coop", (players of max) |
 | Coop session running Survival Protocol | as above | "Survival Protocol", (players of max) |
-| Invitation or Private session | No group | "Coop", "Private session", no player count |
+| Invitation or Private session, as host or guest | No group | "Coop", "Private session", no player count |
 | Survival Protocol run, solo | The game's own line | "Survival Protocol" |
 | A raid boss up, solo | The game's own line | "Raid bosses" |
+| Match joined with its code | No group | The mode's name, "Private match", no player count |
 | Matchmaking (Score attack, Doro race) | No group | The mode's name; then "In the lobby" or "In a match", (players of 8); the time counts the search, the lobby, then each round from its start |
 | Online | Join Game, with `presence_join=on`, once the SBO server hands out follow tokens (not built yet) | "Online" and the region's name: Xion in SBO Xion, the Wasteland or the Great Desert in Outlands by where EVE stands, Matrix XIII, SBO lobby in a hall |
 
@@ -31,8 +32,9 @@ The settings `steam_presence`, `discord_presence` and `presence_join` are on by 
 ([Settings](../players/settings.md)), in the Session category. They are the only settings that still change in Online:
 the pause menu's Online page shows them there.
 
-Whether a session you host counts as Public, Friends only, Invitation or Private comes from the lobby itself (the
-native link's `who=`), not from Who can join: that setting counts at your next host.
+Whether a session counts as Public, Friends only, Invitation or Private comes from the lobby itself (the native link's
+`who=`), not from Who can join: that setting counts at your next host. A guest's game reads it from the lobby's data:
+`sbo_list` on a Public session, `sbo_group` on a Public or Friends only one, neither on the others.
 
 `sbo presence` prints what is shown now.
 

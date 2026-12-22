@@ -9,8 +9,8 @@
 -- - Online (the realm joined): Discord "Online" and the region's name, by EVE's place on a map that holds several
 --   (core/regions.lua's PLACES: Outlands). Steam keeps a Coop group if there is one.
 -- - Matchmaking: Discord the mode's name; while searching nothing more, then in the lobby or in a match, (n of the
---   limit), the clock restarting at each round. No Steam group: only the players who came together may be grouped
---   (D4), which nothing records yet.
+--   limit), the clock restarting at each round. A match joined with its code: "Private match", no count. No Steam
+--   group: only the players who came together may be grouped (D4), which nothing records yet.
 -- - A Coop session: Discord "Coop" or what it plays (Night Operation, Fishing tournament, Photo hunt, Survival
 --   Protocol, a raid boss that is up), Hosting or Guest, (n of max). A Steam group for all its players while the lobby
 --   is Public or Friends only: the random number of the link line's group=. An Invitation or Private one (the
@@ -35,8 +35,9 @@ local function on(v) return v==true or v=='on' end
 
 -- The state now: {kind=, steam=, discord=, join=, group= (link.group()'s digits or '0'), size=, details=, state=,
 -- party=, party_max=}. details and state are words' paths for say(): 'presence.<word>', 'module.<module name>',
--- 'mode.<match mode>', 'place.<map hash>' or 'region.<region name>', state nil for none. kind names what the elapsed
--- clock counts: it restarts when kind changes. No text here: the language is read only when the state changes (say()).
+-- 'mode.<match mode>', 'lobby.<lobby menu row>', 'place.<map hash>' or 'region.<region name>', state nil for none.
+-- kind names what the elapsed clock counts: it restarts when kind changes. No text here: the language is read only when
+-- the state changes (say()).
 function Presence.state(o)
     local s=o.settings or {}
     local link=o.link
@@ -45,9 +46,9 @@ function Presence.state(o)
     local mode=link and link.mode()
     local match=link and link.match()
     local coop=link and (mode=='host' or mode=='guest') and link.host() or nil
-    -- The type our hosted Coop lobby was made with (the link line's who=), never the who_can_join setting: that one
-    -- counts at the next host. sbo host <word> also takes another word. nil as a guest or with an older DLL.
-    local who=mode=='host' and link.who and link.who() or nil
+    -- The type our lobby was made with (the link line's who=), never the who_can_join setting: that one counts at the
+    -- next host. sbo host <word> also takes another word. nil outside a lobby or with an older DLL.
+    local who=link and link.who and link.who()
     local private=who=='invitation' or who=='closed'
     if coop then
         local players=link.crowd()+1
@@ -72,6 +73,7 @@ function Presence.state(o)
         out.details='mode.'..tostring(match.mode)
         out.state=match.state=='playing' and 'presence.match' or match.state~='searching' and 'presence.lobby' or nil
         out.party,out.party_max=match.members or 0,match.limit or 0
+        if private then out.state,out.party,out.party_max='lobby.private',0,0 end -- A match joined with its code.
     elseif coop then
         local round=function(f) local r=f and f(); return r and r.phase=='play' end
         local sub=o.night() and 'online.modes.nightop' or round(o.fishing) and 'online.modes.fishing'
@@ -102,6 +104,7 @@ function Presence.say(path,w)
     if kind=='presence' then return w.presence and w.presence[rest] end
     if kind=='module' then return w.modules and w.modules[rest] end
     if kind=='mode' then return w.lobby and w.lobby.mode and w.lobby.mode[rest] or rest end
+    if kind=='lobby' then return w.lobby and w.lobby.row and w.lobby.row[rest] end
     if kind=='place' then return Place.name(rest,w.entry and w.entry.places) end
     if kind=='region' then return w.entry and w.entry.places and w.entry.places[rest] end
     return nil

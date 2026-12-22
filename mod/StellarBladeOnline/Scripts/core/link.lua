@@ -845,7 +845,7 @@ function Link.new(folder,fs)
     local uidev,my_name,owner=nil,nil,nil -- uidev(), me(), owner(): SB's input device, our name, the lobby's owner.
     local room,hall=nil,nil -- room(), hall(): the match lobby's map and lobby pak version words.
     local hour=nil -- hour(): a private match's pinned minute of the game day.
-    local who=nil -- who(): the type of the Coop session we host, from the link line's who=.
+    local who=nil -- who(): the type of our lobby, from the link line's who=.
     local group=nil -- group(): the lobby's random number, from the link line's group=.
     -- list(): the session list's list= line and its session= rows; wait(): a joiner's wait= line; pals(): the friend
     -- picker's pal= rows after their pals= line (ui/kit/friend_picker.lua).
@@ -1549,8 +1549,9 @@ function Link.new(folder,fs)
     end
     -- The link line's lobby id (digits, '0' outside a lobby), nil when the status was not read.
     function self.lobby() return lobby end
-    -- The type of the Coop session we host, as the lobby was made: 'friends', 'public', 'invitation' or 'closed'; nil
-    -- as a guest, in a match lobby, outside a lobby or with an older DLL.
+    -- The type our lobby was made with, as its host or a guest: 'friends', 'public', 'invitation' or 'closed' for a
+    -- Coop session, 'public' or 'invitation' (joined with its code) for a match lobby; nil outside a lobby or with an
+    -- older DLL.
     function self.who() return who end
     -- The random number (digits) the host of a Public or Friends only Coop session made for its lobby, which shows on
     -- Steam as the players' group (online/presence/); nil in any other lobby, outside one, as a guest who waits to be

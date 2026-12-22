@@ -62,15 +62,20 @@ f.who,f.group=nil,nil
 s=Presence.state(f.o)
 assert(s.group=='0' and say(s.state)==w.presence.hosting and s.party_max==4)
 f.who,f.settings.who_can_join='public','public'
--- A guest whose link line has no group=: no group, Guest, the host's max; her own setting changes nothing.
+-- A guest whose link line has no who= and no group= (an older DLL): no group, Guest, the host's max; her own setting
+-- changes nothing.
 f.mode,f.host,f.who,f.group='guest',{id='1',max=3},nil,nil
 for _,own in ipairs({'public','closed'}) do
     f.settings.who_can_join=own
     s=Presence.state(f.o)
     assert(s.group=='0' and say(s.state)==w.presence.guest and s.party==2 and s.party_max==3,own)
 end
+-- A guest of an Invitation session shows what its host shows: "Private session", no group, no count.
+f.who='invitation'
+s=Presence.state(f.o)
+assert(s.group=='0' and s.size==0 and s.party_max==0 and say(s.state)==w.presence.private)
 -- A guest of a Public or Friends only session: the host's number, so Steam puts her beside the host.
-f.group='8123456789012345678'
+f.who,f.group='friends','8123456789012345678'
 s=Presence.state(f.o)
 assert(s.group=='8123456789012345678' and s.size==2 and say(s.state)==w.presence.guest)
 f.who,f.settings.who_can_join='public','public'
@@ -102,6 +107,20 @@ s=Presence.state(f.o)
 assert(say(s.state)==w.presence.match and s.kind=='match scoreattack round 3')
 f.round={n=4,kind='start'}
 assert(Presence.state(f.o).kind=='match scoreattack round 4','The clock restarts at each round')
+-- A match joined with its code, on its host and on a guest: "Private match", no count, in the lobby and in a round. The
+-- words are the lobby menu's, in every language.
+f.who='invitation'
+for _,mode in ipairs({'host','guest'}) do
+    for _,state in ipairs({'open','playing'}) do
+        f.mode,f.match.state=mode,state
+        s=Presence.state(f.o)
+        assert(s.party==0 and s.party_max==0 and s.group=='0' and say(s.state)=='Private match',mode..' '..state)
+    end
+end
+for culture,words in pairs(T) do
+    if type(words)=='table' and words.presence then assert(Presence.say('lobby.private',words),culture) end
+end
+f.mode,f.who='host','public'
 f.match={state='searching',mode='race'}
 s=Presence.state(f.o)
 assert(s.kind=='match race searching' and say(s.details)==w.lobby.mode.race and s.state==nil and s.party_max==0)

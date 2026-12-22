@@ -179,7 +179,8 @@ int main() {
     const uint64_t I = host(m, 0, "invitation");
     assert(!F.data[I].count(kGroupKey) && m.status(0).find(" who=invitation\n") != npos);
   }
-  // A guest's status has the host's number once the host let her in. A value that is no number gives none.
+  // A guest's status has the lobby's type as the host's has, and the host's number once the host let her in. A value
+  // that is no number gives none.
   reset();
   {
     Mesh m(3);
@@ -199,6 +200,16 @@ int main() {
     m.tick(1, "join " + id(L));
     m.round();
     assert(m[1].lobby() == L && m.status(1).find(" group=") == npos);
+    for (const char *word : {"public", "friends", "invitation"}) {
+      m.tick(0, "leave");
+      m.tick(1, "leave");
+      m.tick(2, "leave");
+      const uint64_t S = host(m, 0, word);
+      m.tick(1, "join " + id(S));
+      m.round();
+      const std::string line = " lobby=" + id(S) + " who=" + word;
+      assert(m.status(0).find("\nlink=host" + line) != npos && m.status(1).find("\nlink=guest" + line) != npos);
+    }
   }
 
   // friends_ask=on (host ... ask): sbo_ask=1 on the lobby, so a Steam friend who joins waits for the host's answer like

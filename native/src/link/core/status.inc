@@ -37,9 +37,9 @@ public:
     for (const auto &[id, name] : blocked_now_) // The file keeps no SteamID: these let sbo unblock take 4 digits.
       s += "block=" + std::to_string(id) + " " + name + "\n";
     // In a match lobby, its owner's SteamID after the lobby id, then its room and hall words and its pinned minute
-    // when it has them. While we host a Coop session, last, who=: the type the lobby was made with (friends, public,
-    // invitation or closed), which the presence module (online/presence/) reads instead of the setting. Then group=,
-    // the lobby's random number (kGroupKey), when it has one; on a guest only once the host let her in.
+    // when it has them. In any lobby, who=: the type it was made with (type(): friends, public, invitation or closed),
+    // which the presence module (online/presence/) reads instead of the setting. Then group=, the lobby's random number
+    // (kGroupKey), when it has one; on a guest only once the host let her in.
     static const char *const kWho[] = {"friends", "public", "invitation", "closed"}; // In Who's order.
     s += std::string("link=") + (!lobby_ ? "none" : host_ ? "host" : "guest") + " lobby=" + std::to_string(lobby_) +
          (match() ? " owner=" + std::to_string(host_id_) + (room_.empty() ? std::string() : " room=" + room_) +
@@ -49,7 +49,7 @@ public:
          (create_call_ || join_call_ ? " pending=1" : "") +
          (held_ ? " held=" + std::to_string(held_) : "") +
          (rejoin_.lobby ? " rejoin=" + std::to_string(rejoin_.tries) + "/3" : "") +
-         (host_ && lobby_ && !match() ? std::string(" who=") + kWho[static_cast<int>(hosting_)] : std::string()) +
+         (lobby_ ? std::string(" who=") + kWho[static_cast<int>(type())] : std::string()) +
          (group_ && !match() && !wait_until_ ? " group=" + std::to_string(group_) : std::string()) + "\n";
     // Matchmaking: "match=searching <mode>", then in a match lobby its state, mode, the members past the handshake
     // with us, and its limit; while it counts down, the whole seconds left (rounded up).
