@@ -673,8 +673,8 @@ function Stage.new(o)
     -- The closet put a look on the follower c (it writes no hidden flag): c shown, MeshBody b hidden. A cut stays on b
     -- under the look. Another character previewed goes: the look is on the worn row. SB's item is still that
     -- character's, so she waits for the look's off (f.wait). The row's own body on c gets her materials. It is a look
-    -- (kind 'her') over anything else of SB's. Elsewhere it is her own outfit, whether the closet's off or its row of
-    -- her own item put it there.
+    -- (kind 'her') over anything else of SB's: a suit stays the place under it (f.suit_at), so the closet gives it back
+    -- (look_gone). Elsewhere it is her own outfit, whether the closet's off or its row of her own item put it there.
     local function look_on(f,b,c)
         if f.preview then
             -- Her own body leads the look. Taken by the collector meanwhile, it loads first: read again until then.
@@ -685,8 +685,10 @@ function Stage.new(o)
             f.wait=f.wait or {was=kept.body,now=kept.body.mesh,paths=paths,held=true}
         end
         if f.c_at==f.row_at or mesh_of(c)==Roster.get(f.id).body then
+            local mesh,suit=f.mesh,f.suit_at
             wear_own(f,c,b,Roster.get(f.id))
-            if f.wait or holds(f,b) then f.kind='her' end
+            f.mesh,f.suit_at=mesh,suit
+            if suit or f.wait or holds(f,b) then f.kind='her' end
         else
             f.kind=f.c_at==f.suit_at and 'suit' or 'look'
             if c.bHiddenInGame~=false then c:SetHiddenInGame(false,false) end
@@ -727,8 +729,10 @@ function Stage.new(o)
     end
     -- Fit mode on s while it shows the worn row under SB's own menu (our entry off). The follower keeps a suit it
     -- wears when that suit is SB's (kept) and not her own: SB equipped what it previewed. The skin of another row comes
-    -- off that suit (others_skin_off): the worn row may change between two rebuilds.
-    local function fit_on(s)
+    -- off that suit (others_skin_off): the worn row may change between two rebuilds. was: fit mode before SB's rebuild,
+    -- or nil. SB's suit that a closet look covered there stays the place under it. Her own outfit shows until the closet
+    -- wears that look again, whose off then gives the suit back.
+    local function fit_on(s,was)
         local want=o.worn and o.worn()
         if fitting or entered or not want or want~=shown or not s or U.address(s)~=at then return end
         local p=parts(s)
@@ -763,7 +767,10 @@ function Stage.new(o)
             elseif m and mesh_of(c)==suit and not lily then
                 Fit.wear(c,m,others_skin_off(c,row),p.body)
                 f.kind,f.mesh,f.suit_at,f.c_at='suit',suit,U.address(m),U.address(m)
-            else wear_own(f,c,p.body,row) end
+            else
+                wear_own(f,c,p.body,row)
+                if m and was and was.suit_at and was.mesh==suit then f.kind,f.mesh,f.suit_at='her',suit,was.suit_at end
+            end
             Fit.clear(p.body)
             if f.kind=='cut' then f.tick=p.body.VisibilityBasedAnimTickOption else f.tick=Fit.hide(p.body) end
         end)
@@ -1282,10 +1289,11 @@ function Stage.new(o)
     -- stays off.
     function self.rebuilt(studio)
         if fitting then fit_read() end
+        local was=fitting
         local held=fit_off(true)
         shown_again(studio)
         follow(studio)
-        fit_on(valid(studio))
+        fit_on(valid(studio),was)
         local f=fitting
         if held and not (f and f.c and U.address(f.c)==U.address(held)) then
             local ok,why=pcall(Fit.empty,held)

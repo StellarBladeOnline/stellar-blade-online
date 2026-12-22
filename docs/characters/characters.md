@@ -83,8 +83,9 @@ nothing when the row is the one it dressed last, so the cut does not wait for a 
 the stage is read at each frame. In Coop a cut hidden under such a row goes with `sbo character off` and never counts as
 the suit the game put on. A Stellar Closet row previewed after another character's item shows on Lily. Leaving the row
 shows her own outfit for a frame, then that character again. The row of the worn character's own item
-(`SB.SBOChar_lily`) shows her own outfit over a cut or over another character. For a worn row whose place under the look
-is a suit of EVE's, the closet puts that suit back itself, since it kept the suit's materials.
+(`SB.SBOChar_lily`) shows her own outfit over a cut, over another character or over a suit of EVE's. For a worn row
+whose place under the look is a suit of EVE's, the closet puts that suit back itself, since it kept the suit's
+materials. This holds after the game rebuilds the stage under the look.
 
 Lily's face stops 2.5 to 4.1 cm above the ring where EVE's suits start. Her own body draws her neck there. Under an
 EVE suit each Lily row wears a neck band in its place: her body's skin between her face and that ring, cut by

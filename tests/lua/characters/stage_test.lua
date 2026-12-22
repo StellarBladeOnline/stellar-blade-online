@@ -2501,6 +2501,59 @@ do
         "The suit is the closet's to give")
     r.off(nil); r.shows('follower '..name(FK.body),'Nothing to give back')
     assert(r.f.look_gone(r.w.make('/Game/Maps/B/B_P.B_P'),true)==false,'Another stage: not ours')
+    -- The closet's row of the worn character's own item over an SB suit, alone or between two other looks. It is a look
+    -- too: the suit stays what is under it, for the closet to give back. SB's colour then goes on that suit again.
+    for _,x in ipairs({{'kaya'},{'kaya',true},{'raven'},{'raven',true},{'lily',true}}) do
+        local row=Roster.get(x[1])
+        for _,between in ipairs({false,true}) do
+            local why=x[1]..(x[2] and ' Online' or ' in Coop')..(between and ', between two looks' or '')
+            r=racing(x[1],x[2])
+            r.sb(NEW_HAIR); r.f.frame(); r.shows('follower '..name(NEW_HAIR),why..': the suit')
+            if between then r.on(LOOK); r.f.frame() end
+            r.on(row.body); r.f.frame(); r.f.tick(); r.f.frame()
+            r.shows('follower '..name(row.body),why..': the row of the own item')
+            if between then r.on(LOOK); r.f.frame() end
+            r.off(NEW_HAIR); r.f.frame(); r.shows('follower '..name(NEW_HAIR),why..': the suit again')
+            r.s.MeshBody:SetMaterial(0,PAINT); r.f.tick()
+            assert(r.c.OverrideMaterials[1]==PAINT and logged(r.w,
+                "stage: SB's colour on "..name(NEW_HAIR)..' copied to '..x[1]),why..': '..r.w.log[#r.w.log])
+        end
+    end
+    -- SB rebuilds the stage in that suit under a closet look, another one or that row: her own outfit until the closet
+    -- wears its look again. The suit is still what is under it.
+    for _,x in ipairs({LOOK,FK.body}) do
+        r=racing('kaya')
+        r.sb(NEW_HAIR); r.f.frame(); r.on(x); r.f.frame()
+        r.w.cb(r.s); r.shows('follower '..name(FK.body),'The rebuild under '..name(x))
+        if x==LOOK then r.on(x) end
+        r.f.frame(); r.shows('follower '..name(x),'The look again after the rebuild')
+        r.off(NEW_HAIR); r.f.frame(); r.shows('follower '..name(NEW_HAIR),'The suit after '..name(x)..' and a rebuild')
+    end
+    -- Another suit of SB's at the rebuild, its cut not in: the one before is not under the look any more.
+    r=racing(nil,true)
+    r.sb(NEW_HAIR); r.f.frame(); r.on(LOOK); r.f.frame()
+    r.sb(NEW_BODY); r.w.cb(r.s); r.on(LOOK); r.f.frame()
+    r.off(NEW_HAIR); r.shows(OWN,'Another suit since the look')
+    -- The next map's stage, dressed in that suit: no look covers it there.
+    r=racing('kaya')
+    r.sb(NEW_HAIR); r.f.frame(); r.on(LOOK); r.f.frame()
+    r.s.alive=false
+    r.w.studio=addable(r.w,shows(r.w.make('/Game/Maps/B/B_P.B_P')))
+    preview(r.w.studio,NEW_HAIR)
+    r.w.cb(r.w.studio)
+    local c2=r.w.studio.added[1]
+    c2:SetSkeletalMesh(load_quiet(r.a,LOOK),true); r.f.frame()
+    assert(r.f.look_gone(r.w.studio,false)==true and drawn(r.w.studio,c2)=='follower '..name(FK.body),
+        'Another stage: '..drawn(r.w.studio,c2))
+    -- SB dresses that item itself under its closet row: no suit is under it any more.
+    for _,rebuilt in ipairs({false,true}) do
+        r=racing('kaya')
+        r.sb(NEW_HAIR); r.f.frame(); r.on(FK.body); r.f.frame()
+        if rebuilt then r.w.cb(r.s) end
+        r.sb(FK.body); r.f.frame()
+        r.off(NEW_HAIR); r.f.frame()
+        r.shows('follower '..name(FK.body),"SB's own item of hers under its closet row, rebuilt: "..tostring(rebuilt))
+    end
     -- Online: a suit with no cut on the follower, a look, a suit whose cut loads, the look off: the cut once it is in.
     r=racing(nil,true)
     r.sb(NEW_HAIR); r.f.frame(); r.shows('follower '..name(NEW_HAIR),'Online: a suit with no cut')
