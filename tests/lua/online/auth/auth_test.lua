@@ -53,13 +53,43 @@ step(info('off'))
 assert(keys(step(info('integrity',0,0,0,'v1')))=='integrity:v1' and keys(step(info('integrity',0,0,0,'v1')))=='')
 assert(keys(step(info('integrity',1,0,0,'v1')))=='integrity:v1')
 assert(keys(step(info('update',1,0,0,'0.12.2')))=='update:0.12.2')
+-- held (a full screen of the Online entry is up): signing and ok wait, the first step after it says the state of then
+local function held(...) local i=info(...); i.held=true; return i end
+step=Auth.tracker()
+step(info('off'))
+assert(keys(step(held('signing')))=='' and keys(step(held('ok')))=='')
+assert(keys(step(info('ok')))=='ok' and keys(step(info('ok')))=='')
+assert(keys(step(held('ok')))=='' and keys(step(info('ok')))=='') -- said before the screen: not again after it
+step=Auth.tracker()
+step(info('off'))
+assert(keys(step(held('signing')))=='' and keys(step(info('signing')))=='signing')
+-- A closed outcome is said at once while held, and again when an ok came unsaid since. A retry says nothing.
+for _,state in ipairs({'banned','unreachable','expired','integrity','update'}) do
+    step=Auth.tracker()
+    step(info('off')); step(held('signing'))
+    assert(keys(step(held(state)))==state,state)
+    assert(keys(step(held('signing')))=='' and keys(step(held(state)))=='',state)
+    assert(keys(step(held('ok')))=='' and keys(step(held(state)))==state,state)
+end
 -- The wiring: a fake link and tell, the words of T.en
 local T=require('ui.text')
 local said={}
 local status='auth=off 0 0 0\n'
-local M={link={status=function() return status end},tell=function(build) said[#said+1]=build(T.en) end}
+local up,loading=false,false -- The Online entry's screen, its loading screen.
+local M={link={status=function() return status end},tell=function(build) said[#said+1]=build(T.en) end,
+    entry_flow={is_open=function() return up end,loading=function() return loading end}}
 require('online.auth.wiring').new(M)
-M.auth_notice(); status='auth=banned 0 0 0\n'; M.auth_notice()
+M.auth_notice()
+-- Online opened: no routine line over its character cards, nor over the loading screen after them
+up=true
+status='auth=signing 0 0 0\n'; M.auth_notice()
+status='auth=ok 0 0 0\n'; M.auth_notice()
+up,loading=false,true; M.auth_notice()
+assert(#said==0,said[1])
+loading=false; M.auth_notice()
+assert(#said==1 and table.remove(said)=='Signed in to SBO: public play is open.')
+up=true
+status='auth=banned 0 0 0\n'; M.auth_notice() -- A problem shows over the cards.
 assert(said[1]=='SBO has banned this account from public play: no reason given')
 status='auth=integrity 0 0 0 v0.12.1\n'; M.auth_notice()
 assert(said[2]=="SBO's files differ from version v0.12.1. Reinstall SBO to play Online. Friends only and Invitation sessions still work.",said[2])
