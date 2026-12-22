@@ -18,7 +18,6 @@ void block() {
   fight_engine.set(false, false); // Its job ends at its next turn; the worker says why at its next pass.
   filter_undo("sbo off");
   hold_undo("sbo off");
-  movie_undo("sbo off"); // SB's Init back in the Bink streamer's slot.
   race_hold_undo("sbo off"); // The game thread puts the race's kept values back at its next frame.
   region_tabs_undo("sbo off");
   pause_tab_undo("sbo off");

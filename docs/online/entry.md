@@ -230,17 +230,15 @@ What other players see of the look waits for MotherSphere (design board #212, Q6
 On SB's title screen the entry also shows SBO's own title movie and plays SBO's title music. No game file is
 replaced.
 
-- Movie: `SB/Content/Movies/SBO_Title.bk2` (Bink 2, 2458x1440, 24 fps, 214 frames, a seamless loop). SB plays its
-  title movie with UE's Bink movie streamer, a native object (`online/entry/movie.h`). The DLL swaps the streamer's
-  `Init` slot (`0x145ab9e48`, SB's `Init` `0x141515450`) for a hook. For each `Init` call the hook renames every
-  playlist name that starts with `EVE_Title` or `TITLE_mov` to `SBO_Title` in place. It gives the caller's list back
-  after the call. The streamer has copied the names by then, so it opens `Movies/SBO_Title.bk2` and loops it.
-  SB starts the title streamer at boot, before the DLL's first pass. So the DLL also hooks the streamer's tick
-  (`0x145ab9e58`, SB's tick `0x141515610`). At the first tick the hook renames the stock names in the streamer's own
-  list. If the movie playing was one of them, it calls SB's close (`0x141516c40`) and steps the index back. SB's tick
-  then opens that entry again as `SBO_Title`.
-  `sbo off` and a fault put SB's `Init` back in the slot. Without the file the slot is never swapped and SB's movie
-  stays. The log names each list the streamer gets: `title movie: SB plays <names>`.
+- Movie (`online/entry/look/look.lua` over `online/entry/look/engine.lua`): `SB/Content/Movies/SBO_Title.bk2`
+  (Bink 2, 2458x1440, 24 fps, 214 frames, a seamless loop). SB's title widget `WB_Lobby_C` plays
+  `Movies/EVE_Title.bk2` or, by the ending seen, `Movies/EVE_Title_Fusion.bk2` in its own player, the asset
+  `TitleMediaPlayer`. Each tick at the title that finds one of them open there opens SBO's in its place. The log says
+  `look: movie Movies/EVE_Title.bk2 -> Movies/SBO_Title.bk2`.
+  SB draws the movie larger than the screen, because its own movies have a spare edge for wide screens. SBO's has
+  none. While it plays, the widget's picture `BinkMedia` is scaled until the movie just covers the screen.
+  `sbo off` at the title gives the picture its scale back and lets SB open its own movie. Without the file SB's movie
+  stays.
 - Music (`online/entry/look/look.lua` over `online/entry/look/engine.lua`): `/Game/Sound/SBO/Title/Music/Title_loop`,
   a looping SoundWave in the `zSBO_Title_P` pak. SB's music classes
   are muted with a SoundMix while the title shows, and the loop plays at the game's Music slider times its Master

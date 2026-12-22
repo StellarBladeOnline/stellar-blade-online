@@ -215,7 +215,9 @@ do
         title=function() return true end,map=function() end,status=function() return '' end,
         off=function() return false end,text=function() return 'Online' end,later=function() said4=said4+1 end,
         accept=function() opened=opened+1; return ans end})
+    assert(g.menu()==nil,'no title menu yet')
     for _=1,5 do g.tick() end
+    assert(g.menu()==set,'SB\'s live title menu, for the title look')
     h4.event(button,'PressAccept')
     assert(opened==1 and said4==0 and l4[#l4]=='entry: Online accepted: the Online flow opens',l4[#l4])
     assert(l4[#l4-1]=='entry: event PressAccept on WB_Lobby_Menu_Btn_ShortCut (the Online entry) (last input gamepad: no)')
