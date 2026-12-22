@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- fight/classes/classes.lua: 8 classes in 4 pairs, 17 tools, two or three a class; each id and row once, the rows
+-- fight/classes/classes.lua: 8 classes in 4 pairs, 16 tools, one to three a class; each id and row once, the rows
 -- SBO's own (9101001 to 9101099, 9101203 for the mending field); a tool is ready again only after it ended; a tool with
 -- tier bands has three rows and shorter times for each. The words of ui/text/ name each class, pair and tool and
 -- nothing else, a tool in two words at most.
@@ -20,7 +20,7 @@ for i,c in ipairs(Classes.LIST) do
     pairs_of[c.pair]=(pairs_of[c.pair] or 0)+1
     assert(i%2==1 or Classes.LIST[i-1].pair==c.pair,c.id..': the two classes of a pair stand together')
     assert(type(w.names[c.id])=='string' and type(w.notes[c.id])=='string',c.id)
-    assert(#c.tools==2 or #c.tools==3,c.id)
+    assert(#c.tools==(c.id=='vitalist' and 1 or c.id=='splicer' and 3 or 2),c.id)
     for _,t in ipairs(c.tools) do
         assert(not tools[t.id],t.id)
         tools[t.id]=t
@@ -45,7 +45,7 @@ for _,count in pairs(pairs_of) do n=n+1; assert(count==2) end
 assert(n==4)
 n=0
 for _ in pairs(tools) do n=n+1 end
-assert(n==17)
+assert(n==16 and not tools.second_wind)
 -- the named tools: those and all 8 skills of each class (burst/skills.lua), each skill with its line
 local named={}
 for id in pairs(tools) do named[id]=true end

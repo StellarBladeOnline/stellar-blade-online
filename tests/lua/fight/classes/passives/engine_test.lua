@@ -20,13 +20,14 @@ local Nodes=require('fight.classes.progress.skill_nodes')
 local Engine=require('fight.classes.passives.engine')
 local HOLD,END=9101002,List.END
 local now,g=100,nil -- g: the game and the save as they are now.
+local pauses=0 -- How often the engine asked whether the game is paused.
 local asks,said,logs,sooner={},{},{},{}
 local rests,e
 local function new()
     rests=require('fight.classes.tools.cooldown').new({clock=function() return now end,
         paused=function() return g.paused==true end})
     e=Engine.new({off=function() return g.off,not g.off and g.class or nil end,
-        bought=function(id) return g.steps[id] end,paused=function() return g.paused==true end,
+        bought=function(id) return g.steps[id] end,paused=function() pauses=pauses+1 return g.paused==true end,
         status=function()
             local hp='\nburst='..(g.gauge or '-')..(g.hp and ' hp='..g.hp..'/1000' or '')..'\n'
             if g.bare then return '\nmod=1\n' end
@@ -94,6 +95,10 @@ end
 -- not taken: again after 1 s. Not while she is away
 g.off,g.deaf='mode',true; pass(2.25,'9101316 9101316 9101316'); g.eve=nil; pass(3); g.eve,g.deaf=228,nil
 pass(0.25,'9101316'); pass(2); g.off=nil; pass(0.5,'9101002')
+-- with no class and no row of ours the game is asked nothing, not even whether it is paused: photo mode is not looked for
+-- at the title
+start(nil); g.off='save'; pauses=0; pass(5); assert(pauses==0 and e.reading()==false)
+start('vitalist',{second_wind={0,0,0}}); pass(1,'9101002')
 -- another class, no class, the skill closed by a respec
 g.class='lancer'; pass(1,'9101316'); g.class='vitalist'; pass(0.5,'9101002')
 g.off='class'; pass(1,'9101316'); g.off=nil; pass(0.5,'9101002')

@@ -38,7 +38,9 @@
 -- The game's four Burst buttons start the class's open skills where the tools are on (burst/): classes.tick puts them
 -- there or puts EVE's own back, classes.frame asks the native part for a start. class_rows.tick puts EVE's own back
 -- after sbo off, since main/pass.lua runs no classes.tick then.
--- classes.tick also starts Field dressing, the self-heal of every class but the Vitalist (tools/dressing.lua).
+-- classes.tick also runs the passives of the class and Field dressing, the self-heal of every class but the Vitalist
+-- (passives/engine.lua). Their triggers come with the Burst poll of classes.frame. class_rows.tick ends their rows on
+-- EVE after sbo off.
 -- On the Online save the SBO server keeps the class record of the played character (online/record.lua, through
 -- online.entry's entry_api): the key is <SteamID>-online-<character>, choice.lua and progress/store.lua read and write
 -- the record in place of files, a pick and a respec wait for the server's answer (a notice), skill use and step buys
@@ -97,7 +99,7 @@ local Player,Effect=require('core.player'),require('core.effect')
 local Classes=require('fight.classes.classes')
 local Nodes=require('fight.classes.progress.skill_nodes')
 local FIGHT=3000 -- cm: an engaged enemy that near is a fight (the SBO menu's, main/ui.lua).
-local use
+local use,passives
 -- An EVE who cannot be read bars nothing.
 local function fighting()
     local read,yes=pcall(function() return Player.engaged(Player.her(),FIGHT) end)
@@ -148,7 +150,7 @@ local store=require('fight.classes.progress.store').new({
     grades=function() return M.raid_grades end, -- The stub of an off world.raids has no points: refused.
     busy=function(id) -- A variant changes out of a fight, while its skill neither cools down nor runs.
         if fighting() then return 'fight' end
-        local left,runs=use.left(id)
+        local left,runs=(Nodes[id].passive and passives or use).left(id)
         if left>0 or runs>0 then return 'wait',math.ceil(math.max(left,runs)) end
     end,
 })
@@ -417,16 +419,8 @@ use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=coold
         return tier
     end,
     linked=linked,
-    drone=function() return not drone_off end,
+    drone=function() return not drone_off end,soon=function(id) return passives.soon(id) end,
     apply=Effect.apply})
--- Field dressing starts by itself where a tool may be used. Its cooldown outlives a change of the class or the save.
-local dressed=require('fight.classes.tools.cooldown').new({clock=os.clock,paused=M.logic_paused})
-local dressing=require('fight.classes.tools.dressing').new({off=use.off,cooldown=dressed,status=status,target=target,
-    photo=function() return M.photo_state()~='0' end,apply=Effect.apply,log=log,
-    say=function()
-        local d=Classes.DRESSING
-        M.tell(function(w) return w.classes.dressed:format(d.active,d.cooldown) end)
-    end})
 -- Why no tool may be used where EVE is, or nil and the class.
 local function off()
     local why,id=use.off()
@@ -467,7 +461,7 @@ local watch=require('fight.classes.burst.watch').new({native=native,status=statu
         if ok then xp.used() end
         return ok,why
     end,
-    event=function() end,reading=function() return false end, -- No passive reads yet.
+    event=function(name) passives.event(name) end,reading=function() return passives.reading() end,
     eve=target,apply=Effect.apply,clock=os.clock,log=log})
 -- By button: the skill sbo class burst put there, for one class of one save.
 local tried,tried_of={},nil
@@ -512,6 +506,18 @@ local function point(want)
     rows_in=rows_in or status():find('\nclasses=rows ',1,true)~=nil
     if rows_in then slots.tick(want) end
 end
+-- The passives and Field dressing run where a tool may be used. Their clocks outlive a change of the class or the save.
+local rests=require('fight.classes.tools.cooldown').new({clock=os.clock,paused=M.logic_paused})
+passives=require('fight.classes.passives.engine').new({off=use.off,bought=bought,paused=M.logic_paused,status=status,
+    target=target,controller=Player.controller,apply=Effect.apply,cooldown=rests,clock=os.clock,linked=linked,log=log,
+    sooner=function(ids,seconds)
+        for _,id in ipairs(ids) do cooldown.sooner(id,seconds) end
+        point(wanted()) -- A button that is ready again opens now, not with the next pass.
+    end,
+    say=function(word,...)
+        local numbers={...}
+        M.tell(function(w) return w.classes[word]:format(table.unpack(numbers)) end)
+    end})
 -- SBO's drawn icons on SB's Burst slots of the HUD (burst/hud_icons.lua), for the class skills on the buttons.
 local hud_icons=require('fight.classes.burst.hud_icons').new({id=slots.id,picture=skill_icon,keep=require('core.keep'),
     hook=function(path,cb)
@@ -592,6 +598,7 @@ if M.class_rows then
             hud_icons.stop()
             back_to,going_back=nil,nil -- No menu asked after a later sbo on.
             point({})
+            passives.stop()
             aria.tick() -- After sbo off main/pass.lua runs no classes.tick: her body goes here.
         end
         tick(off)
@@ -617,7 +624,7 @@ function M.classes.tick()
     if going_back then go_back() end
     aria.tick()
     use.tick()
-    if M.link then dressing.tick() end
+    if M.link then passives.tick() end
     write_steps()
     point(wanted())
     hud_icons.tick()
@@ -690,7 +697,12 @@ return require('fight.classes.commands').new({state=M.classes.state,pick=M.class
         tried_steps[id][node]=steps
         return true
     end,
-    band=use.band,fix=use.fix,button=button.line,dressing=dressing.left,
+    band=use.band,fix=use.fix,button=button.line,rest=passives.left,passives=passives.line,
+    events=function(on)
+        if linked() then return false end
+        passives.events(on)
+        return true
+    end,
     rifle=function(on) rifle_bar=not on end,
     drone=function(on) drone_off=not on end,
     variant=function(id,want)
@@ -701,7 +713,7 @@ return require('fight.classes.commands').new({state=M.classes.state,pick=M.class
     end,
     ready=function()
         if not use.ready() then return false end
-        dressed.reset()
+        rests.reset()
         return true
     end,
     burst={line=function() return slots.line()..' ('..watch.line()..')' end,

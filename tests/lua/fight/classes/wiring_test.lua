@@ -21,7 +21,9 @@
 -- escalation off: no skill changes and nothing is lost. A replay save has the files of its real save.
 -- The class tree page on the Modes tab under the class page and sbo class tree, take and try: a step bought is in the
 -- live row (rows/live.lua) with the next pass, a tried one is not while a friend is linked.
--- Field dressing (tools/dressing.lua): under 30 % HP by itself, its notice, its wait over a class change and another save.
+-- Field dressing (passives/engine.lua): under 30 % HP by itself, its notice, its wait over a class change and
+-- another save. The passives (passives/): Second wind's row on EVE, the trigger that starts its clock, its notice and its
+-- seconds, sbo class events, its row ended with its class and after sbo off.
 -- A skill's variant bought with grade points and switched.
 -- A class has its own skills alone. The four Burst buttons (burst/): the class's skills on them, a start, the gauge opened, sbo class burst, EVE's own
 -- again wherever the tools are off, after sbo off and with an older native part.
@@ -171,7 +173,7 @@ status=COOP..READY -- The first save again, read by sbo class alone.
 assert(select(2,M.run('class')):find('Scanner 35 s: ready;',1,true))
 assert(select(2,M.run('class')):find('^class: lancer %(Scanner 35 s: ready; Long shot 35 s: ready; '
     ..'Field dressing 180 s: ready%), rows in, '.."grenade button: the game's %(not read yet%), Burst buttons: 1 own, 2 own, 3 own, 4 own %(no burst line yet%), "
-    ..'band a$'))
+    ..'passives: no passive line yet, '    ..'band a$'))
 -- where the tools are off
 local function swap(of,name,value,key)
     local was=of[name]
@@ -919,11 +921,12 @@ status=here:gsub('index=2','index=4'); quarter(); points('Burst1 VitalStrike - -
 status=here; quarter(); points('Burst1 VitalStrike - -')
 before=#asks
 assert(M.run('class','burst','fill')==true and asks[#asks]=='228 SBApplyEffectMe 8000407' and #asks==before+1)
--- EVE's own four where the tools are off, within one pass, and the class's again after it
-local function off_and_on(what,off,on)
+-- EVE's own four where the tools are off, within one pass, and the class's again after it. polled: how often a frame
+-- asks the native part meanwhile
+local function off_and_on(what,off,on,polled)
     off(); quarter(); points('- - - -')
     local polls=ct.burst_polls
-    frame(); assert(ct.burst_polls==polls,what)
+    frame(); assert(ct.burst_polls==polls+(polled or 0),what)
     on(); quarter(); points('Burst1 VitalStrike - -')
 end
 local out=M.gun.out
@@ -934,7 +937,8 @@ M.gun.out=out
 off_and_on('a match',function() link_match={state='playing',mode='ffa'} end,function() link_match=nil end)
 off_and_on('another save',function() status=here:gsub('slot=coop','slot=main') end,function() status=here end)
 off_and_on('a save with no class',function() status=here:gsub('index=2','index=5') end,function() status=here end)
-off_and_on('a fault',function() status=here:gsub('burst=[^\n]*','burst=fault') end,function() status=here end)
+-- A fault of the Burst buttons leaves the passives their triggers.
+off_and_on('a fault',function() status=here:gsub('burst=[^\n]*','burst=fault') end,function() status=here end,1)
 off_and_on('no class',function() assert(M.classes.pick(nil)) end,function() assert(M.classes.pick('vitalist')) end)
 -- sbo off: all four back in the next pass. A write that fails then is tried again
 M.off=true; quarter(); points('- - - -'); M.off=false
@@ -970,6 +974,65 @@ status=status:gsub('index=2','index=4'); assert(M.classes.pick('lancer')); quart
 with_hp(299); assert(M.classes.pick('vitalist')); seconds(90); assert(dressed()==had+2)
 assert(not select(2,M.run('class')):find('Field dressing',1,true))
 assert(M.classes.pick('exoguard')); quarter(); assert(dressed()==had+3)
+-- The passives. Second wind's row stays on EVE. The trigger wind of the poll (14 results) starts its clock
+do
+    local from
+    local function asked(row) -- How often since from.
+        local n=0
+        for i=from+1,#asks do if asks[i]=='228 SBApplyEffectMe '..row then n=n+1 end end
+        return n
+    end
+    local function on_her(rows)
+        status=COOP..READY..IN..'burst=1600/1600 open=1 cool=0.0,0.0,0.0,0.0 hp=900/1000\npassive=on shield=0/0 rows='
+            ..rows..' near=-\n'
+    end
+    buttons('vitalist'); from=#asks
+    on_her('-'); seconds(3); assert(asked(9101002)==0,'closed')
+    files[FILE]=file(0,0,'1.0','-','vitalist earned=1 xp=1 second_wind=10.10.0\n'); begin()
+    M.photo_state=function() return '1' end; seconds(3); assert(asked(9101002)==0,'in photo mode'); M.photo_state=photo
+    quarter(); quarter(); assert(asked(9101002)==1 and #asks==from+1)
+    on_her('9101002'); seconds(5); assert(asked(9101002)==1)
+    assert(select(2,M.run('class')):find('Heal pulse 45 s: ready; Second wind 180 s: ready), rows in',1,true))
+    assert(select(2,M.run('class')):find(', passives: holds 9101002, guard 0, power 0, speed 0, Burst 0 of 400, '
+        ..'events: none, band a',1,true),select(2,M.run('class')))
+    local notice=W.classes.wind:format(180)
+    ct.burst={14}; frame(); assert(told(notice)==1 and #asks==from+1,'The poll starts no button')
+    on_her('-'); seconds(10); assert(asked(9101002)==1,'It rests')
+    assert(select(2,M.run('class')):find('Second wind 180 s: ready in 170 s), rows in',1,true))
+    -- It holds no tool, no class and no variant of another skill back, only its own variant.
+    assert(M.classes.use(1)==true and M.run('class','ready')==true)
+    ct.burst={14}; frame(); assert(told(notice)==2)
+    local points_have=100
+    local grades=M.raid_grades
+    M.raid_grades={have=function() return points_have end,spend=function(_,n) points_have=points_have-n return true end}
+    local ran,line=M.run('class','variant','second_wind','buy')
+    assert(ran==false and line==W.classes.why_wait:format(180) and points_have==100,line)
+    M.raid_grades=grades
+    -- sbo class ready ends its clock. The row comes back
+    assert(M.run('class','ready')==true); seconds(1); assert(asked(9101002)==2)
+    -- A made-up passive that makes Heal pulse ready sooner: SB's own cooldown of its button is 3 s then, and the button
+    -- opens in the frame of the trigger
+    local wind=require('fight.classes.passives.list').PASSIVES.second_wind
+    quarter(); assert(slot_skills.SBOClass_Burst1.CoolTime==12)
+    wind.soon,wind.on,wind.run='heal_pulse',{'just'},function(x) x.p.sooner(20,'heal_pulse') end
+    quarter(); assert(slot_skills.SBOClass_Burst1.CoolTime==3)
+    ct.burst={1}; frame(); seconds(4); assert(slot_skills.SBOClass_Burst1.UseEnergyAmount==1000000)
+    ct.burst={5}; frame(); assert(slot_skills.SBOClass_Burst1.UseEnergyAmount==500)
+    wind.soon,wind.on,wind.run=nil,nil,nil
+    M.run('class','ready')
+    -- sbo class events: the rows of the triggers with no passive that needs them, never with a friend linked
+    on_her('9101002'); assert(M.run('class','events','on')==true); seconds(1)
+    for _,row in ipairs({9101300,9101302,9101304}) do assert(asked(row)==1,row) end
+    on_her('9101002,9101300,9101302,9101304'); ct.burst={7}; frame()
+    assert(select(2,M.run('class')):find('events: parry 1, kill 1, wind 2, band a',1,true))
+    friend_linked=true; assert(M.run('class','events','off')==false); quarter(); assert(asked(9101316)==1)
+    friend_linked=false; assert(M.run('class','events','off')==true)
+    -- Another class: her row ends. sbo off: three times more, on the EVE seen last
+    on_her('9101002'); seconds(2); from=#asks
+    assert(M.classes.pick('exoguard')); quarter(); assert(asked(9101316)==1)
+    on_her('-'); assert(M.classes.pick('vitalist')); seconds(3); on_her('9101002'); quarter(); from=#asks
+    M.off=true; status=COOP; seconds(6); assert(asked(9101316)==3 and #asks==from+3,asked(9101316)); M.off=false
+end
 -- an older native part: no button is ever pointed
 ct.missing=true
 buttons('vitalist'); seconds(3); points('- - - -'); ct.missing=false

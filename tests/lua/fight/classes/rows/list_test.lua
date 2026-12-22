@@ -139,5 +139,5 @@ for _,class in ipairs(require('fight.classes.classes').LIST) do
         end
     end
 end
-assert(seen==28,seen..' tool rows')
+assert(seen==27,seen..' tool rows')
 print('classes rows list_test ok')

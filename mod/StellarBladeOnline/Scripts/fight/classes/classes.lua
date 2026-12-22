@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- fight/classes/classes.lua: the 8 classes in 4 pairs and their 17 tools, data only. A class: id (the word of the file
+-- fight/classes/classes.lua: the 8 classes in 4 pairs and their 16 tools, data only. A class: id (the word of the file
 -- and of sbo class pick), pair (its heading on the class page), tools. A tool: id (its name in the classes words of
 -- ui/text/), row (its EffectTable row, SBO's own; {a, b, c} where control lasts shorter on high tiers: one row a tier
 -- band), cooldown in seconds, active (how long it runs in seconds, 0 for an instant one; {a, b, c} with the rows, on a
@@ -12,8 +12,7 @@
 -- The mending field is an actor of its own. Its row on EVE ends at once, so it is an instant tool.
 local Classes={LIST={
     {id='vitalist',pair='healing',tools={
-        {id='heal_pulse',row=9101001,cooldown=45,active=0},
-        {id='second_wind',row=9101002,cooldown=240,active=90}}},
+        {id='heal_pulse',row=9101001,cooldown=45,active=0}}},
     {id='overseer',pair='healing',tools={
         {id='mending_field',row=9101203,cooldown=60,active=0},
         {id='sentry',row=9101011,cooldown=45,active=12,near=15}}},
@@ -39,8 +38,8 @@ local Classes={LIST={
         {id='slow_field',row={9101094,9101095,9101096},cooldown=50,active={8,6,4},near=9}}},
 },BY={}}
 for _,c in ipairs(Classes.LIST) do Classes.BY[c.id]=c end
--- Field dressing, the self-heal of every class but the Vitalist (tools/dressing.lua). It is no tool: it starts by itself
--- once EVE has less than under percent of her max HP. Its row heals 10 % of max HP after 1, 2 and 3 s.
+-- Field dressing, the self-heal of every class but the Vitalist (passives/engine.lua). It is no tool: it starts by
+-- itself once EVE has less than under percent of her max HP. Its row heals 10 % of max HP after 1, 2 and 3 s.
 Classes.DRESSING={id='field_dressing',row=9101234,cooldown=180,active=3,under=30}
 -- Whether the class with that id has it.
 function Classes.dresses(id) return Classes.BY[id]~=nil and id~='vitalist' end

@@ -21,7 +21,7 @@ local Skills={BUTTONS={
     tachyon={'counter_window','surge'},
     splicer={'stasis','shield_breaker','slow_field'},
 }}
--- The skills with no button. The wheel starts Second Wind.
+-- The skills with no button. passives/list.lua says what each does.
 Skills.PASSIVE={vitalist={'second_wind'}}
 -- Every skill of a class: those of the buttons, then the passives.
 function Skills.list(class)

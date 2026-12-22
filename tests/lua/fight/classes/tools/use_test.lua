@@ -43,8 +43,8 @@ end
 -- each refusal, none with a cooldown
 g.id=nil; refused(1,'class')
 g.off='save'; refused(1,'save'); g.off=nil
-g.id='vitalist'; refused(3,'class')
-g.closed='second_wind'; refused(2,'closed'); g.closed=nil
+g.id='vitalist'; refused(2,'class')
+g.closed='heal_pulse'; refused(1,'closed'); g.closed=nil
 g.rows=false; refused(1,'rows'); g.rows=true
 for _,why in ipairs({'mode','rifle','bike'}) do g.barred=why; refused(1,why) end
 g.barred=nil
@@ -54,16 +54,17 @@ g.apply_raises=true; refused(1,'eve'); g.apply_raises=nil
 assert(#logs==1 and logs[1]:find('heal_pulse: row 9101001 not asked',1,true),logs[1])
 assert(#scans==0 and u.cooling()==nil)
 -- used: one row, its cooldown, 1 s before the next tool
-assert(u.use(1)==true and #applied==1 and applied[1]==9101001)
+g.id='exoguard'
+assert(u.use(1)==true and #applied==1 and applied[1]==9101021)
 assert(u.cooling()==45)
 refused(1,'wait',45); refused(2,'wait',1)
 wait(1)
-assert(u.use(2)==true and applied[2]==9101002)
-local left,runs=cooldown.left('second_wind')
-assert(left==240 and runs==90 and u.cooling()==240)
+assert(u.use(2)==true and applied[2]==9101023)
+local left,runs=cooldown.left('brace')
+assert(left==40 and runs==8 and u.cooling()==44)
 -- back on the title the cooldowns stay; another save starts ready, with no class yet or with the same one
-g.off='save'; assert(u.cooling()==240)
-g.off=nil; assert(u.cooling()==240 and u.left('second_wind')==240)
+g.off='save'; assert(u.cooling()==44)
+g.off=nil; assert(u.cooling()==44 and u.left('brace')==40)
 g.key,g.id='7-2',nil; assert(u.cooling()==nil)
 g.key,g.id='7-1','vitalist'; wait(1); assert(u.use(1)==true and u.cooling()==45)
 applied[3]=nil
@@ -175,8 +176,6 @@ u.ready(); assert(u.use(1)==true and applied[#applied]==9101112 and u.cooling()=
 logs={}; g.fail=function(row) if row==9101201 then error('refused') end end
 u.ready(); burst('heal_pulse','9101001 9101112'); g.fail=nil
 assert(logs[2]:find('heal_pulse: row 9101201 not asked',1,true) and u.cooling()==9,logs[2])
--- second wind: its steps change the wheel's cooldown
-g.steps={second_wind={10,10,0}}; u.ready(); assert(u.use(2)==true and u.cooling()==180)
 -- the second sentry comes with the tenth step alone
 g.id='overseer'; g.steps={sentry={10,10,10,10,9}}; u.ready(); burst('sentry','9101011')
 g.steps.sentry[5]=10; u.ready(); burst('sentry','9101011 9101209')

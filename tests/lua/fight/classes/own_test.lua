@@ -3,7 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A class skill is its own class's alone: each has one class, the wheel of a class asks no row of another one, no other
 -- class opens it or buys a step of it, no progress file gives it to another. Second wind is the Vitalist's: it stands on
--- no Burst button, so sbo class burst cannot give it away either. wiring_test.lua checks the same through main.lua.
+-- no Burst button and no wheel, so sbo class burst cannot give it away either. wiring_test.lua checks the same through
+-- main.lua.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Classes=require('fight.classes.classes')
 local Skills=require('fight.classes.burst.skills')
@@ -24,7 +25,7 @@ for _,c in ipairs(Classes.LIST) do
     end
 end
 for id in pairs(Nodes) do assert(owner[id],id..' has no class') end
-assert(owner.second_wind=='vitalist' and rows[9101002]=='vitalist')
+assert(owner.second_wind=='vitalist' and rows[9101002]==nil)
 for class,list in pairs(Skills.OF) do
     for _,id in ipairs(list) do assert(id~='second_wind',class) end
 end

@@ -181,7 +181,7 @@ function Engine.new(o)
         local text=o.status()
         read(text)
         list()
-        if o.paused() then return end
+        if not (class or holding) or o.paused() then return end -- Nothing to do: the game is asked nothing.
         dress()
         if state~='on' then
             if not state and open[1] and not told and text:find('\nburst=',1,true) then

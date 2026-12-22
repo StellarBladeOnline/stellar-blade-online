@@ -2,7 +2,8 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/commands.lua: sbo class over a fake choice and fake tools: the status line with the wheel's cooldowns,
--- a closed skill and the Burst buttons, pick, tool, wheel, rifle, the test words ready, band, burst, try and variant.
+-- a closed skill and the Burst buttons, the passives with a clock and their line, pick, tool, wheel, rifle, the test
+-- words ready, band, burst, events, try and variant.
 -- tree, take and variant over the real progress/store.lua on a fake file.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local now,off,refuse,picks=nil,nil,nil,0
@@ -23,11 +24,12 @@ local store=require('fight.classes.progress.store').new({save=function() return 
     clock=os.clock,say=function() end,log=function() end})
 local tried={}
 local READY='class: vitalist (Heal pulse 45 s: ready; Second wind: closed), rows in, '
-    ..'grenade button: opens, Burst buttons: 1 own, band a'
+    ..'grenade button: opens, Burst buttons: 1 own, passives: -, band a'
 local OWN=', Burst buttons: 1 own'
 local puts,fills,barred={},0,nil
 local rifle,drone={},{} -- What sbo class rifle and sbo class drone asked.
-local dressing={0,0}
+local rests={} -- By passive, and Field dressing: the seconds left and those it runs.
+local events={} -- What sbo class events asked.
 local respecs,respec_answer,trainers,here_at=0,{true,105,1250},0,nil -- sbo class respec and sbo class trainer.
 local screens,screen_answer=0,{true} -- sbo class screen.
 local looks,on_body={},true -- sbo class aria: what was asked, whether her body stands.
@@ -46,7 +48,8 @@ local c=require('fight.classes.commands').new({
     rows=function() return rows end,button=function() return 'opens' end,band=function() return band or 1,band~=nil end,
     fix=function(b) if linked then return false end band=b; return true end,
     ready=function() if linked then return false end left={}; return true end,
-    dressing=function() return table.unpack(dressing) end,
+    rest=function(id) return table.unpack(rests[id] or {0,0}) end,passives=function() return 'passives: -' end,
+    events=function(on) if linked then return false end events[#events+1]=on return true end,
     rifle=function(on) rifle[#rifle+1]=on end,
     drone=function(on) drone[#drone+1]=on end,
     variant=function(id,want) if linked then return false end return store.variant(now,id,want) end,
@@ -75,16 +78,16 @@ ok,said=c.class('status')
 assert(ok and said==READY,said)
 -- cooling down, running, the rows not in, a fixed band
 tried={second_wind={0,10,0}}
-left,rows={heal_pulse={12.2,0},second_wind={170,79.5}},false
+left,rests,rows={heal_pulse={12.2,0},second_wind={9,9}},{second_wind={169.5,0}},false
 ok,said=c.class()
-assert(ok and said=='class: vitalist (Heal pulse 45 s: ready in 13 s; Second wind 180 s: ready in 170 s, runs 80 s '
-    ..'more), rows not in, grenade button: opens, Burst buttons: 1 own, band a',said)
+assert(ok and said=='class: vitalist (Heal pulse 45 s: ready in 13 s; Second wind 180 s: ready in 170 s), '
+    ..'rows not in, grenade button: opens, Burst buttons: 1 own, passives: -, band a',said)
 -- Field dressing, which the Vitalist has not
-now,rows,dressing='lancer',true,{178.2,1.2}
+now,rows,rests='lancer',true,{field_dressing={178.2,1.2}}
 ok,said=c.class()
 assert(ok and said:find('; Long shot 35 s: ready; Field dressing 180 s: ready in 179 s, runs 2 s more), rows in, ',1,true),
     said)
-now,dressing='vitalist',{0,0}
+now,rests='vitalist',{}
 rows,tried=true,{}
 ok,said=c.class('ready')
 assert(ok and said==READY..". The game's own cooldown of a Burst button runs on",said)
@@ -96,9 +99,11 @@ ok,said=c.class('band','auto')
 assert(ok and band==nil and said==READY,said)
 linked=true
 for _,w in ipairs({{'ready'},{'band','a'},{'band','auto'},{'burst','1','surge'},{'burst','fill'},
-        {'try','heal_pulse','1','10'},{'try','off'},{'variant','heal_pulse','buy'},{'variant','heal_pulse','off'}}) do
+        {'try','heal_pulse','1','10'},{'try','off'},{'events','on'},{'events','off'},
+        {'variant','heal_pulse','buy'},{'variant','heal_pulse','off'}}) do
     ok,said=c.class(table.unpack(w))
-    assert(ok==false and said=='sbo class '..w[1]..' is a test word: not with a friend linked' and band==nil,said)
+    assert(ok==false and said=='sbo class '..w[1]..' is a test word: not with a friend linked' and band==nil
+        and #events==0,said)
 end
 linked=nil
 -- a skill on a Burst button, the class's own again, the gauge filled
@@ -120,16 +125,22 @@ for why,text in pairs({class=require('ui.text').en.classes.why_class,
     end
 end
 barred=nil
--- a tool
+-- the triggers of the passives counted with no passive that needs them
+ok,said=c.class('events','on')
+assert(ok and said=='class events: every trigger is counted, until sbo class events off or a Lua reload. '
+    ..'sbo class shows them' and events[1]==true,said)
+ok,said=c.class('events','off')
+assert(ok and said=='class events: only the triggers an open passive needs' and events[2]==false,said)
+-- a tool. Second wind is none
+ok,said=c.class('tool','1')
+assert(ok and said=='class tool: Heal pulse' and #used==1 and used[1]==1,said)
 ok,said=c.class('tool','2')
-assert(ok and said=='class tool: Second wind' and #used==1 and used[1]==2,said)
-ok,said=c.class('tool','3')
-assert(ok==false and said=='class vitalist has no tool 3' and #used==1,said)
+assert(ok==false and said=='class vitalist has no tool 2' and #used==1,said)
 refuse='wait'
 ok,said=c.class('tool','1')
 assert(ok==false and said=='This tool is ready again in 9 s.' and #used==2,said)
 refuse='closed'
-ok,said=c.class('tool','2')
+ok,said=c.class('tool','1')
 assert(ok==false and said=='This skill is still closed. Open it on the Class tree page.' and #used==3,said)
 -- the wheel
 refuse='wheel'
@@ -239,7 +250,8 @@ for _,bad in ipairs({{'x'},{'pick'},{'pick','wizard'},{'pick','Vitalist'},{'pick
         {'burst','1','second_wind'},{'burst','1','Surge'},{'burst','fill','x'},{'burst','1','surge','x'},
         {'variant'},{'variant','heal_pulse'},{'variant','heal_pulse','x'},{'variant','Heal','on'},
         {'variant','heal_pulse','on','x'},{'rifle'},{'rifle','yes'},{'rifle','off','x'},
-        {'drone'},{'drone','yes'},{'drone','on','x'},{'respec','no'},{'respec','yes','x'},{'trainer','there'},{'trainer','gesture'},{'screen','x'},
+        {'drone'},{'drone','yes'},{'drone','on','x'},{'events'},{'events','yes'},{'events','on','x'},
+        {'respec','no'},{'respec','yes','x'},{'trainer','there'},{'trainer','gesture'},{'screen','x'},
         {'aria'},{'aria','cape'},{'aria','cape','x'},{'aria','cape','1.5'},{'aria','cape','-0.1'},{'aria','cape','nan'},
         {'aria','cape','Roughness','1'},{'aria','cape','scale','x'},{'aria','cape','scale','101'},{'aria','grey'},
         {'aria','grey','2'},{'aria','grey','0.5','x'},{'aria','skin'},{'aria','skin','yes'},{'aria','skin','0.8,0.6'},{'aria','skin','3,0.6,0.5'},{'aria','hair','on'}}) do
@@ -247,10 +259,11 @@ for _,bad in ipairs({{'x'},{'pick'},{'pick','wizard'},{'pick','Vitalist'},{'pick
     assert(ok==false and said=='Use: sbo class [status|pick '
         ..'<vitalist|overseer|exoguard|mechanist|descender|lancer|tachyon|splicer|none>'
         ..'|tool <1-3>|tree|screen|take <skill> [1-6]|try <skill> <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>'
-        ..'|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>|rifle <on|off>|drone <on|off>|respec [yes]|trainer [here|gesture <name>]'
+        ..'|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>|rifle <on|off>|drone <on|off>'
+        ..'|events <on|off>|respec [yes]|trainer [here|gesture <name>]'
         ..'|aria cape <0-1>|aria cape <scalar> <0-100>|aria grey <0-1>|aria skin <on|off|r,g,b>]',said)
 end
-assert(#rifle==0 and #drone==0 and #looks==0)
+assert(#rifle==0 and #drone==0 and #events==2 and #looks==0)
 -- sbo class rifle: also with a friend linked, as it only bars EVE's own skills
 linked=true
 ok,said=c.class('rifle','off')

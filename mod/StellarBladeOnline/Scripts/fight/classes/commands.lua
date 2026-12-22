@@ -3,18 +3,21 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/commands.lua: sbo class [status|pick <class|none>|tool <1-3>|tree|screen|take <skill> [1-6]|try <skill>
 -- <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>
--- |rifle <on|off>|drone <on|off>|respec [yes]|trainer [here|gesture <name>]|aria cape <0-1>|aria cape <scalar> <0-100>
--- |aria grey <0-1>|aria skin <on|off|r,g,b>]. status: the class of this save, its tools with the wheel's cooldowns and the seconds left,
--- then Field dressing likewise, the variants that are on, whether their rows are in, what the held grenade button does,
+-- |rifle <on|off>|drone <on|off>|events <on|off>|respec [yes]|trainer [here|gesture <name>]|aria cape <0-1>|aria cape
+-- <scalar> <0-100>|aria grey <0-1>|aria skin <on|off|r,g,b>]. status: the class of this save, its tools
+-- with the wheel's cooldowns and the seconds left, then the passives with a clock and Field dressing likewise, the
+-- variants that are on, whether their rows are in, what the held grenade button does,
 -- the four Burst buttons (each skill's Burst, its cooldown with its steps, the charges left and the lock) with the
--- native part's burst line and the tier band. pick: as the class page does (ui/page.lua). tool: as the wheel does.
+-- native part's burst line, what the passives do (passives/engine.lua's line) and the tier
+-- band. pick: as the class page does (ui/page.lua). tool: as the wheel does.
 -- tree: the class's XP, its skills, the steps of each node and the variant bought, on or off. screen: opens the class
 -- tree screen (ui/tree/view.lua), as the class tree page's first row does. take: opens that skill,
 -- or buys one step of that node, as the class tree page does (ui/steps_page.lua). wheel: opens the class wheel with no
 -- button held. Test words, refused with a friend linked: ready ends the cooldowns, band fixes the tier band (auto: the
 -- tiers' again), burst puts any class's skill on a Burst button (auto: the class's own again) or fills the Burst gauge,
 -- try gives a node of a skill that many steps until the mod reloads: they cost nothing, are not saved and the page does
--- not show them. variant buys a skill's variant with grade points or switches it, as the class tree page does. rifle
+-- not show them, events on counts every trigger of the passives until the mod reloads, also those no open passive needs.
+-- variant buys a skill's variant with grade points or switches it, as the class tree page does. rifle
 -- off turns the skills off while SBO's rifle is out, rifle on (the default) lets them run with it. drone off makes Long
 -- Shot hit with nothing seen, drone on (the default) fires it as the missile of EVE's drone. The console speaks
 -- English: the words of en. respec: the class being played, the XP spent in its tree and the Beta Seeds a respec costs;
@@ -30,8 +33,9 @@
 -- steps) those steps (no id: none any more), false while a friend is linked; button() what the held grenade button does
 -- (wheel/button.lua's); burst: line() the four buttons, put(i, id) a skill on button i (nil: the class's own) and
 -- fill() the gauge, both true, or false and why, with no why while a friend is linked; rows() whether the tools' rows
--- are in; open() opens the class wheel, true or false and why; dressing() the seconds until Field dressing may start
--- again and those it still runs (tools/dressing.lua's left); variant(id, want) store.lua's variant for the class of
+-- are in; open() opens the class wheel, true or false and why; rest(id) the seconds until a passive or Field
+-- dressing may start again and those it still runs, passives() what they do now (passives/engine.lua's left and line);
+-- events(on) its events, false while a friend is linked; variant(id, want) store.lua's variant for the class of
 -- this save, false with no why while a friend is linked; rifle(on) whether the skills run with SBO's rifle out;
 -- drone(on) whether Long Shot fires the drone's missile. respec() and respec_price() (wiring.lua's classes.respec and
 -- classes.respec_price); trainer() opens Aria's class screen; here() her place's line, or nil and why. look: cape(u, name),
@@ -44,6 +48,7 @@ local Nodes=require('fight.classes.progress.skill_nodes')
 local Steps=require('fight.classes.progress.steps')
 local Use=require('fight.classes.tools.use')
 local Skills=require('fight.classes.burst.skills')
+local Passives=require('fight.classes.passives.list').PASSIVES
 local Paint=require('fight.classes.trainer.paint')
 local t=require('ui.text').en.classes
 local NOT_LINKED='sbo class %s is a test word: not with a friend linked'
@@ -53,8 +58,8 @@ for i,c in ipairs(Classes.LIST) do ids[i]=c.id end
 local USE='Use: sbo class [status|pick <'..table.concat(ids,'|')..'|none>|tool <1-3>|tree|screen'
     ..'|take <skill> [1-6]|try <skill> <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>'
     ..'|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>|rifle <on|off>|drone <on|off>'
-    ..'|respec [yes]|trainer [here|gesture <name>]|aria cape <0-1>|aria cape <scalar> <0-100>|aria grey <0-1>'
-    ..'|aria skin <on|off|r,g,b>]'
+    ..'|events <on|off>|respec [yes]|trainer [here|gesture <name>]|aria cape <0-1>|aria cape <scalar> <0-100>'
+    ..'|aria grey <0-1>|aria skin <on|off|r,g,b>]'
 local BAND={auto=0,a=1,b=2,c=3}
 local BURST={auto=true} -- What may go on a Burst button.
 for _,list in pairs(Skills.OF) do for _,id in ipairs(list) do BURST[id]=true end end
@@ -74,12 +79,16 @@ function Commands.new(o)
             return ('%s %g s: '):format(name,cooldown)..(left>0 and 'ready in '..math.ceil(left)..' s' or 'ready')
                 ..(runs>0 and ', runs '..math.ceil(runs)..' s more' or '')
         end
-        for i,tool in ipairs(Classes.BY[id].tools) do
-            local name,bought=t.tools[tool.id],o.bought(tool.id)
-            tools[i]=bought and wait(name,Steps.tool(tool.id,bought).cooldown,o.left(tool.id)) or name..': closed'
+        local function add(skill,left)
+            local name,bought=t.tools[skill],o.bought(skill)
+            tools[#tools+1]=bought and wait(name,Steps.tool(skill,bought).cooldown,left(skill)) or name..': closed'
+        end
+        for _,tool in ipairs(Classes.BY[id].tools) do add(tool.id,o.left) end
+        for _,skill in ipairs(Skills.PASSIVE[id] or {}) do
+            if Passives[skill] and Passives[skill].fires then add(skill,o.rest) end
         end
         if Classes.dresses(id) then
-            tools[#tools+1]=wait(t.field_dressing,Classes.DRESSING.cooldown,o.dressing())
+            tools[#tools+1]=wait(t.field_dressing,Classes.DRESSING.cooldown,o.rest(Classes.DRESSING.id))
         end
         local on={}
         for _,skill in ipairs(Skills.list(id)) do
@@ -89,7 +98,8 @@ function Commands.new(o)
         local band,fixed=o.band()
         return 'class: '..id..' ('..table.concat(tools,'; ')..')'
             ..(on[1] and ', variants: '..table.concat(on,', ') or '')..', rows '..(o.rows() and 'in' or 'not in')
-            ..', grenade button: '..o.button()..burst..', band '..Use.BANDS[band]..(fixed and ' (fixed)' or '')
+            ..', grenade button: '..o.button()..burst..', '..o.passives()
+            ..', band '..Use.BANDS[band]..(fixed and ' (fixed)' or '')
     end
     local function tree(class)
         local p=o.store.of(class)
@@ -237,6 +247,11 @@ function Commands.new(o)
             o.drone(name=='on')
             return true,'class drone: '..(name=='on' and "Long Shot fires the missile of EVE's drone at the enemy"
                 or 'Long Shot hits with nothing seen, until sbo class drone on or a Lua reload')
+        end
+        if sub=='events' and (name=='on' or name=='off') then
+            if not o.events(name=='on') then return false,NOT_LINKED:format(sub) end
+            return true,'class events: '..(name=='on' and 'every trigger is counted, until sbo class events off or a '
+                ..'Lua reload. sbo class shows them' or 'only the triggers an open passive needs')
         end
         if sub~='pick' or not (name=='none' or Classes.BY[name or '']) then return false,USE end
         local ok,why,n=o.pick(name~='none' and name or nil)

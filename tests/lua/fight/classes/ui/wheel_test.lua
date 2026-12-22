@@ -89,9 +89,9 @@ for i=1,7 do g.rows[i]={name='G'..i,count=i,slot=i} end
 assert(w.open('pad',held)==true and #spec.pages==3 and spec.pages[2].title=='Grenades 1' and #spec.pages[3].slots==3)
 close()
 -- the player's words
-words,g.class,g.rows,g.left=T.ja,'vitalist',nil,{second_wind=100}
+words,g.class,g.rows,g.left=T.ja,'vitalist',nil,{heal_pulse=100}
 assert(w.open('pad',held)==true and spec.title==T.ja.classes.names.vitalist)
-assert(labels(1)==T.ja.classes.tools.heal_pulse..'：使用可|'..T.ja.classes.tools.second_wind..'：100秒',labels(1))
+assert(labels(1)==T.ja.classes.tools.heal_pulse..'：100秒',labels(1))
 -- no kit wheel (the Steam link is not up): nothing at a pass
 kit=nil
 w.tick()
