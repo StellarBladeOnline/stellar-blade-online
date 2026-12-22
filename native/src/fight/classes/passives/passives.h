@@ -137,12 +137,13 @@ template <class Read> bool read_body(Read &&read, uint64_t fsb, Body &out) {
   return true;
 }
 
-// The bosses within class_wheel::kLockMetres of EVE, by GUID. The hits of EVE's friends count too.
+// The bosses within class_wheel::kLockMetres of EVE. The hits of EVE's friends count too. A boss is its GUID and its
+// FSBActor: SB counts its GUIDs from 1 again when a world starts and when it ends (0x141c486c0).
 class Bosses {
 public:
   // boss as this pass read it. event(kBossShare) once it lost 5 % of its max HP since the last time, at most once in
   // 10 s for all bosses: what one loses meanwhile counts then. event(kBossBroken) when its shield is gone.
-  template <class F> void see(uint64_t now, uint32_t guid, const Body &boss, F &&event) {
+  template <class F> void see(uint64_t now, uint32_t guid, uint64_t fsb, const Body &boss, F &&event) {
     One *one = nullptr;
     for (One &o : all_) {
       if (o.guid && now - o.seen > kForgetMs)
@@ -152,8 +153,8 @@ public:
     }
     if (!one)
       return;
-    if (one->guid != guid)
-      *one = {guid, boss.hp, 0, now};
+    if (one->guid != guid || one->fsb != fsb)
+      *one = {guid, fsb, boss.hp, 0, now};
     one->hp = std::max(one->hp, boss.hp);
     if (boss.hp_most > 0 && one->hp - boss.hp >= boss.hp_most * kShare && (!shared_ || now - shared_ >= kShareMs))
       one->hp = boss.hp, shared_ = now, event(kBossShare);
@@ -167,6 +168,7 @@ private:
   static constexpr uint64_t kShareMs = 10000, kForgetMs = 30000;
   struct One {
     uint32_t guid = 0;
+    uint64_t fsb = 0;
     float hp = 0, shield = 0; // The HP the next share counts from, the shield as last seen.
     uint64_t seen = 0;
   };
@@ -339,7 +341,7 @@ private:
       const int metres = class_wheel::lock_metres(her.at, body.at, body.radius, body.other);
       const bool boss = body.type == fight::kTypeBoss;
       if (metres && boss)
-        bosses_.see(now, guid, body, event);
+        bosses_.see(now, guid, fsb, body, event);
       if (metres && metres <= kNearMetres)
         near_by.push_back({metres, !boss});
     });

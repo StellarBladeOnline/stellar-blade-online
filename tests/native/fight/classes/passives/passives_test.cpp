@@ -286,6 +286,14 @@ int main() {
       m.actor(4, 1000, 100, 100, 30, 50);
     m.pass(250), m.stats(8, 100, 100, 0, 50), m.stats(9, 100, 100, 0, 50);
     assert(m.pass(250) == V{kBossBroken});
+    // Another boss that has a GUID seen before, as on the next map, is a new one: its HP and shield are no loss.
+    World next;
+    const int before = next.actor(4, 1000, 1000, 1000, 30, 50), after = next.actor(4, 1000, 100, 100);
+    next.put(kLogic + 0x178, int32_t(after)); // Only the first of them is in the map.
+    next.pass(250), next.put(World::la(before) + 0x60, World::fsb(after));
+    assert(next.pass(250).empty());
+    next.stats(after, 95, 100);
+    assert(next.pass(250) == V{kBossShare});
   }
   { // The rows on EVE: ours only, sorted, each once, without the markers and what a trigger gives.
     World w;
