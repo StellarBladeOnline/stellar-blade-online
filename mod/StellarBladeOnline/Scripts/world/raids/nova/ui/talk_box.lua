@@ -87,10 +87,9 @@ function Box.new(o)
     end
     -- Every 250 ms: the input back once due; the guards; the line's time; the screen drawn.
     function self.tick()
-        if back_at and now()>=back_at then
-            back_at=nil
-            if held and not talk.is_open() then kit.input(false,Box.GROUP) held=false end
-        end
+        if back_at and now()>=back_at then back_at=nil end
+        -- Asked at each tick, as ui/kit/hub.lua does: the kit gives nothing back with no player controller (a map change).
+        if not (back_at or shown or talk.is_open()) then kit.input(false,Box.GROUP) held=false end
         if talk.is_open() then
             if kit.off() or (shown and not kit.view(Box.GROUP)) then talk.stop() log('nova talk: closed: its view went')
             elseif o.fighting() then talk.stop() log('nova talk: closed: a fight')

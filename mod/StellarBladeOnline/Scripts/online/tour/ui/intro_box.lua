@@ -83,10 +83,9 @@ function Box.new(o)
     end
     -- Every 250 ms: the input back once due; the guard; the screen drawn.
     function self.tick()
-        if back_at and now()>=back_at and not busy() then
-            back_at=nil
-            if held and not intro.is_open() then kit.input(false,Box.GROUP) held=false end
-        end
+        if back_at and now()>=back_at and not busy() then back_at=nil end
+        -- Asked at each tick, as ui/kit/hub.lua does: the kit gives nothing back with no player controller (a map change).
+        if not (back_at or shown or intro.is_open()) then kit.input(false,Box.GROUP) held=false end
         if intro.is_open() and (kit.off() or (shown and not kit.view(Box.GROUP))) then
             intro.stop() log('lily intro: closed: its view went')
         end
