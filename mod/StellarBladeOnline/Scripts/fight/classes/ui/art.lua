@@ -47,7 +47,7 @@ function Art.pictures()
     local out={}
     local function add(folder,name) out[#out+1]={folder,name} end
     for _,c in ipairs(Classes.LIST) do add('emblems',c.id) end
-    for _,c in ipairs(Classes.LIST) do for _,id in ipairs(Skills.list(c.id)) do add('icons',id) end end
+    for _,c in ipairs(Classes.LIST) do for _,id in ipairs(Skills.ALL[c.id]) do add('icons',id) end end
     add('kinds',Art.DRESSING)
     for _,c in ipairs(Classes.LIST) do add('heroes',c.id) end
     for _,name in ipairs(Art.TIERS) do add('tiers',name) end

@@ -26,11 +26,11 @@ local c,r=m.focus(); assert(c==1 and r==0)
 F.clock=F.clock+1
 -- columns
 local cols=m.cols()
-assert(#cols==3 and cols[1].id=='heal_pulse' and cols[2].id=='vital_strike' and cols[3].id=='second_wind')
-assert(cols[1].nodes[0].state=='open' and cols[2].nodes[0].state=='open' and cols[3].nodes[0].state=='closed')
-assert(cols[1].nodes[0].sum==0 and cols[1].nodes[0].all==59 and not cols[1].nodes[0].price and cols[3].nodes[0].price==1000)
-assert(cols[1].nodes[7].kind=='variant' and cols[1].nodes[7].state=='variant_buy' and not cols[3].nodes[7])
-assert(table.concat(cols[3].rows,',')=='0,1,2,3' and cols[3].nodes[2].kind=='node' and cols[3].nodes[2].cap==0)
+assert(#cols==8 and cols[1].id=='heal_pulse' and cols[2].id=='vital_strike' and cols[5].id=='second_wind')
+assert(cols[1].nodes[0].state=='open' and cols[2].nodes[0].state=='open' and cols[5].nodes[0].state=='closed')
+assert(cols[1].nodes[0].sum==0 and cols[1].nodes[0].all==59 and not cols[1].nodes[0].price and cols[5].nodes[0].price==1000)
+assert(cols[1].nodes[7].kind=='variant' and cols[1].nodes[7].state=='variant_buy' and not cols[5].nodes[7])
+assert(table.concat(cols[5].rows,',')=='0,1,2,3' and cols[5].nodes[2].kind=='node' and cols[5].nodes[2].cap==0)
 assert(cols[1].nodes[1].icon=='cooldown' and cols[1].nodes[6].icon=='healing' and cols[1].nodes[6].sold==9)
 -- a tier that cannot be read locks every node
 for _,col in ipairs(cols) do
@@ -54,6 +54,20 @@ s.tier=6; s.new(HEAD..'tachyon earned=99999 xp=99999 surge=10.10.10.10.10.0\n');
 cols=m.cols(); assert(cols[2].id=='surge' and cols[2].nodes[6].state=='locked' and cols[2].nodes[6].sold==0)
 m.point(2,6); local p=m.panel(W)
 assert(p.count==x.later and p.sold==0 and not p.act and not p.price and not p.why and p.text~='',p.count)
+-- only the XP is missing: not the same as locked
+s.tier=2; s.new(HEAD..'tachyon earned=9 xp=9 surge=4.0.0.0.0.0\n'); cols=m.cols()
+assert(cols[2].nodes[2].state=='xp' and cols[2].nodes[1].state=='locked' and cols[2].nodes[6].state=='locked')
+-- a skill that is not in the game yet: itself alone, its line, no button, a refusal
+class='splicer'; s.new(HEAD..'splicer earned=9999 xp=9999\n'); cols=m.cols()
+assert(cols[4].id=='splice' and cols[4].nodes[0].state=='unbuilt' and #cols[4].rows==1 and not cols[4].nodes[1])
+m.point(4,0); p=m.panel(W)
+assert(p.title==t.tools.splice and p.text==t.about.splice and p.why==ch.unbuilt and p.kicker==ch.active)
+assert(not p.act and not p.price and p.count=='' and m.point(4,1)==false)
+assert(m.open()); m.point(4,0); F.clock=F.clock+1
+local yes,told=m.select(W); assert(yes==false and told==ch.unbuilt and s.writes==0)
+-- the pages: the same lane of the other one and back
+m.point(2,3); m.move('page'); c,r=m.focus(); assert(c==6 and r==0 and m.panel(W).kicker==ch.passive); m.move('page')
+c,r=m.focus(); assert(c==2 and r==0)
 -- the top
 class,s.tier='vitalist',2; s.new(HEAD..'vitalist earned=5000 xp=5000\n')
 local h=m.head(W)
@@ -66,14 +80,15 @@ s.tier=false; h=m.head(W); assert(not h.tiers[1].open and not h.tiers[1].on and 
 s.tier=2
 -- point and move
 s.new(HEAD..'vitalist earned=5000 xp=5000 heal_pulse=3.0.0.0.0.0:off\n')
-assert(m.point(3,4)==false and m.point(9,0)==false)
-assert(m.point(3,2)==true); c,r=m.focus(); assert(c==3 and r==2)
-m.move('left'); c,r=m.focus(); assert(c==3 and r==1); m.move('up'); c,r=m.focus(); assert(c==2 and r==1)
+assert(m.point(5,4)==false and m.point(9,0)==false)
+assert(m.point(5,2)==true); c,r=m.focus(); assert(c==5 and r==2)
+m.move('left'); c,r=m.focus(); assert(c==5 and r==1); m.move('up'); c=m.focus(); assert(c==4)
+m.point(2,1); m.move('up'); c,r=m.focus(); assert(c==1 and r==1)
 -- the ARM s after the open: Select buys nothing
 assert(m.open()); m.point(1,1)
 local said
 ok,said=m.select(W); assert(ok==true and said==nil and s.writes==0)
-F.clock=F.clock+Model.ARM
+F.clock=F.clock+Model.ARM+0.01
 -- the panel of a node, then one Select, one step
 p=m.panel(W)
 assert(p.kicker==t.tools.heal_pulse and p.title==x.kinds.cooldown and p.icon[1]=='kinds' and p.icon[2]=='cooldown')
@@ -100,19 +115,19 @@ m.point(1,2); s.tier=6; local real=s.live.buy
 s.live.buy=function() return false,'write' end
 ok,said=m.select(W); assert(ok==false and said==x.why_write,said); s.live.buy=real
 -- a closed skill: its price and Open; Select opens it, once
-s.new(HEAD..'vitalist earned=5000 xp=5000\n'); m.point(3,0)
+s.new(HEAD..'vitalist earned=5000 xp=5000\n'); m.point(5,0)
 p=m.panel(W)
-assert(p.title==t.tools.second_wind and p.icon[1]=='icons' and p.act==ch.open and p.off==false and p.kicker=='Vitalist')
+assert(p.title==t.tools.second_wind and p.icon[1]=='icons' and p.act==ch.open and p.off==false and p.kicker==ch.passive)
 assert(p.price==(x.price:format(1000):gsub('%.$','')) and p.count=='')
 ok,said=m.select(W); assert(ok==true and said==x.opened:format(t.tools.second_wind) and s.writes==1,said)
-cols=m.cols(); assert(cols[3].nodes[0].state=='open' and cols[3].nodes[7])
+cols=m.cols(); assert(cols[5].nodes[0].state=='open' and cols[5].nodes[7])
 ok,said=m.select(W); assert(ok==true and s.writes==1) -- An open skill buys nothing.
-p=m.panel(W); assert(p.count:find('^0 / ') and not p.act and p.text==t.notes.vitalist)
-s.new(HEAD..'vitalist earned=10 xp=10\n'); m.point(3,0)
+p=m.panel(W); assert(p.count:find('^0 / ') and not p.act and p.text==t.about.second_wind)
+s.new(HEAD..'vitalist earned=10 xp=10\n'); m.point(5,0)
 p=m.panel(W); assert(p.off and p.why==x.why_xp:format(990))
 ok,said=m.select(W); assert(ok==false and said==p.why,said)
 -- a closed skill's nodes say it is closed and show what a step gives
-m.point(3,2); p=m.panel(W); assert(p.why==x.why_closed and p.off and p.now and p.price,p.why)
+m.point(5,2); p=m.panel(W); assert(p.why==x.why_closed and p.off and p.now and p.price,p.why)
 ok,said=m.select(W); assert(ok==false and said==x.why_closed,said)
 -- the variant: buy, then on, then off
 s.new(HEAD..'vitalist earned=10 xp=10\n'); s.points=10
@@ -128,8 +143,8 @@ ok,said=m.select(W); assert(ok and said==va.now_off:format('Slow pulse'),said)
 p=m.panel(W); assert(p.count==va.off and p.act==ch.turn_on and m.cols()[1].nodes[7].state=='variant_off')
 ok,said=m.select(W); assert(ok and m.cols()[1].nodes[7].state=='variant_on' and s.points==40 and s.writes==3)
 -- the focus stays on a present node when the tree shrinks (another file read)
-s.new(HEAD..'vitalist earned=10 xp=10 second_wind=0.0.0\n'); m.point(3,7)
-s.new(HEAD); c,r=m.focus(); assert(c==3 and r==3,c..' '..r)
+s.new(HEAD..'vitalist earned=10 xp=10 second_wind=0.0.0\n'); m.point(5,7)
+s.new(HEAD); c,r=m.focus(); assert(c==5 and r==3,c..' '..r)
 -- no class: nothing
 class=nil; assert(#m.cols()==0 and m.panel(W)==nil and m.head(W)==nil and m.select(W)==false)
 print('classes tree model_test ok')

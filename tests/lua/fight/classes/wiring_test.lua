@@ -678,8 +678,8 @@ local painting=nil -- What the screens ask of the loader (trainer/body.lua's), w
 require('fight.classes.trainer.body').load=function(part) painting=part return false end
 assert(spot(M.class_tree_page,'screen').select()==true and not M.class_tree_screen.is_open() and menu_up)
 M.classes.tick()
-assert(not menu_up and M.class_tree_screen.is_open() and kit_shown.class_tree and kit_shown.class_tree_lane2
-    and not kit_shown.class_tree_lane3 and not kit_shown.class_choice)
+assert(not menu_up and M.class_tree_screen.is_open() and kit_shown.class_tree and kit_shown.class_tree_lane4
+    and not kit_shown.class_choice)
 assert(kit_input and kit_holder=='class_tree')
 -- the drawings of the mod folder: one read a classes tick, all of them, none again (art.imports has every load's)
 local function imports()
@@ -691,7 +691,7 @@ local function imports()
     return n,#art.imports
 end
 local _,n1=imports(); M.classes.tick(); assert(select(2,imports())==n1+1,'one a tick')
-for _=1,90 do M.classes.tick() end
+for _=1,130 do M.classes.tick() end
 local n2,total=imports(); assert(n2==#require('fight.classes.ui.art').pictures(),n2)
 for _=1,5 do M.classes.tick() end; assert(select(2,imports())==total,'read again')
 M.class_tree_screen.nav('back'); assert(not M.class_tree_screen.is_open() and not menu_up)

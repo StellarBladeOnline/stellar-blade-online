@@ -43,7 +43,14 @@ assert(v.note[1].s~='' and v.hero.img.tex=='heroes/vitalist' and v.rows[8].name.
 assert(v.rows[1].icon.img.tex=='emblems/vitalist' and v.pairs[2].s==t.pairs.defense)
 assert(v.lit.img.tex=='tex:'..Art.frame('focus') and v.lit.img.c.A==1 and v.act_lit.img.c.A==0)
 assert(v.rows[1].name.c.R<0.01 and v.rows[2].name.c.R>0.1,'dark text on the lit row')
-assert(v.tiles[3].icon.img.c.A==1 and v.tiles[4].icon.img.c.A==0 and v.tiles[4].name[1].s=='')
+-- the 8 skills under their headings, those that are not in the game yet dim, with the line that says so
+assert(v.sides[1].s==t.choice.active and v.sides[2].s==t.choice.passive and v.tiles[5].icon.img.y>v.tiles[4].icon.img.y)
+for i,id in ipairs(Skills.ALL.vitalist) do
+    local tile=v.tiles[i]
+    assert(tile.icon.img.tex=='icons/'..id and tile.name[1].s~='' and (tile.icon.img.c.A==1)==Skills.built(id),id)
+end
+assert(v.unbuilt.text.s==t.choice.unbuilt and v.unbuilt.mark.c.A>0)
+assert(v.dressing.name.s=='' and v.dressing.icon.img.c.A==0,'the Vitalist has no self-heal')
 assert(#kit.parts==3 and kit.parts[2].o.actions[1]=='UI_LeftShoulder' and kit.parts[2].o.actions[2]=='UI_RightShoulder')
 -- the painting: once the focus rested, only the one it rests on
 F.frames({screen},Shell.REST+Shell.FADE+0.1)
@@ -53,6 +60,7 @@ local n=#F.asked
 local y1=v.lit.img.y
 screen.nav('down'); screen.nav('down'); F.frames({screen},0.05); screen.nav('down')
 assert(v.name.s==t.names.mechanist and v.lit.img.y>y1)
+assert(v.dressing.name.s==t.field_dressing and v.dressing.icon.img.tex=='kinds/dressing' and v.dressing.icon.img.c.A==1)
 F.memory[Art.painting('mechanist')]=false; F.frames({screen},0.6); assert(painting()==nil,'faded out while it loads')
 for i=n+1,#F.asked do assert(F.asked[i]==Art.painting('mechanist')) end
 F.memory[Art.painting('mechanist')]='big:m'; F.frames({screen},0.5); assert(painting()=='big:m')
@@ -121,13 +129,15 @@ for lang,w in pairs(F.languages()) do
         fits(c.names[cl.id],36,930-142-30-F.width(c.chosen,28)-10,'row')
         fits(c.names[cl.id],78,mid,'name'); fits(c.names[cl.id],40,830-180-20,'own name')
         local a,b=Shell.two(c.notes[cl.id],76); fits(a,34,mid,'note'); fits(b,34,mid,'note')
-        local list=Skills.list(cl.id)
-        for _,id in ipairs(list) do
-            fits(c.tools[id],36,830-120-F.width('59 / 59',30)-20,'skill')
-            local p,q=Shell.two(c.tools[id],17); fits(p,28,300,'tile'); fits(q,28,300,'tile')
+        for _,id in ipairs(Skills.ALL[cl.id]) do
+            local p,q=Shell.two(c.tools[id],18); fits(p,28,414-126-4,'tile'); fits(q,28,414-126-4,'tile')
         end
     end
-    local p,q=Shell.two(c.field_dressing,17); fits(p,28,300,'tile'); fits(q,28,300,'tile')
+    for _,l in ipairs({ch.active,ch.passive}) do
+        fits(l,28,1686,'heading'); fits(l,36,830-F.width('236 / 236',30)-20,'side')
+    end
+    fits(ch.unbuilt,28,1600,'unbuilt'); fits(c.field_dressing,36,710,'dressing')
+    assert(F.lines(c.about.field_dressing,28,710)<=3,lang..' dressing')
     for _,k in ipairs({'healing','defense','attack','balanced'}) do fits(c.pairs[k],28,900,'pair') end
     fits(c.title,78,1400,'title'); fits(ch.yours,30,830,'yours'); fits(c.steps.title,30,830,'steps'); fits(ch.foot,30,2200,'foot')
     for _,k in ipairs({'select','role','back'}) do fits(ch.keys[k],30,280,k) end

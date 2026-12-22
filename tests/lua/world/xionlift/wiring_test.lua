@@ -36,9 +36,10 @@ loops[1].f()
 assert(lift.presses==2,'View held 1 s presses it too')
 local down=false
 cv.PC.IsInputKeyDown=function(_,k) return down and k.KeyName=='Gamepad_RightTrigger' end
+cv.PC.WasInputKeyJustPressed=function() return false end
 loops[1].f(); down=true; loops[1].f(); down=false; loops[1].f()
 assert(lift.presses==3,'RT, SB\'s interact button on a pad, presses it too')
-cv.PC.IsInputKeyDown=nil
+cv.PC.IsInputKeyDown,cv.PC.WasInputKeyJustPressed=nil,nil
 lift.near_now=false
 key('F5')
 assert(lift.presses==3 and kit_shown.sbo_menu,'Away from the cabin menu_key opens the SBO menu')

@@ -2,14 +2,15 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/ui/tree/model.lua: what the class tree screen (view.lua) shows and does, over progress/store.lua.
--- Pure. One column a skill of the played class, its rows as layout.lua places them: the skill itself (row 0), its
--- nodes, its variant (row 7) once it is open. The store is read at each call, so a step bought
+-- Pure. One column a skill of the played class, the 4 active ones first, its rows as layout.lua places them: the skill
+-- itself (row 0), its nodes, its variant (row 7) once it is open. The store is read at each call, so a step bought
 -- elsewhere (sbo class take, the class tree page) shows at the next draw. Select on a closed skill opens it, on a node
 -- buys one step, on the variant buys it, then switches it on and off. Nothing in the ARM s after the open: the Select
 -- that opened the screen. Its words are the class tree page's (ui/steps_page.lua), in the table w given to panel and
 -- select.
--- A node's state: closed or open (row 0), buy (its next step can be bought now), full (every step it sells is
--- bought), locked (the tier's cap, the XP, the tier unread, a step that comes later, the skill closed),
+-- A node's state: closed, open or unbuilt (row 0; unbuilt: the skill is not in the game yet and has no other row), buy
+-- (its next step can be bought now), xp (only the XP is missing), full (every step it sells is bought), locked (the
+-- tier's cap, the tier unread, a step that comes later, the skill closed),
 -- variant_buy, variant_on or variant_off (row 7). Row 0 has sum and all, the skill's steps bought and those it sells,
 -- and price, what a closed one costs to open. A node has
 -- n, its steps bought, cap, those the tier lets it have, sold, those it has in all, and icon, its kind.
@@ -28,9 +29,10 @@ local function zeros(id)
     for i in ipairs(Nodes[id].nodes) do out[i]=0 end
     return out
 end
--- A skill's steps bought and all it sells.
+-- A skill's steps bought (nil: a closed skill) and all it sells.
 function Model.sums(id,bought)
     local sum,all=0,0
+    bought=bought or zeros(id)
     for i,node in ipairs(Nodes[id].nodes) do sum,all=sum+bought[i],all+sold(node) end
     return sum,all
 end
@@ -38,7 +40,8 @@ local function node_state(id,i,bought,tier,xp)
     local node=Nodes[id].nodes[i]
     if not bought or sold(node)==0 then return 'locked' end
     if bought[i]>=sold(node) then return 'full' end
-    return Steps.why(id,bought,i,tier,xp) and 'locked' or 'buy'
+    local why=Steps.why(id,bought,i,tier,xp)
+    return not why and 'buy' or why=='xp' and 'xp' or 'locked'
 end
 -- A price without the full stop its sentence has on the class tree page.
 local function bare(s) return (s:gsub('%.$',''):gsub('。$','')) end
@@ -49,13 +52,15 @@ function Model.new(o)
     local fc,fr,opened=1,0,-math.huge
     local function cols_of(class,p,tier)
         local out={}
-        for c,id in ipairs(Skills.list(class)) do
-            local bought=p.skills[id]
+        for c,id in ipairs(Skills.ALL[class]) do
+            local bought,built=p.skills[id],Skills.built(id)
             local col={id=id,rows=Layout.rows(id,bought~=nil),nodes={}}
-            local sum,all=Model.sums(id,bought or zeros(id))
-            col.nodes[0]={kind='root',state=bought and 'open' or 'closed',sum=sum,all=all,
-                price=not bought and o.store.open_price(id) or nil}
-            for i,node in ipairs(Nodes[id].nodes) do
+            if built then
+                local sum,all=Model.sums(id,bought)
+                col.nodes[0]={kind='root',state=bought and 'open' or 'closed',sum=sum,all=all,
+                    price=not bought and o.store.open_price(id) or nil}
+            else col.nodes[0]={kind='root',state='unbuilt'} end
+            for i,node in ipairs(built and Nodes[id].nodes or {}) do
                 col.nodes[i]={kind='node',i=i,state=node_state(id,i,bought,tier,p.xp),icon=Page.kind(id,node),
                     n=bought and bought[i] or 0,sold=sold(node),cap=bought and math.min(Steps.cap(tier),sold(node)) or 0}
             end
@@ -133,7 +138,9 @@ function Model.new(o)
         local x,words,id=t.steps,t.choice,cols[fc].id
         local n,bought,name=cols[fc].nodes[fr],p.skills[id],t.tools[id]
         if n.kind=='root' then
-            local out={icon={'icons',id},kicker=t.names[class],title=name,count='',text=t.notes[class]}
+            local out={icon={'icons',id},title=name,count='',text=t.about[id],
+                kicker=Layout.page(fc)==1 and words.active or words.passive}
+            if n.state=='unbuilt' then out.why=words.unbuilt return out end
             if bought then
                 local sum,all=Model.sums(id,bought)
                 out.count=sum..' / '..all
@@ -179,6 +186,7 @@ function Model.new(o)
         local n=cols[fc].nodes[fr]
         if n.kind=='root' then
             if n.state=='open' then return true end
+            if n.state=='unbuilt' then return false,t.choice.unbuilt end
             local ok,why,k=o.store.buy(class,id)
             if not ok then return false,Page.why(t,why,k) end
             return true,x.opened:format(t.tools[id])

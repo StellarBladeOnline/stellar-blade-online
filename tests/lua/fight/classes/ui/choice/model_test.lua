@@ -28,12 +28,25 @@ assert(v.name=='Vitalist' and v.role=='Healing' and v.note==t.notes.vitalist and
 assert(#v.pairs==4 and v.pairs[4].name=='Balanced' and v.rows[8].id=='splicer' and v.rows[1].value=='')
 assert(v.yours.name==t.none and v.yours.note==t.why_none and not v.yours.id and not v.yours.part)
 assert(v.acts[1].label==ch.choose and not v.acts[1].off and v.acts[2].off and v.acts[3].off and v.acts[3].value=='')
--- the tiles: the skills, then Field dressing, which the Vitalist has not
-assert(#v.tiles==3 and v.tiles[1].icon=='heal_pulse' and v.tiles[1].folder=='icons' and v.tiles[3].name==t.tools.second_wind)
-assert(v.skills[1].value=='14 / 59' and math.abs(v.skills[1].part-14/59)<1e-6)
-assert(v.skills[3].value==t.steps.open:format(1000) and v.skills[3].part==0)
+-- the tiles: 4 active skills, then 4 passive ones, each with its mark whether it is in the game; the steps bought of each
+-- side over all that the built skills sell; Field dressing, which the Vitalist has not
+local Skills=require('fight.classes.burst.skills')
+local Tree=require('fight.classes.ui.tree.model')
+assert(#v.tiles==8 and v.tiles[1].icon=='heal_pulse' and v.tiles[5].name==t.tools.second_wind and v.tiles[8].icon=='field_medic')
+local side={0,0}
+for i,tile in ipairs(v.tiles) do
+    assert(tile.built==Skills.built(tile.icon) and tile.name==t.tools[tile.icon],i)
+    if tile.built then side[i<=4 and 1 or 2]=side[i<=4 and 1 or 2]+select(2,Tree.sums(tile.icon)) end
+end
+assert(#v.skills==2 and v.skills[1].name==ch.active and v.skills[2].name==ch.passive)
+assert(v.skills[1].value=='14 / '..side[1] and math.abs(v.skills[1].part-14/side[1])<1e-6)
+assert(v.skills[2].value=='0 / '..side[2] and v.skills[2].part==0 and not v.dressing)
+local whole=true
+for _,c in ipairs(Skills.ALL.vitalist) do whole=whole and Skills.built(c) end
+assert(v.unbuilt==(not whole and ch.unbuilt or nil))
 go('down'); v=view()
-assert(v.id=='overseer' and v.tiles[#v.tiles].icon=='dressing' and v.tiles[#v.tiles].folder=='kinds' and v.tiles[#v.tiles].plain)
+assert(v.id=='overseer' and v.dressing.icon=='dressing' and v.dressing.name==t.field_dressing
+    and v.dressing.about==t.about.field_dressing)
 -- moves: the list wraps, the buttons do not, left and right change the column
 go('up','up'); assert(view().row==8); go('down'); assert(view().row==1)
 go('right'); v=view(); assert(v.col=='act' and v.acts[1].focus and v.row==1); go('up'); assert(view().acts[1].focus)

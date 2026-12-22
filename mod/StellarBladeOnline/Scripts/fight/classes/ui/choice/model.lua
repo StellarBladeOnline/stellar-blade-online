@@ -108,19 +108,18 @@ function Model.new(o)
         end
         for i,a in ipairs(v.acts) do a.focus=col=='act' and act==i end
         local p=o.store.of(class.id)
-        for i,id in ipairs(Skills.list(class.id)) do
-            v.tiles[i]={folder='icons',icon=id,name=t.tools[id]}
-            local bought=p and p.skills[id]
-            local s={id=id,name=t.tools[id],value='',part=0}
-            if bought then
-                local sum,all=Tree.sums(id,bought)
-                s.value,s.part=sum..' / '..all,sum/all
-            elseif p then s.value=t.steps.open:format(o.store.open_price(id) or 0) end
-            v.skills[i]=s
+        for side,name in ipairs({t.choice.active,t.choice.passive}) do v.skills[side]={name=name,sum=0,all=0} end
+        for i,id in ipairs(Skills.ALL[class.id]) do
+            local built=Skills.built(id)
+            v.tiles[i]={icon=id,name=t.tools[id],built=built}
+            if built then
+                local s=v.skills[i<=Skills.SIDE and 1 or 2]
+                local sum,all=Tree.sums(id,p and p.skills[id])
+                s.sum,s.all=s.sum+sum,s.all+all
+            else v.unbuilt=t.choice.unbuilt end
         end
-        if Classes.dresses(class.id) then
-            v.tiles[#v.tiles+1]={folder='kinds',icon=Art.DRESSING,name=t.field_dressing,plain=true}
-        end
+        for _,s in ipairs(v.skills) do s.value,s.part=s.sum..' / '..s.all,s.all>0 and s.sum/s.all or 0 end
+        if Classes.dresses(class.id) then v.dressing={icon=Art.DRESSING,name=t.field_dressing,about=t.about.field_dressing} end
         v.yours={label=t.choice.yours,name=own and t.names[own] or t.none,note=own and '' or t.why_none}
         local xp=own and o.store.of(own)
         if own then v.yours.id,v.yours.pair=own,Classes.BY[own].pair end

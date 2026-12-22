@@ -97,7 +97,7 @@ function Shell.new(o,def)
         end
         for x=GRID,3840-GRID,GRID do b.image(x,0,2,2160,nil,GRID_TINT) end
         for y=GRID,2160-GRID,GRID do b.image(0,y,3840,2,nil,GRID_TINT) end
-        v.dots=self.art(v,b.image(1920-190,56,379,48,nil,THEME.clear),'dots')
+        v.dots=self.art(v,b.image(1920-190,34,379,48,nil,THEME.clear),'dots')
         v.title=b.text(1920,92,'','display',THEME.text,{X=0.5,Y=0})
         for _,y in ipairs({232,1950}) do b.image(Shell.LEFT,y,Shell.RIGHT-Shell.LEFT,2,nil,Shell.LINE) end
         v.foot=b.text(Shell.LEFT,2000,'','status',THEME.dim,nil,{wrap=HINT_X-Shell.LEFT-80})

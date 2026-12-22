@@ -3,31 +3,36 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/ui/choice/view.lua: Lieutenant Aria's class screen, model.lua drawn over the whole screen in the look of
 -- SB's own pages (shell.lua): the 8 classes under their pairs on the left, the class in focus in the middle (its emblem
--- in SB's rings, what it does, its skills), the class played, the steps of the class in focus and the buttons on the
--- right. One lit frame moves to the focus, a thin one shows what the mouse is over. A click on a class shows it, a click
+-- in SB's rings, what it does, its 4 active and its 4 passive skills, dim while they are not in the game yet), the class
+-- played, the steps of the class in focus with its self-heal and the buttons on the right. One lit frame moves to the focus, a thin one shows what the mouse is over. A click on a class shows it, a click
 -- on a button presses it. Select does nothing for ARM s after the open (the Select that opened it).
 local Model=require('fight.classes.ui.choice.model')
 local Shell=require('fight.classes.ui.shell')
 local Art=require('fight.classes.ui.art')
+local Skills=require('fight.classes.burst.skills')
 local THEME=require('ui.kit.kit').THEME
-local View={GROUP='class_choice',TILES=4,SKILLS=3}
+local View={GROUP='class_choice'}
 local LEFT,OUT,SIDE_X,SIDE_W=Shell.LEFT,Shell.OUT,Shell.SIDE_X,Shell.SIDE_W
 -- Layout units (3840 x 2160).
 local ROW_W,ROW_H=930,112
 local PAIR_Y,PAIR_STEP,ROW_AT,ROW_STEP=284,392,62,132 -- A pair's heading, then its rows below it.
 local MID=1970 -- The middle of the class in focus.
-local TILE_Y,TILE_W,TILE_H,TILE_STEP=1484,300,370,340
+-- The skills: a heading and a row of tiles for each side, the active ones first.
+local TILE_X,TILE_Y,TILE_W,TILE_H,TILE_STEP,SIDE_STEP=MID-843,1512,414,130,424,204
 local OWN_Y,OWN_H=350,250
-local SKILL_Y,SKILL_STEP=764,140
+local SKILL_Y,SKILL_STEP,BAR=764,140,83 -- BAR: the dots of a bar.
 local ACT_Y,ACT_H,ACT_STEP=1260,118,140
-local NOTE,TILE_NAME=76,17 -- Columns of a line of the note and of a tile's name.
+local NOTE,TILE_NAME=76,18 -- Columns of a line of the note and of a tile's name.
 local HINTS={{'Positive',key='enter'},{'UI_LeftShoulder','UI_RightShoulder',key='arrows',bare=true},
     {'Negative',key='escape'}} -- bare: the kit has no picture of the pair's keys.
 local function row_y(i)
     local pair,n=(i-1)//Model.PAIR,(i-1)%Model.PAIR
     return PAIR_Y+pair*PAIR_STEP+ROW_AT+n*ROW_STEP
 end
-local FAINT=Shell.white(0.32)
+-- The place of skill i.
+local function tile_x(i) return TILE_X+(i-1)%Skills.SIDE*TILE_STEP end
+local function tile_y(i) return TILE_Y+(i-1)//Skills.SIDE*SIDE_STEP end
+local FAINT,UNBUILT=Shell.white(0.32),Shell.white(0.16)
 -- Each pair's colour for the glow and SB's rings.
 local GLOW,RING={},{}
 for pair,c in pairs(Art.ROLE) do
@@ -42,7 +47,7 @@ function View.new(o)
         why=function(w) return w.classes.choice.closed end})
     local function side(x,w,angle) return {x+w/2-1080,1080-w/2,2160,w,angle} end -- A shade over the full height.
     kit.add(View.GROUP,{x=0,y=0,w=3840,h=2160,hit=true,fixed=true},function(b)
-        local v=shell.background(b,0.8,{side(0,1700,90),side(2300,1540,-90),{0,900,3840,1260,0},{0,0,3840,520,180}})
+        local v=shell.background(b,0.55,{side(0,1700,90),side(2300,1540,-90),{0,900,3840,1260,0},{0,0,3840,520,180}})
         v.wallet=b.text(Shell.RIGHT,120,'','name',THEME.grey,{X=1,Y=0})
         -- The class in focus.
         v.glow=shell.art(v,b.image(MID-640,280,1280,1280,nil,THEME.clear),'glow')
@@ -53,15 +58,16 @@ function View.new(o)
         v.role=b.text(MID,1150,'','head',THEME.white,centre)
         v.name=b.text(MID,1194,'','display',THEME.white,centre)
         v.note={b.text(MID,1328,'','body',THEME.text,centre),b.text(MID,1388,'','body',THEME.text,centre)}
-        v.tiles={}
-        for i=1,View.TILES do
-            v.tiles[i]={frame=shell.slice(b,v,0,TILE_Y,TILE_W,TILE_H,'slot',Shell.SLOT)}
+        v.sides,v.tiles={},{}
+        for side=1,2 do v.sides[side]=b.text(TILE_X,TILE_Y+(side-1)*SIDE_STEP-46,'','head',Shell.COLD) end
+        for i=1,2*Skills.SIDE do v.tiles[i]={frame=shell.slice(b,v,tile_x(i),tile_y(i),TILE_W,TILE_H,'slot',Shell.SLOT)} end
+        for i,t in ipairs(v.tiles) do
+            local x,y=tile_x(i),tile_y(i)
+            t.icon={img=b.image(x+16,y+17,96,96,nil,THEME.clear)}
+            t.name={b.text(x+126,y+28,'','head',THEME.text),b.text(x+126,y+68,'','head',THEME.text)}
         end
-        for i=1,View.TILES do
-            local t=v.tiles[i]
-            t.icon={img=b.image(0,TILE_Y+30,200,200,nil,THEME.clear)}
-            t.name={b.text(0,TILE_Y+256,'','head',THEME.text,centre),b.text(0,TILE_Y+300,'','head',THEME.text,centre)}
-        end
+        v.unbuilt={mark=b.image(TILE_X,TILE_Y+2*SIDE_STEP-34,24,24,nil,THEME.clear),
+            text=b.text(TILE_X+40,TILE_Y+2*SIDE_STEP-42,'','head',THEME.dim)}
         -- The classes: every row's frame first, then the lit one, then the words over them.
         v.pairs,v.rows={},{}
         for i=1,4 do v.pairs[i]=b.text(LEFT+4,PAIR_Y+(i-1)*PAIR_STEP,'','head',THEME.grey) end
@@ -84,11 +90,14 @@ function View.new(o)
         -- The steps of the class in focus.
         v.skill_label=b.text(x,SKILL_Y-70,'','status',Shell.COLD)
         v.skills={}
-        for i=1,View.SKILLS do
+        for i=1,2 do
             local y=SKILL_Y+(i-1)*SKILL_STEP
-            v.skills[i]={icon={img=b.image(x,y,92,92,nil,THEME.clear)},name=b.text(x+120,y,'','name',THEME.text),
-                value=b.text(right,y+6,'','hint',THEME.grey,{X=1,Y=0}),bar=b.dots(x+120,y+74,71,1,'small',THEME.beta)}
+            v.skills[i]={name=b.text(x,y,'','name',THEME.text),value=b.text(right,y+6,'','hint',THEME.grey,{X=1,Y=0}),
+                bar=b.dots(x,y+66,BAR,1,'small',THEME.beta)}
         end
+        local y=SKILL_Y+2*SKILL_STEP
+        v.dressing={icon={img=b.image(x,y,92,92,nil,THEME.clear)},name=b.text(x+120,y,'','name',THEME.text),
+            about=b.text(x+120,y+50,'','head',THEME.grey,nil,{wrap=SIDE_W-120})}
         -- The buttons.
         v.acts={}
         for i=1,Model.ACTS do
@@ -119,21 +128,17 @@ function View.new(o)
         v.role.set(d.role); v.role.color(role); v.name.set(d.name)
         local one,two=Shell.two(d.note,NOTE)
         v.note[1].set(one); v.note[2].set(two)
-        local x0=MID-(#d.tiles*TILE_STEP-(TILE_STEP-TILE_W))/2
+        for side,s in ipairs(v.sides) do s.set(d.skills[side].name) end
         for i,t in ipairs(v.tiles) do
             local tile=d.tiles[i]
-            local x=x0+(i-1)*TILE_STEP
-            t.frame.img.show(tile~=nil)
-            shell.lit(t.frame,tile~=nil,Shell.SLOT)
-            shell.drawing(t.icon,tile and pictures.get(tile.folder,tile.icon),tile and (tile.plain and THEME.grey or role))
-            local a,b='',''
-            if tile then
-                a,b=Shell.two(tile.name,TILE_NAME)
-                t.frame.img.move(x-OUT,TILE_Y-OUT); t.icon.img.move(x+50,TILE_Y+30)
-                t.name[1].move(x+TILE_W/2,TILE_Y+(b=='' and 276 or 256)); t.name[2].move(x+TILE_W/2,TILE_Y+300)
-            end
+            shell.lit(t.frame,true,tile.built and Shell.SLOT or UNBUILT)
+            shell.drawing(t.icon,pictures.get('icons',tile.icon),tile.built and role or UNBUILT)
+            local a,b=Shell.two(tile.name,TILE_NAME)
+            t.name[1].move(tile_x(i)+126,tile_y(i)+(b=='' and 48 or 28))
             t.name[1].set(a); t.name[2].set(b)
+            for _,n in ipairs(t.name) do n.color(tile.built and THEME.text or THEME.dim) end
         end
+        v.unbuilt.mark.tint(d.unbuilt and UNBUILT or THEME.clear); v.unbuilt.text.set(d.unbuilt or '')
         for i,p in ipairs(d.pairs) do v.pairs[i].set(p.name); v.pairs[i].color(Art.ROLE[p.id]) end
         for i,r in ipairs(v.rows) do
             local row=d.rows[i]
@@ -153,10 +158,12 @@ function View.new(o)
         v.skill_label.set(w.classes.steps.title)
         for i,s in ipairs(v.skills) do
             local k=d.skills[i]
-            shell.drawing(s.icon,k and pictures.get('icons',k.id),role)
-            s.name.set(k and k.name or ''); s.value.set(k and k.value or '')
-            s.bar.set(k and math.ceil(k.part*71) or 0,k and 71 or 0)
+            s.name.set(k.name); s.value.set(k.value)
+            s.bar.set(math.ceil(k.part*BAR),BAR)
         end
+        local heal=d.dressing
+        shell.drawing(v.dressing.icon,heal and pictures.get('kinds',heal.icon),THEME.grey)
+        v.dressing.name.set(heal and heal.name or ''); v.dressing.about.set(heal and heal.about or '')
         local lit=nil
         for i,a in ipairs(v.acts) do
             local act=d.acts[i]

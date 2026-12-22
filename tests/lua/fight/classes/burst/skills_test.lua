@@ -30,11 +30,29 @@ for _,c in ipairs(Classes.LIST) do
     assert(table.concat(got,', ')==WANT[c.id],c.id..': '..table.concat(got,', '))
 end
 for class in pairs(Skills.OF) do assert(Classes.BY[class],class) end
+-- What the class screens show: 4 active and 4 passive skills a class, none twice. The built ones stand in the order of
+-- the buttons and on their own side. Every one has a name and a line of its own in English.
+local T=require('ui.text').en.classes
+local all,built={},0
+for _,c in ipairs(Classes.LIST) do
+    local list=Skills.ALL[c.id]
+    assert(#list==8 and Skills.SIDE==4,c.id)
+    local side={{},{}}
+    for i,id in ipairs(list) do
+        assert(not all[id] and T.tools[id] and T.about[id],id)
+        all[id]=true
+        if Skills.built(id) then built=built+1; table.insert(side[i<=4 and 1 or 2],id) end
+        assert(Skills.built(id)==(Nodes[id]~=nil),id)
+    end
+    assert(table.concat(side[1],' ')==table.concat(Skills.OF[c.id],' '),c.id)
+    assert(table.concat(side[2],' ')==table.concat(Skills.PASSIVE[c.id] or {},' '),c.id)
+end
+local n=0; for _ in pairs(Nodes) do n=n+1 end; assert(built==n)
 -- The commands of native/src/fight/classes/burst/burst.h, in its order.
 local f=assert(io.open('native/src/fight/classes/burst/burst.h','rb'))
 local list=f:read('a'):match('kCommands%[kButtons%] = (%b{})')
 f:close()
-local n=0
+n=0
 for name in list:gmatch('"([^"]+)"') do
     n=n+1
     local b=Skills.BUTTONS[n]

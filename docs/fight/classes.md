@@ -81,10 +81,11 @@ Change class in [her talk](#talking-to-lieutenant-aria) opens Lieutenant Aria's 
 SB's art book under shades and a thin grid, SB's slot frames and key hints.
 
 - Left: the 8 classes in their four pairs, each with its emblem. The class played says "Your class".
-- Middle: the class in focus, with its large emblem in SB's rings, its pair, what it does and its skills with their
-  drawn icons.
-- Right: the class played with its XP, each skill of the class in focus with its steps bought or the price that opens
-  it, and the buttons.
+- Middle: the class in focus, with its large emblem in SB's rings, its pair, what it does and its 8 skills with their
+  drawn icons: 4 active ones and under them 4 passive ones. A skill that is not in the game yet is dim, and one line
+  under the tiles says so.
+- Right: the class played with its XP, the steps bought of all for the active and for the passive skills of the class in
+  focus, its [Field dressing](#field-dressing) and the buttons.
 
 | Button | What it does |
 |---|---|
@@ -110,11 +111,13 @@ screen passes its game test.
 The class, its pair and its XP stand on top. Under them stand the six difficulty tiers with their emblems. Each says how
 many of 10 steps it lets an upgrade have. The current one is lit, the closed ones are dim.
 
-Each skill of the class has a lane of its own, 2 or 3 lanes one below the other. On the left is the skill with its drawn
-icon, its name and the steps bought of all, or the price that opens it. Then come its nodes (six, a passive has three),
-each with the icon of what it improves and a row of dots: lit for a step bought, unlit for a step the current tier
-sells. At the end of the lane is the [variant](#variants) with an icon of its own, once the skill is open. A node with
-every step takes SB's lit frame. A node the tier sells nothing more of is dim.
+The tree has two pages, the 4 active skills and the 4 passive ones. Each skill has a lane of its own, 4 lanes one below
+the other. On the left is the skill with its drawn icon, its name and the steps bought of all, or the price that opens
+it. A skill that is not in the game yet stands there alone, dim, with the words "Not in the game yet". Then come its
+nodes (six, a passive has three), each with the icon of what it improves and a row of dots: lit for a step bought, unlit
+for a step the current tier sells. At the end of the lane is the [variant](#variants) with an icon of its own, once the
+skill is open. A node with every step takes SB's lit frame. A node the tier sells nothing more of is dim, one that only
+waits for XP a little less.
 
 The panel on the right shows the focus: its icon, its name, the steps bought, what it does, what it gives now and after
 the next step, the price and the button (Buy, Open, Turn on or Turn off). What stands in the way stands above the button,
@@ -122,7 +125,8 @@ in the words of the page.
 
 | Input | Keyboard | Pad | Mouse |
 |---|---|---|---|
-| move the focus | arrows | D-pad or left stick | left click on a node |
+| move the focus | arrows, from the last lane of a page to the first of the next | D-pad or left stick | left click on a node |
+| the other page | Q or E | LB or RB | left click on its name |
 | open a skill, buy a step, buy or switch the variant | Enter | A | left click on the node in focus or on the button |
 | close | Esc | B, the SBO menu button | right click |
 
@@ -152,7 +156,7 @@ The drawings are pictures of the mod folder under `Scripts/fight/classes/`, list
 |---|---|---|
 | `emblems/` | one a class, drawn with Gemini | 256 px |
 | `heroes/` | the same emblems for the large view of the class screen | 512 px |
-| `icons/` | one a class skill, for all 64 skills of the class design (8 classes, 4 actives and 4 passives each), drawn with Gemini. Only the skills built today show. The others wait for their skill | 256 px |
+| `icons/` | one a class skill, for all 64 skills of the class design (8 classes, 4 actives and 4 passives each), drawn with Gemini. One whose skill is not in the game yet shows dim | 256 px |
 | `kinds/` | one for each thing an upgrade improves and one for Field dressing, drawn with Gemini | 256 px |
 | `variants/` | one a variant, drawn with Gemini | 256 px |
 | `tiers/` | the six difficulty tiers, copies of Adam's mission screen | 256 px |
@@ -703,7 +707,8 @@ the chosen class, then those of a skill `sbo class burst` put on a button. Nothi
    `passive=true`. The head of the file says what each field means. No two skills may name the same table field.
 3. `native/src/fight/classes/classes_rows.h` and `rows/list.lua`: its rows, each number with its value before any step. A
    field that `skill_nodes.lua` names stays out of `list.lua`.
-4. `ui/text/`: its name in `classes.tools`, in every language. A number with a new name also needs its entry in `SAYS` or
+4. `ui/text/`: nothing for one of the 64 skills of the design. Their names stand in `classes.tools` and their lines in
+   `classes.about`, in every language, and `Skills.ALL` in `burst/skills.lua` has their order on the screens. A number with a new name also needs its entry in `SAYS` or
    `OWN` of `ui/steps_page.lua`.
 5. What starts it. A skill that Lua starts by an EffectTable row needs an entry in `classes.lua`, which puts it on the
    wheel as well. Nothing starts a passive by itself yet: Second wind is a tool of the wheel.
@@ -847,12 +852,12 @@ What sets these numbers:
 | `ui/steps_page_test.lua` | the class tree page there over the real `store.lua`: a step by Select and by click, each refusal, the second click on rows that moved, a variant bought, switched and refused |
 | `ui/wheel_test.lua` | the wheel's pages, its seconds, a choice, the grenades' rows |
 | `ui/screens.lua` | no test: the fake kit, keep, pictures and progress file that the tests of the two screens share |
-| `ui/art_test.lua` | every drawing listed is a file and every file is listed, each class has its painting, one drawing read a call, the lines of a centred text |
+| `ui/art_test.lua` | every drawing listed is a file and every file is listed, each class has its painting, one drawing read a call, one a screen asked for first, the lines of a centred text |
 | `ui/choice/model_test.lua` | the class screen's focus, each button in each state, the respec's question, each refusal |
 | `ui/choice/view_test.lua` | the class screen by keys alone and by clicks alone, the input held and given back, the guards, the words in every language |
-| `ui/tree/layout_test.lua` | the lanes of 2 and of 3 skills, the nodes in a lane, every node reached by arrows |
+| `ui/tree/layout_test.lua` | the 4 lanes of a page, the two pages, the nodes in a lane, every node reached by arrows |
 | `ui/tree/model_test.lua` | the class tree's states, the caps of the tiers, the panel and the buys over the real `store.lua`, each refusal in the page's words |
-| `ui/tree/view_test.lua` | the class tree by keys alone and by clicks alone, the dots, a variant, every node by arrows and by mouse, the textures set once, the guards, the input back, the words in every language |
+| `ui/tree/view_test.lua` | the class tree by keys alone and by clicks alone, the dots, a variant, every node by arrows and by mouse, the two pages by LB, RB and clicks, the skills not in the game yet, the textures set once, the guards, the input back, the words in every language |
 | `wheel/button_test.lua`, `wheel/keys_test.lua` | the requests, the hold, the grenades, the locked enemy; which buttons can hold the wheel |
 | `wiring_test.lua` | through `main.lua`: the save's key and a replay save's, the progress file, where the tools are off, the rifle out with `sbo class rifle on` and `off` (the tools, the wheel, the grenade button, the Burst buttons), the band, Long shot's drone shot and `sbo class drone off`, the wheel by mouse, by pad and by the held grenade button, the Burst buttons, a step bought that reaches its row, the buttons and the wheel of each class, Field dressing, a variant bought from the page with the grade points and switched by `sbo class variant`, when the rows are asked |
 | `off_test.lua` | a failure at load turns this module off alone |
