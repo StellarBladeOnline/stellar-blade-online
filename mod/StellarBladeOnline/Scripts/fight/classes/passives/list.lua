@@ -65,5 +65,11 @@ List.PASSIVES={
         x.last=s.share
         return {heal=s.share<v.share and v.extra or 0,guard=s.now<(x.till or 0) and v.less or 0}
     end},
+    -- Heal pulse keeps SB's own countdown on its button until the mastery makes it ready sooner.
+    good_timing={on={'just'},soon=function(v) return v.sooner>0 and 'heal_pulse' or nil end,run=function(x)
+        x.p.look(x.id)
+        x.p.heal(x.v.heal)
+        if x.v.sooner>0 then x.p.sooner(x.v.sooner,'heal_pulse') end
+    end},
 }
 return List

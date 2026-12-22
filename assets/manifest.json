@@ -824,6 +824,11 @@
     "size": 9628,
     "version": "2026.12.22"
   },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/variants/good_timing.png": {
+    "sha256": "95521b703810273774e48b28332bece239bb6867e88f65064dee2213250b213c",
+    "size": 13095,
+    "version": "2026.12.22"
+  },
   "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/variants/heal_pulse.png": {
     "sha256": "00ea5cc6e12bae44991b76a93f22e44e42bd98eeff562c70f2be1bfb9a48b2de",
     "size": 12854,

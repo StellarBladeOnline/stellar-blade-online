@@ -128,4 +128,6 @@ return {
     -- extra: percent stronger. share: the percent of her max HP under which it works.
     triage={passive=true,numbers={extra={30},share={35},less={0}},
         nodes={{to={extra=40}},{to={share=50}},{to={less=50}}}},
+    -- sooner: the seconds it takes off Heal pulse.
+    good_timing={passive=true,numbers={heal={3},sooner={0}},nodes={{to={heal=4}},{to={heal=5}},{to={sooner=2}}}},
 }

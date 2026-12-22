@@ -373,6 +373,16 @@ pass(2.75); g.hp=700; pass(0.25,'9101310'); assert(holds('Guard',0) and #lit==2)
 g.hp=300; pass(0.25,'9101323'); g.steps.purge={0,0,0,0,0,0}; g.rows[9101324]=true; g.hp=400
 pass(0.25,'9101310'); assert(holds('Guard',35)); lit={}
 
+-- Good Timing: a perfect parry or dodge heals 3 %, 5 % with its steps, once a second. Heal Pulse is ready sooner with
+-- the mastery alone, from its first step on
+start('vitalist',{good_timing={0,0,0}}); pass(1); assert(e.soon('heal_pulse')==false)
+e.event('parry'); pass(0,'9101306'); assert(holds('GiveHeal',3) and #lit==1 and lit[1]=='good_timing' and #sooner==0)
+now=now+0.5; e.event('dodge'); pass(0); assert(#lit==1); now=now+0.5; e.event('dodge'); pass(0,'9101306')
+g.steps.good_timing={10,10,1}; pass(1); e.event('parry'); pass(0,'9101306'); assert(holds('GiveHeal',5))
+assert(e.soon('heal_pulse')==true and e.soon('purge')==false and table.concat(sooner,', ')=='heal_pulse 0.2')
+g.steps.good_timing={10,10,10,variant=true}; sooner={}; pass(1); e.event('parry'); pass(0,'9101306')
+assert(holds('GiveHeal',7) and e.soon('heal_pulse')==false and #sooner==0); lit={} -- Held breath.
+
 -- sbo class events on: the holders of every trigger with no passive that needs them. Not with a friend linked
 start('exoguard'); pass(1); e.events(true); pass(1,'9101300 9101302 9101304'); g.linked=true; pass(1,'9101316')
 g.linked=nil; pass(1,'9101300 9101302 9101304'); e.events(false); pass(1,'9101316')

@@ -72,6 +72,7 @@ List.LOOKS={
         }},
     second_wind={lights={light(0,CLOTH,BODY,CLOTH_GREEN,1.5)}},
     triage={lights={light(0,BOLTS,BODY,GREEN,0.8)}},
+    good_timing={lights={light(0.25,BOLTS,BLADE,GREEN,0.5)}}, -- After SB's own flash of a perfect parry.
     -- Exoguard
     shield_boost={move={clip=clip('Eve_Sword_DoubleParry_Start'),seconds=1},glow={at=0.2},
         lights={light(0.2,CLOTH,BODY,BLUE,1.5),light(0.45,BOLTS,BODY,BLUE,1)}},

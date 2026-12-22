@@ -53,7 +53,8 @@ local function rows()
 end
 -- a new file: the first two skills are open, the others have their price
 local FOLDED='Class XP|0 / 25000\nHeal pulse|0 / 60\nVital strike|0 / 60\nPurge|Open: 1000 XP\n'
-    ..'Revive|Open: 1000 XP\nSecond wind|Open: 1000 XP\nTriage|Open: 1000 XP'
+    ..'Revive|Open: 1000 XP\nSecond wind|Open: 1000 XP\nTriage|Open: 1000 XP\n'
+    ..'Good timing|Open: 1000 XP'
 assert(rows()==FOLDED,rows())
 -- in the tab
 local drawn,hovered={},nil
@@ -257,6 +258,9 @@ for _,c in ipairs({
     {'triage','10.0.0',2,'Triage works under 50% HP, not 35%. Now 35%, next step 36.5%.'},
     {'triage','10.10.0',3,
         'Triage: such a heal also cuts the damage you take by 50% for 3 s. Now 0%, next step 5%. 3000 XP.'},
+    {'good_timing','0.0.0',1,'Good timing heals 4% of max HP, not 3%. Now 3%, next step 3.1%.'},
+    {'good_timing','10.0.0',2,'Good timing heals 5% of max HP, not 4%. Now 4%, next step 4.1%.'},
+    {'good_timing','10.10.0',3,'Good timing also makes Heal pulse ready 2 s sooner. Now 0 s, next step 0.2 s.'},
     {'second_wind','10.0.0',2,'Second wind is ready 60 s sooner. Now 240 s, next step 234 s.'}}) do
     local text=note(c[1],c[2],c[3])
     assert(text:sub(1,#c[4])==c[4],c[1]..' '..c[3]..': '..text)

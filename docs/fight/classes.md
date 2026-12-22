@@ -39,7 +39,7 @@ four pairs, then "No class". The chosen one says "Chosen".
 
 | Pair | Class | Skills, with their cooldown on the wheel |
 |---|---|---|
-| Healing | Vitalist | Heal pulse 45 s, Vital strike, Purge and Revive (Burst buttons only), Second wind (a passive, 240 s) and Triage (a passive) |
+| Healing | Vitalist | Heal pulse 45 s, Vital strike, Purge and Revive (Burst buttons only), Second wind (a passive, 240 s), Triage and Good timing (passives) |
 | Healing | Overseer | Mending field 60 s, Sentry 45 s |
 | Defense | Exoguard | Shield boost 45 s, Brace 40 s |
 | Defense | Mechanist | Barrier 45 s, Beta battery 60 s |
@@ -300,6 +300,9 @@ Triage makes every heal that EVE gets 30 % stronger while she is under 35 % of h
 potions. It is the sum `heal`, the row `SBOClass_HealUp`. It follows her HP by up to 0.5 s, so a heal in that gap is
 not stronger. HP under the share in one pass and higher in the next are a heal that reached her. With the mastery she
 then takes up to 50 % less damage for 3 s.
+
+Good timing heals 3 % of max HP at a perfect parry or dodge, once a second. With the mastery Heal pulse is ready up to
+2 s sooner too. Its button then shows SB's own countdown for 3 s at most.
 
 - The passives run where the tools run (see [A tool used](#a-tool-used)). Anywhere else, with another class and after
   `sbo off` their rows are taken off EVE.
@@ -721,8 +724,9 @@ tenth would reach.
 |---|---|---|---|---|
 | Second wind | 240 s. Heals 45 % | heals 60 % | 180 s | 120 s (9) |
 | Triage | heals 30 % stronger under 35 % HP | 40 % stronger | under 50 % HP | 50 % less damage for 3 s after such a heal |
+| Good timing | a perfect parry or dodge heals 3 % | 4 % | 5 % | Heal pulse ready 2 s sooner too |
 
-All 21 skills sell 1,129 steps for 1,984,200 XP. `steps_test.lua` holds these limits at every step that is sold: no
+All 22 skills sell 1,159 steps for 2,068,200 XP. `steps_test.lua` holds these limits at every step that is sold: no
 button has a cooldown under 3 s. Healing over time and from hits gives 8 % of max HP a second at most. Revive is no such
 heal: it is one heal in six parts, once in 50 s at most. The general damage cuts of one class are 60 % at most together.
 Those of Purge and Revive make 70 %, so the engine holds them to 60 while both run.
@@ -773,6 +777,7 @@ itself or as its variant.
 | Revive | Cheap breath | costs 300 less, heals 40 % less, at once too |
 | Second wind | Last breath | ready again in half the time, heals half |
 | Triage | Last moment | its bonus 50 % larger, works under 30 % less HP |
+| Good timing | Held breath | heals 40 % more, never makes Heal pulse ready sooner |
 | Mending field | Wide field | 50 % wider, heals 30 % less |
 | Sentry | Heavy sentry | hits twice as hard, waits twice as long between hits, costs 100 less |
 | Shield boost | Quick plate | costs 200 less, runs half as long |
@@ -1028,7 +1033,7 @@ What sets these numbers:
 | `burst/skills_test.lua` | the skill of each button with its Burst and cooldown |
 | `burst/slots_test.lua` | the live rows written, repaired and put back, the cast of each skill in the row it shares, the 3 s of a skill with two charges and of one that a passive makes ready sooner, a start through a stun, a price of 0 |
 | `burst/watch_test.lua` | the poll, a start, the gauge, a trigger of the passives, the poll for them with no button ours |
-| `passives/engine_test.lua` | made-up passives and Second wind: a row asked, put back and ended, each case in which nothing is asked, the triggers, the clocks, the sums and their limit, also with no passive, the end after `sbo off`. An entry of an active skill and each thing an entry can do. Triage: its share, a heal that finds her under it. Field dressing: the 30 %, the 180 s over a change of the class, a pause, each case in which it does not start |
+| `passives/engine_test.lua` | made-up passives and Second wind: a row asked, put back and ended, each case in which nothing is asked, the triggers, the clocks, the sums and their limit, also with no passive, the end after `sbo off`. An entry of an active skill and each thing an entry can do. Triage: its share, a heal that finds her under it. Good timing: once a second, Heal pulse sooner with its mastery alone. Field dressing: the 30 %, the 180 s over a change of the class, a pause, each case in which it does not start |
 | `passives/give_test.lua` | 8 % HP a second with the rest later, less where heals are stronger, 400 Burst in 10 s, a cost given back whole, HP over the full bar to the shield, 0.25 s between two asks |
 | `progress/steps_test.lua` | each skill with no step and with all, a made-up node whose tenth step brings more, the drone shot's wait, the limits, the prices and their sum, each reason a step is refused. Each variant: the numbers it changes after the steps, the limits at every sold step with it, the numbers of its words, its price |
 | `progress/store_test.lua` | the file and every wrong line, a file of the first format, a damaged and a held one, a purchase, the XP limits, the catch-up bonus, a variant's word, its purchase once with grade points, a switch and each refusal |

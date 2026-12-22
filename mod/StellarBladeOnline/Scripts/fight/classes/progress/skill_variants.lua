@@ -17,6 +17,7 @@ return {
     revive={{'cost',plus=-300},{{'heal','now'},times=0.6}},                    -- Cheap breath
     second_wind={{'cooldown',times=0.5},{'heal',times=0.5}},                   -- Last breath
     triage={{'extra',times=1.5},{'share',times=0.7}},                          -- Last moment
+    good_timing={{'heal',times=1.4},{'sooner',times=0}},                       -- Held breath
     mending_field={{'size',times=1.5},{'heal',times=0.7}},                     -- Wide field
     sentry={{'hit',times=2},{'every',times=2},{'cost',plus=-100}},             -- Heavy sentry
     shield_boost={{'cost',plus=-200},{'time',times=0.5}},                      -- Quick plate

@@ -36,7 +36,7 @@ local function walk(id,see)
 end
 
 -- The skills of a class: the actives as on the buttons, then the passives. Each has an entry and no entry is spare.
-assert(table.concat(Skills.list('vitalist'),' ')=='heal_pulse vital_strike purge revive second_wind triage')
+assert(table.concat(Skills.list('vitalist'),' ')=='heal_pulse vital_strike purge revive second_wind triage good_timing')
 assert(table.concat(Skills.list('splicer'),' ')=='stasis shield_breaker slow_field')
 local IDS,left={},{}
 for id in pairs(Nodes) do left[id]=true end
@@ -47,7 +47,7 @@ for _,c in ipairs(Classes.LIST) do
         IDS[#IDS+1]=id
     end
 end
-assert(next(left)==nil and #IDS==21)
+assert(next(left)==nil and #IDS==22)
 
 -- No step, then every sold step: cost, cooldown, reach, charges, then the skill's numbers.
 local WANT={
@@ -76,6 +76,7 @@ local WANT={
     slow_field={'600 18 9 1 time=8/6/4 heal=0 reach=9','600 15 13.5 1 time=8.72/8.72/6.54 heal=10 reach=13.5'},
     second_wind={'nil 240 nil 1 heal=45','nil 126 nil 1 heal=60'},
     triage={'nil nil nil 1 extra=30 share=35 less=0','nil nil nil 1 extra=40 share=50 less=50'},
+    good_timing={'nil nil nil 1 heal=3 sooner=0','nil nil nil 1 heal=5 sooner=2'},
 }
 local function shape(id,bought,like)
     local v=Steps.values(id,bought)
@@ -223,7 +224,7 @@ for _,id in ipairs(IDS) do
     for _,n in ipairs(Nodes[id].nodes) do if not n.to and n.sold~=0 then fillers=fillers+1 end end
     assert(fillers<=2 and (fillers==0)==(Nodes[id].more==nil),id)
 end
-assert(steps==1129 and sum==1984200,steps..' steps, '..sum..' XP')
+assert(steps==1159 and sum==2068200,steps..' steps, '..sum..' XP')
 -- The less damage of one class's skills together, at their highest. passives/list.lua's CUTS has each of them. Purge and
 -- Revive cut 70 % together: passives/engine.lua takes back what is over 60 (its test).
 local MOST={vitalist=70}
@@ -303,6 +304,7 @@ for _,c in ipairs({
     {'revive','10.10.10.10.10.10','now',60},{'revive','10.10.10.10.10.10','cover',35},
     {'second_wind','0.0.0','cooldown',120},{'second_wind','10.10.9','cooldown',63},{'second_wind','10.0.0','heal',30},
     {'triage','10.0.0','extra',60},{'triage','0.0.0','share',24.5},{'triage','0.10.0','share',35},
+    {'good_timing','0.0.0','heal',4.2},{'good_timing','10.10.0','heal',7},{'good_timing','10.10.10','sooner',0},
     {'mending_field','10.10.10.0.0.0','size',9},{'mending_field','0.0.0.0.0.0','heal',1.75},
     {'sentry','0.0.0.0.0.0','hit',1},{'sentry','0.0.0.0.0.0','every',2},{'sentry','0.0.0.0.0.0','cost',400},
     {'shield_boost','10.10.10.10.10.0','cost',200},{'shield_boost','10.10.0.0.0.0','time',10},
@@ -349,7 +351,7 @@ assert(near(Steps.values('second_wind',on('10.10.9')).cooldown,1.26))
 Variants.beta_battery,Variants.second_wind=trickle,last
 -- The numbers its words show, in order.
 for id,want in pairs({heal_pulse='60 8',vital_strike='40',purge='3 50',revive='300 40',
-        triage='50 30',brace='50 60 50',sentry='100 100 100',
+        triage='50 30',good_timing='40',brace='50 60 50',sentry='100 100 100',
         beta_battery='50 50 50',shield_breaker='50 33',stasis='200 30',scanner='10 45 50',long_shot='35',
         barrier='60 200',slow_field='25 40'}) do
     assert(table.concat(Steps.says(id),' ')==want,id..': '..table.concat(Steps.says(id),' '))
