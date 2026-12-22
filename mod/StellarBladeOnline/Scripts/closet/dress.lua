@@ -533,7 +533,8 @@ end
 -- o.leave_others(eve) (the studio's dress): true while another writer shares the body (characters' fit mode on SB's
 -- menu stage). A look taken off then gives the body its own mesh back only while the body still wears the look's mesh.
 -- A mesh another writer put on since stays, every section of it shown (the look's hidden ones may outlast a mesh
--- change). A body that wore nothing before the look is emptied again. Otherwise the look's own give-back.
+-- change). A body that wore nothing before the look, or that the other writer emptied under it, is emptied again: on
+-- characters' follower an off never puts an older mesh over what shows there now. Otherwise the look's own give-back.
 function Dress.new(o)
     local log=o.log
     local character=o.character or 'EVE'
@@ -821,6 +822,8 @@ function Dress.new(o)
                 dynamic={}
                 own,materials=path,current_materials(body,dynamic)
             end
+        elseif o.leave_others and not valid(body.SkeletalMesh) and o.leave_others(eve) then
+            own,materials,dynamic='','',{} -- Emptied by the other writer under the look: its off empties it too.
         end
         lap('own') -- Her own look's read, the file's write and the head part each named.
         -- The new look is written before anything on EVE changes. A save that fails (a virus scanner holding the
