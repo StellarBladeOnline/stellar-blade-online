@@ -15,6 +15,10 @@
 --   cooldown is not enough: FUN_141d2a710 fixes its key from the SkillAlias a stance starts with, so a guard after the
 --   button was pointed can lose it. The skill exists and has its Burst before its cooldown starts (FUN_141b17900), so
 --   the lock never meets a press still to be paid.
+-- * The same row: bIgnoreBlockSkill (a bool at +0x174). FUN_141ba3600 leaves out its block test for a skill with it, as
+--   for EVE's own quick get-up. It is true only while the skill has to start through a stun or a knockdown (through of
+--   tools/use.lua's button). In a block of her Burst skills FUN_141c77800 refuses each one that costs something. So the
+--   price is 0 while the skill has to start in one (free). Whoever starts it then takes the price (self.free).
 -- The shipped values are constants (skills.lua), so a Lua reload can still put back what the last load wrote.
 local U=require('core.unreal')
 local Skills=require('fight.classes.burst.skills')
@@ -38,11 +42,17 @@ local function put(i,w)
     local ours=U.text(row.SkillAlias):lower():find('^sboclass_')~=nil
     if not (ours or reads(row,'SkillAlias',b.skill)) or not (reads(row,'SkillPriorityAlias',b.priority)
         or ours and reads(row,'SkillPriorityAlias','None')) then return false end
-    if not w then ship(row,b) return true end
+    if not w then
+        local skill=ours and U.text(row.SkillAlias)
+        ship(row,b)
+        if skill then Live.flag(row_of('SkillTable',skill),'bIgnoreBlockSkill',false) end
+        return true
+    end
     local ok,why=pcall(function()
         local skill=row_of('SkillTable',w.row)
         number(skill,'CoolTime',w.cooldown)
         number(skill,'UseEnergyAmount',w.cost)
+        Live.flag(skill,'bIgnoreBlockSkill',w.through)
         if w.cast then name(skill,'FirstSkillActiveAlias',w.cast) end
         name(row,'SkillAlias',w.row)
         name(row,'SkillPriorityAlias','None')
@@ -58,8 +68,8 @@ function Slots.new(o)
     local said={}  -- By button: why it could not be done, logged once.
     local checked=nil
     -- Each 250 ms pass. want: by button, the skill it starts; nil: EVE's own, so {} puts all four back as shipped. Rows
-    -- are written when the skill, its Burst, its cooldown, its cast or its lock changed. A look every CHECK s repairs
-    -- them and tries again what failed.
+    -- are written when the skill, its Burst, its cooldown, its cast, its lock or what it starts through changed. A look
+    -- every CHECK s repairs them and tries again what failed.
     function self.tick(want)
         local now=o.clock()
         local due=not checked or now-checked>=Slots.CHECK
@@ -69,10 +79,12 @@ function Slots.new(o)
             if id then
                 local b=o.button(id)
                 local own=Skills.ROW[id]
-                w={id=id,row=own or 'SBOClass_Burst'..i,cost=b.held and Slots.LOCKED or b.cost,
+                local free=b.free==true and not b.held
+                w={id=id,row=own or 'SBOClass_Burst'..i,cost=b.held and Slots.LOCKED or free and 0 or b.cost,
+                    free=free,through=b.through==true,
                     cooldown=(b.charges>1 or b.soon) and Slots.LEAST or b.cooldown,
                     cast=b.cast or Skills.CAST[id] or not own and 'SBOClass_BurstCast' or nil}
-                key=('%s %s %s %s'):format(id,w.cost,w.cooldown,w.cast)
+                key=('%s %s %s %s %s'):format(id,w.cost,w.cooldown,w.cast,w.through)
             end
             if key~=asked[i] or due and (w or said[i]) then
                 asked[i]=key
@@ -90,6 +102,8 @@ function Slots.new(o)
     end
     -- The skill button i starts, or nil while it is EVE's own.
     function self.id(i) return mine[i] and mine[i].id end
+    -- Whether button i takes no Burst now though its skill has a price.
+    function self.free(i) return mine[i]~=nil and mine[i].free end
     -- For the console: each button's skill, its Burst / its cooldown in seconds, the charges left and the lock.
     function self.line()
         local out={}

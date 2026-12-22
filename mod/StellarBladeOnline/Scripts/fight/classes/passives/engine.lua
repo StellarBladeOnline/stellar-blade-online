@@ -48,6 +48,7 @@ function Engine.new(o)
     local summed=false -- Whether the sums are written: an open entry adds to them or an open active cuts damage.
     -- The native status as last read: the word of its passive= line, our rows on EVE, her HP and shield, the enemies.
     local state,runs,hp,max,shield,top,near=nil,{},nil,nil,0,0,{}
+    local harms={} -- By ID: the game's rows on EVE that the native part names (kStates in passives.h).
     local missing,asked,totals={},{},{} -- By row: passes without it, when it was asked. By sum: what was asked.
     local ended,holding=nil,false -- When END was asked; whether a holder ran at the last look.
     local guid,used,stops,stopped=nil,false,0,nil -- For stop: the EVE seen last, whether rows of ours may run on her.
@@ -101,8 +102,10 @@ function Engine.new(o)
         state=line and line:match('^%S+')
         hp,max=text:match('\nburst=[^\r\n]* hp=(%d+)/(%d+)')
         hp,max=tonumber(hp),tonumber(max)
+        harms={}
         if state~='on' then return end
         runs,near,holding={},{},false
+        for id in (line:match(' state=(%S+)') or ''):gmatch('%d+') do harms[math.tointeger(tonumber(id))]=true end
         for id in (line:match(' rows=(%S+)') or ''):gmatch('%d+') do
             id=math.tointeger(tonumber(id))
             runs[id]=true
@@ -304,6 +307,9 @@ function Engine.new(o)
     function self.shown(row) return runs[row]==true end
     -- EVE's HP, her max HP and her max shield as last read. The HP are nil while they cannot be read.
     function self.vitals() return hp,max,top end
+    -- The game's rows that stun EVE, throw her down, block her skills or hold her, as a set of their IDs
+    -- (tools/harm.lua).
+    function self.harms() return harms end
     -- Burst for EVE that no passive gives, within the same limit: what a skill gives back of its cost.
     function self.burst(n) give.burst(n) end
     -- Gives every entry one more power: x.p[name] is fn.

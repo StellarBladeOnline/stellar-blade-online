@@ -5,7 +5,9 @@
 -- written before the names; every other button, and all four with none asked for, as shipped, also after a Lua reload;
 -- a skill that is held too dear to start; 3 s in the row of one with two charges or that a passive may make ready
 -- sooner; the cast of each skill in the row it shares; a row another mod changed never written; a write that fails
--- leaves the row as shipped; a pass with nothing new writes nothing, a check every 2 s repairs.
+-- leaves the row as shipped; a pass with nothing new writes nothing, a check every 2 s repairs. The game's block test
+-- is left out for a skill that has to start through a stun alone. The price is 0 for one that has to start in a block
+-- of her Burst skills.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Slots=require('fight.classes.burst.slots')
 local Skills=require('fight.classes.burst.skills')
@@ -15,8 +17,10 @@ function FName(text) return name(text) end
 local function row(key,fields) -- As a live row: reads give what was written last.
     return setmetatable({},{__index=fields,__newindex=function(_,f,v)
         if refuse[key..' '..f] then error('no write') end
-        writes[#writes+1]=('%s %s=%s'):format(key,f,type(v)=='table' and v.text or ('%g'):format(v))
-        fields[f]=type(v)=='table' and name(v.text) or string.unpack('f',string.pack('f',v)) -- 4 bytes, as the game.
+        writes[#writes+1]=('%s %s=%s'):format(key,f,type(v)=='table' and v.text or type(v)=='boolean' and tostring(v)
+            or ('%g'):format(v))
+        fields[f]=type(v)=='table' and name(v.text) or type(v)=='boolean' and v
+            or type(v)=='number' and string.unpack('f',string.pack('f',v)) -- 4 bytes, as the game.
     end})
 end
 local commands,skills={},{}
@@ -25,7 +29,7 @@ for _,b in ipairs(Skills.BUTTONS) do
 end
 for _,n in ipairs({'Burst1','Burst2','Burst3','Burst4','VitalStrike'}) do
     n='SBOClass_'..n
-    skills[n]=row(n,{CoolTime=1.0,UseEnergyAmount=600.0,
+    skills[n]=row(n,{CoolTime=1.0,UseEnergyAmount=600.0,bIgnoreBlockSkill=false,
         FirstSkillActiveAlias=name(n=='SBOClass_VitalStrike' and 'SBOClass_VitalCast' or 'SBOClass_BurstCast')})
 end
 local function data(rows) -- A table as StaticFindObject gives it.
@@ -40,7 +44,7 @@ local Steps=require('fight.classes.progress.steps')
 local function button(id) -- As tools/use.lua's.
     local v,x=Steps.values(id),own[id] or {}
     return {cost=x.cost or v.cost,cooldown=x.cooldown or v.cooldown,charges=x.charges or 1,left=x.left or 1,
-        held=held[id]==true,soon=x.soon,cast=x.cast}
+        held=held[id]==true,soon=x.soon,cast=x.cast,through=x.through==true,free=x.free==true}
 end
 local function new()
     return Slots.new({button=button,clock=function() return now end,log=function(m) logs[#logs+1]=m end})
@@ -97,6 +101,23 @@ assert(s.line():find('1 heal_pulse 500 / 9 s, 1 of 2 left, 2',1,true),s.line())
 own={heal_pulse={soon=true}}; assert(pass(VITALIST)=='')
 assert(s.line():find('1 heal_pulse 500 / 12 s, 1 of 1 left, 2',1,true),s.line())
 own={}; assert(pass(VITALIST)=='SBOClass_Burst1 CoolTime=12')
+-- one that has to start through a stun: the row leaves out the game's block test for as long. The skill of the next
+-- class there does not, nor does the row once the button is back, also after a Lua reload
+local function through(n) return skills['SBOClass_'..n].bIgnoreBlockSkill end
+own={purge={through=true}}; assert(pass(VITALIST)=='SBOClass_Burst3 bIgnoreBlockSkill=true' and pass(VITALIST)=='')
+own={}; assert(pass(VITALIST)=='SBOClass_Burst3 bIgnoreBlockSkill=false')
+own={purge={through=true}}; pass(VITALIST)
+assert(through('Burst3') and not through('Burst1') and not through('VitalStrike'))
+pass(Skills.OF.splicer); assert(names(3)=='SBOClass_Burst3 None' and through('Burst3')==false)
+pass(VITALIST); assert(through('Burst3')); pass({}); shipped(1,2,3,4); assert(through('Burst3')==false)
+pass(VITALIST); s=new(); pass({}); shipped(1,2,3,4); assert(through('Burst3')==false)
+-- one that has to start in a block of her Burst skills: no price, unless it is locked
+own={}; pass(VITALIST); assert(s.free(3)==false and s.free(4)==false)
+own={purge={free=true}}; assert(pass(VITALIST)=='SBOClass_Burst3 UseEnergyAmount=0' and s.free(3)==true)
+assert(s.free(1)==false)
+held.purge=true; assert(pass(VITALIST)=='SBOClass_Burst3 UseEnergyAmount=1e+06' and s.free(3)==false); held.purge=nil
+assert(pass(VITALIST)=='SBOClass_Burst3 UseEnergyAmount=0')
+own={}; assert(pass(VITALIST)=='SBOClass_Burst3 UseEnergyAmount=400' and s.free(3)==false)
 -- another class: the third button too. The row holds the cooldown alone: the lock waits for the effect
 pass(Skills.OF.splicer); assert(names(2)=='SBOClass_Burst2 None' and names(3)=='SBOClass_Burst3 None'); shipped(4)
 pass(Skills.OF.overseer); shipped(3,4)

@@ -64,6 +64,25 @@ inline bool shown_row(int32_t id) {
          std::find(std::begin(kPassing), std::end(kPassing), id) == std::end(kPassing);
 }
 
+// The game's own rows on EVE that the status line names for fight/classes/tools/harm.lua: what stuns her, what throws
+// her down until she stands again, what blocks her Beta and Burst skills and the grab that holds her.
+constexpr int32_t kStates[] = {
+    2003000, // HitStun
+    2002500, // Getup
+    3000300, // Down
+    3000301, // DownFaceUp
+    3000303, // DownFaceDown
+    3000318, // KnockDownForwardTumblingReady_Eve
+    3000319, // KnockDownForwardTumbling_Eve
+    3000321, // KnockDownBackwardTumblingReady_Eve
+    3000322, // KnockDownBackwardTumbling_Eve
+    3000503, // HitAirForwardDown_Eve
+    3000507, // HitAirBackwardDown_Eve
+    4100001, // BlockEnergySkill
+    2006001, // LinkState_PC
+};
+inline bool state_row(int32_t id) { return std::find(std::begin(kStates), std::end(kStates), id) != std::end(kStates); }
+
 // The events on their way from the worker to the game thread, with no lock. The newest 32 stay. A word is the event's
 // number of the row (from 0, 24 bits) and the event, so the reader sees a word that was written over meanwhile.
 class Events {
@@ -199,13 +218,7 @@ public:
     if (follows && shield_ > 0 && !(her.shield > 0) && her.shield_most > 0)
       event(kBroken);
     shield_ = her.shield;
-    std::set<int32_t> rows;
-    for (const Running &e : list_)
-      if (shown_row(e.id))
-        rows.insert(e.id);
-    rows_.clear();
-    for (const int32_t id : rows)
-      rows_ += (rows_.empty() ? "" : ",") + std::to_string(id);
+    rows_ = listed(shown_row), states_ = listed(state_row);
     if (now < next_)
       return;
     next_ = now + kAroundMs;
@@ -213,16 +226,16 @@ public:
     look_around(now, base, read, her, event);
   }
 
-  // sbo-status.txt's line at now: "passive=on shield=<n>/<max> rows=<id,id,...> near=<tenths,...>", "-" for an empty
-  // list. near: the tenths of a metre to the side of each enemy within 15 m, rounded up, nearest first, a b behind a
-  // BossMonster.
+  // sbo-status.txt's line at now: "passive=on shield=<n>/<max> rows=<id,id,...> near=<tenths,...> state=<id,...>", "-"
+  // for an empty list. near: the tenths of a metre to the side of each enemy within 15 m, rounded up, nearest first, a
+  // b behind a BossMonster. state: those of kStates that run on her.
   std::string line(State state, uint64_t now) const {
     if (state != State::on)
       return state == State::off ? "passive=off" : "passive=-";
     if (!read_at_ || now - read_at_ > kShownMs)
       return "passive=unread";
-    return "passive=on shield=" + shield_text_ + " rows=" + (rows_.empty() ? "-" : rows_) +
-           " near=" + (near_.empty() ? "-" : near_);
+    return "passive=on shield=" + shield_text_ + " rows=" + rows_ + " near=" + (near_.empty() ? "-" : near_) +
+           " state=" + states_;
   }
 
 private:
@@ -232,6 +245,17 @@ private:
   static constexpr int kNearMetres = 15;
   static constexpr size_t kNearest = 12;
 
+  // The IDs of the effects on EVE for which wanted(id) holds, each once, or "-".
+  template <class F> std::string listed(F &&wanted) const {
+    std::set<int32_t> ids;
+    for (const Running &e : list_)
+      if (wanted(e.id))
+        ids.insert(e.id);
+    std::string out;
+    for (const int32_t id : ids)
+      out += (out.empty() ? "" : ",") + std::to_string(id);
+    return out.empty() ? "-" : out;
+  }
   static std::string whole(float x) { // Rounded up, so a sliver of a shield never reads as none.
     return std::to_string(x > 0 && x < 1e9f ? static_cast<long long>(std::ceil(x)) : 0);
   }
@@ -364,6 +388,6 @@ private:
   std::vector<uint8_t> elements_;
   Instances instances_;
   Bosses bosses_;
-  std::string shield_text_ = "0/0", rows_, near_;
+  std::string shield_text_ = "0/0", rows_, near_, states_;
 };
 } // namespace sbo::class_passives

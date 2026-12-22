@@ -91,7 +91,8 @@
 // row, which ends all of its flag. PurgeHeal and PurgeGuard come with a node. PurgeGuard adds 3 to EVE's own hit
 // defence of 1. 0x141c00f80 starts a hit's effects by the hit's level only when that level is no lower. The enemies'
 // go up to 3. Its template refuses the effects of eight groups besides, KnockDown and Airborne among them
-// (ImmuneEffectGroupArray, tested at 0x141bc6af0).
+// (ImmuneEffectGroupArray, tested at 0x141bc6af0). PurgePrice takes the Burst of a Purge that the button let start for
+// nothing (fight/classes/tools/use.lua). 0x141a64f60 adds a gauge's change as it is, a minus too, and stops at 0.
 //
 // The looks. fight/classes/looks/shows.lua writes the show of a move into ShowPath (+0x160) of a cast and the show of a
 // glow into ActiveShowPath (+0x250) of an effect (fight/classes/looks/list.lua). Here such a field has the show of the
@@ -667,6 +668,8 @@ constexpr Patch kClassesPatches[] = {
      "\"CalculationValue\":2, \"Time\":0.7}, {\"Alias\":\"Check_LinkIgnore_Step\"}, {\"Alias\":\"FastGetup\", "
      "\"Time\":0.7}, {\"Alias\":\"P_Eve_FastGetup_Dispel\"}, {\"Alias\":\"SBOClass_Purge\"}]"}, // StartSelfEffect
     {0x160, Kind::name, 0, "CH_P_EVE_01/Basic/P_EVE_SWORD_USE_Buff"}, // ShowPath
+    // SBOClass_PurgePrice
+    {0x174, Kind::f32, -400.0f, nullptr}, // CalculationValue
 };
 constexpr Row kClassesRecipe[] = {
     {Table::filter, "SBOClass_Area600", "Item_P_GrenadeArea_Target", 9101901u, 0, 1},
@@ -802,6 +805,7 @@ constexpr Row kClassesRecipe[] = {
     {Table::effect, "SBOClass_PurgeHeal", "SBOClass_DressingHeal", 9101325u, 301, 3},
     {Table::effect, "SBOClass_PurgeGuard", "ImmuneAbnormal", 9101326u, 304, 6},
     {Table::step, "SBOClass_PurgeCast", "SBOClass_BurstCast", 9102111u, 310, 2},
+    {Table::effect, "SBOClass_PurgePrice", "Item_HP2Burst_Potion_GainBurstGauge", 9101327u, 312, 1},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

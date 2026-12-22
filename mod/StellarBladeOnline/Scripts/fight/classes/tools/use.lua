@@ -12,6 +12,7 @@
 -- Control lasts shorter on high tiers: band 1 for tiers 0 to 2, 2 for 3 and 4, 3 for 5 and 6 (classes.lua's {a, b, c}).
 local Classes=require('fight.classes.classes')
 local Steps=require('fight.classes.progress.steps')
+local Harm=require('fight.classes.tools.harm')
 local Use={BANDS={'a','b','c'}}
 -- o: state() (choice.lua's); bought(id) the steps of a skill, nil while it is closed; cooldown (cooldown.lua's); rows()
 -- whether the skills' rows are in; barred() the why_ word while the skills are off where EVE is (mode, rifle, bike), or
@@ -20,7 +21,7 @@ local Use={BANDS={'a','b','c'}}
 -- linked() whether a friend is linked; apply(pc, guid, row); log(text); drone() whether a tool with a shot (Long
 -- Shot) fires it from EVE's drone: its shot rows in place of row and lock; soon(id) whether a passive may make that
 -- skill ready sooner. Left out, both: false. back(n) gives EVE n Burst (passives/engine.lua's burst), asked for a
--- skill that gives back some of its cost.
+-- skill that gives back some of its cost. harms() what holds EVE back now (its harms) and gauge() her Burst, for Purge.
 function Use.new(o)
     local self={}
     local fixed=nil -- sbo class band's, or nil.
@@ -119,8 +120,9 @@ function Use.new(o)
         return true
     end
     -- A Burst button started the skill, of whichever class: true, or false and why. The Burst is taken, so neither the
-    -- clock nor a missing enemy stops it. The clock never owes more than every charge.
-    function self.burst(id)
+    -- clock nor a missing enemy stops it. The clock never owes more than every charge. free: the button asked no Burst
+    -- for it (button's free), so its price is taken now.
+    function self.burst(id,free)
         local off=self.off()
         if off then return false,off end
         local guid,pc=eve()
@@ -129,20 +131,24 @@ function Use.new(o)
         local v=Steps.values(id,bought)
         local add=math.max(0,math.min(owed+v.cooldown,v.charges*v.cooldown)-owed)
         if not start(Steps.tool(id,bought),pc,guid,add) then return false,'eve' end
+        if free then ask(id,pc,guid,Harm.PRICE,self.band()) end
         -- Never more than half of what it costs.
         if (v.burst or 0)>0 then o.back(math.min(v.burst,v.cost/2)) end
         return true
     end
     -- The skill on a Burst button: cost, cooldown and charges with its steps, left the charges it has now, held whether
     -- it may not start yet: every charge is used or its effect has to end first, whoever started it. soon: o.soon's.
-    -- cast: the first step its steps give it, nil for that of burst/skills.lua.
+    -- cast: the first step its steps give it, nil for that of burst/skills.lua. Purge ends a stun and a block of her
+    -- skills, so it has to start in them. through: the game's block test has to let it pass. free: the game refuses any
+    -- Burst skill with a price now, while she has the Burst for it.
     function self.button(id)
         now()
         local v,owed=Steps.values(id,o.bought(id)),o.cooldown.owed(id)
+        local harms=id=='purge' and o.harms() or {}
         return {cost=v.cost,cooldown=v.cooldown,charges=v.charges,
             left=math.max(0,v.charges-math.ceil(owed/v.cooldown)),
             held=owed>(v.charges-1)*v.cooldown or o.cooldown.busy(id),soon=o.soon~=nil and o.soon(id)==true,
-            cast=v.cast}
+            cast=v.cast,through=Harm.down(harms),free=Harm.blocked(harms) and o.gauge()>=v.cost}
     end
     return self
 end

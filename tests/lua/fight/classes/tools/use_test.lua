@@ -26,6 +26,7 @@ local u=Use.new({state=function()
     locked=function(m) if g.lock_raises then error('unread') end return g.lock~=nil and g.lock<=m end,
     tier=function() return g.tier end,linked=function() return g.linked==true end,drone=function() return g.drone end,
     soon=function(id) return g.soon==id end,back=function(n) g.back=(g.back or '')..('%g '):format(n) end,
+    harms=function() return g.harms or {} end,gauge=function() return g.gauge or 0 end,
     apply=function(pc,guid,row)
         if g.apply_raises then error('refused') end
         assert(pc==PC and guid==228)
@@ -185,8 +186,22 @@ g.steps=nil; u.ready(); burst('purge',''); button('purge','400 10 0/1 held'); as
 g.steps={purge={10,0,1,0,0,1}}; u.ready(); burst('purge','9101325'); assert(g.back=='20 ' and u.cooling()==8,g.back)
 g.steps.purge[6]=10; g.back=nil; u.ready(); burst('purge','9101325'); assert(g.back=='200 ',g.back)
 g.back,g.guid=nil,nil; u.ready(); assert(u.burst('purge')==false and g.back==nil); g.guid=228
-local Nodes=require('fight.classes.progress.skill_nodes')
+local Nodes,from=require('fight.classes.progress.skill_nodes'),nil
 Nodes.purge.cost=300; u.ready(); burst('purge','9101325'); assert(g.back=='150 ',g.back); Nodes.purge.cost=400
+-- It may start through a stun, but not out of a grab. In a block of her Burst skills its button costs nothing while she
+-- has the Burst for it. No other skill does either. A start that cost nothing takes its price, one that failed does not
+local function lets(id,want)
+    local b=u.button(id)
+    assert(tostring(b.through)..' '..tostring(b.free)==want and b.cost==Nodes[id].cost,id..': '..tostring(b.through))
+end
+u.ready(); g.gauge=400; lets('purge','false false')
+g.harms={[2003000]=true}; lets('purge','true false'); lets('heal_pulse','false false')
+g.harms={[2003000]=true,[2006001]=true}; lets('purge','false false')
+g.harms={[4100001]=true}; lets('purge','false true'); lets('heal_pulse','false false')
+g.gauge=399; lets('purge','false false'); g.gauge=1600; g.harms[3000301]=true; lets('purge','true true')
+g.harms,g.gauge=nil,nil
+from=#applied; assert(u.burst('purge',true)==true and table.concat(applied,' ',from+1)=='9101325 9101327')
+g.back,g.guid=nil,nil; from=#applied; assert(u.burst('purge',true)==false and #applied==from); g.guid=228
 -- the second sentry comes with the tenth step alone
 g.id='overseer'; g.steps={sentry={10,10,10,10,9}}; u.ready(); burst('sentry','9101011')
 g.steps.sentry[5]=10; u.ready(); burst('sentry','9101011 9101209')

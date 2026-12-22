@@ -197,6 +197,25 @@ int main() {
     w.stats(0, 100, 100, 0, 0);
     assert(w.pass().empty());
   }
+  { // The game's own rows that hold her back: those of the list alone, in order, each once, "-" for none.
+    World w;
+    w.effects({{0, 4100001, 1}, {1, 3000317, 1}, {2, 2003000, 0.1f}, {3, 9101300, 5}, {4, 2003000, 0.2f},
+               {5, 1234, 1}});
+    w.pass();
+    assert(has(w.line(), " rows=9101300 ") && has(w.line(), " state=2003000,4100001"));
+    assert(!has(w.line(), "3000317") && !has(w.line(), "1234"));
+    std::vector<World::Effect> all;
+    std::string ids;
+    for (const int32_t id : {2002500, 2003000, 2006001, 3000300, 3000301, 3000303, 3000318, 3000319, 3000321, 3000322,
+                             3000503, 3000507, 4100001}) {
+      all.insert(all.begin(), {int(all.size()), id, 1.0f});
+      ids += (ids.empty() ? "" : ",") + std::to_string(id);
+    }
+    w.effects(all), w.pass();
+    assert(w.line().substr(w.line().find(" state=")) == " state=" + ids);
+    w.effects({{0, 9101300, 5}}), w.pass();
+    assert(has(w.line(), " state=-"));
+  }
   { // The enemies near her: 15 m to their side in tenths of a metre, rounded up, nearest first, 12 at most, a b behind
     // a boss. A dead one, a hidden one, a friend and a free slot of the map are none. They are read every 250 ms.
     World w;
@@ -210,13 +229,13 @@ int main() {
     w.actor(2, 100, 10, 10);
     w.actor(3, 201, 10, 10);
     w.pass();
-    assert(w.line() == "passive=on shield=5/20 rows=- near=21,150b,150");
+    assert(w.line() == "passive=on shield=5/20 rows=- near=21,150b,150 state=-");
     w.put(World::fsb(freed) + 0x4cc, 100.0f), w.put(World::la(freed) + 0x20, uint32_t(100 + freed));
     w.stats(0, 100, 100, 7.1f, 20);
     w.pass(249);
-    assert(has(w.line(), "shield=5/20 ") && has(w.line(), "near=21,150b,150"));
+    assert(has(w.line(), "shield=5/20 ") && has(w.line(), "near=21,150b,150 "));
     w.pass(1);
-    assert(w.line() == "passive=on shield=8/20 rows=- near=10,21,150b,150");
+    assert(w.line() == "passive=on shield=8/20 rows=- near=10,21,150b,150 state=-");
     for (int i = 0; i < 12; ++i)
       w.actor(3, 900, 10, 10);
     w.pass(250);

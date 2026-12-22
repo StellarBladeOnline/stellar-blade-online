@@ -15,7 +15,7 @@ local Watch={
 local ZEROS={} -- As many arguments as the export hands back at most.
 for i=1,List.LAST do ZEROS[i]=0 end
 -- o: native(name) a DLL export, or nil and why; status() the native status text, '\n' first; id(i) the skill on button
--- i, nil for EVE's own (slots.lua's); start(id) that skill's effect: true, or false and why; eve() her GUID and her
+-- i, nil for EVE's own (slots.lua's); start(id, i) that skill's effect: true, or false and why; eve() her GUID and her
 -- controller, or nil while she cannot use a skill; apply(pc, guid, row); event(name) a passive's trigger; reading()
 -- whether the passives need them (both passives/engine.lua's); clock() seconds; log(text).
 function Watch.new(o)
@@ -40,7 +40,7 @@ function Watch.new(o)
         if List.EVENTS[i] then return o.event(List.EVENTS[i]) end
         local id=i>0 and o.id(i)
         if not id then return end
-        local ok,why=o.start(id)
+        local ok,why=o.start(id,i)
         if not ok then
             o.log(('Burst button %d: %s took its Burst and did not start: %s'):format(i,id,tostring(why)))
         end

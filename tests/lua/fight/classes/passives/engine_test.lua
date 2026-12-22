@@ -41,7 +41,7 @@ local function new()
             for id in pairs(g.rows) do rows[#rows+1]=id end
             table.sort(rows)
             return hp..'passive=on shield='..(g.shield or '0/0')..' rows='..(rows[1] and table.concat(rows,',') or '-')
-                ..' near='..(g.near or '-')..'\nother=1\n'
+                ..' near='..(g.near or '-')..(g.harms and ' state='..g.harms or '')..'\nother=1\n'
         end,
         target=function() if g.eve then return g.eve,'pc' end end,
         controller=function() return not g.gone and 'pc' or nil end,
@@ -188,6 +188,16 @@ start('vitalist'); pass(0.25); e.burst(200); pass(0); pass(0.25,'9101308')
 assert(value.SBOClass_GiveBurst.CalculationValue==200)
 e.burst(150); e.burst(200); pass(1,'9101308'); assert(value.SBOClass_GiveBurst.CalculationValue==200)
 e.burst(200); pass(1); pass(10); e.burst(200); pass(0.25,'9101308')
+
+-- The game's rows that hold her back, as the native part named them last. None without a line or from an older one
+local function harms(want)
+    pass(0.25)
+    local ids={}
+    for id in pairs(e.harms()) do ids[#ids+1]=id end
+    table.sort(ids); assert(table.concat(ids,' ')==want,table.concat(ids,' '))
+end
+start('vitalist'); harms(''); g.harms='2003000,4100001'; harms('2003000 4100001'); g.harms='-'; harms('')
+g.harms='3000300'; harms('3000300'); g.line='-'; harms(''); g.line=nil; harms('3000300'); g.bare=true; harms('')
 
 -- Made-up passives of a class: one entry each, beside their ids and their numbers
 local ran={}

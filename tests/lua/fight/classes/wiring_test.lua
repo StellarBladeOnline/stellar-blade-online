@@ -818,7 +818,7 @@ files['sbo-class-7656-2.txt']='v1 class=lancer\n'
 -- The Burst buttons (burst/) over the fake tables: the class's skills on them, their start, the gauge, EVE's own four
 -- back. The rows line of the native part says that ours are in the tables.
 local BURST='burst=%d/1600 open=%d cool=0.0,0.0,0.0,0.0\n'
-local IN='classes=rows added=133/133 asks=1 spawns=0\n'
+local IN='classes=rows added=134/134 asks=1 spawns=0\n'
 local function points(want) -- The four buttons, - for EVE's own as shipped.
     local out={}
     for i,b in ipairs(Skills.BUTTONS) do
@@ -905,6 +905,23 @@ do
     load(true); M.off=true; flags(false); M.off=false; begin(); flags(true) -- The next Lua load puts them back too.
     first=#asks; ct.burst={3}; frame(); assert(#asks==first); quarter()
     assert(#asks==first+1 and asks[#asks]=='228 SBApplyEffectMe 9101308'); num('GiveBurst','CalculationValue',200)
+    -- It starts through a stun. While her Burst skills are blocked its button costs nothing, so its price is taken once
+    -- it started. Neither for the skills beside it
+    local three=slot_skills.SBOClass_Burst3
+    local function held(ids,gauge)
+        status=COOP..READY..IN..('burst=%d/1600 open=1 cool=0.0,0.0,0.0,0.0 hp=900/1000\n'):format(gauge)
+            ..'passive=on shield=0/0 rows=- near=- state='..ids..'\n'
+        quarter()
+    end
+    M.run('class','ready'); held('-',1600); assert(three.bIgnoreBlockSkill==false and three.UseEnergyAmount==400)
+    held('2003000',1600); assert(three.bIgnoreBlockSkill==true and three.UseEnergyAmount==400)
+    assert(slot_skills.SBOClass_Burst1.bIgnoreBlockSkill==false)
+    first=#asks; ct.burst={3}; frame(); assert(#asks==first)
+    M.run('class','ready'); held('4100001',399); assert(three.bIgnoreBlockSkill==false and three.UseEnergyAmount==400)
+    held('4100001',400); assert(three.UseEnergyAmount==0 and slot_skills.SBOClass_Burst1.UseEnergyAmount==500)
+    first=#asks; ct.burst={1}; frame(); assert(#asks==first+1); first=#asks
+    ct.burst={3}; frame(); assert(#asks==first+1 and asks[#asks]=='228 SBApplyEffectMe 9101327')
+    held('4100001',1600); assert(three.UseEnergyAmount==1000000,'locked after its use')
 end
 -- Slow field is closed: button 3 is EVE's own until it is opened. Second wind has no button
 buttons('splicer'); quarter(); points('Burst1 Burst2 - -')

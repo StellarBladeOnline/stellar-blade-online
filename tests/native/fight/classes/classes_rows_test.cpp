@@ -244,7 +244,7 @@ int main() {
   // IDs and names: 11 filters, then the 80 effects of the skills and the node steps in ID order, then the Burst skills'
   // 11 rows, then the only CharacterTable row, then Field dressing's two effects, then Long Shot's drone shot, then the
   // passives' 17 effects, then the rows of the starter classes' skills. Every one unique and every patch of one row.
-  assert(kClassesRows == 133 && !std::strcmp(kClasses.word, "classes"));
+  assert(kClassesRows == 134 && !std::strcmp(kClasses.word, "classes"));
   const struct {
     Table table;
     const char *name;
@@ -269,7 +269,8 @@ int main() {
                {Table::effect, "PassiveEnd", 9101316}, {Table::effect, "Lifeline", 9101320},
                {Table::effect, "LifelineRest", 9101321}, {Table::step, "PulseCast", 9102110},
                {Table::effect, "Purge", 9101324},      {Table::effect, "PurgeHeal", 9101325},
-               {Table::effect, "PurgeGuard", 9101326}, {Table::step, "PurgeCast", 9102111}};
+               {Table::effect, "PurgeGuard", 9101326}, {Table::step, "PurgeCast", 9102111},
+               {Table::effect, "PurgePrice", 9101327}};
   constexpr size_t kTools = 91; // The rows before them.
   assert(sizeof rest / sizeof rest[0] == kClassesRows - kTools);
   size_t filters = 0, patches = 0;
@@ -429,6 +430,10 @@ int main() {
   assert(num(guard, stat_type) == 37 && num(guard, calc) == 0 && num(guard, value) == 3 && num(guard, life) == 0 &&
          num(guard, overlap) == 1 && text(guard, filter) == "Self" &&
          list(text(guard, immune)).count("KnockDown") == 1 && list(text(guard, immune)).count("Airborne") == 1);
+  // What a Purge that cost nothing takes afterwards: 400 of the Burst gauge, once.
+  const Fields &price = row("PurgePrice");
+  assert(num(price, stat_type) == 18 && num(price, calc) == 0 && num(price, value) == -400 && !num(price, restore) &&
+         near(num(price, life), 0.1f) && num(price, life_type) == 2 && text(price, filter) == "Self");
   assert(num(purge_heal, stat_type) == 1 && num(purge_heal, calc) == 12 && num(purge_heal, value) == 0 &&
          text(purge_heal, filter) == "Self");
 

@@ -243,7 +243,7 @@ L.ROWS={
         {'ActiveTargetEffectAliasArray','N','SBOClass_LifelineRest'}}),
     effect('LifelineRest',9101321,{{'Overlap','e',2},{'LifeTime','f',60}}),
     step('PulseCast',9102110,{}),
-    -- Purge: what it ends and the damage it cuts, the heal and the guard of its nodes, then its cast.
+    -- Purge: what it ends and the damage it cuts, the heal and the guard of its nodes, its cast, then its price.
     effect('Purge',9101324,{{'Flag','n','SBOClass_Purge'},{'DispelFlagsArray','N',
         'SBOClass_HarmEnergy|SBOClass_HarmShield|SBOClass_HarmBroken|SBOClass_HarmHunch|SBOClass_HarmStun'},
         {'Overlap','e',1}}),
@@ -252,5 +252,6 @@ L.ROWS={
     effect('PurgeGuard',9101326,{{'Flag','n','SBOClass_PurgeGuard'},{'StatType','e',37},{'CalculationValue','f',3},
         {'bStatRestore','b',1},{'Overlap','e',1}}),
     step('PurgeCast',9102111,{{'StartSelfEffect','s',PURGE_START}}),
+    effect('PurgePrice',9101327,{{'CalculationValue','f',-400}}),
 }
 return L

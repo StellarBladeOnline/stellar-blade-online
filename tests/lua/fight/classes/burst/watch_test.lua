@@ -23,7 +23,7 @@ local function new()
             end
         end,
         status=function() return '\n'..status end,id=function(i) return ids[i] end,
-        start=function(id) starts[#starts+1]=id; return refuse==nil,refuse end,
+        start=function(id,i) assert(ids[i]==id); starts[#starts+1]=id; return refuse==nil,refuse end,
         eve=function() if eve then return 228,'pc' end end,
         apply=function(pc,guid,row) assert(not broken,'no controller'); asks[#asks+1]=pc..' '..guid..' '..row end,
         event=function(name) events[#events+1]=name end,reading=function() return reading end,

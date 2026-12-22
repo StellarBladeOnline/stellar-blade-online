@@ -345,9 +345,10 @@ The limits of the class design, for all passives of a class together:
 
 Second wind and Field dressing heal past the first one: each is a row of its own.
 
-The status file's line `passive=on shield=<n>/<max> rows=<id,...> near=<tenths,...>` stands behind the `burst=` line. It
-has her shield, our rows on her and the enemies within 15 m, a boss with a `b`. Each enemy is the distance to its side in
-tenths of a metre, rounded up: 7.81 m is `79`. The line is `passive=-` while nothing polls, `passive=unread` when EVE
+The status file's line `passive=on shield=<n>/<max> rows=<id,...> near=<tenths,...> state=<id,...>` stands behind the
+`burst=` line. It has her shield, our rows on her and the enemies within 15 m, a boss with a `b`. Each enemy is the
+distance to its side in tenths of a metre, rounded up: 7.81 m is `79`. `state` has the game's own rows on her that stun
+her, throw her down, block her skills or hold her in a grab (`kStates` in `passives.h`), for Purge. The line is `passive=-` while nothing polls, `passive=unread` when EVE
 cannot be read and `passive=off` after `sbo off`. An older native part has no such line. Then no passive runs and one log
 line says so. Field dressing still does.
 
@@ -396,7 +397,11 @@ they come with the press.
   enemies go up to 3. A hit that adds levels of its own can still move her.
 - The Burst that the mastery gives back comes in the pass after the start, through the passives' limit of 400 Burst in
   10 s. It is never more than half of what Purge cost.
-- It cannot start yet while she is stunned or her skills are blocked. The game refuses the press then.
+- It starts while she is stunned, lies on the ground or gets up. The game refuses any skill then but one whose row has
+  `bIgnoreBlockSkill`. Lua sets that field in the button's row for as long as the `passive=` line names such a state. It
+  is up to 0.3 s late. In a grab and in the flight of a throw she cannot start it.
+- It starts while her Burst skills are blocked too. The game refuses each one that costs Burst then. So its button costs
+  0 while she has the 400 Burst for it. Lua takes them with `SBOClass_PurgePrice` once it started.
 
 - A button takes the Burst with no enemy near, as EVE's own Burst skills do. The wheel refuses there.
 - Both ways share one clock a skill. A start from a button adds the button's cooldown. A use from the wheel adds the
@@ -420,9 +425,9 @@ that field at each start, so skills that share a button's row can have a look ea
 
 `CoolTime` is the cooldown with the steps bought, or 3 s for a skill with two charges or one that an open passive may
 make ready sooner. `UseEnergyAmount` is the Burst. While the skill may not start on the shared clock the amount is
-1,000,000, which the game refuses. The game's own cooldown is not enough: it can lose track when EVE's stance starts
-anew, as after a guard. A look every 2 s repairs the rows. A command row that another mod changed is left alone, with
-one log line.
+1,000,000, which the game refuses. `bIgnoreBlockSkill` is true for Purge in a stun and false for every other skill. The
+game's own cooldown is not enough: it can lose track when EVE's stance starts anew, as after a guard. A look every 2 s
+repairs the rows. A command row that another mod changed is left alone, with one log line.
 
 `SBOClass_Burst1` to `4` are an animation with no blow. The effect comes from Lua. The native part
 (`native/src/fight/classes/burst/burst.h`) reads the four cooldowns through SB's own `FUN_141a511d0` each frame while
@@ -899,13 +904,13 @@ then selects it as the game's wheel does.
 
 ## The skills' rows
 
-A skill is one EffectTable row put on EVE. The `classes` batch adds 133 rows through SB's own AddRow, as every batch of
+A skill is one EffectTable row put on EVE. The `classes` batch adds 134 rows through SB's own AddRow, as every batch of
 `native/src/rows/rows.h`. It needs no pak and no Survival Protocol.
 
 | Table | Rows | IDs |
 |---|---|---|
 | TargetFilterTable | 11 | 9101901 to 9101905, 9101911 to 9101916 |
-| EffectTable | 107 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives, 9101320 and 9101321 Heal pulse, 9101324 to 9101326 Purge |
+| EffectTable | 108 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives, 9101320 and 9101321 Heal pulse, 9101324 to 9101327 Purge |
 | SkillResultTable | 2 | 9102201 Vital strike's hit, 9102202 the drone missile's hit |
 | SkillActiveStepTable | 6 | 9102101 to 9102104, 9102110 Heal pulse's cast, 9102111 Purge's |
 | SkillTable | 5 | 9102001 to 9102005 |
@@ -961,6 +966,7 @@ The rows from 9101320 on are for the skills of the starter classes. `SBOClass_Li
 mastery has all ten steps. For 5 s EVE has the state of SB's own `Immortal`, with which her HP stop at 1. It puts
 `SBOClass_LifelineRest` on her for 60 s. The game refuses the lifeline while that one runs, so it comes once in 60 s.
 `SBOClass_PurgeHeal` and `SBOClass_PurgeGuard` come with Purge from the first step of their node on.
+`SBOClass_PurgePrice` takes 400 Burst after a Purge that the button let start for nothing.
 
 What sets these numbers:
 
@@ -997,7 +1003,7 @@ What sets these numbers:
 | `commands_test.lua` | `sbo class`, its `rifle`, `drone` and `events` words |
 | `own_test.lua` | a skill is its own class's alone: opened, improved, used and read from the file. Second wind is the Vitalist's |
 | `burst/skills_test.lua` | the skill of each button with its Burst and cooldown |
-| `burst/slots_test.lua` | the live rows written, repaired and put back, the cast of each skill in the row it shares, the 3 s of a skill with two charges and of one that a passive makes ready sooner |
+| `burst/slots_test.lua` | the live rows written, repaired and put back, the cast of each skill in the row it shares, the 3 s of a skill with two charges and of one that a passive makes ready sooner, a start through a stun, a price of 0 |
 | `burst/watch_test.lua` | the poll, a start, the gauge, a trigger of the passives, the poll for them with no button ours |
 | `passives/engine_test.lua` | made-up passives and Second wind: a row asked, put back and ended, each case in which nothing is asked, the triggers, the clocks, the sums and their limit, also with no passive, the end after `sbo off`. An entry of an active skill and each thing an entry can do. Field dressing: the 30 %, the 180 s over a change of the class, a pause, each case in which it does not start |
 | `passives/give_test.lua` | 8 % HP a second with the rest later, less where heals are stronger, 400 Burst in 10 s, a cost given back whole, HP over the full bar to the shield, 0.25 s between two asks |
@@ -1009,9 +1015,9 @@ What sets these numbers:
 | `rows/rows_test.lua` | the ask at the title, the read-back, each refusal |
 | `tools/cooldown_test.lua` | the seconds on a fake clock: a pause, a map load, the gap between two tools, the 3 s between two starts, a skill that renews itself, one made ready sooner, one whose effect goes on for longer |
 | `tools/over_test.lua` | the shield that Vital strike fills: with and without the last step, node 3, Blood price, 100 % at most, nothing read |
-| `tools/harm_test.lua` | the flags of Purge written once, repaired, put back, also after a Lua reload; another mod's flag left alone; a row that is not there |
+| `tools/harm_test.lua` | the flags of Purge written once, repaired, put back, also after a Lua reload; another mod's flag left alone; a row that is not there; when she is down or her skills are blocked, against the native part's list |
 | `tools/plain_test.lua` | with no step each tool has the row, the time and the cooldown of `classes.lua`, over 40,000 random steps |
-| `tools/use_test.lua` | each refusal, the band's row, the test words, a button's use with two charges, the rows the steps add, the Burst that Purge gives back, Long shot's drone shot rows on the nearest and the locked enemy |
+| `tools/use_test.lua` | each refusal, the band's row, the test words, a button's use with two charges, the rows the steps add, the Burst that Purge gives back, when its button lets it start through a stun or for nothing and the price then, Long shot's drone shot rows on the nearest and the locked enemy |
 | `ui/page_test.lua` | the class page in the SBO menu's tab |
 | `ui/steps_page_test.lua` | the class tree page there over the real `store.lua`: a step by Select and by click, each refusal, the second click on rows that moved, a variant bought, switched and refused, both sentences of a node that raises a number and brings more |
 | `ui/wheel_test.lua` | the wheel's pages, its seconds, a choice, the grenades' rows |

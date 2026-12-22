@@ -450,7 +450,9 @@ use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=coold
     end,
     linked=linked,
     drone=function() return not drone_off end,soon=function(id) return passives.soon(id) end,
-    apply=Effect.apply,started=started,back=function(n) passives.burst(n) end})
+    apply=Effect.apply,started=started,back=function(n) passives.burst(n) end,
+    harms=function() return passives.harms() end,
+    gauge=function() return tonumber(status():match('\nburst=(%d+)/')) or 0 end})
 -- Why no tool may be used where EVE is, or nil and the class.
 local function off()
     local why,id=use.off()
@@ -486,8 +488,8 @@ local wheel=require('fight.classes.ui.wheel').new({wheel=function() return M.whe
 local Skills=require('fight.classes.burst.skills')
 local slots=require('fight.classes.burst.slots').new({button=use.button,clock=os.clock,log=log})
 local watch=require('fight.classes.burst.watch').new({native=native,status=status,id=slots.id,
-    start=function(id)
-        local ok,why=use.burst(id)
+    start=function(id,i)
+        local ok,why=use.burst(id,slots.free(i))
         if ok then xp.used() end
         return ok,why
     end,

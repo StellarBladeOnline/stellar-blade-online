@@ -5,6 +5,7 @@
 -- five rows here have none (Flag, an FName at +0x14 of an EffectTable row). So each gets a flag of ours in the live
 -- table while EVE can use Purge, and None again when she cannot. SBOClass_Purge names the five
 -- (native/src/fight/classes/classes_rows.h). SB reads the flag when Purge starts, so an effect that ran before counts.
+-- It also tells whether EVE is down or her skills are blocked now, for the button of Purge (use.lua, burst/slots.lua).
 -- No row is kept between two looks. None is what SB ships, so a Lua reload can still put it back.
 local Live=require('fight.classes.rows.live')
 local Harm={
@@ -16,7 +17,20 @@ local Harm={
         {'HitStun','SBOClass_HarmStun'},
     },
     CHECK=2, -- Seconds between two looks at rows that should not have changed.
+    PRICE=9101327, -- SBOClass_PurgePrice: takes the Burst of a Purge that started for nothing.
 }
+-- EffectTable's rows that stun EVE or have her on the ground: HitStun, Getup, the three of Down and the six of a throw
+-- after its flight. A skill starts on the ground, so the rows of the flight are not here.
+local DOWN={2003000,2002500,3000300,3000301,3000303,3000318,3000319,3000321,3000322,3000503,3000507}
+-- on: the set of passives/engine.lua's harms(). Whether Purge may start through what holds her now. Never out of a grab
+-- (LinkState_PC).
+function Harm.down(on)
+    if on[2006001] then return false end
+    for _,id in ipairs(DOWN) do if on[id] then return true end end
+    return false
+end
+-- Whether the game refuses her Beta and Burst skills (BlockEnergySkill).
+function Harm.blocked(on) return on[4100001]==true end
 -- o: clock() in seconds; log(text).
 function Harm.new(o)
     local self={}

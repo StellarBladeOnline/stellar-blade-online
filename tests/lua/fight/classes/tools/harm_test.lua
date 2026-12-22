@@ -65,4 +65,26 @@ for _,r in ipairs(require('fight.classes.rows.list').ROWS) do
     end
 end
 assert(table.concat(named,'|')==named.want,named.want)
+-- Whether she is down or her skills are blocked: each row that stuns her or has her on the ground, never in a grab and
+-- not in the flight. The native part names no other row
+for _,id in ipairs({2003000,2002500,3000300,3000301,3000303,3000318,3000319,3000321,3000322,3000503,3000507}) do
+    assert(Harm.down({[id]=true})==true and Harm.blocked({[id]=true})==false,id)
+    assert(Harm.down({[id]=true,[2006001]=true})==false,id)
+end
+for _,on in ipairs({{},{[4100001]=true},{[2006001]=true},{[3000317]=true}}) do assert(Harm.down(on)==false) end
+assert(Harm.blocked({[4100001]=true})==true and Harm.blocked({[4100001]=true,[3000300]=true})==true)
+assert(Harm.blocked({})==false)
+local h=assert(io.open('native/src/fight/classes/passives/passives.h','rb'))
+local list=assert(h:read('a'):match('kStates%[%] = {(.-)};')); h:close()
+local n=0
+for id in list:gmatch('(%d%d%d%d%d%d%d), //') do
+    n=n+1; id=math.tointeger(tonumber(id))
+    assert(Harm.down({[id]=true}) or Harm.blocked({[id]=true}) or id==2006001,id)
+end
+assert(n==13)
+-- What a Purge that cost nothing takes: its price, as a minus
+for _,r in ipairs(require('fight.classes.rows.list').ROWS) do
+    if r[3]==Harm.PRICE then named.price=r[4][1][3] end
+end
+assert(named.price==-require('fight.classes.progress.skill_nodes').purge.cost)
 print('classes harm_test ok')

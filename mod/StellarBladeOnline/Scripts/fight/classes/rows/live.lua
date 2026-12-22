@@ -38,6 +38,12 @@ function Live.number(row,field,value)
     row[field]=value
     assert(row[field]==value,field..' reads '..tostring(row[field]))
 end
+-- Writes a bool field unless it holds the value already. Raises when it does not hold.
+function Live.flag(row,field,value)
+    if row[field]==value then return end
+    row[field]=value
+    assert(row[field]==value,field..' reads '..tostring(row[field]))
+end
 -- The value of an effect row of ours by its ID, for the passives (passives/).
 function Live.value(id,value) Live.number(Live.ours(NAMES[id]),'CalculationValue',value) end
 -- o: ready() whether our rows are in; clock() in seconds; log(text).
