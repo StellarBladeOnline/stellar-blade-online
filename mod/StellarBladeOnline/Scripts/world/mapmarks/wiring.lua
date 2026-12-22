@@ -7,7 +7,7 @@
 -- a mark follows its place, as at SB's own icons: Quest markers (M.markers.follow) shows it on SB's compass until the
 -- next click on it or the end of the game. After sbo off the native part gives SB its map back itself.
 return {
-uses={'story.adam','fight.classes','online.tour','online.modes.sp','world.markers'},
+uses={'story.adam','fight.classes','online.tour','online.modes.sp','world.raids','world.markers'},
 exports={'mapmarks_tick'},
 new=function(M)
 local Places=require('world.mapmarks.places')
@@ -38,7 +38,7 @@ M.mapmarks_tick=function()
     pass=(pass+1)%EVERY
     if pass==1 then
         local now=M.online()==true and Places.now({adam=M.adam,classes=M.classes,tour_spot=M.tour_spot,
-            sp_spots=M.sp_spots},followed) or {}
+            sp_spots=M.sp_spots,raid_kiosk=M.raid_kiosk},followed) or {}
         M.markers.follow(marks.want(now) and Places.targets(now) or {})
     end
 end

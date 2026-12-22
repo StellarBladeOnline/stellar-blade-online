@@ -83,6 +83,17 @@ int main() {
   b.start(1);
   b.end_failed(Outcome::banned, "cheating", 1, u0);
   assert(b.proof(u0).empty() && b.token().empty() && b.state(u0, false) == State::banned && b.reason() == "cheating");
+  // a ban's retry wait holds for the realm and a renewal; a call of the Online flow that waits for a token (asked: her
+  // entry or Try again) signs in again at once. Another failure keeps its wait.
+  assert(!b.due(true, 2, u0) && b.due(true, 2, u0, true) && !b.due(false, 2, u0, true));
+  b.start(2);
+  assert(!b.due(true, 3, u0, true)); // only one login runs
+  b.end_failed(Outcome::banned, "cheating", 3, u0);
+  assert(b.due(true, 4, u0, true));
+  Login u;
+  u.start(0);
+  u.end_failed(Outcome::unreachable, "", 0, u0);
+  assert(!u.due(true, 1, u0, true) && u.due(true, 30000, u0, true));
   // a success resets the retry wait to 30 s
   Login z;
   z.start(0);

@@ -68,6 +68,14 @@ private:
   bool barred(uint64_t id) const { return host_ && blocked_.count(block_hash(id)); }
   // We host a Private Coop session (who_can_join=closed): Steam refuses every join; we refuse any member it lets in.
   bool closed() const { return host_ && lobby_ && !match() && hosting_ == Who::closed; }
+  // The type our lobby was made with. A match lobby is public or joined with its code (invitation). A guest of a Coop
+  // session knows it by the lobby's data: sbo_list on a Public one, sbo_group on a Friends only one too. With neither
+  // it is invitation: a closed one takes no guest.
+  Who type() const {
+    if (match())
+      return public_ ? Who::everyone : Who::invitation;
+    return host_ ? hosting_ : listed_ ? Who::everyone : group_ ? Who::friends : Who::invitation;
+  }
   // Whether the list changed.
   bool block(uint64_t id, bool on) {
     const bool changed = on ? blocked_.insert(block_hash(id)).second : blocked_.erase(block_hash(id)) > 0;

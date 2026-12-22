@@ -28,8 +28,8 @@ assert(v.name=='Vitalist' and v.role=='Healing' and v.note==t.notes.vitalist and
 assert(#v.pairs==4 and v.pairs[4].name=='Balanced' and v.rows[8].id=='splicer' and v.rows[1].value=='')
 assert(v.yours.name==t.none and v.yours.note==t.why_none and not v.yours.id and not v.yours.part)
 assert(v.acts[1].label==ch.choose and not v.acts[1].off and v.acts[2].off and v.acts[3].off and v.acts[3].value=='')
--- the tiles: 4 active skills, then 4 passive ones, each with its mark whether it is in the game; the steps bought of each
--- side over all that the built skills sell; Field dressing, which the Vitalist has not
+-- the tiles: 4 active skills, then 4 passive ones, each with its mark whether it is in the game; the steps bought of
+-- each side over all that the built skills sell; Field dressing, which the Vitalist has not
 local Skills=require('fight.classes.burst.skills')
 local Tree=require('fight.classes.ui.tree.model')
 assert(#v.tiles==8 and v.tiles[1].icon=='heal_pulse' and v.tiles[5].name==t.tools.second_wind and v.tiles[8].icon=='field_medic')

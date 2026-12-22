@@ -114,6 +114,19 @@ assert(step(rc..'acard=4 ban 0 -1 0 - 78\nokick=shown 2\n','signin 3').id=='kick
 assert(step(rc..'acard=4 ban 0 -1 0 - 78\nokick=shown 2\n','kick 2')==nil)
 assert(step(rc..'acard=4 ban 0 -1 0 - 78\nokick=none 2\n','kick 2')=='hide')
 assert(step(rc..'acard=4 ban 0 -1 0 - 78\nokick=none 2\n',nil).id=='signin 4')
+-- A call of the Online flow refused for a ban (online.entry's entry_card): once per new count from the first (the
+-- count starts with the Lua load), asked until it shows, waiting while another card shows.
+step=Card.watch()
+local ec={n=1,kind='ban',appeal=false,['until']=-1,case=0,rule='',reason='x'}
+assert(step('okick=none 0\n',nil,true,nil,nil)==nil)
+a=step('okick=none 0\n',nil,true,nil,ec)
+assert(a.hold==false and a.id=='entry 1' and a.show==ec)
+assert(step('okick=none 0\n',nil,true,nil,ec).id=='entry 1','not on screen yet: asked again')
+assert(step('okick=none 0\n','entry 1',true,nil,ec)==nil)
+assert(step('okick=none 0\n',nil,true,nil,ec)==nil,'closed: never again')
+local ec2={n=2,kind='ban',appeal=false,['until']=-1,case=0,rule='',reason='y'}
+assert(step('okick=none 0\n','signin 3',true,nil,ec2)==nil,'another card shows: it waits')
+assert(step('okick=none 0\n',nil,true,nil,ec2).id=='entry 2')
 -- An older DLL: no line, nothing.
 step=Card.watch()
 assert(step('realm=on\n',nil)==nil and step('realm=on\n',nil)==nil)

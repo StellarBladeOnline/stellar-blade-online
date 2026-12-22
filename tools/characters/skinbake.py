@@ -1882,8 +1882,9 @@ class Bake:
         asset = f'T_SBO_{g + "_" if g else ""}{o["name"]}_{kind}' + (f'_{mi_name(src)}' if multi and src else '') + (f'_{own}' if own else '')
         path = os.path.join(s.out, asset + '.png'); save_png(path, img, bits)
         base = info or s.pak.texinfo(s.man['units'][o['name']]['base'])
+        # no LOD bias: the map is written at the size SB cooks the EVE texture to, its bias already applied (import_cook.py cooks 0)
         st = dict(format='PF_DXT5' if img.shape[2] == 4 and kind == 'A' else {'A': 'PF_DXT1', 'N': 'PF_BC5', 'ORSS': 'PF_DXT5', 'NCE': 'PF_DXT5'}[kind], srgb=kind == 'A',
-                  compression='TC_Normalmap' if kind == 'N' else 'TC_Default', lod_group=base['lod_group'], lod_bias=base['lod_bias'])
+                  compression='TC_Normalmap' if kind == 'N' else 'TC_Default', lod_group=base['lod_group'])
         sha = hashlib.sha256(open(path, 'rb').read()).hexdigest(); key = (sha, *st.values()); same = s.__dict__.setdefault('_sha', {}).get(key)
         # another group (no seam zone on this texture) or mesh (a TypeB copy) baked the same map with the same import
         # settings: one texture for both. Two sources with other settings (V02_F1's NC_E: Project10 and World) keep two

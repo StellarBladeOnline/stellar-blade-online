@@ -26,8 +26,8 @@
 -- session, and gives the line to paste into trainer/aria.lua, trainer gesture plays one of trainer/gestures.lua's
 -- CLIPS on her. aria cape sets the UOffset of her cape, or the cape
 -- scalar named (one of trainer/paint.lua's CAPE_TUNE), aria grey the Desaturation of her body slots and aria skin
--- warms her skin (on, the default, or r,g,b each 0-2 as its BaseTint) or leaves the game's tint (off), on her body now and at her next spawns, until the
--- mod reloads (trainer/paint.lua): a game test tries values with them.
+-- warms her skin (on, the default, or r,g,b each 0-2 as its BaseTint) or leaves the game's tint (off), on her body now
+-- and at her next spawns, until the mod reloads (trainer/paint.lua): a game test tries values with them.
 -- o: state() and pick(id) (choice.lua's); use(i), left(id), band(), fix(band) and ready() (tools/use.lua's); store
 -- (progress/store.lua's); bought(id) the steps of a skill with those tried, nil while it is closed; try(id, node,
 -- steps) those steps (no id: none any more), false while a friend is linked; button() what the held grenade button does
@@ -38,8 +38,8 @@
 -- events(on) its events, false while a friend is linked; variant(id, want) store.lua's variant for the class of
 -- this save, false with no why while a friend is linked; rifle(on) whether the skills run with SBO's rifle out;
 -- drone(on) whether Long Shot fires the drone's missile. respec() and respec_price() (wiring.lua's classes.respec and
--- classes.respec_price); trainer() opens Aria's class screen; here() her place's line, or nil and why. look: cape(u, name),
--- grey(v) and skin(on) (trainer/paint.lua's), true when set on her body now. screen() (optional) opens
+-- classes.respec_price); trainer() opens Aria's class screen; here() her place's line, or nil and why. look: cape(u,
+-- name), grey(v) and skin(on) (trainer/paint.lua's), true when set on her body now. screen() (optional) opens
 -- the class tree screen: true, or false and why. Without it sbo class screen answers the use line.
 local Classes=require('fight.classes.classes')
 local Page=require('fight.classes.ui.page')

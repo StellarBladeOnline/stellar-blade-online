@@ -193,7 +193,8 @@ function View.new(o)
         local l=model.list()
         for i=1,Creator.SHOWN do
             local e=char and entries[l.top+i]
-            if e then v.rows[i].set(e.name,'',l.top+i==n and 'focus' or 'normal') -- The mock: names only.
+            if e then -- The mock: names only. An entry SB keeps from her is greyed.
+                v.rows[i].set(e.name,'',l.top+i==n and 'focus' or model.locked(l.top+i) and 'disabled' or 'normal')
             else v.rows[i].set('','','normal') end
         end
         v.more.show(char and l.more)
@@ -221,7 +222,8 @@ function View.new(o)
         local online=char or confirm and not title or title and tab==1 -- The title's Confirm fills five rows.
         v.online_mark.show(online)
         v.online.set(online and c.online or '')
-        v.note.set(online and (title and c.title_note or c.note) or '')
+        local dlc=(char or confirm) and model.locked()
+        v.note.set(dlc and c.dlc:format(dlc) or online and (title and c.title_note or c.note) or '')
         v.line.set(tab==1 and not signed and not title and c.steam:format(o.steam() or '')..'\n'..c.signin or '')
         local answer=tab==1 and signed and not title and (s.checking and c.checking or model.answer_text(w.sboname))
             or nil

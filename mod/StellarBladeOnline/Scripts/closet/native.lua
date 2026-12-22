@@ -25,10 +25,11 @@ if dll and package and package.loadlib then loaded,why=package.loadlib(dll,'*') 
 -- subclass of the game window, then nil). An older DLL without it: said once, nil. M.nav_presses_drop() forgets every
 -- press counted so far, a closet page opening (sbo_navdrop, 1 argument; it drops the left clicks too); an older DLL
 -- without it: said once, nil.
--- M.left_clicks() the left mouse button presses since the last call (0 to 16, the rest at the next call), counted from
--- the game window's messages: UE4SS's left mouse bind ran no click on the closet's pages in a game check
--- (sbo_clicks, 18 arguments: 2 + the presses; 1 not in front or no subclass of the game window, then nil). An older
--- DLL without it: said once, nil.
+-- M.left_clicks() the left mouse button presses since the last call, then its double clicks (0 to 16 each, the rest at
+-- the next call), counted from the game window's messages: UE4SS's left mouse bind ran no click on the closet's pages
+-- in a game check. A double click is the second press of an OS double click (WM_LBUTTONDBLCLK), never a press
+-- (sbo_clicks, 290 arguments: 2 + the presses + 17 * the doubles; 1 not in front or no subclass of the game window,
+-- then nil; an older DLL gives no double). An older DLL without it: said once, nil.
 M.pad_bits,M.pad_levels,M.held_keys,M.nav_held=nil,nil,nil,nil
 M.nav_presses,M.nav_presses_drop,M.left_clicks=nil,nil,nil
 if loaded then
@@ -69,15 +70,15 @@ if loaded then
     if missing.sbo_clicks then log('Native left clicks unavailable: '..missing.sbo_clicks)
     else
         function M.left_clicks()
-            local n=select('#',fns.sbo_clicks(table.unpack(zeros,1,18)))-2
-            if n>=0 then return n end
+            local n=select('#',fns.sbo_clicks(table.unpack(zeros,1,290)))-2
+            if n>=0 then return n%17,n//17 end
         end
     end
 end
 -- The closet's hold on SB's Equipment and Hair Salon input (closet/equip/page.lua, native/src/closet/equip_hold.h), run
 -- by the native part on the game thread: one export a level, n 0 (sbo_equip_hold_off: SB gets every action), 1
--- (_all: none but the pause key), 2 (_camera: none of the triggers and Cancel) or 3 (_pick: none of Confirm and the
--- triggers). How many of two arguments come back is the answer: 'set', or 'off' (not the pinned game build, sbo off, a
+-- (_all: none but the pause key), 2 (_camera: none of the triggers and Cancel) or 3 (_pick: no Confirm, in the Hair
+-- Salon neither trigger). How many of two arguments come back is the answer: 'set', or 'off' (not the pinned game build, sbo off, a
 -- slot that would not swap, or after its fault). Another mod's hook in a slot stays: ours calls it. An older DLL
 -- without the export: nil and why.
 local HOLDS={[0]='sbo_equip_hold_off','sbo_equip_hold_all','sbo_equip_hold_camera','sbo_equip_hold_pick'}
@@ -124,8 +125,9 @@ function M.top_presses()
     return nil,'sbo_equip_top_read answered '..got
 end
 -- The page presses (closet/equip/page.lua pages its own lists, native/src/closet/equip_hold.h PagePresses): SB's L2
--- and R2 (UI_LeftTrigger and UI_RightTrigger, pad or SB's keys) kept by a hold level. M.page_presses() the kept
--- presses since the last call as up (L2) and down (R2), 0 to 16 each, the rest at the next call
+-- and R2 (UI_LeftTrigger and UI_RightTrigger, pad or SB's keys) kept by a hold level, and at any level the keys 1 and 3
+-- from the game window's messages, a press once. M.page_presses() the presses since the last call as
+-- up (L2) and down (R2), 0 to 16 each, the rest at the next call
 -- (sbo_equip_page_read, 290 arguments: 2 + up + 17 * down, 1 off then nil). An older DLL without it: nil and why.
 local PAGE_ZEROS={}
 for i=1,290 do PAGE_ZEROS[i]=0 end

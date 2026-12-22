@@ -5,8 +5,9 @@
 -- entry opens it:
 -- 1. Connect: SB's loading screen with "Connecting to the SBO server..." over "Reading your characters" (o.stage's
 --    loading, online/entry/title/stage.lua). Then the sign-in, GET /v1/me/account and GET /v1/me/characters
---    (online/entry/api.lua). A build without the SBO sign-in, a server that does not answer, a closed world, a ban or
---    an error each show a message on the title with Try again and Back. Solo play stays open.
+--    (online/entry/api.lua). A build without the SBO sign-in, a server that does not answer, a closed world or an
+--    error each show a message on the title with Try again and Back. Solo play stays open. A ban shows the banned pane
+--    instead (see Bans below).
 --    With the list read, the load to the Online map (online/entry/map/, one level load): the zSBO_Online pak gate, the
 --    map's rows asked and read back, sbo-online.txt written with no character data and the map's arrival as the place
 --    (the env row SBO_Online_Arrival as the camp: SB's load takes its ZoneList[0], Zone_SBO_Online, as the zone),
@@ -40,9 +41,20 @@
 --    was sent before the select). The flow's screen closes. Once EVE stands on another map after the reload: SBO
 --    Xion's enter warp (world.maps.sboxion), then once EVE stands in SBO Xion realm on (online.mmo). A reload SB did
 --    not start in RELOAD_WAIT passes shows the message on the map. Every step logs one "entry: flow:" line.
+-- Bans (online/entry/ban.lua): a 403 banned answer to a call of the flow, or no answer while a ban is known (the status
+-- text's auth= line says banned: the sign-in refused for a ban, so the native part holds no token; or the flow holds
+-- one), shows the banned pane with the ban's card in place of the message: the flow loads nothing. On the Online map it
+-- asks SB's return to the title first, as Back does. The pane then shows at the title. Each such 403 with the server's
+-- card counts once for online.notices' sanction card (card()). The flow holds the ban (banned()) from then on, from a
+-- 403 banned to any caller of the API client (refused()), from the sign-in's ban and from a realm card of a ban that
+-- came since the first read (rcard=: a kick-ban in the world, a realm join refused). The next entry and Try again ask
+-- the server again; only a 2xx answer to a call of the flow says the ban is gone. online.entry's other callers wait
+-- while the flow holds a ban.
 -- view() gives the screen to draw: its kind, the words' keys, the slots and the cursor.
+local Ban=require('online.entry.ban')
 local Shell=require('online.entry.shell')
 local Map=require('online.entry.map.data')
+local Json=require('online.entry.json')
 local Flow={}
 -- The template of the shell (a shortcut save: online/saves/shell.h). shortcut: one fixed template; take the one she
 -- picks for the Online world once she has picked it.
@@ -61,13 +73,39 @@ Flow.MAP_WAIT,Flow.RELOAD_WAIT=240,240
 Flow.STUDIO_WAIT,Flow.TITLE_BACK=80,240
 Flow.SLOTS=3
 local function text_of(v) return type(v)=='string' and v or nil end
+-- A slot's closet look from the SBO server (GET /v1/me/characters' character.look): {body=, pieces={[slot]=piece}},
+-- or nil for none (no look yet, JSON null or a shape this client does not read). body is nil for a look of pieces over
+-- the suit of her save (JSON null). Such a look has a piece.
+function Flow.look_of(v)
+    if type(v)~='table' or type(v.pieces)~='table' then return nil end
+    local body=v.body
+    if body==Json.null then body=nil elseif not text_of(body) then return nil end
+    local pieces={}
+    for slot,piece in pairs(v.pieces) do
+        if type(slot)~='string' or not text_of(piece) then return nil end
+        pieces[slot]=piece
+    end
+    if body==nil and next(pieces)==nil then return nil end
+    return {body=body,pieces=pieces}
+end
+-- A look as one word, to see a change: its body ('-' for none), then each slot=piece sorted by slot. '-' for no look.
+function Flow.look_key(look)
+    if not look then return '-' end
+    local parts={}
+    for slot,piece in pairs(look.pieces) do parts[#parts+1]=slot..'='..piece end
+    table.sort(parts)
+    return (look.body or '-')..' '..table.concat(parts,' ')
+end
 
 -- o: api (online/entry/api.lua), log(line), signin() -> true, false (a build without the sign-in) or nil (unread),
--- ban() -> the auth line's ban reason or nil, write(name, text) -> ok, why, request(line) -> ok, why, wear(id) -> true,
+-- status() -> the status text or nil, write(name, text) -> ok, why, request(line) -> ok, why, wear(id) -> true,
 -- false and why, or nil (the characters module off), saves() -> the slot line's saves word or nil, continue() -> ok,
 -- why, world() -> a save is loaded, map() -> EVE's map or nil, xion (the SBO Xion map path), enter_xion() -> ok, why,
 -- realm_on() -> ok, why, zone_index(alias) -> an FName's index or nil, title() -> the title screen shows, stage() ->
--- the title stage (M.entry_title: its loading) or nil, travel(what) -> online.mmo's realm_travel (each map load
+-- the title stage (M.entry_title: its loading) or nil, played(id) (the closet's look store told the played slot's id
+-- once selected), keep(id, look) -> true, false and why, or nil (closet_wear_look: the server's look of that slot kept
+-- and worn by the closet), look(look) -> true, false and why, or nil (closet_studio_look: the map's stage dressed in a
+-- slot's look, nil: SB's look back), travel(what) -> online.mmo's realm_travel (each map load
 -- declared to the SBO relay first, realm wire 5; nil for none), creator() -> characters' character_title (open,
 -- close, enter, leave, state, hold) or nil, pawn(on, here) -> ok, why (EVE hidden and held still, or shown: free only off the Online
 -- map, here false), moving() -> EVE's movement mode is not MOVE_None,
@@ -89,10 +127,15 @@ function Flow.new(o)
     local typed='' -- The field's text as the view last gave it.
     local played=nil -- The character id the server selected at the last Play (played()).
     local played_equip=nil -- The server's equipped map (slot -> item) of that Play's GET /v1/me/online (equipped()).
+    local played_look=nil -- {look=} of that Play's slot as the server gave it (look()), a new table each Play.
     local black=false -- SB's loading screen is up with our lines.
     local played=nil -- The id of the slot's character whose load was asked last (played()).
     local trip=nil -- The load to the Online map after the connect's list: {step='rows'|'shell'|'map'|'studio', passes=,
     -- idle=}.
+    local ban=nil -- The ban's card while the flow holds one (see the top).
+    local carded=nil -- The last card of a 403 banned to a call of the flow, its n= the count of them (card()).
+    local rseen=nil -- The rcard= count last read.
+    local function status() return o.status and o.status() end
 
     local function words() return o.words() end
     local function stage() return o.stage and o.stage() or nil end
@@ -113,20 +156,53 @@ function Flow.new(o)
     end
     -- The character on the map's stage while the list shows: the slot under the cursor's (EVE for an empty or deleted
     -- slot), set again only when it changes (2026-12-07: the stage showed EVE over a slot holding Lily).
+    -- On EVE the slot's closet look goes over the stage's dress through the closet (o.look): the look the server keeps
+    -- for that slot (2026-12-20: the list showed the template EVE, not her hair or suit). Another character, an empty or
+    -- deleted slot and a slot with no look give SB's look back. A look the closet cannot put on yet (no studio found, its
+    -- catalogue not read) is asked again each pass, logged once.
     local dressed=nil
+    local looked=nil -- The look key the closet put on the stage, nil: none (SB's own).
+    local look_said=nil -- The look key whose wait was logged.
+    local function unlook()
+        if looked and looked~='-' and o.look then
+            local ok,why=o.look(nil)
+            log('entry: flow: the stage\'s closet look taken off'..(ok==false and ': '..tostring(why) or ''))
+        end
+        looked,look_said=nil,nil
+    end
+    local function put_look(look)
+        if not o.look then return end
+        local key=Flow.look_key(look)
+        if key==looked then return end
+        if key=='-' then return unlook() end
+        local ok,why=o.look(look)
+        if ok==nil and why==nil then return end -- The closet module is off: SB's look stays, nothing to take off.
+        if ok then
+            looked,look_said=key,nil
+            log('entry: flow: the stage wears the slot\'s closet look '..key)
+        elseif look_said~=key then
+            look_said=key
+            log('entry: flow: the slot\'s closet look '..key..' waits: '..tostring(why))
+        end
+    end
     local function dress()
         if screen~='slots' or not on_map() then return end
         local c=chars()
         if not (c and c.dress) or c.state()~='on' then return end
         local slot=slots[cursor]
         local want=slot and not slot.deleted_at and slot.model~='' and slot.model or 'eve'
-        if want==dressed then return end
-        dressed=want
-        local ok,why=c.dress(want)
-        log('entry: flow: the stage shows '..want..(ok and '' or ': '..tostring(why)))
+        if want~=dressed then
+            -- The closet's look off first: its give-back writes EVE's own parts on the stage, so after another
+            -- character's dress it would put EVE's body back over hers (review of 2026-12-20).
+            unlook()
+            dressed=want
+            local ok,why=c.dress(want)
+            log('entry: flow: the stage shows '..want..(ok and '' or ': '..tostring(why)))
+        end
+        put_look(want=='eve' and slot and not slot.deleted_at and slot.look or nil)
     end
     local function show(kind,b,n)
-        if kind~='slots' then dressed=nil end -- The creator or a message dresses the stage its own way.
+        if kind~='slots' then dressed=nil; unlook() end -- The creator or a message dresses the stage its own way.
         screen,body,note=kind,b,n
         log('entry: flow: screen '..kind..(b and ' ('..b[1]..')' or '')..(n and ' note '..n[1] or ''))
     end
@@ -143,24 +219,57 @@ function Flow.new(o)
         local st=stage()
         if st then st.loading.hide() end
     end
-    -- A failed call as the title's message. A ban whose card is of kind ban_owner is a license borrower's: ban_owner,
-    -- the card's owner_body, never the server's English reason.
-    local function failed(status,v)
+    -- SB's own return to the title from the Online map ("saves online back", see the top): true once asked, else false
+    -- and why. Our black goes: SB's own covers the return.
+    local function to_title()
+        local zone=o.zone_index(Map.ZONE)
+        if not zone then return false,Map.ZONE..' is no name in this game' end
+        load_declared()
+        local asked,why=o.request('saves online back '..zone)
+        if not asked then return false,why end
+        down()
+        load={step='title',passes=0}
+        return true
+    end
+    -- A failed call as the title's message, or the banned pane (see the top): a 403 banned, or no answer while a ban
+    -- is known: the sign-in's, or the one the flow holds (after a ban the sign-in's 429, its retry wait or a network
+    -- failure says nothing new). No answer shows the server-down text only while no ban is known.
+    local function failed(code,v)
         local err=type(v)=='table' and text_of(v.error) or nil
         local key='server_error'
-        if status==0 or (status==502 or status==503 or status==504) and not err then key='down'
+        if code==0 or (code==502 or code==503 or code==504) and not err then key='down'
         elseif err=='world_unreachable' then key='world_closed'
-        elseif status==403 and err=='banned' then
-            key=type(v.card)=='table' and v.card.kind=='ban_owner' and 'ban_owner' or 'banned'
-        elseif status==426 or status==403 and err and err:find('version') then key='update' end
-        local arg=key=='banned' and (text_of(v.reason) or o.ban()) or nil
+        elseif code==426 or code==403 and err and err:find('version') then key='update' end
+        local held=key=='down' and (code==0 and Ban.signin(status()) or ban)
+        if code==403 and err=='banned' or held then
+            local whole
+            if held then ban=held else ban,whole=Ban.answer(v) end
+            if whole then ban.n,carded=(carded and carded.n or 0)+1,ban end
+            log('entry: flow: banned from Online: the banned pane shows, nothing loads')
+            -- On the Online map: back to the title first, the pane there (tick()). The screen closes meanwhile.
+            if on_map() and not load and not trip and to_title() then
+                log('entry: flow: banned on the Online map: saves online back asked, the pane shows at the title')
+                load.ban=true
+                return self.shut()
+            end
+            down()
+            return show('message',{'ban',ban})
+        end
         down()
-        show('message',{key,arg})
+        show('message',{key})
     end
-    -- call(verb, path, body, on(status, value)): on runs only while this generation stands.
+    -- call(verb, path, body, on(status, value)): on runs only while this generation stands. A 2xx answer says that no
+    -- ban holds (see the top).
     local function call(verb,path,b,on)
         local g=gen
-        local ok,why=api.call(verb,path,b,function(status,v) if g==gen then on(status,v) end end)
+        local ok,why=api.call(verb,path,b,function(code,v)
+            if g~=gen then return end
+            if ban and code>=200 and code<300 then
+                ban=nil
+                log('entry: flow: the SBO server answered: the ban is gone')
+            end
+            on(code,v)
+        end)
         if not ok then
             log('entry: flow: call refused: '..tostring(why))
             failed(0,nil)
@@ -185,7 +294,8 @@ function Flow.new(o)
                     slots[i]={id=c.id,name=text_of(c.name) or '',model=text_of(c.model) or '',
                         level=math.tointeger(c.level) or 1,xp=math.tointeger(c.xp) or 0,
                         play=math.tointeger(c.play_seconds) or 0,place=text_of(c.last_place),
-                        login=text_of(c.last_login),deleted_at=text_of(c.deleted_at),purge_at=text_of(c.purge_at)}
+                        login=text_of(c.last_login),deleted_at=text_of(c.deleted_at),purge_at=text_of(c.purge_at),
+                        look=Flow.look_of(c.look),look_known=c.look==Json.null or Flow.look_of(c.look)~=nil}
                     local purge=slots[i].deleted_at and slots[i].purge_at
                     -- ISO 8601 UTC, compared on its first 19 characters (the server may add milliseconds).
                     slots[i].purging=purge and purge:sub(1,19)<=os.date('!%Y-%m-%dT%H:%M:%S',now()) or nil
@@ -340,7 +450,18 @@ function Flow.new(o)
             local err=type(v)=='table' and v.error
             if status==409 and err=='character_deleted' then return load_slots() end
             if status~=200 then return failed(status,v) end
-            played,played_equip=c.id,nil
+            -- The closet keeps each character's look under this id (the server's look "character"). It takes the
+            -- server's look of the slot: the server holds it for every PC the player plays on. A server that gives no
+            -- look (one older than its look route) changes nothing here and gets no look from this PC.
+            played,played_equip,played_look=c.id,nil,c.look_known and {look=c.look} or nil
+            if o.played then o.played(c.id) end
+            if not c.look_known then
+                log('entry: flow: the SBO server gives no closet look for '..c.id..': the closet keeps its own')
+            elseif o.keep then
+                local kept,kwhy=o.keep(c.id,c.look)
+                log('entry: flow: the closet keeps '..Flow.look_key(c.look)..' for '..c.id..(kept==true and ''
+                    or kept==nil and ': the closet module is off' or ': refused ('..tostring(kwhy)..')'))
+            end
             call('GET','/v1/me/online?character='..c.id,nil,function(st,state)
                 if st~=200 or type(state)~='table' then return failed(st,state) end
                 played_equip=type(state.equipped)=='table' and state.equipped or {}
@@ -373,6 +494,21 @@ function Flow.new(o)
     -- The server's equipped map of the last Play (online/entry/equip.lua starts from it), nil from a Play's select
     -- until its GET /v1/me/online answers.
     function self.equipped() return played_equip end
+    -- The flow holds a ban (see the top): online.entry's other callers wait.
+    function self.banned() return ban~=nil end
+    -- The card of the last 403 banned to a call of the flow with n= the count of them in this Lua load, or nil before
+    -- one: online.notices shows each new one once (online/notices/card.lua).
+    function self.card() return carded end
+    -- A 403 banned answer v to another caller of the API client (online/entry/api.lua's banned).
+    function self.refused(v)
+        if not ban then
+            log('entry: flow: an SBO server call refused for a ban: Online waits for the server\'s answer')
+        end
+        ban=Ban.answer(v)
+    end
+    -- {look=} of the last Play's slot as the server holds it (online/entry/closet_look.lua starts from it), nil before
+    -- a Play's select answered or when the server gave no look. A new table each Play.
+    function self.look() return played_look end
     function self.is_open() return screen~='closed' end
     -- The server id of the slot's character whose load was asked last, or nil before a Play. online.tour keys Lily's
     -- intro by it (one intro a character slot). shortcut: memory only, a Lua reload forgets it until the next Play.
@@ -412,22 +548,17 @@ function Flow.new(o)
         if c then c.close() end
         api.forget()
         log('entry: flow: closed')
+        dressed=nil
+        unlook()
         screen,body,note=('closed'),nil,nil
     end
     -- Closed by Back, Esc or sbo ui reset. On the Online map with no load under way: SB's return to the title (see the
     -- top), then the screen closes.
     function self.close()
         if screen~='closed' and not load and not trip and on_map() then
-            local zone=o.zone_index(Map.ZONE)
-            local asked,why=false,Map.ZONE..' is no name in this game'
-            if zone then
-                load_declared()
-                asked,why=o.request('saves online back '..zone)
-            end
+            local asked,why=to_title()
             if asked then
                 log('entry: flow: saves online back asked: SB returns to the title under its own black')
-                down()
-                load={step='title',passes=0}
             else
                 log('entry: flow: no way back to the title: '..tostring(why))
                 pawn(false)
@@ -539,9 +670,26 @@ function Flow.new(o)
             end
         end
     end
-    -- Each 250 ms: the call's answer, the hold again when SB set EVE's movement since (on the Online map before Play
-    -- or Back), then the load's steps.
+    -- The bans of the status text (see the top): the sign-in's, a realm card of a ban since the first read. The server-
+    -- down text shown for no answer whose auth= line was read before the sign-in's ban gives way to the banned pane.
+    local function watch()
+        local text=status()
+        local signin=Ban.signin(text)
+        if signin then ban=signin end
+        local r=Ban.read(text,'rcard')
+        if r then
+            if rseen and r.n>rseen and (r.kind=='ban' or r.kind=='ban_owner') then
+                ban=r
+                log('entry: flow: a realm card of a ban: Online waits for the SBO server\'s answer')
+            end
+            rseen=r.n
+        end
+        if signin and screen=='message' and body[1]=='down' then show('message',{'ban',signin}) end
+    end
+    -- Each 250 ms: the bans of the status text, the call's answer, the hold again when SB set EVE's movement since (on
+    -- the Online map before Play or Back), then the load's steps.
     function self.tick()
+        watch()
         api.tick()
         dress()
         if held and not load and o.moving and on_map() and o.moving() then
@@ -557,7 +705,9 @@ function Flow.new(o)
         if load.step=='title' then
             if o.title() then
                 log('entry: flow: back at the title')
+                local banned=load.ban
                 load=nil
+                if banned and ban then show('message',{'ban',ban}) end
             elseif load.passes>=Flow.TITLE_BACK then
                 log('entry: flow: SB did not return to the title in '..(Flow.TITLE_BACK//4)
                     ..' s (sbo-link.log says why): EVE is shown on the map, SB\'s game menu has Quit to Title')

@@ -7,11 +7,13 @@
 -- date; the focused one with its bar), the pane's rows for a filled and a deleted slot with its head and text moved
 -- under them, the key hints by slot; the delete screen's text box (typing()); a click on a slot picks it; the menu's
 -- input taken, released while the creator is open, given back BACK s after the close; the shade and the top bar only
--- at the title (a message there), never over the Online map's stage; the message screen (a license borrower's ban as
--- the card's owner_body); in every language the slot lines and the pane's rows within their columns.
+-- at the title (a message there), never over the Online map's stage; the message screen; the banned pane (a ban's
+-- card in her language, a license borrower's ban as the card's owner_body); in every language the slot lines and the
+-- pane's rows within their columns.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Screen=require('online.entry.ui.screen')
 local Flow=require('online.entry.flow')
+local Ban=require('online.entry.ban')
 local Json=require('online.entry.json')
 local T=require('ui.text')
 local Chat=require('core.line')
@@ -107,7 +109,7 @@ local black,creator_done=false,nil
 local stage={loading={show=function() black=true; return true end,hide=function() black=false; return true end}}
 local chars={open=function(o) creator_done=o.done; return true end,close=function() end}
 -- EVE on the Online map: the connect's list shows with no load.
-local flow=Flow.new({api=api,log=function() end,signin=function() return true end,ban=function() end,
+local flow=Flow.new({api=api,log=function() end,signin=function() return true end,status=function() end,
     write=function() return true end,request=function() return true end,
     saves=function() end,continue=function() return true end,world=function() return false end,
     title=function() return true end,map=function() return '/game/sbo_online/online_studio' end,xion='x',enter_xion=function() end,realm_on=function() end,
@@ -208,8 +210,10 @@ s.tick() -- Play's load under the black on the map: the input goes back to the g
 assert(not inputting and calls[#calls]=='input false entry',calls[#calls])
 s.nav('back')
 assert(not s.is_open() and not black and calls[#calls]=='sound close')
+assert(s.loading(),'SB is on its way back to the title')
 now=Screen.BACK
 s.tick()
+assert(not s.loading())
 assert(not inputting and calls[#calls]=='sound close','Nothing left to give back')
 
 -- Delete on slot 1: the text box in the pane has the keys; a wrong name says so under it.
@@ -234,11 +238,18 @@ s.tick()
 assert(shown.entry and v.title.s=='En ligne' and nv.text.s==w.down and v.who.s=='' and v.slots[1].name.s==''
     and v.enter2[1].s=='Réessayer' and not nv.mark.on)
 assert(shown.entry_shade,'The shade over the title')
--- A license borrower's ban: the card's owner_body in her language.
+-- A ban: the banned pane on the title over the shade: Banned from Online, the card's lines in her language, Try
+-- again and Back. A license borrower's: the card's owner_body, never the server's English reason.
+local CARD={kind='ban',reason='Speed hack',rule='4.2',case=12,['until']=1764724800000,appeal=true}
+s.nav('select'); answer(403,{error='banned',reason='Speed hack',card=CARD})
+s.tick()
+assert(shown.entry and shown.entry_shade and v.title.s==lang.card.title_ban and v.enter2[1].s=='Réessayer')
+assert(nv.text.s==Ban.lines(lang,(Ban.answer({card=CARD}))) and nv.text.s:find(lang.entry.solo_open,1,true),nv.text.s)
+assert(nv.text.s:find(lang.card.signed_case:format(12),1,true) and not nv.mark.on and v.who.s=='')
 s.nav('select'); answer(403,{error='banned',reason='The owner of the Steam license you play on is banned from Online.',
     card={kind='ban_owner'}})
 s.tick()
-assert(nv.text.s==lang.card.owner_body,nv.text.s)
+assert(nv.text.s:find(lang.card.owner_body,1,true)==1 and not nv.text.s:find('Steam license',1,true),nv.text.s)
 s.nav('back')
 assert(not shown.entry_shade and not shown.entry)
 

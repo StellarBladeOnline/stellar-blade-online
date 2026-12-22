@@ -33,12 +33,12 @@ was counted (`open`) needs New Game+ on that slot. For missions 1 to 3 it also n
 command, unless the save is in coop slot 5, which the replay save replaces. For the finales (13 to 15) it says to load the
 save once after the ending. In a replay save the slot named is that of the save it was made from.
 
-Missions 4, 5, 6, 7 and 10 are one whole quest each. Their name is the game's own title of that quest in the game's
-language, read at run time from its `QuestStringTable` (the keys `Quest_Epic_04_Title`, `Quest_Epic_06_Title`,
-`Quest_Epic_08_Title`, `Quest_Epic_Hidden` and `Quest_Epic_12_Title`). With `ui_language=english`, or while that table is
-not loaded, the row shows the area the mission plays in. The repository holds no quest title. The parts of a quest (1, 2,
-3, 8 and 9) and the finales have SBO's names, for example `Eidos 7: Abaddon` and `Ending: save Lily`, in every language
-table of `ui/text/` (`escalation.names`).
+Missions 4, 8, 9 and 12 are one whole quest each. Their name is the game's own title of that quest in the game's
+language, read at run time from its `QuestStringTable` (the keys `Quest_Epic_04_Title`, `Quest_Epic_08_Title`,
+`Quest_Epic_Hidden` and `Quest_Epic_12_Title`). With `ui_language=english`, or while that table is not loaded, the row
+shows the area the mission plays in. The repository holds no quest title. The parts of a quest (1, 2, 3, 5, 6, 7, 10 and
+11) and the finales have SBO's names, for example `Eidos 7: Abaddon` and `Ending: save Lily`, in every language table of
+`ui/text/` (`escalation.names`).
 
 The six names are one list in every language table of `ui/text/` (`difficulty`). The page, its notices and the class
 tree page read them there. A notice says each mission done with the tier's name and the count, another one each tier
@@ -129,12 +129,13 @@ complete it. They need a kill of `NST_M_ElderPhase2_01` or `NST_M_ExoSuit_01`. T
 (`FUN_141baf820`) compares that text with the dead character's CharacterTable row name. Survival Protocol's rows
 `RL_B_Elder_001` and `RL_B_ExoSuit_001` share only the Type text, which it does not read.
 
-The same read looks up the kill achievements of three missions in that set (`ending.h`'s `kKills`): 900124
-(`Kill_Character_DED_M_Opener_01`, Abaddon), 900125 (`Kill_Character_DED_M_GrubShooterElite_01`, the Corrupter) and 900138
-(`Kill_Character_SE_M_WeaponMasterA_01`, the second Belial fight at the Raphael Space Center). Each has
+The same read looks up the kill achievements of five missions in that set (`ending.h`'s `kKills`): 900124
+(`Kill_Character_DED_M_Opener_01`, Abaddon), 900125 (`Kill_Character_DED_M_GrubShooterElite_01`, the Corrupter), 900130
+(`Kill_Character_UME_M_Sawshark_01`, the Stalker), 900131 (`Kill_Character_UME_M_SkullJuggernaut_01`, the Juggernaut) and
+900138 (`Kill_Character_SE_M_WeaponMasterA_01`, the second Belial fight at the Raphael Space Center). Each has
 `bMaintainNewGamePlus` false in the AchievementTable. The game's New Game+ carry (`FUN_141cfa010`) keeps only rows with
 that flag set. Whether a New Game+ save also gets them back from its own achievement list is not read yet: a game test
-must show that missions 1, 2 and 8 read not done at a New Game+ start.
+must show that missions 1, 2, 5, 6 and 10 read not done at a New Game+ start.
 
 The read keeps the last save's answer for a moment after a load, as the New Game+ count does (the status line
 `mycycle=`, through `link.cycles()`). Each counts once it stood for 3 s on the same save. The count is read only while EVE
@@ -274,7 +275,7 @@ host plus one guest share enemies and story in a Coop session. Nothing of this i
 | `story/escalation/commands.lua` | `sbo difficulty` |
 | `story/escalation/online.lua` | The mission record of the Online save, mid-mission play |
 | `story/escalation/wiring.lua` | The save's key, the reads, the file |
-| `native/src/story/escalation/ending.h` | The achievements' lookup: the story's end and the three kills |
+| `native/src/story/escalation/ending.h` | The achievements' lookup: the story's end and the five kills |
 | `native/src/story/escalation/ending_game.inc` | The way to EVE's set once a second on the game thread, the status line `ending=` |
 | `native/src/story/escalation/missions.h` | The 15 missions from the quest unit and the achievements, the line's text |
 | `native/src/story/escalation/missions_game.inc` | That read once a second on the game thread, the status line `missions=` |

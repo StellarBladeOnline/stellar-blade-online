@@ -18,6 +18,12 @@ for lang,words in pairs(require('ui.text')) do
         end
     end
 end
+-- the waves' digits: as long as the wave, one a PER s, and both shut and open in each
+local Lengths=require('story.adam.voice.lengths')
+for wave,c in pairs(require('story.adam.voice.mouths')) do
+    assert(not c:find('%D') and c:find('0') and c:find('[89]'),wave)
+    assert(math.abs(#c/Mouth.RATE-Lengths[wave])<=Talk.PER,wave..': '..#c)
+end
 local t,face,w,loops,logs,bad=0,{},{},{},{},false
 local function new()
     t,face,w,loops,logs,bad=0,{},{},{},{},false

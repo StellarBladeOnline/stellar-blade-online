@@ -26,10 +26,12 @@ local function new(spot)
 end
 local function at(x,y,z,map) f.me={at={X=x,Y=y,Z=z},map=map or MAP} end
 
--- Shipped: the kiosk has no place yet. No hint, no press. SP is not asked.
+-- Shipped: far from the kiosk no hint, no press and SP is not asked. At its place, Nova's by the Tetrapod, the hint.
 local shipped=new()
 at(0,0,0)
 assert(shipped.hint()==nil and shipped.press()==false and #f.opened==0 and f.reads==0)
+at(-12475,18965,86); assert(shipped.hint().say(W)=='Raid bosses' and shipped.place().Y==18965)
+f.installed=false; assert(shipped.place()==nil,'Nothing answers there: no icon on the map'); f.installed=true
 
 local k=new({map=MAP,at={1000,2000,-100},radius=150})
 local function said() local h=k.hint(); return h and h.say(W) end
@@ -78,7 +80,7 @@ at(3000,2000,-100); assert(kn.hint()==nil and kn.press()==false and nova.talks==
 local shipped_nova=Kiosk.new({me=function() return f.me end,installed=function() return true end,
     under_way=function() return false end,open=function() end,
     nova={shown=function() return true end,open=function() nova.talks=nova.talks+1 end}})
-at(0,0,0); assert(shipped_nova.hint()==nil and shipped_nova.press()==false,'Shipped kiosk has no place: no Nova yet')
+at(0,0,0); assert(shipped_nova.hint()==nil and shipped_nova.press()==false and shipped_nova.place().X==-12475)
 f.installed=true
 
 print('kiosk_test ok')

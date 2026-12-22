@@ -11,7 +11,9 @@
 -- once per class, the two UFunctions and the two slot FNames. Tiers (DESIGN 10.4): a simple body's setup, the flip
 -- back and forth on the same actor, the realm view word on each change. Name tags (10.7): on full bodies with a name,
 -- drawn and under 30 m from her camera only, the text kept up with the name. Gear (10.2): by the file's gear bits, the
--- sword or the rifle at the hand socket on the full tier, the bike on both tiers, shown and hidden with no rebuild.
+-- sword or the rifle at the hand socket on the full tier, the bike on both tiers, shown and hidden with no rebuild;
+-- gear 8 (#240) the sword folded at SC_SwordingPoint, its mesh and its fold and unfold clips loaded for it alone, once
+-- each, none for a ponytail the outfit hides.
 -- The bench (DESIGN 13): post, hair and springs off on a full body, cold's core set skipped, all back on. The realm
 -- tick's time by part (online/mmo/took.lua, issue #226): each pass marks its parts in order, each asset load is timed
 -- with its path. A pass given the tick's status text reads no status of its own.
@@ -129,6 +131,8 @@ local Looks=require('online.mmo.bodies.looks')
 local Bodies=require('online.mmo.bodies.bodies')
 -- The view bits: SBO Xion's zone (type 5, like SB's solo areas) hides no body; an SB solo area and photo mode still do.
 assert(Bodies.view_bits('0',5,'Zone_SBO_Xion')==0,'SBO Xion counted as a solo area')
+assert(Bodies.view_bits('0',5,'Zone_SBO_Outlands_WL')==0 and Bodies.view_bits('0',5,'Zone_SBO_Outlands_GD')==0,
+    'Outlands counted as a solo area')
 assert(Bodies.view_bits('0',5,'Zone_Xion_10')==2 and Bodies.view_bits('0',2,nil)==2,'an SB solo area')
 assert(Bodies.view_bits('0',1,'Zone_Xion_10')==0 and Bodies.view_bits('0',nil,nil)==0,'an open area')
 assert(Bodies.view_bits('1',5,'Zone_SBO_Xion')==1 and Bodies.view_bits('1',3,'Zone_E03')==3,'photo mode')
@@ -515,7 +519,7 @@ do
     assert(count(logs,'the post-process AnimBP stays on')==said_before+1,'said once')
 end
 
--- Gear by the file's gear bits (online/mmo/bodies/feed.h's gear(): 1 the sword while combat or a move plays, 2 the
+-- Gear by the file's gear bits (online/mmo/bodies/feed.h's gear(): 1 the sword in hand while battle mode, 2 the
 -- rifle while anim bit 5, 4 the bike while state bit 3).
 do
     eve=her('EVE6')
@@ -541,7 +545,7 @@ do
     passes(B5)
     local actor=actor_of(30)
     assert(actor and not called('SetSkeletalMesh CH_W_Sword_01'),'no gear: no piece')
-    -- sword while combat: at the hand socket, never ticking, shown.
+    -- sword while combat: at the hand socket, ticking (its clips play, #240), shown.
     local mark=#calls
     files['sbo-realm-bodies.txt']=bodies_file({line('f',1)})
     passes(B5,2)
@@ -549,7 +553,7 @@ do
     assert(sword,'sword while combat')
     assert(since(mark,sword..' K2_AttachToComponent ')==1 and since(mark,sword..' K2_AttachToComponent C')==1)
     assert(called(sword..' K2_AttachToComponent'):find(' Weapon 0 0 0 false$'),'at the hand socket')
-    assert(since(mark,sword..' SetComponentTickEnabled false')==1 and since(mark,sword..' SetVisibility true false')==1)
+    assert(since(mark,sword..' SetComponentTickEnabled true')==1 and since(mark,sword..' SetVisibility true false')==1)
     passes(B5,2)
     assert(since(mark,sword..' SetVisibility')==1,'shown once')
     -- rifle while bit 5: the sword hidden, the rifle at the hand socket.
@@ -584,6 +588,22 @@ do
     passes(B5,2)
     assert(since(mark,sword..' SetVisibility false false')==1)
     assert(actor_of(30)==actor and since(start,'SetSkeletalMesh CH_W_Sword_01')==1,'the gear never rebuilds the body')
+    -- A gear mesh collected while kept (a map change, #239): never handed to SetSkeletalMesh again (in SB an access
+    -- violation no pcall catches); the next body that wants it gets the mesh loaded again.
+    files['sbo-realm-bodies.txt']=bodies_file({})
+    passes(B5,2)
+    memory[Paths.SWORD].alive=false
+    mesh(Paths.SWORD).name='CH_W_Sword_01_again'
+    local real_set=BASE.SetSkeletalMesh
+    BASE.SetSkeletalMesh=function(self,m)
+        assert(m.alive,'SetSkeletalMesh on a collected mesh: '..m.name)
+        return real_set(self,m)
+    end
+    mark=#calls
+    files['sbo-realm-bodies.txt']=bodies_file({line('f',1)})
+    passes(B5)
+    BASE.SetSkeletalMesh=real_set
+    assert(comp(mark,'CH_W_Sword_01_again'),'the sword loaded again for the new body')
     -- A gear mesh that does not load: said once, never drawn.
     eve=her('EVE7')
     memory[Paths.BIKE]=nil
@@ -592,6 +612,82 @@ do
     mark=#calls
     passes(B6)
     assert(count(logs,'bike: '..Paths.BIKE..' does not load')==1 and not comp(mark,'Adam_Vehicle_02'))
+end
+
+-- #240: gear 8 (feed.h's kGearHair, an EVE body out of battle mode) reaches build.gear: the sword mesh and its two
+-- clips load for it alone (GEAR_BITS), one a pass, each once; the sword at SC_SwordingPoint on the fold clip. Gear 1
+-- moves the same component to the hand socket. An outfit with the ponytail removed (option 2) shows no hair sword.
+do
+    eve=her('EVE8')
+    camera=nil
+    FName=function(s) return s end
+    mesh(Paths.SWORD); asset(Paths.SWORD_FOLD); asset(Paths.SWORD_DRAW)
+    local asked=0
+    BASE.DoesSocketExist=function(self,name)
+        asked=asked+1
+        calls[#calls+1]=self.name..' DoesSocketExist '..describe(name)
+        return true
+    end
+    local loads={}
+    local real_find=StaticFindObject
+    StaticFindObject=function(path)
+        loads[path]=(loads[path] or 0)+1
+        return real_find(path)
+    end
+    local Display=require('online.mmo.bodies.display')
+    assert(Display.read_bodies(bodies_file({('b 50 f 50 0 %s - 15'):format(ZERO)})).bodies[50].gear==15)
+    assert(Display.read_bodies(bodies_file({('b 50 f 50 0 %s - 16'):format(ZERO)}))==nil,'no gear bit above 8')
+    local B7=fresh()
+    status='realm_bodies slots=1 rb_need=-'
+    local function since(mark,pattern)
+        local n=0
+        for i=mark+1,#calls do if calls[i]:find(pattern,1,true) then n=n+1 end end
+        return n
+    end
+    local function last(pattern)
+        for i=#calls,1,-1 do if calls[i]:find(pattern,1,true) then return calls[i] end end
+    end
+    local mark=#calls
+    files['sbo-realm-bodies.txt']=bodies_file({('b 50 f 50 0 %s - 8'):format(ZERO)})
+    passes(B7)
+    local sword
+    for i=mark+1,#calls do sword=sword or calls[i]:match('^(%S+) SetSkeletalMesh CH_W_Sword_01$') end
+    assert(sword,'gear 8 alone loads and makes the sword')
+    assert(loads[Paths.SWORD]==1 and loads[Paths.SWORD_FOLD]==1 and loads[Paths.SWORD_DRAW]==1,
+        'the sword and its two clips loaded once each')
+    assert(last(sword..' K2_AttachToComponent'):find(' SC_SwordingPoint 0 0 0 false$'),'at the hair socket')
+    assert(since(mark,sword..' PlayAnimation Weapon_End false')==1 and
+        since(mark,sword..' SetVisibility true false')==1)
+    assert(since(mark,sword..' SetComponentTickEnabled true')==1 and asked==1)
+    mark=#calls
+    files['sbo-realm-bodies.txt']=bodies_file({('b 50 f 50 0 %s - 1'):format(ZERO)})
+    passes(B7,2)
+    assert(since(mark,sword..' K2_AttachToComponent')==1 and since(mark,'SetSkeletalMesh CH_W_Sword_01')==0)
+    assert(last(sword..' K2_AttachToComponent'):find(' Weapon 0 0 0 false$') and
+        since(mark,sword..' PlayAnimation Weapon_Start false')==1,'the same sword to the hand on the unfold clip')
+    -- A sword clip the engine collected (no sword plays it): loaded again once wanted.
+    memory[Paths.SWORD_FOLD].alive=false
+    asset(Paths.SWORD_FOLD)
+    passes(B7,2)
+    assert(loads[Paths.SWORD_FOLD]==2,'the collected fold clip loaded again')
+    -- Her ponytail removed (outfit byte 2 = 2): SB shows no sword in her hair; neither does her body.
+    eve=her('EVE8b')
+    local B8=fresh()
+    mark=#calls
+    files['sbo-realm-bodies.txt']=bodies_file({('b 51 f 51 0 0102%s - 8'):format(string.rep('00',22))})
+    passes(B8)
+    assert(since(mark,'SetSkeletalMesh CH_W_Sword_01')==0,'no hair sword without her ponytail')
+    -- A body mesh without SC_SwordingPoint: no sword in the hair, one log line for its look.
+    BASE.DoesSocketExist=function() return false end
+    eve=her('EVE8c')
+    local B9=fresh()
+    mark=#calls
+    files['sbo-realm-bodies.txt']=bodies_file({('b 52 f 52 0 %s - 8'):format(ZERO),('b 53 f 53 0 %s - 8'):format(ZERO)})
+    passes(B9)
+    assert(since(mark,' PlayAnimation Weapon_End')==0,'no socket: no hair sword')
+    assert(count(logs,'look 0: the body mesh has no SC_SwordingPoint: no sword in the hair')==1)
+    StaticFindObject=real_find
+    BASE.DoesSocketExist=nil
 end
 
 -- Sounds and effects (DESIGN 10.10). asset and sock lines: the five UFunctions and two default objects named by their

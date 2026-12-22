@@ -1322,6 +1322,59 @@ local tests = {
         StaticFindObject = find
         ok(good, why)
     end,
+    -- Game test of 1c86d0cc4 (Face Decorations' open 55 ms and a Crystal Drop wear 51 ms, each a synchronous load of
+    -- the ponytail's cloth it did not change): a wear finds the assets of the pieces it puts on only. A rewear (force)
+    -- still finds its piece's.
+    a_wear_finds_no_asset_of_a_piece_that_stays = function()
+        local w = world()
+        ok(w.wear({hair('SB.Hair_001')}))
+        local find, found = StaticFindObject, {}
+        StaticFindObject = function(p) found[#found + 1] = p; return find(p) end
+        local good, why = pcall(function()
+            ok(w.wear({hair('SB.Hair_001'), {fit = 'SB.FaceAccessory_001', slot = 'Glasses'}}))
+            local list = table.concat(found, ' ')
+            ok(list:find(glasses.at_path, 1, true), 'the new piece found: ' .. list)
+            for _, path in ipairs({h07.at_path, h07_anim.at_path, eve08_pony.at_path, tails[1].at_path}) do
+                ok(not list:find(path, 1, true), 'a piece that stays: ' .. path .. ' not found: ' .. list)
+            end
+            eq(w.eve.made[1].SkeletalMesh, glasses, 'the glasses on')
+            found = {}
+            ok(w.head.rewear('SB.Hair_001'))
+            ok(table.concat(found, ' '):find(h07.at_path, 1, true), 'a rewear finds its piece')
+        end)
+        StaticFindObject = find
+        ok(good, why)
+    end,
+    -- Game test of 86a9b4bcb (wear 100 and 61 ms after 'studio: warm async done'): an asset step that takes
+    -- Head.SYNC_SLOW s or more names what it resolved and its path, once a path a Lua load and once more when it is
+    -- slow again (game test of 1c86d0cc4: a reload after the collector freed it said nothing); a fast one says nothing.
+    a_slow_asset_step_names_its_path = function()
+        local w = world()
+        -- Each read steps 2x Head.SYNC_SLOW: a step of exactly SYNC_SLOW came out a float just under it in some runs.
+        local step = 2 * Head.SYNC_SLOW
+        local now, was = 0, Head.clock
+        Head.clock = function() now = now + step; return now end
+        local good, why = pcall(function()
+            ok(w.wear({hair('SB.Hair_001')}))
+            local mesh = ('head: mesh %s took %.0f ms on the game thread (a synchronous load)')
+                :format(h07.at_path, step * 1000)
+            local anim = ('head: AnimBP class %s took %.0f ms on the game thread (a synchronous load)')
+                :format(h07_anim.at_path, step * 1000)
+            eq(count(w.logs, mesh), 1, 'the mesh step') eq(count(w.logs, anim), 1, 'the AnimBP step')
+            ok(w.wear({hair('SB.Hair_024')})) ok(w.wear({hair('SB.Hair_001')}))
+            eq(count(w.logs, mesh), 1, 'once a path')
+            local again = mesh:gsub('%)$', ', again)')
+            eq(count(w.logs, again), 1, 'slow again: said once more')
+            ok(w.wear({hair('SB.Hair_024')})) ok(w.wear({hair('SB.Hair_001')}))
+            eq(count(w.logs, again), 1, 'then no more')
+            Head.clock = function() return now end
+            local fast = world() -- A new Lua load's head: nothing said yet.
+            ok(fast.wear({hair('SB.Hair_001')}))
+            for _, l in ipairs(fast.logs) do ok(not l:find('synchronous load', 1, true), l) end
+        end)
+        Head.clock = was
+        ok(good, why)
+    end,
     -- Measured in game (the restore's head-pieces frame 17 ms): a wear over Dress.SLOW names its phases; a fast
     -- one says nothing more.
     a_slow_head_wear_names_its_phases = function()

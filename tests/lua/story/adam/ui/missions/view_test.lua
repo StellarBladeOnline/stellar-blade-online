@@ -7,8 +7,9 @@
 -- and the boss asked for once the focus rested, faded in once loaded, swapped after a fade out; a picture that is not
 -- on this PC logged once; the same mission started by keys alone and by clicks alone; a click beside everything does
 -- nothing; the tier by its keys and by a click; the thin frame under the mouse; the frames from the keep, each set
--- once; Back, a fight, a cutscene and a lost view close it, the input back BACK s later; stop() at once. No engine
--- lookup. Every language: the longest texts fit their places.
+-- once; Back, a fight, a cutscene and a lost view close it, the input back BACK s later, asked again until the kit
+-- gives it; taken again after the host's join question; stop() at once. No engine lookup. Every language: the longest
+-- texts fit their places.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 for _,name in ipairs({'LoadAsset','StaticFindObject','FindAllOf','FindFirstOf'}) do
     _G[name]=function() error(name..' called') end
@@ -68,9 +69,12 @@ function kit.show(_,on) kit.shown=on end
 function kit.fade(_,a) kit.alpha=a end
 function kit.sound(n) kit.sounds[#kit.sounds+1]=n end
 function kit.pointer() return kit.x,kit.y end
+local function holds() return kit.inputs[#kit.inputs]==true end
+function kit.holding() return kit.asks==true or holds() end -- kit.asks: the host's join question holds the input.
+-- As the kit: a change only, none with no player controller (kit.gone).
 function kit.input(on,who,mouse,again)
     assert(who==View.GROUP and (not on or mouse and again))
-    kit.inputs[#kit.inputs+1]=on
+    if on~=holds() and not kit.gone then kit.inputs[#kit.inputs+1]=on end
 end
 _G.FText=function(t) return t end
 _G.FName=function(t) return t end
@@ -87,7 +91,6 @@ end
 function kit.alive(rec) return rec and not rec.dropped and rec.o or nil end
 function kit.drop(rec) if rec then rec.dropped=true end end
 function kit.warm_part() end
-local function holds() return kit.inputs[#kit.inputs]==true end
 -- the keep, the loader, the emblems, the frame loop
 local served,keep=true,{}
 function keep.serves() return served end
@@ -224,6 +227,16 @@ assert(screen.open()); gone=true; screen.tick(); assert(not screen.is_open() and
 frames(0.05); assert(kit.shown,'a close during the open fades out too'); clock=clock+1; screen.tick(); frames(1); assert(not kit.shown)
 assert(screen.open()); kit.ready=false; screen.tick(); assert(not screen.is_open() and not kit.shown,'its view went: hidden at once')
 kit.ready=true; clock=clock+1; screen.tick(); frames(1); assert(not holds())
+-- no player controller when the input is due back (a map change), or at stop(): asked again until it is given
+for _,ends in ipairs({screen.tick,screen.stop}) do
+    assert(screen.open() and holds()); kit.gone=true; screen.nav('back'); frames(1); ends()
+    assert(holds(),'no controller')
+    kit.gone=nil; ends(); assert(not holds(),'the controller is there: the input back')
+end
+-- the host's join question over the screen: its input left alone, taken again once the question gave it to the game
+assert(screen.open()); kit.asks=true; kit.inputs[#kit.inputs+1]=false; screen.tick(); assert(not holds())
+kit.asks=nil; screen.tick(); assert(holds() and screen.is_open(),'the input the screen\'s again')
+screen.nav('back'); clock=clock+1; screen.tick(); frames(1); assert(not holds())
 -- a new build of the root (a map change): the emblems, frames and pictures set again
 rebuild(); v=view; read=0; for _=1,8 do screen.tick() end; assert(read==7 and v.tiers[6].emblem.tex=='emblem:extinction')
 assert(screen.open()); frames(1); screen.tick(); assert(shown('picture') and v.lit.img.tex)

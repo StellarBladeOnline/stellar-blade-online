@@ -7,13 +7,14 @@
 -- list holds End Conversation only. With a class the first talk plays the set first (the framing line) once:
 -- o.seen() false, then o.mark(). A later talk opens the list at once: the repeat sets wait for approved lines.
 -- The list: Missions (o.missions(): his missions page), Squad (o.squad(): the Starfall Squad's ready check) and End
--- Conversation. A refusal (false, why) is said with o.say and the list stays. Adam has no voice yet (subtitles only,
--- answer 90): a line shows LINE s plus PER s a character, at least MIN s. Select or Back skips it. Back on the list
--- ends the talk. ui/talk_box.lua draws view().
-local Talk={MIN=2.0,PER=0.055,LINE=0.6}
+-- Conversation. A refusal (false, why) is said with o.say and the list stays. A voiced line shows for its wave's
+-- length plus GAP s. Without its wave it shows LINE s plus PER s a character, at least MIN s. Select or Back skips it.
+-- Back on the list ends the talk. ui/talk_box.lua draws view().
+local Talk={MIN=2.0,PER=0.055,LINE=0.6,GAP=0.35}
 -- o: words() (ui/text's table), class() the class played or nil, seen() whether the framing line was heard, mark()
 -- marks it heard, missions() (ok, why), squad() (ok, why), say(f) a notice, now() in s; speak(key,text,secs) (optional)
--- at each line, its key <set>_<number>, and speak(nil) once none shows: his mouth and his gesture.
+-- at each line, its key <set>_<number>: his voice, his mouth and his gesture. It returns the wave's seconds, or nil
+-- when no wave plays. speak(nil) once none shows.
 function Talk.new(o)
     local self={}
     local now=o.now or os.clock
@@ -31,8 +32,8 @@ function Talk.new(o)
     local function show(i)
         at=i
         local secs=math.max(Talk.MIN,Talk.LINE+#lines[i]*Talk.PER)
-        until_t=now()+secs
-        speak(('%s_%02d'):format(kind,i),lines[i],secs)
+        local voiced=speak(('%s_%02d'):format(kind,i),lines[i],secs)
+        until_t=now()+(voiced and voiced+Talk.GAP or secs)
     end
     local function list_rows()
         local t=T().rows

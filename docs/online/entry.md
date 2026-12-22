@@ -32,9 +32,9 @@ flow closes. The mouse cursor shows while the flow has the input. SB takes the i
 another window. The kit then takes it again within 0.5 s, so the flow stays open.
 
 1. Connect. The flow asks `GET /v1/me/account`. The native part signs in first when no sign-in holds. A build without
-   the sign-in, a server that does not answer, a closed world (`503 world_unreachable`), a ban, a refused mod version
-   or a server error each show a message with Try again and Back. Solo play stays open. A ban whose card is of kind
-   `ban_owner` (a license borrower) shows the card's `owner_body`, never the server's English reason.
+   the sign-in, a server that does not answer, a closed world (`503 world_unreachable`), a refused mod version or a
+   server error each show a message with Try again and Back. Solo play stays open. A ban shows the banned pane (see
+   [Bans](#bans)). Each entry asks the server this way before anything loads, also with a token kept from earlier.
    With the slots read, the flow loads the Online map in one level load (`online/entry/map/`):
    - the `zSBO_Online` pak must be in `~mods` or `LogicMods` (`core/pak_gate.lua`);
    - the native part adds the `onlinemap` rows (`native/src/online/entry/map/map_rows.h`): the world row
@@ -78,6 +78,44 @@ another window. The kit then takes it again within 0.5 s, so the flow stays open
 
 A reload SB never starts in 60 s (its guard refused it: sbo-link.log has the `online play` line), a missing
 `Zone_SBO_Online` name or a refused word shows the failed message on the map with Try again.
+
+### Bans
+
+SBO-Server refuses every player route of a player under a play sanction with `403 banned` and the sanction card, the
+sign-in included (see [The sanction card](notices.md#the-sanction-card)). The ban is for Online only: solo play and
+Coop stay open.
+
+This needs SBO-Server 192cc6e or later on the server first. An older one checks the ban at the sign-in, the realm join
+and the Online writes only. It answers `GET /v1/me/account` with 200 to a token signed before the ban, so the flow's
+first call clears the ban it holds and the Online save loads. Deploy the server before this mod, or with it.
+
+- A `403 banned` to a call of the flow shows the banned pane in place of the message. Nothing loads. The pane's title
+  is "Banned from Online". Its lines are the card's: the reason ("No reason given." when the server's cleaning left
+  none), the rule, the end in her local date and time or Permanent, "SBO staff" with the case number, "You can appeal
+  from the Notices page." when the card offers an appeal, then "Solo play stays open." The server refuses her Notices
+  page and her appeal while the ban holds: she appeals once it has ended. A license borrower's ban shows
+  the card's `owner_body` and its end, never the owner's reason, rule or case. A 403 from an older server with no card
+  shows its reason alone, with no end line.
+- A `403 banned` on the Online map (the list, the creator's calls, Delete, Restore, Play's select and its
+  `GET /v1/me/online`, Try again there) first asks SB's return to the title, as Back does. The flow's screen closes
+  while SB returns. The pane shows once the title shows. Nothing of the Online save stays loaded.
+- No answer while the status file's `auth=` line says `banned` (the sign-in was refused for a ban, so the native part
+  holds no token) shows the banned pane with the sign-in's `acard=` card. No answer while the flow holds a ban shows
+  that ban's pane: after a ban the sign-in's `429` (5 sign-ins a minute), its retry wait or a network failure says
+  nothing new. It never shows "The SBO server does not answer" for a ban. When the answer is read one pass before the
+  `auth=` line, the pane takes the message's place at the next pass. With no ban known, no answer keeps the server-down
+  message.
+- Each `403 banned` with the server's card to a call of the flow is counted. online.notices shows each new one on the
+  sanction card, with no pause (online.entry's `entry_card` export).
+- The flow holds the ban from then on. It also takes one from a `403 banned` to another caller of the API client
+  (online.notices, Survival Protocol, her outfit, the play rules), from the sign-in's ban and from a realm card of kind
+  `ban` or `ban_owner` that came since the first read of the Lua load (`rcard=`: a ban in the shared world, a realm
+  join refused for a ban). While it holds one, `entry_api`'s `ready()` is false. The play rules and her outfit wait
+  too: only the flow asks the server.
+- The next Online entry and Try again ask the server again. Still banned: the card shows again, then the pane. A 2xx
+  answer to a call of the flow says the ban is gone: the flow goes on as usual. After a sign-in refused for a ban, a
+  call of the flow that waits for a token signs in again at once, with no retry wait (see
+  [SBO sign-in](auth.md#bans)).
 
 ### Back to the title
 
@@ -123,7 +161,8 @@ status 0.
 `GET /v1/rules`, which answers `{"rules":{"<name>":<value>,...},"version":<n>}`. A value is a number, `true`, `false` or
 a text, as `sbo-settings.txt` wrote it before. It asks once the sign-in holds (the `realm=` line says `signin=1`), then
 every 600 s. A failed call is tried again 60 s later. It asks only while the Online flow is closed, no load runs and the
-title does not show, so its call never meets one of the flow's. The last good answer stays until the mod reloads, never
+title does not show, so its call never meets one of the flow's. It does not ask while the flow holds a ban
+([Bans](#bans)). The last good answer stays until the mod reloads, never
 in a file. The module exports it as `entry_rules`; `main/rules.lua` applies it in Online only. In solo and Coop the
 play rules come from `sbo-settings.txt`. Its lines in `UE4SS.log` start with `[SBO][EN] entry: rules:`.
 
@@ -158,22 +197,48 @@ once it read her outfit again, also when the outfit did not change.
 EVE keeps a refused piece on her own screen until the next load, which dresses her from the server's items. Solo and
 Coop send nothing. Its lines in `UE4SS.log` start with `[SBO][EN] entry: equip:`.
 
+### Each character's closet look
+
+The SBO server keeps one closet look per Online character: a body and at most one piece per slot, or none. Bodies
+and pieces are SBO's curated entries and SB's stock suits, hair, ponytails, earrings and glasses (`SB.<row>`,
+Schizo's rule of 2026-12-20). Pieces of other mods are never part of it. A look with body `null` holds pieces over
+the suit of her save. `GET /v1/me/characters` gives it as each character's `look`. The closet module holds the same
+looks on this PC (`closet_online_look`, `closet_wear_look`, `closet_studio_look` and `closet_online_character`, in
+`docs/closet/closet.md`).
+
+- **The select screen.** On an EVE slot the stage wears that slot's look over SB's dress (`closet_studio_look`).
+  Another character, an empty or deleted slot and a slot with no look show SB's look. Before another character's
+  dress the look comes off: the closet's give-back writes EVE's own parts on the stage. A look the closet cannot put
+  on yet (no studio found) is asked again each pass. `UE4SS.log` says `the slot's closet look ... waits: <why>` once.
+  The look comes off the stage when the list goes (Play, the creator, a message, Back, `sbo off`).
+- **Play.** After the select the closet is told the slot's id and keeps the server's look of that slot
+  (`closet_wear_look`). It wears it once EVE stands in a world. The server's look wins over the one this PC kept. A
+  server with no look route gives no `look` key: then the closet keeps its own and nothing goes to the server.
+- **A change.** `online/entry/closet_look.lua` sends the look EVE wears with `PUT /v1/me/look`
+  `{"character","look"}` when it differs from the server's. Nothing goes until EVE is seen in the server's look in a
+  world off the Online map: before that she may still wear the look of before the Play. A server look this PC cannot
+  wear never arms it, so the server's look stays. A changed look goes once it held 5 s. `look` is null only when the
+  closet says `none` (the closet wears nothing). A look that is no Online look (`other`, a piece of another mod)
+  sends nothing. A 200 is held. A 400 (`bad_look` and its why) is logged and the look does not go
+  again until it changes. A 503 `closet_closed` (the server has no curated list) or a 404 waits 300 s. Anything else
+  goes again 30 s later. Solo and Coop send nothing. Its lines start with `[SBO][EN] entry: closet look:`.
+
+What other players see of the look waits for MotherSphere (design board #212, Q6 and Q13).
+
 ## The title look
 
 On SB's title screen the entry also shows SBO's own title movie and plays SBO's title music. No game file is
 replaced.
 
-- Movie: `SB/Content/Movies/SBO_Title.bk2` (Bink 2, 2458x1440, 24 fps, 214 frames, a seamless loop). SB plays its
-  title movie with UE's Bink movie streamer, a native object (`online/entry/movie.h`). The DLL swaps the streamer's
-  `Init` slot (`0x145ab9e48`, SB's `Init` `0x141515450`) for a hook. For each `Init` call the hook renames every
-  playlist name that starts with `EVE_Title` or `TITLE_mov` to `SBO_Title` in place. It gives the caller's list back
-  after the call. The streamer has copied the names by then, so it opens `Movies/SBO_Title.bk2` and loops it.
-  SB starts the title streamer at boot, before the DLL's first pass. So the DLL also hooks the streamer's tick
-  (`0x145ab9e58`, SB's tick `0x141515610`). At the first tick the hook renames the stock names in the streamer's own
-  list. If the movie playing was one of them, it calls SB's close (`0x141516c40`) and steps the index back. SB's tick
-  then opens that entry again as `SBO_Title`.
-  `sbo off` and a fault put SB's `Init` back in the slot. Without the file the slot is never swapped and SB's movie
-  stays. The log names each list the streamer gets: `title movie: SB plays <names>`.
+- Movie (`online/entry/look/look.lua` over `online/entry/look/engine.lua`): `SB/Content/Movies/SBO_Title.bk2`
+  (Bink 2, 2458x1440, 24 fps, 214 frames, a seamless loop). SB's title widget `WB_Lobby_C` plays
+  `Movies/EVE_Title.bk2` or, by the ending seen, `Movies/EVE_Title_Fusion.bk2` in its own player, the asset
+  `TitleMediaPlayer`. Each tick at the title that finds one of them open there opens SBO's in its place. The log says
+  `look: movie Movies/EVE_Title.bk2 -> Movies/SBO_Title.bk2`.
+  SB draws the movie larger than the screen, because its own movies have a spare edge for wide screens. SBO's has
+  none. While it plays, the widget's picture `BinkMedia` is scaled until the movie just covers the screen.
+  `sbo off` at the title gives the picture its scale back and lets SB open its own movie. Without the file SB's movie
+  stays.
 - Music (`online/entry/look/look.lua` over `online/entry/look/engine.lua`): `/Game/Sound/SBO/Title/Music/Title_loop`,
   a looping SoundWave in the `zSBO_Title_P` pak. SB's music classes
   are muted with a SoundMix while the title shows, and the loop plays at the game's Music slider times its Master
@@ -216,6 +281,11 @@ in `sbo-link.log` as `entry api <n>: <verb> <path>: http <status>`, never its bo
 | `entry: flow: load stopped: <why>` | A load step failed: the title shows the message |
 | `entry: flow: the Online map pak ...`, `onlinemap rows: ...`, `entry: flow: EVE stands on the Online map: the list shows` | The load to the Online map after the connect |
 | `entry: flow: the load to the Online map stopped: <why>` | That load failed: the message shows |
+| `entry: flow: banned from Online: the banned pane shows, nothing loads` | A call of the flow refused for a ban, or no answer while a ban is known |
+| `entry: flow: banned on the Online map: saves online back asked, the pane shows at the title` | That refusal on the Online map: SB returns to the title first |
+| `entry: flow: the SBO server answered: the ban is gone` | A 2xx answer to a call of the flow while a ban was known |
+| `entry: flow: a realm card of a ban: Online waits for the SBO server's answer` | A new `rcard=` card of a ban |
+| `entry: flow: an SBO server call refused for a ban: Online waits for the server's answer` | A `403 banned` to any caller of the API client while no ban was known. For the flow's own first refusal it comes just before `banned from Online` |
 | `entry: title visit <n> left: ...` | The counts of the visit |
 | `entry: SBO Xion: newestsave=...` | Once a stay in SBO Xion |
 

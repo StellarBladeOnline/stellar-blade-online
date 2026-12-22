@@ -24,7 +24,9 @@ local function region(name,maps,flags)
     end
 end
 local LOBBY='/game/sbo_lobby/'
-region('wasteland',{'/game/art/bg/worldmap/e03_wasteland_p/e03_wasteland_p'},{})
+-- Outlands (world/maps/outlands), the Online world map of the Wasteland, Exile's Road and the Great Desert: the
+-- Wasteland's row, its own region; Regions.PLACES gives the Great Desert's north of Exile's Road's sky band.
+region('wasteland',{'/game/art/bg/worldmap/e03_wasteland_p/e03_wasteland_p','/game/sbo_world/outlands_p'},{})
 region('desert',{'/game/art/bg/worldmap/e05_greatdesert_p/e05_greatdesert_p'},{})
 region('eidos7',{'/game/art/bg/worldmap/level_p/f02'},{})
 region('eidos9',{'/game/art/bg/worldmap/level_p/f01'},{})
@@ -41,5 +43,49 @@ region('halls',{LOBBY..'lobby_hotel',LOBBY..'lobby_station',LOBBY..'lobby_cloist
 
 -- The region of a map: {name=, index=, precip=, engine=, dry=}, or nil.
 function Regions.of(map) return map and Regions.MAPS[map] or nil end
+
+-- Weather regions by place, on a map whose region follows the player (a map that holds several regions: each env
+-- volume draws the weather of the region at its own position; the player's region is the one at EVE's place). place:
+-- the map's number in native/src/game/worldclock.h's kPlaces, which holds the same rows in the same order
+-- (tests/tools/regions_test.py compares them): the sky pass draws each env volume with the region of its own place.
+-- The first row whose box (cm, the map's frame: X north, Y east) holds a place gives its region, else the map's own
+-- (MAPS). band (cm): the width of the crossfade centred on the row's low-X edge, where the map's env volumes
+-- cross-fade the sky; Regions.at gives the weight of the region on each side.
+Regions.PLACES={
+    -- Outlands: north of X 2900 m, the middle of Exile's Road's 1 km sky band X 2400..3400 m around the Solar Tower,
+    -- the Great Desert.
+    ['/game/sbo_world/outlands_p']={place=1,rows={{name='desert',x0=290000,x1=1048576,y0=-1048576,y1=1048576,
+        band=100000}}},
+}
+local placed={} -- map -> region name -> its row on that map: the region's flags and the map's place number.
+local function placed_row(map,name)
+    placed[map]=placed[map] or {}
+    if not placed[map][name] then
+        local own=Regions.MAPS[map]
+        local r=own.name==name and own or {name=name,index=INDEX[name],precip=true,engine=false,dry=false}
+        placed[map][name]={name=r.name,index=r.index,precip=r.precip,engine=r.engine,dry=r.dry,
+            place=Regions.PLACES[map].place}
+    end
+    return placed[map][name]
+end
+
+-- The region at (x, y) cm on map and its weight there: on a map of PLACES the row that holds the place (place= its
+-- number), weight 1, or 0.5 to 1 inside a band, where the other side's region holds the rest; elsewhere Regions.of(map)
+-- and 1; nil for a map with no region.
+function Regions.at(map,x,y)
+    local p=map and Regions.PLACES[map]
+    if not p then
+        local own=Regions.of(map)
+        return own,own and 1 or nil
+    end
+    for _,r in ipairs(p.rows) do
+        if y>=r.y0 and y<r.y1 and x<r.x1 then
+            local half=(r.band or 0)/2
+            if x>=r.x0 then return placed_row(map,r.name),x<r.x0+half and 0.5+(x-r.x0)/r.band or 1 end
+            if x>=r.x0-half then return placed_row(map,Regions.MAPS[map].name),0.5+(r.x0-x)/r.band end
+        end
+    end
+    return placed_row(map,Regions.MAPS[map].name),1
+end
 
 return Regions

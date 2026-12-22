@@ -51,7 +51,7 @@
 --     than EVE is worn (Buttons.EVE_ONLY; nil or no eve: EVE), grid=fn -> {{id, empty}, ...}|nil (closet/equip/page_model.lua's
 --     grid() while the page shows the Mix and Match grid: those ids in place of shown's)}
 -- Buttons.new(o) -> {tick(), focused() -> region|nil, focus_seen(prev) -> region|nil, hovered() -> region|nil, under(x, y) -> region|nil, line,
---     sb_hovered() -> bool, sb_tile(hover) -> SB's tile name|nil, info() -> string,
+--     sb_hovered() -> bool, sb_tile(hover) -> SB's tile name|nil, the hovered one alone|nil, info() -> string,
 --     focus(region), forget(), stop(), grid_on() -> bool, built() -> bool, title(text)}
 -- Grid mode (Schizo 7 Dec 2026, region grid): Buttons.GRID_PER tiles to a row under our title copy, SB's own children of
 -- VerticalBox_0 Hidden (their space kept, so our rows draw where they do today) and given back by remove_all, no move
@@ -360,12 +360,13 @@ local function default_controller(m)
 end
 local MISS_EVERY=1 -- s between two looks for a missing piece (each may walk).
 -- The slots a region's page lists (slots: closet/slots.lua). Head has no hair (SB's Hair Salon holds hairs and
--- ponytails) and no earring (SB's Earring list holds it).
+-- ponytails). Closet menu game test (2026-12-20): SB's Earring list never opens for a character who owns no earring
+-- (a new Online character), so Head lists the earring slot with the glasses: its stock earrings are reached there.
 function Buttons.slots(id,slots)
     local out={}
     local skip={}
     if id=='head' then
-        for _,k in ipairs({'hair','earring'}) do for _,s in ipairs(Rows.SLOTS[k] or {}) do skip[s]=true end end
+        for _,s in ipairs(Rows.SLOTS.hair) do skip[s]=true end
     end
     for _,s in ipairs(slots.in_menu(id)) do if not skip[s] then out[#out+1]=s end end
     return out
@@ -1205,7 +1206,7 @@ function Buttons.new(o)
     -- closet's worn fit there (closet/equip/sb_tile.lua). hover: read the mouse on SB's tiles now, as hovered() does on
     -- ours (the tile's IsHovered, else its inner UMG Buttons'), on the widgets found under the main tab (no walk); else
     -- the last read's answer stands. The focus is the tile focus_seen saw keep it (sbf), no engine call. No table or
-    -- string is made.
+    -- string is made. The second answer is the hovered tile alone (no focus), for a click (review of 7ba59c6fc).
     local function sb_hover_read()
         for i=1,#SB_TILES do
             local w=U.valid(found[SB_TILES[i]])
@@ -1222,7 +1223,7 @@ function Buttons.new(o)
     end
     function self.sb_tile(hover)
         if hover then sb_hov=sb_hover_read() end
-        return sb_hov or sbf and sbf.name or nil
+        return sb_hov or sbf and sbf.name or nil,sb_hov
     end
     -- S5 (game check of 2779a9bc: a click on the still pointer on Presets read 'presets copy 0/1, button 0'): the
     -- region of our tile whose on-screen rectangle holds x, y, and the line for the log. x, y are in

@@ -2,11 +2,11 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/ui/tree/view.lua over the fake kit with the real model and store: the base group and the 4 lane groups,
--- all taking the mouse; the two pages by LB and RB and by clicks, the skills not in the game yet; the open (refused with another
--- screen open, the kit off or no class); the dots (bought, sold at this tier); the same step bought by keys alone and
--- by clicks alone, a skill opened, a variant bought and switched; the mouse alone moves no focus; every row reached by
--- the arrows and by clicks; a hover ring on another node only; textures set once; the guards; Back; every place inside
--- its lane; every language's longest texts in their places.
+-- all taking the mouse; the two pages by LB and RB and by clicks, the skills not in the game yet; the open (refused
+-- with another screen open, the kit off or no class); the dots (bought, sold at this tier); the same step bought by
+-- keys alone and by clicks alone, a skill opened, a variant bought and switched; the mouse alone moves no focus; every
+-- row reached by the arrows and by clicks; a hover ring on another node only; textures set once; the guards; Back;
+-- every place inside its lane; every language's longest texts in their places.
 local F=dofile('tests/lua/fight/classes/ui/screens.lua')
 local View=require('fight.classes.ui.tree.view')
 local Model=require('fight.classes.ui.tree.model')

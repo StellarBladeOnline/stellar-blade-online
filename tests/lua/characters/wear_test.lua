@@ -129,7 +129,7 @@ local function world()
     package.loaded['core.unreal']=nil
     local U=require('core.unreal')
     U.her=function(pawn) return pawn and pawn.is_eve and pawn or nil end
-    package.loaded['characters.wear']=nil
+    package.loaded['characters.wear'],package.loaded['characters.ahead']=nil,nil -- They keep core.unreal.
     w.Wear=require('characters.wear')
     -- The tests below this flag's flip check the load's settle and grace; the others want an instant re-put.
     if not real_timing then w.Wear.SETTLE,w.Wear.GRACE=0,0 end
@@ -138,7 +138,7 @@ local function world()
     w.new=function()
         return w.Wear.new({log=function(m) w.log[#w.log+1]=m end,store=w.store,clock=function() return w.now end,
             status=function() return w.status end,closet_worn=function() return w.closet end,
-            wear_worn=function() return w.wear end})
+            wear_worn=function() return w.wear end,online=function() return w.online==true end,plan_c=w.plan_c})
     end
     w.c=w.new()
     return w
@@ -224,6 +224,8 @@ for _,case in ipairs({
     local id=case[1]==RAVEN.physics and 'raven' or 'tachy'
     ok,line=w.c.put(id)
     assert(not ok and line==case[2],line)
+    assert(w.Wear.missing(id=='raven' and RAVEN or TACHY)==case[2] and w.Wear.missing(id=='raven' and TACHY or RAVEN)==nil,
+        'missing: what the pick through SB\'s equipment refuses with')
     own_look(w)
     assert(w.file==nil and w.c.worn()==nil and w.eve.Mesh.sets==0 and w.eve.Mesh_Face.sets==0)
 end
@@ -449,6 +451,19 @@ w.c=w.new()
 w.file=file
 tick(w)
 wears(w,RAVEN,eve)
+w.c.off()
+own_look(w)
+-- The same for a try (Roster.tries), which is not in Roster.list: its body counts as ours after a reload.
+local TRY=Roster.get('raven_sbo')
+w.assets[TRY.body],w.assets[TRY.face]=obj(TRY.body),obj(TRY.face)
+ok,line=w.c.put('raven_sbo')
+assert(ok,line)
+wears(w,TRY)
+file=w.file
+w.c=w.new()
+w.file=file
+tick(w)
+wears(w,TRY)
 w.c.off()
 own_look(w)
 -- off before any tick, Raven still on from the earlier load: given back too.
@@ -733,12 +748,13 @@ assert(w.eve.SBHair.bHiddenInGame==true and path(w.eve.SBHair)==OWN_HAIR)
 -- The wiring: M.characters with the link, none without; the late reads of the closet and sbo wear.
 local made
 package.loaded['characters.wear']={new=function(o) made=o
-    return {put=function(id) return true,'put '..id end,worn=function() end} end}
+    return {put=function(id) return true,'put '..id end,worn=function() end,loading=function() end} end}
 package.loaded['characters.wiring']=nil
 local mix='mix'
+-- In Online (plan C's switch on): the pick keeps today's path, the wear's put.
 local M={print=function() end,closet={worn=function() return mix end},wear={worn=function() return 'suit' end},
     link={store=function(name) return 'store '..name end,status=function() return 'theater=none' end},
-    tell=function() end}
+    tell=function() end,online=function() return true end}
 local cmd=require('characters.wiring').new(M)
 assert(made.store=='store sbo-character.txt' and made.status()=='theater=none')
 assert(made.closet_worn()=='mix' and made.wear_worn()=='suit')
@@ -758,6 +774,25 @@ assert(not ok and line=='sbo character needs the Steam link and the native part'
 real_timing=true
 local SUIT_A,SUIT_B='/Game/Art/Character/PC/CH_P_EVE_46/CH_P_EVE_46_TypeB.CH_P_EVE_46_TypeB',
     '/Game/Art/Character/PC/CH_P_EVE_20/CH_P_EVE_20_TypeB.CH_P_EVE_20_TypeB'
+-- A load and the game's dressing after it are no fight: the Online entry loads twice in 12 s (the Online save, then
+-- the SBO Xion warp) and SB dresses EVE twice after each load. The character stays on.
+w=world()
+w.assets[SUIT_A],w.assets[SUIT_B]=obj(SUIT_A),obj(SUIT_B)
+w.c.put('tachy')
+for _=1,2 do
+    w.eve=nil
+    tick(w)
+    w.eve_new()
+    tick(w)
+    tick(w,3.1)
+    w.eve.Mesh.SkeletalMesh=w.assets[SUIT_A]
+    tick(w,1)
+    w.eve.Mesh.SkeletalMesh=w.assets[SUIT_B]
+    tick(w,1)
+end
+wears(w,TACHY)
+assert(count(w,'something outside')==0,'Two loads with the game dressing EVE: no fight')
+assert(count(w,'tachy on again (the game dressed EVE after the load)')==4)
 w=world()
 w.assets[SUIT_A],w.assets[SUIT_B]=obj(SUIT_A),obj(SUIT_B)
 w.c.put('tachy')
@@ -807,7 +842,9 @@ local helper_calls=0
 local find=StaticFindObject
 StaticFindObject=function(path)
     if path=='/Script/AssetRegistry.Default__AssetRegistryHelpers' then
-        return {GetAsset=function(_,data) helper_calls=helper_calls+1; return w.assets[data.ObjectPath] end}
+        local helpers=obj(path)
+        function helpers:GetAsset(data) helper_calls=helper_calls+1; return w.assets[data.ObjectPath] end
+        return helpers
     end
     return find(path)
 end
@@ -815,6 +852,42 @@ FName=FName or function(x) return x end
 ok,line=w.c.put('tachy')
 assert(ok and helper_calls==1,'A mod pak asset loads through GetAsset: '..tostring(line))
 wears(w,TACHY)
+
+-- Measured in game (a frame of 104 to 290 ms the first time a suit showed on Lily, about 80 ms an asset of SBO's own
+-- pak): StaticFindObject walks the object array for a path that is not in memory, once before LoadAsset and once
+-- after it. Once core/unreal.lua's object_at can tell, no such path is walked for. A slow load names its parts.
+w=world()
+do
+    local U=require('core.unreal')
+    local walks,registry,find,clock=0,0,StaticFindObject,os.clock
+    U.controller=function() return 'pc' end
+    U.object_at=function(path,pc) assert(pc=='pc'); return w.memory[path],true end
+    LoadAsset=function() end -- The cooked registry does not list it.
+    StaticFindObject=function(path)
+        if path=='/Script/AssetRegistry.Default__AssetRegistryHelpers' then
+            return {GetAsset=function(_,data)
+                registry=registry+1; w.memory[data.ObjectPath]=w.assets[data.ObjectPath]
+                return w.assets[data.ObjectPath]
+            end}
+        end
+        if path:find('^/Game/') then walks=walks+1 end
+        return find(path)
+    end
+    local t=0
+    os.clock=function() t=t+0.03; return t end
+    local got=w.Wear.load(TACHY.body)
+    os.clock=clock
+    assert(got==w.assets[TACHY.body] and registry==1,'Loaded through GetAsset')
+    assert(walks==0,'No walk for a path not in memory: '..walks)
+    assert(table.concat(w.log,'\n'):find('loaded in 90%.0 ms: LoadAsset 30%.0, find 30%.0, registry 30%.0'),
+        'A slow load says its parts')
+    assert(w.Wear.load(TACHY.body)==got and registry==1 and walks==0,'In memory: found, not loaded again')
+    assert(w.Wear.class_of('/Game/None/BP.BP_C')==nil and walks==0,'A class path is not walked for either')
+    -- Before object_at can tell (no pawn yet): StaticFindObject, as before.
+    U.object_at=function() return nil,nil end
+    assert(w.Wear.load(TACHY.body)==got and walks==1)
+    StaticFindObject=find
+end
 
 -- A suit whose materials are overrides on the body (the TypeB variants): plain Tachy wears her own materials (the
 -- overrides off), off gives the suit's back; sbo character tachy mix keeps them on her body and in the file.
@@ -948,12 +1021,312 @@ assert(path(w.eve.Mesh)==OWN and not w.eve.Mesh.OverrideMaterials[2],'Cutscene: 
 w.status='theater=none'
 tick(w)
 assert(path(w.eve.Mesh)==SCARLET.body and skin(w),'Her skin again after the cutscene')
+-- A suit row (Raven in EVE's suits): the body is EVE's own suit, so the mesh alone never says that the row is on.
+local BUNNY=Roster.get('raven_47')
+local RSKIN=BUNNY.materials[1]
+local function bunny_world(own)
+    local w=world()
+    for _,x in ipairs({BUNNY.body,BUNNY.face,BUNNY.physics,RSKIN.path}) do w.assets[x]=obj(x) end
+    w.memory['/Script/Engine.MaterialInstanceDynamic']=MID_CLASS
+    if own then w.eve.Mesh.SkeletalMesh=w.assets[BUNNY.body] end
+    return w
+end
+local function rskin(w) return w.eve.Mesh.OverrideMaterials[RSKIN.slot+1]==w.assets[RSKIN.path] end
+local function eve_in_suit(w,why)
+    assert(path(w.eve.Mesh)==BUNNY.body and path(w.eve.Mesh_Face)==FACE
+        and not w.eve.Mesh.OverrideMaterials[RSKIN.slot+1] and w.eve.SBHair.bHiddenInGame==false,why)
+end
+w=bunny_world()
+ok,line=w.c.put('raven_47')
+assert(ok,line)
+wears(w,BUNNY)
+assert(rskin(w),'Her skin on the suit')
+w.c.off()
+own_look(w)
+assert(not w.eve.Mesh.OverrideMaterials[RSKIN.slot+1],'Her skin off with her')
+-- EVE wears that suit herself: on, off, and nothing left of Raven.
+w=bunny_world(true)
+w.c.put('raven_47')
+wears(w,BUNNY)
+w.c.off()
+eve_in_suit(w,'EVE back in her own suit')
+-- A new game start with the row in the file: EVE in that suit is EVE. Her face now is kept, not the file's.
+w.c.put('raven_47')
+local kept_file=w.file
+w.c.off()
+w.file=kept_file:gsub(FACE:gsub('%p','%%%0'),SUIT)
+w.c=w.new()
+tick(w)
+wears(w,BUNNY)
+assert(rskin(w))
+w.c.off()
+eve_in_suit(w,'Her own face back, not the one of the file')
+-- A Lua reload with the row on: the file's look stays the kept one.
+w=bunny_world()
+w.c.put('raven_47')
+w.c=w.new()
+tick(w)
+wears(w,BUNNY)
+w.c.off()
+own_look(w)
+-- A cutscene over EVE's own suit: given back once, not at each tick. Her skin again after it.
+w=bunny_world(true)
+w.c.put('raven_47')
+w.status='theater=seq'
+tick(w)
+eve_in_suit(w,'Cutscene: EVE in her suit')
+local sets=w.eve.Mesh_Face.sets
+tick(w)
+assert(w.eve.Mesh_Face.sets==sets,'Given back once')
+w.status='theater=none'
+tick(w)
+wears(w,BUNNY)
+assert(rskin(w),'After the cutscene')
+-- The game puts the same suit on (picked in SB's menu): her skin goes on again. off gives EVE that suit.
+w=bunny_world()
+w.c.put('raven_47')
+w.eve.Mesh.OverrideMaterials={}
+tick(w)
+wears(w,BUNNY)
+assert(rskin(w) and count(w,'raven_47 on again (the game put on CH_P_EVE_47 itself)')==1,'Her skin again')
+tick(w)
+assert(count(w,'raven_47 on again')==1,'Once')
+w.c.off()
+eve_in_suit(w,'off: the suit the game put on')
+-- A dynamic instance the game makes of her skin is still her skin: nothing put again, and off clears it.
+w=bunny_world()
+w.c.put('raven_47')
+w.eve.Mesh:CreateDynamicMaterialInstance(RSKIN.slot,w.assets[RSKIN.path])
+tick(w)
+assert(count(w,'raven_47 on again')==0,'A dynamic instance of her skin counts as hers')
+w.c.off()
+own_look(w)
+assert(not w.eve.Mesh.OverrideMaterials[RSKIN.slot+1],'The dynamic instance off too')
 -- Her skin missing on this PC: refused, EVE untouched.
 w=scarlet_world()
 w.assets[SKIN]=nil
 ok,line=w.c.put('scarlet')
 assert(not ok and line=='MI_CH_M_NA_961_Skin is missing on this PC' and w.eve.Mesh.sets==0 and w.file==nil,line)
 own_look(w)
+-- A PC where the engine's async load works: put answers at once and EVE keeps her look until every file is in, then
+-- frame() puts the character on. w.asks lists the paths asked, w.land(path) brings one in (nil: all).
+local function async(w)
+    w.asks={}
+    local k=obj('/Script/Engine.Default__KismetSystemLibrary')
+    function k:MakeSoftObjectPath(p) return p end
+    function k:Conv_SoftObjPathToSoftObjRef(p) return p end
+    function k:LoadAsset(eve,p,_,info)
+        assert(eve==w.eve and info.CallbackTarget==w.eve,'EVE is the world context')
+        w.asks[#w.asks+1]=p
+        assert(not w.uuids[info.UUID],'A UUID of its own for each ask'); w.uuids[info.UUID]=true
+    end
+    w.uuids={}
+    w.memory[k.path]=k
+    local U=require('core.unreal')
+    U.controller=function() end
+    U.object_at=function(p) return w.memory[p],true end
+    w.memory[OWN],w.memory[FACE]=w.assets[OWN],w.assets[FACE]
+    function w.land(path)
+        for _,p in ipairs(w.asks) do
+            if path==nil or p==path then w.memory[p],w.memory[p..'_C']=w.assets[p],w.assets[p..'_C'] end
+        end
+    end
+    w.loads=0
+    return w
+end
+w=async(bunny_world())
+ok,line=w.c.put('raven_47')
+assert(ok and line:find('^EVE plays as .+ once her files are loaded%. '),line)
+own_look(w)
+assert(w.loads==0 and w.c.worn()==nil and w.c.loading()=='raven_47' and w.file==nil,'Asked, nothing on yet')
+assert(#w.asks==4,'Body, face, physics asset and skin, each asked once: '..#w.asks)
+w.land(BUNNY.body)
+w.c.frame()
+own_look(w)
+assert(#w.asks==4 and w.c.loading()=='raven_47','One in, the others awaited: nothing asked twice')
+ok,line=w.c.status()
+assert(ok and line=='sbo character: raven_47, loading',line)
+w.land()
+w.c.frame()
+wears(w,BUNNY)
+assert(rskin(w) and w.loads==0 and w.c.loading()==nil and w.c.worn()=='raven_47','On with no load on the game thread')
+-- Everything in memory: on in the call itself.
+w.c.off()
+ok,line=w.c.put('raven_47')
+assert(ok and line:find('gives her own look back') and w.c.worn()=='raven_47' and #w.asks==4,line)
+-- Another character while the first one's files load: the first is dropped, the one worn stays on meanwhile.
+w.c.put('tachy'); w.c.put('raven')
+wears(w,BUNNY)
+w.land()
+w.c.frame()
+wears(w,RAVEN)
+w.c.frame()
+assert(w.c.worn()=='raven' and count(w,'put tachy')==0,'The last one asked for')
+-- off while the files load: she does not go on.
+w=async(bunny_world())
+w.c.put('raven_47')
+ok,line=w.c.off()
+assert(ok and line==BUNNY.name.." is off: EVE's own look is back.",line)
+w.land()
+w.c.frame(); tick(w)
+own_look(w)
+assert(w.c.loading()==nil and w.c.worn()==nil)
+-- A cutscene that starts meanwhile, then a map load: she goes on after both. The answer goes to landed.
+w=async(bunny_world())
+local ends
+local function landed(w)
+    ends=nil
+    w.c.landed=function(id,yes,l,took) assert(not ends,'Once'); ends={id=id,ok=yes,line=l,took=took} end
+end
+landed(w)
+w.c.put('raven_47')
+w.land()
+w.status='theater=seq'
+w.c.frame()
+own_look(w)
+assert(not ends and w.c.loading()=='raven_47','Not during a cutscene')
+w.status='theater=none'
+w.eve=nil
+w.c.frame()
+assert(not ends,'Not without EVE')
+w.eve_new()
+w.Wear.GRACE=8
+w.c.frame()
+wears(w,BUNNY)
+assert(ends.ok and ends.id=='raven_47' and ends.line:find('^EVE plays as ') and w.c.loading()==nil)
+-- That EVE is new: a suit the game dresses her in after it is her own look, the character goes on again.
+w.eve.Mesh.SkeletalMesh=w.assets[SUIT]
+tick(w)
+wears(w,BUNNY)
+assert(count(w,'the game dressed EVE after the load')==1)
+-- The same EVE all along: no grace, a suit the game puts on sends her aside.
+w=async(bunny_world())
+w.Wear.GRACE=8
+w.c.put('raven_47'); w.land(); w.c.frame()
+w.eve.Mesh.SkeletalMesh=w.assets[SUIT]
+tick(w)
+assert(path(w.eve.Mesh)==SUIT and w.c.worn()==nil)
+-- A Stellar Closet look: on until the files are in, set aside in the call that puts her on. One that cannot be set
+-- aside: she does not go on.
+w=async(bunny_world())
+landed(w)
+w.closet='a look'
+local takes=0
+w.c.set_aside=function() takes=takes+1; w.closet=false; return true end
+ok=w.c.put('raven_47')
+assert(ok and takes==0 and w.closet=='a look')
+w.land(); w.c.frame()
+wears(w,BUNNY)
+assert(takes==1 and ends.ok and ends.took==true)
+w.c.off()
+w.closet='a look'
+w.c.set_aside=function() w.closet=false; return false,'no name yet' end -- The closet's off raised halfway.
+local took
+ok,line,took=w.c.put('raven_47')
+assert(not ok and took==false and line:find('^Stellar Closet has a look on EVE: .+ %(no name yet%)$'),line)
+own_look(w)
+-- The same refusal once the files are in: its reason in the log, once.
+w.memory[RSKIN.path]=nil
+landed(w)
+assert(w.c.put('raven_47') and w.c.loading())
+w.land(); w.c.frame()
+assert(not ends.ok and w.log[#w.log]=='put raven_47 refused: '..ends.line and ends.line:find('no name yet',1,true))
+-- A file that is not on this PC: told after WAIT s, once.
+w=async(bunny_world())
+landed(w)
+w.assets[RSKIN.path]=nil
+w.c.put('raven_47')
+w.land()
+w.c.frame()
+assert(not ends)
+for _=1,13 do w.now=w.now+0.25; w.c.frame() end
+own_look(w)
+assert(ends and not ends.ok and ends.line:find(' is missing on this PC$') and w.c.worn()==nil and #w.asks==4)
+-- A file that still loads when the wait is out and that LoadAsset does not load through: never put on her.
+w=async(bunny_world())
+landed(w)
+EInternalObjectFlags,EObjectFlags={AsyncLoading=1},{RF_NeedLoad=2}
+for _,a in pairs(w.assets) do
+    a.HasAnyInternalFlags=function() return a.loading==true end
+    a.HasAnyFlags=function() return false end
+end
+w.assets[BUNNY.body].loading=true
+w.c.put('raven_47')
+w.land()
+for _=1,13 do w.now=w.now+0.25; w.c.frame() end
+own_look(w)
+assert(ends.line=='CH_P_EVE_47 is missing on this PC' and w.c.worn()==nil,ends.line)
+assert(count(w,'put raven_47 refused: '..ends.line)==1,'Logged once')
+EInternalObjectFlags,EObjectFlags=nil,nil
+-- A new EVE (a load): the character goes on again once her files are in, the re-put counted once.
+w=async(bunny_world())
+w.c.put('raven_47'); w.land(); w.c.frame()
+w.eve_new()
+for _,p in ipairs({BUNNY.body,BUNNY.face,BUNNY.physics,RSKIN.path}) do w.memory[p]=nil end
+for _=1,7 do tick(w) end
+own_look(w)
+assert(#w.asks==8 and w.loads==0,'Asked again, once')
+w.land()
+tick(w)
+wears(w,BUNNY)
+assert(rskin(w) and w.loads==0 and count(w,'raven_47 on again (a new EVE)')==1)
+-- The game puts the same suit on while her skin is no longer in memory: nothing changes until it is in.
+w.eve.Mesh.OverrideMaterials={}
+w.memory[RSKIN.path]=nil
+tick(w); tick(w)
+assert(path(w.eve.Mesh_Face)==BUNNY.face and w.c.worn()=='raven_47' and #w.asks==9)
+w.land()
+tick(w)
+wears(w,BUNNY)
+assert(rskin(w) and w.loads==0)
+-- EVE's own body back while her skin is not on this PC: the look stays until the wait is out, then she is aside.
+w=async(bunny_world())
+w.c.put('raven_47'); w.land(); w.c.frame()
+w.memory[RSKIN.path],w.assets[RSKIN.path]=nil,nil
+w.eve.Mesh.SkeletalMesh=w.assets[OWN]
+tick(w)
+assert(path(w.eve.Mesh_Face)==BUNNY.face,'Nothing given back while the files are awaited')
+for _=1,13 do tick(w) end
+own_look(w)
+assert(#w.asks==5 and count(w,'raven_47 not on again (EVE\'s own body is back)')==1,'One wait, then the answer')
+-- Another suit from the game while files are missing: aside at once, nothing awaited.
+w=async(bunny_world())
+w.c.put('raven_47'); w.land(); w.c.frame()
+w.memory[RSKIN.path]=nil
+w.eve.Mesh.SkeletalMesh=w.assets[SUIT]
+tick(w)
+assert(w.c.worn()==nil and path(w.eve.Mesh_Face)==FACE and #w.asks==4)
+-- A new EVE's settle time is used to load: on as soon as it is over.
+real_timing=true
+w=async(bunny_world())
+real_timing=false
+w.c.put('raven_47'); w.land(); w.c.frame()
+w.eve_new()
+for _,p in ipairs({BUNNY.body,BUNNY.face,BUNNY.physics,RSKIN.path}) do w.memory[p]=nil end
+tick(w)
+assert(#w.asks==8)
+w.land()
+tick(w,w.Wear.SETTLE-0.25)
+own_look(w)
+tick(w)
+wears(w,BUNNY)
+assert(w.loads==0)
+-- A row with hair, with mix: the hair and its AnimBP (asked for by its Blueprint) are awaited too, mix is kept.
+w=async(scarlet_world())
+w.c.put('scarlet',true)
+local anim=SCARLET.hair.anim:sub(1,-3)
+w.assets[anim]=obj(anim)
+local asks={}
+for _,p in ipairs(w.asks) do asks[p]=true end
+assert(#w.asks==5 and asks[SCARLET.hair.mesh] and asks[anim] and asks[SKIN])
+for _,p in ipairs({SCARLET.body,SCARLET.face,SKIN,SCARLET.hair.mesh}) do w.land(p); w.c.frame(); own_look(w) end
+w.land(anim)
+w.c.frame()
+wears(w,SCARLET)
+assert(w.loads==0 and w.eve.SBHair.AnimClass==w.assets[SCARLET.hair.anim])
+ok,line=w.c.status()
+assert(line=='sbo character: scarlet mix, worn',line)
+
 -- Hazel: a row without face and with hide_face. Mesh_Face keeps EVE's face, hidden in game, as her hair components;
 -- off, sbo off, a cutscene and a failed put show it again. A face another row put on goes back to EVE's under Hazel.
 -- EVE's Mesh_Face hidden before stays hidden after, also through the file of a Lua reload.
@@ -978,6 +1351,26 @@ assert(count(w,'put hazel: SBO_Hazel_Body, no face (was CH_P_EVE_08')==1,w.log[#
 w.c.off()
 own_look(w)
 assert(w.eve.Mesh_Face.bHiddenInGame==false,'off shows Mesh_Face again')
+-- After Kaya: what she takes from EVE's kept look (face, body physics asset, hair) is awaited with her body.
+w=async(hazel_world())
+w.assets[OWN_PHYSICS]=obj(OWN_PHYSICS)
+w.memory[OWN_PHYSICS],w.eve.Mesh.PhysicsAssetOverride=w.assets[OWN_PHYSICS],w.assets[OWN_PHYSICS]
+w.assets[KAYA.hair.anim:sub(1,-3)]=obj(KAYA.hair.anim:sub(1,-3))
+w.assets[OWN_HAIR_ANIM:sub(1,-3)]=obj(OWN_HAIR_ANIM:sub(1,-3))
+local OTHER='/Game/P/Hair_Physics.Hair_Physics' -- A physics asset of the hair's own.
+w.assets[OTHER]=obj(OTHER)
+w.memory[OTHER],w.eve.SBHair.PhysicsAssetOverride=w.assets[OTHER],w.assets[OTHER]
+w.c.put('kaya'); w.land(); w.c.frame()
+wears(w,KAYA)
+for _,p in ipairs({OTHER,FACE,OWN_PHYSICS,OWN_HAIR,OWN_HAIR_ANIM}) do w.memory[p]=nil end
+local before=#w.asks
+w.c.put('hazel')
+assert(#w.asks==before+6,#w.asks-before)
+w.land(HAZEL.body); w.c.frame()
+wears(w,KAYA)
+w.land(); w.c.frame()
+assert(hazel_on(w) and path(w.eve.SBHair)==OWN_HAIR and w.eve.SBHair.AnimClass==w.assets[OWN_HAIR_ANIM]
+    and w.loads==0,w.loads)
 -- sbo off.
 w=hazel_world()
 w.c.put('hazel')
@@ -1094,6 +1487,49 @@ assert(w.eve.sword.bHiddenInGame==false,'Drawn: shown the same frame')
 w.eve.sword.socket=SWORD_SHEATHED
 w.c.frame()
 assert(w.eve.sword.bHiddenInGame==true,'Back in her hair: hidden again')
+-- Plan C (S19): while it owns her look, worn() is the face hook's roster id, sword() finds her sword at each tick and
+-- frame() hides it under a roster body, shows it on plain EVE; off() shows it, writes nothing and keeps the file. In
+-- Online (false) this wear answers again.
+do
+    local p=world()
+    local owns,id=true,nil
+    p.plan_c=function() return owns,id end
+    p.c=p.new()
+    p.file='lily\t'..OWN
+    p.c.sword(); p.c.frame()
+    assert(p.c.worn()==nil and p.eve.sword.bHiddenInGame==false,'Plain EVE: no row, her sword as the game shows it')
+    id='lily_stargazer'
+    p.c.sword(); p.c.frame()
+    assert(p.c.worn()=='lily_stargazer' and p.eve.sword.bHiddenInGame==true,'Under her cut: the sword hidden')
+    id=nil
+    p.c.frame()
+    assert(p.eve.sword.bHiddenInGame==false,'Plain EVE again: shown')
+    id='lily'
+    p.c.frame()
+    assert(p.eve.sword.bHiddenInGame==true)
+    local ok,line=p.c.off()
+    assert(ok and line=='No character is worn.' and p.eve.sword.bHiddenInGame==false and p.file~=nil
+        and path(p.eve.Mesh)==OWN,'off under plan C: the sword shown, nothing else written, the file kept')
+    owns=false
+    assert(p.c.worn()==nil,'Online: this wear\'s own answer')
+    -- A character picked in Online whose files come in after Online was left: plan C owns that EVE, so she does not go
+    -- on, nothing is written and nothing waits for the next Online save.
+    p=async(bunny_world())
+    owns,id,p.file=false,nil,nil
+    p.plan_c=function() return owns,id end
+    p.c=p.new()
+    assert(p.c.put('raven_47') and p.c.loading()=='raven_47')
+    owns=true
+    p.eve=nil
+    p.eve_new()
+    p.land()
+    p.c.frame()
+    own_look(p)
+    assert(p.file==nil and p.c.loading()==nil,'dropped, sbo-character.txt not written')
+    owns=false
+    p.c.frame()
+    own_look(p)
+end
 -- A cutscene sends the row aside: the sword shown at the next frame.
 w.status='theater=SBTheater'
 tick(w)
@@ -1257,4 +1693,106 @@ assert(ok and line:find('post-process ? (disabled false)',1,true),line)
 w.eve=nil
 ok,line=w.c.probe()
 assert(not ok and line=='no EVE in the world',line)
+
+-- B2: SETTLE counts again for each new EVE, also when she shows the body path an earlier EVE showed.
+real_timing=true
+w=world()
+w.c.put('tachy')
+for k=1,2 do
+    w.eve=nil
+    tick(w)
+    w.eve_new()
+    tick(w,0.2)
+    assert(w.eve.Mesh.sets==0,'Load '..k..': a new EVE 0.2 s after ClientRestart is not put on at once')
+    tick(w,3.1)
+    wears(w,TACHY)
+end
+-- Online (plan C S16): SB's own dress puts the character on again inside its call (characters/face.lua's hook).
+w=world()
+w.assets[SUIT_A]=obj(SUIT_A)
+w.online=true
+w.c.put('tachy')
+w.eve=nil
+tick(w)
+w.eve_new()
+tick(w,0.2)
+assert(w.eve.Mesh.sets==0,'Online: a new EVE 0.2 s after ClientRestart waits for SB\'s event')
+w.eve.Mesh.SkeletalMesh=w.assets[SUIT_A]
+w.c.event()
+wears(w,TACHY)
+assert(count(w,"tachy on again at SB's dress of a new EVE")==1,'At SB\'s event she is on at once')
+w.eve.Mesh.SkeletalMesh=w.assets[OWN] -- SB dresses that EVE again within GRACE.
+w.c.event()
+wears(w,TACHY)
+ok=w.c.off()
+assert(ok and w.eve.Mesh.SkeletalMesh==w.assets[OWN],'EVE\'s look is what SB dressed last: off gives it back')
+-- A suit row (Raven in EVE's suits): SB's second dress within GRACE leaves her head on Mesh_Face. It is never read as
+-- EVE's own face, so off gives EVE's back.
+w=bunny_world()
+w.online=true
+w.c.put('raven_47')
+w.eve=nil
+tick(w)
+w.eve_new()
+tick(w,0.2)
+w.c.event()
+wears(w,BUNNY)
+w.eve.Mesh.SkeletalMesh=w.assets[OWN]
+w.c.event()
+wears(w,BUNNY)
+assert(w.file:match('^[^\t]*\t[^\t]*\t([^\t]*)')==FACE,'EVE\'s face in the file: '..w.file:sub(1,300))
+w.c.off()
+own_look(w)
+-- Three loads in 9 s, SB dressing each new EVE twice: one re-put per SB event, no stop line, no realm look 0.
+w=world()
+w.assets[SUIT_A]=obj(SUIT_A)
+w.online=true
+w.c.put('tachy')
+local start,looks=w.now,{}
+for _=1,3 do
+    w.eve=nil
+    tick(w)
+    looks[#looks+1]=w.c.worn()
+    w.eve_new()
+    tick(w,0.2)
+    looks[#looks+1]=w.c.worn()
+    for _,m in ipairs({SUIT_A,OWN}) do
+        w.eve.Mesh.SkeletalMesh=w.assets[m]
+        w.c.event()
+        tick(w,0.5)
+        looks[#looks+1]=w.c.worn()
+    end
+    tick(w,1.5)
+end
+assert(w.now-start<9,'Three loads within 9 s')
+wears(w,TACHY)
+assert(count(w,"tachy on again at SB's dress")==6 and count(w,'something outside')==0 and count(w,'aside')==0,
+    'One re-put per SB event, no stop line, no aside')
+for i,look in ipairs(looks) do assert(look=='tachy','Through the loads worn() stays Tachy (no realm look 0): '..i) end
+-- After GRACE an SB dress is a menu equip: no re-put at the event, aside at the tick as before (B3).
+tick(w,9)
+w.eve.Mesh.SkeletalMesh=w.assets[SUIT_A]
+w.c.event()
+assert(w.eve.Mesh.SkeletalMesh==w.assets[SUIT_A] and count(w,"tachy on again at SB's dress")==6,'No re-put after GRACE')
+tick(w)
+assert(count(w,'aside: the game put CH_P_EVE_46_TypeB on EVE')==1,'The tick sets her aside as before')
+-- Online: the camp chair and a cutscene that uses the player keep the character (D6); Coop's tick still sets her aside.
+real_timing=false
+w=world()
+w.online=true
+w.c.put('tachy')
+w.status='theater=Interaction_Camp_Chair'
+tick(w)
+tick(w)
+wears(w,TACHY)
+assert(w.c.worn()=='tachy' and count(w,'aside for a cutscene')==0,'Online: Lily stays in the camp chair')
+w.c.event()
+assert(count(w,"on again at SB's dress")==0,'An SB event on the EVE she is on after GRACE: nothing')
+w=world()
+w.c.put('tachy')
+w.status='theater=Interaction_Camp_Chair'
+tick(w)
+assert(count(w,'aside for a cutscene')==1,'Coop: the tick sets her aside as before (S19 changes Coop)')
+w.c.event()
+assert(count(w,"on again at SB's dress")==0,'Coop: event() does nothing')
 print('characters_wear_test ok')

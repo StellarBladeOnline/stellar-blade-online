@@ -959,6 +959,21 @@
     "size": 17835572,
     "version": "2026.12.15"
   },
+  "sbo/SB/Content/Paks/~mods/SBOAdamVoice/zSBO_AdamVoice_P.pak": {
+    "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",
+    "size": 347,
+    "version": "2026.12.22"
+  },
+  "sbo/SB/Content/Paks/~mods/SBOAdamVoice/zSBO_AdamVoice_P.ucas": {
+    "sha256": "ce7f7d98c5d537434e8519263759097a312568b72a12d0aad36a3be2fb35f2c0",
+    "size": 82474,
+    "version": "2026.12.22"
+  },
+  "sbo/SB/Content/Paks/~mods/SBOAdamVoice/zSBO_AdamVoice_P.utoc": {
+    "sha256": "9f19bfae6beb178c6a6eea8f2e134c0b4a096f30fadf60f39595657fa8f73ee1",
+    "size": 711,
+    "version": "2026.12.22"
+  },
   "sbo/SB/Content/Paks/~mods/SBOAriaVoice/zSBO_AriaVoice_P.pak": {
     "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",
     "size": 347,
@@ -973,6 +988,21 @@
     "sha256": "c6dfffb6de317f8d015e460b8eae5efcccff67a70e64a2d33b1a55eadf3bc768",
     "size": 4688,
     "version": "2026.12.16"
+  },
+  "sbo/SB/Content/Paks/~mods/SBOLilyVoice/zSBO_LilyVoice_P.pak": {
+    "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",
+    "size": 347,
+    "version": "2026.12.22"
+  },
+  "sbo/SB/Content/Paks/~mods/SBOLilyVoice/zSBO_LilyVoice_P.ucas": {
+    "sha256": "1ca4b00e799cb49220c66b49eae68d4461d000d18eedda81e814f17bb5ce849e",
+    "size": 550550,
+    "version": "2026.12.22"
+  },
+  "sbo/SB/Content/Paks/~mods/SBOLilyVoice/zSBO_LilyVoice_P.utoc": {
+    "sha256": "60f08522733a426321949aa680a07cf7c30a08b5bd3663ebbde78773a9019315",
+    "size": 3227,
+    "version": "2026.12.22"
   },
   "sbo/SB/Content/Paks/~mods/SBORealm/zSBO_Realm_P.pak": {
     "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",

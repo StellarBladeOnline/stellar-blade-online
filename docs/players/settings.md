@@ -259,6 +259,15 @@ photohunt=on
 # of a Coop session decides it for every player. In Online it is on and acts only while another
 # player is linked with you.
 no_pause=on
+# Presence: what your Steam and Discord friends see while you play, each on or off, on by default. steam_presence: on,
+# your Steam friends see you grouped with the other players of your Coop session (Public or Friends only).
+# discord_presence: on, Discord shows the mode you play, the player count and the time played, when Discord runs on
+# this PC (on Linux through a Discord bridge, such as GE-Proton's PROTON_DISCORD_BRIDGE=1 launch option).
+# presence_join: on, your Steam friends get Join Game while you play Online, once the SBO server hands out follow
+# tokens (not built yet). These three also change in Online.
+steam_presence=on
+discord_presence=on
+presence_join=on
 ```
 
 | Setting | Values | Default |
@@ -347,6 +356,9 @@ no_pause=on
 | `fishing` | `on` or `off`: the [fishing tournament](../online/modes/fishing.md), a mode of Coop sessions. On, you fish in each tournament the host of your Coop session starts with `sbo fish start`. Off refuses your own start as the host. A guest with it off sits out each tournament, with a notice. Settings tab, Modes, Fishing tournament; read at each start | `on` |
 | `race_match` | `on` or `off`: [Doro races in matches](../online/modes/race.md#races-in-a-match) of the SBO lobby. On, you race each round of a race lobby you are in. Off locks the lobby menu's Doro race row. You then sit out its rounds, with a notice. Settings tab, Modes, Doro race; read at each round's start. Doro races in a Coop session do not read it | `on` |
 | `photohunt` | `on` or `off`: the [photo hunt](../online/modes/photohunt.md), a mode of Coop sessions. On, you photograph the targets of each photo hunt the host of your Coop session starts with `sbo photohunt start`. Off refuses your own start as the host. A guest with it off sits out each round, with a notice. Settings tab, Modes, Photo hunt; read at each start | `on` |
+| `steam_presence` | `on` or `off`: [presence](../online/presence.md) on Steam. On, your Steam friends see you grouped with the other players of your Coop session, while it is Public or Friends only. Settings tab, Session, Steam presence (in Online, the pause menu's Online page, Session); it applies at once | `on` |
+| `discord_presence` | `on` or `off`: [presence](../online/presence.md) on Discord: the mode you play, the player count and the time played, in your language, when Discord runs on this PC. Settings tab, Session, Discord presence (in Online, the pause menu's Online page, Session); it applies at once | `on` |
+| `presence_join` | `on` or `off`: Join Game for your Steam friends while you play Online, once the SBO server hands out follow tokens (not built yet). Settings tab, Session, Join from Steam (Online) (in Online, the pause menu's Online page, Session); it applies at once | `on` |
 
 Rules:
 
@@ -435,13 +447,17 @@ Each change of the source logs one line with every value, for example
 
 ### Online locks the settings
 
-In Online a player changes no setting and no rule. The mod counts as Online while the Online save is loaded or its
-name is in use (until the game restarts), while the title's Online flow is open and while the realm is joined.
+In Online a player changes no setting and no rule, except `steam_presence`, `discord_presence` and `presence_join`
+([Presence](../online/presence.md)): you can turn off at any time what your friends see. The mod counts as Online while
+the Online save is loaded or its name is in use (until the game restarts), while the title's Online flow is open and
+while the realm is joined.
 
-- The SBO menu shows no Settings tab and no Help tab. The pause menu's Online page shows the session's rows (host,
-  find, join, invite, chat, leave), its players and the SBO blocks (your character, your SBO name). The Create a
-  session screen shows Start and Back only. The SBO lobby's settings screen keeps its mute rows and Report.
-- A change of a setting from any screen is refused. `UE4SS.log` says `[SBO] menu: <setting>=<value>
+- The SBO menu shows no Settings tab and no Help tab. With `pause_tab=off` it keeps a Settings tab with the three
+  presence settings and, in a Coop session, the mute rows. The pause menu's Online page shows the session's rows (host,
+  find, join, invite, chat, leave), the three presence settings, its players and the SBO blocks (your character, your
+  SBO name). The Create a session screen shows Start and Back only. The SBO lobby's settings screen keeps its mute rows
+  and Report.
+- A change of any other setting from any screen is refused. `UE4SS.log` says `[SBO] menu: <setting>=<value>
   refused: no setting changes in Online`.
 - These console words are refused with a `[SBO] STOP: coop ... is refused in Online` line: `sbo keys`, `sbo look
   <name> <on|off>`, `sbo freeze`, `sbo fight` (all but `status`), `sbo spectate`, `sbo quests`, `sbo world`, `sbo
@@ -476,6 +492,7 @@ Everything the mod writes stays in `Mods/StellarBladeOnline/`, apart from the sa
 | --- | --- | --- |
 | `sbo-settings.txt` | Lua, once, then the SBO menu | Your settings (see above) |
 | `sbo-settings.old.txt` | Lua, at the menu's first change since the mod loaded | `sbo-settings.txt` as it was before that change |
+| `sbo-presence.txt` | Lua, every 250 ms when it changes, else every 5 s | What your Steam and Discord friends are shown now, for the native part ([Presence](../online/presence.md#how-it-works)) |
 | `sbo-guide.txt` | Lua, on the guide's Don't show again or a close on its last page | One line. While it exists, the [guide](interface.md#guide) does not open by itself |
 | `sbo-records.txt` | Lua, after a challenge or Night Operation success that beats the best kept or a Doro race finish in a match that beats your best time on its track | Your best runs, one `best_<name>=<score> <seconds>` line each (see [online/modes/challenges.md](../online/modes/challenges.md#best-runs-sbo-recordstxt)). Your best race times, one `best_race_<sum>=<ms> <track>` line each (see [Best times](../online/modes/race.md#best-times)). Written to `sbo-records.txt.tmp` first, then renamed |
 | `sbo-blocked.txt` | native, after `sbo remove`, `sbo block` or `sbo unblock` | Your [block list](playing-with-a-friend.md#block-list): two comment lines, then a salted hash of each blocked SteamID, one a line |
@@ -543,6 +560,9 @@ Everything the mod writes stays in `Mods/StellarBladeOnline/`, apart from the sa
 | `sbo-bench-out.txt` | native, once a second while the ghost bench runs | The bench's last second: frame times, the native tick's own time, the ghost writes and every 10 s the memory. Deleted when the bench ends. A crash can leave it until the next bench run ends |
 | `sbo-bench-ghosts.txt` | Lua, while the ghost bench runs | The bench ghosts' object paths, one a line, so the next Lua load (Ctrl+R) can remove them. That load empties it |
 | `sbo-gun.txt` | Lua | While [gun mode](../fight/gunmode.md) has changed the game: the table fields with their values from before; the masked keys; her body meshes under the rifle layer with their own post-process class; whether the rifle is out; her mesh's rotation and her movement's facing flags from before the aim; the hidden drone parts with their visibility from before; the aim camera's modifier; the morph's cube; the HUD entry and the crosshair in SB's HUD. The next Lua load (Ctrl+R) puts them back and removes the rifle, the cube, the modifier and the entry |
+| `sbo-character.txt` | Lua | While a [character](../characters/characters.md) is worn in Online: its id and EVE's own look (her body, face, hair and materials), so the next Lua load (Ctrl+R) and the next arrival can put it on again or give hers back |
+| `sbo-character-slots.txt` | Lua | One line per coop slot where a [character](../characters/characters.md#on-a-coop-save) was picked: the character, its Lily row, its item worn last and the suit `sbo character off` equips. The native part reads the Lily row |
+| `sbo-character-face.txt` | Lua | While a character is worn on a coop save: EVE's address, the parts SBO changed on her and her hair as the game dressed it, so the next Lua load (Ctrl+R) can give them back |
 | `sbo-wear.txt` | Lua | While `sbo wear` puts a look on: your EVE's object path and, for her hair and her suit, the worn mesh's path and her own look (the mesh's path, the hair's animation Blueprint class, the hair's physics asset and the materials the game set on its slots), so the next Lua load (Ctrl+R) can give it back |
 
 Each file shared between Lua and the native part is written in full to a `.tmp` file beside it and then renamed over it,

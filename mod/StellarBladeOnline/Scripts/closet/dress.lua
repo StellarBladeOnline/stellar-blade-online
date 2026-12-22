@@ -29,8 +29,9 @@
 -- Once a second (tick), unless the game is paused or shows one of its screens: a body mesh in GAME_LOOKS (Tachy Mode's
 -- suit) pauses the mix (the added meshes hidden) until it goes; any other changed look for 2 s (a map load, a game
 -- reset, CNS) gets the mix again; a hidden section the game showed again (Tachy Mode's end) is hidden again. The body
--- mesh put on from outside becomes her own look, which off gives back; a closet mesh never does. The closet's own
--- changes (wear, off) set the plan the watchdog compares with, so they never count. After off nothing is
+-- mesh put on from outside becomes her own look, which off gives back; the watchdog never takes a closet mesh as one.
+-- A wear or an off does (adopt): a suit SB equipped over the look since. The closet's own changes (wear, off) set the
+-- plan the watchdog compares with, so they never count. After off nothing is
 -- watched until the next wear. An outside fight (FIGHT: something undoes every mix) ends. When the look holds the
 -- outside body's outfit and no body is picked, that outfit is worn as the body. Otherwise the mix stops until the next
 -- wear, with its added meshes hidden. Her body is never removed.
@@ -54,6 +55,7 @@ local installed_cache={} -- mesh path -> whether it loads; once per path per Lua
 -- Tries of restore's wear of the kept look while EVE spawns, a second apart, before it is dropped.
 Dress.RETRIES=5
 Dress.GUARD=20 -- Seconds a restored look must hold before its crash guard goes (o.guard).
+Dress.SOON=2 -- s after a kept click in which SB's own suit is looked for each pass (self.soon).
 Dress.RETRY=3 -- s before a mesh whose skeleton did not read is asked again (installed()).
 -- An outside fight: this many mixes again within this many seconds (something undoes every mix: CNS put Ocean Maid's
 -- mesh back on her body each second on 26 Nov 2026). A map load sets her body twice or three times, never five.
@@ -96,8 +98,10 @@ end
 local function her() return U.her(valid(UE.GetPlayer())) end
 -- An asset by object path: in memory, else LoadAsset (the cooked registry), else the asset registry helpers' GetAsset
 -- (a mod pack's asset that the cooked registry does not list). Copy of online/partner/puppet.lua's resolve.
--- cold: the caller just found it not in memory (closet/equip/studio.lua's warm): no first find (a find of a path not
--- in memory walks the object array, 4 to 35 ms in game).
+-- cold: the caller just found it not in memory (closet/equip/studio.lua's warm): no first find.
+-- Measured in game (a click that wore a body of SBO's own pak: 'loads 87.0'): a pack asset was looked for by
+-- StaticFindObject before and after LoadAsset, each a walk of the object array (25 to 35 ms for a path not in
+-- memory). Dress.found looks by the engine's name hash.
 -- (review of a restore pass): a path the game does not have costs each call a walk of the object
 -- array, a LoadAsset that finds nothing, a walk again and the registry's GetAsset. Such a path is kept for the Lua load
 -- (Dress.GONE): no synchronous load asks it again, one line says it. A class path (_C) is not kept: closet/head/wear.lua's
@@ -140,11 +144,11 @@ end
 local function resolve(path,cold)
     if gone[path] then return nil end
     if late[path] then return Dress.found(path) end
-    local o=not cold and valid(StaticFindObject(path))
+    local o=not cold and Dress.found(path)
     if o then return o end
     if type(LoadAsset)=='function' then
         pcall(LoadAsset,path)
-        o=valid(StaticFindObject(path))
+        o=Dress.found(path)
         if o then return o end
     end
     local ok,got=pcall(function()
@@ -402,7 +406,8 @@ end
 -- alone, Ruling 18 of the mix and match plan)} or nil and why. A fit worn as pieces or as the picked base body wears
 -- its pinned variant (closet/fits.lua's Fits.pinned, Ruling 17): its mesh and pieces. A slot word is Slot or Slot.Key
 -- (closet/fits.lua's Fits.piece). Pure: no engine call; choices are never changed. The slot BaseBody of a fit with Skin
--- (no piece) picks its body, which is never switched. Else the body rule mode
+-- (no piece) picks its body, which is never switched. The plan's body worn with its skin, picked or not, also wears its
+-- Defaults (Fits.defaults) whose slot no worn piece's Slot or Occupies claims. Else the body rule mode
 -- (Dress.BODY_MODES, default auto, or a fit id): auto keeps the Shoes' outfit, else the first, unless its skin shows on
 -- a region another outfit's piece covers; then the look's outfit with Skin that hides the most covered regions (ties:
 -- the Shoes' outfit, then choice order). slots: material index -> the closet slot of its piece (BaseBody for the
@@ -545,6 +550,12 @@ function Dress.plan(choices,fits,mode,toggles,character)
             if body~=base then switched=body.fit end
         end
     end
+    -- The body's Defaults (SBO_Eve's bra and panty) are worn while no worn piece's Slot or Occupies takes their slot:
+    -- never a free None (owner answer 3 of the curated bodies spec). Picked or not: SBO_Eve's skin worn by the body rule
+    -- (a look of her bra alone) wears her panty too. They carry no Covers, so the body above does not depend on them.
+    for _,piece in ipairs(body.skin and Fits.defaults(body.map) or {}) do
+        if not taken[piece.Slot] then body.pieces[#body.pieces+1]=piece end
+    end
     local plan={added={},pieces=#head,switched=switched,head=head,unmatched=#unmatched>0 and unmatched or nil}
     local clips=skin_of(body,covered)
     if #clips>0 then plan.clips=clips end
@@ -645,7 +656,10 @@ end
 -- o.leave_others(eve) (the studio's dress): true while another writer shares the body (characters' fit mode on SB's
 -- menu stage). A look taken off then gives the body its own mesh back only while the body still wears the look's mesh.
 -- A mesh another writer put on since stays, every section of it shown (the look's hidden ones may outlast a mesh
--- change). Otherwise the look's own give-back.
+-- change). A body that wore nothing before the look, or that the other writer emptied under it, is emptied again: on
+-- characters' follower an off never puts an older mesh over what shows there now. Otherwise the look's own give-back.
+-- o.look_gone(eve, empty) (optional, asked then first; empty: the body goes empty otherwise): true when the other
+-- writer put on what shows without the look itself.
 function Dress.new(o)
     local log=o.log
     local character=o.character or 'EVE'
@@ -850,7 +864,9 @@ function Dress.new(o)
     -- Removes the added components wearing the given mesh paths and gives the body its own mesh and materials back. A
     -- slot in dynamic (current_materials') gets a new dynamic instance of its parent with her values: the one she wore
     -- went with the first mix. The engine may have freed it since. planned: the mesh path the look put on the body;
-    -- while o.leave_others(eve) holds, a body that wears another mesh now keeps it, every section shown.
+    -- while o.leave_others(eve) holds, a body that wears another mesh now keeps it, every section shown. One that was
+    -- empty before the look (own is empty) is empty again: characters hid its own body under the look and shows it once
+    -- it reads the follower's mesh gone. Left on, the look would stay after its off (seen in game on 2026-12-21).
     -- shortcut: the values live in memory only, so after a Lua reload her dynamic slots come back as their parents;
     -- write them into sbo-closet.txt if a pack or the game is seen to need them.
     local function give_back(eve,own,materials,added_paths,dynamic,planned)
@@ -862,12 +878,21 @@ function Dress.new(o)
                 for lod=0,lods(body)-1 do pcall(show_all,body,lod) end
                 return removed
             end
+            if o.look_gone and o.look_gone(eve,own=='') then return removed end
+            if own=='' then
+                clear(body)
+                body:SetSkeletalMesh(nil,true)
+            end
         end
         if body and own and own~='' then
+            -- Measured in game (111 ms in a click that took a suit off, not split): a slow one names its parts.
+            local t0=Dress.now()
             local mesh=usable(own)
+            local t1=Dress.now()
             if mesh then
                 body:SetSkeletalMesh(mesh,true)
                 clear(body)
+                local t2=Dress.now()
                 local mats=own_materials(mesh)
                 for slot,p in (materials or ''):gmatch('(%d+)=([^,]*)') do
                     slot=tonumber(slot)
@@ -884,6 +909,11 @@ function Dress.new(o)
                         end)
                         if not done then log('her dynamic material on slot '..slot..' not made again: '..tostring(why)) end
                     elseif m then pcall(function() body:SetMaterial(slot,m) end) end
+                end
+                local t3=Dress.now()
+                if t3-t0>Dress.SLOW then
+                    log(('dress: her own look back took %.1f ms: loads %.1f, set %.1f, materials %.1f'):format(
+                        (t3-t0)*1000,(t1-t0)*1000,(t2-t1)*1000,(t3-t2)*1000))
                 end
                 for lod=0,lods(body)-1 do pcall(function() body:ShowAllMaterialSections(lod) end) end
                 pinned(pin.give_back,body,eve)
@@ -944,6 +974,8 @@ function Dress.new(o)
                 dynamic={}
                 own,materials=path,current_materials(body,dynamic)
             end
+        elseif o.leave_others and not valid(body.SkeletalMesh) and o.leave_others(eve) then
+            own,materials,dynamic='','',{} -- Emptied by the other writer under the look: its off empties it too.
         end
         lap('own') -- Her own look's read, the file's write and the head part each named.
         -- The new look is written before anything on EVE changes. A save that fails (a virus scanner holding the
@@ -1064,6 +1096,21 @@ function Dress.new(o)
         local planned=state.plan and state.plan.body and state.plan.body.mesh
         return give_back(eve,state.own,state.materials,paths,state.dynamic,planned)
     end
+    -- Before a wear or an off: the mesh SB put over the look since is her own look from now on (SB's equip in the open
+    -- pause menu, which the watchdog does not read). Else off gave the suit from before the look back over SB's new
+    -- one. Tachy Mode's suit is no equip. The studio and the comrades (watch=false) have their own rule.
+    local function adopt()
+        local planned=state and state.plan and state.plan.body and state.plan.body.mesh
+        if o.watch==false or not planned then return end
+        local found,eve=pcall(her)
+        local body=found and eve and valid(body_of(eve))
+        local mesh=body and valid(body.SkeletalMesh)
+        local path=mesh and path_of(mesh)
+        if not path or path==planned or path==state.own or Dress.GAME_LOOKS[path] then return end
+        state.own,state.dynamic=path,{}
+        state.materials=current_materials(body,state.dynamic)
+        log('SB put '..path..' on EVE over the look: it is her own look now')
+    end
     -- What the body rule did, for the log lines: the switch and the regions whose skin shows under a piece.
     local function body_notes(plan)
         local heads,left={},{}
@@ -1155,6 +1202,7 @@ function Dress.new(o)
         choices=guard(choices)
         local plan,why=Dress.plan(choices,fits,mode,toggles(),character)
         if not plan then return false,why end
+        adopt()
         local ok,e=apply(plan,choices,nil)
         if not ok then return false,e end
         local names={}
@@ -1289,6 +1337,7 @@ function Dress.new(o)
             end
         end
         if not state then return true,'closet: nothing worn' end
+        adopt()
         local eve=her()
         local paths={}
         for _,a in ipairs(state.added) do paths[#paths+1]=a.mesh end
@@ -1728,7 +1777,12 @@ function Dress.new(o)
         end
         local now=clock()
         -- The second's due first, so paused() (kit.paused, garbage each call) is asked once a second.
-        if now<due and not fresh and not forced or paused() or again then return end
+        local clicked=state.soon~=nil and now<state.soon
+        if state.soon and not clicked then
+            state.soon=nil
+            log(('a kept click: no change of her body in %.0f s'):format(Dress.SOON))
+        end
+        if now<due and not fresh and not forced and not clicked or paused() or again then return end
         if now>=due then due=now+1; head.tick() end
         if o.watch==false then return end -- The studio: nothing outside changes its body.
         if not state.plan.body then return end -- A head-only look: no body to watch.
@@ -1767,8 +1821,10 @@ function Dress.new(o)
             end
             state.waiting=nil
             state.wrong=state.wrong+1
-            if state.wrong<((fresh or forced) and 1 or 2) and not was_paused then return end
+            if state.wrong<((fresh or forced or clicked) and 1 or 2) and not was_paused then return end
+            state.soon=nil -- One mix again for the click: a later change is the watchdog's, as before.
             log(string.format('the game changed EVE (body %s): mix again',tostring(path)))
+            if clicked then log(('a kept click: the mix again %.0f ms after it'):format((now-state.click)*1000)) end
             local plan,choices,kept=state.plan,state.choices,state.kept
             -- A look put on from outside is hers from now on; a closet mesh still on her body is the closet's own.
             if path and not closet_mesh(path) then
@@ -1856,6 +1912,14 @@ function Dress.new(o)
     function self.wanted(path)
         return state~=nil and state.plan~=nil and state.plan.body~=nil and not state.stopped and not state.paused
             and canonical(path)~=state.plan.body.mesh and not Dress.GAME_LOOKS[path] and (not o.world or o.world())
+    end
+    -- SB equips its own suit after a click the closet kept (closet/equip/page.lua): for Dress.SOON s her body is read
+    -- each pass and the look goes on again at the first wrong read, once. The player's click is no outside fight.
+    -- ago: s since the click (default 0), for the log.
+    function self.soon(ago)
+        if not (state and state.plan and state.plan.body) or state.stopped then return end
+        local now=clock()
+        state.soon,state.click,fights=now+Dress.SOON,now-(ago or 0),{}
     end
     -- Her body set from outside: the look again now when its meshes are in memory (no load on the game thread),
     -- else the watchdog as each frame.

@@ -21,6 +21,7 @@
 -- BACK s after the flow closes, at the next 250 ms pass. The Enter and Esc hints are SB's hint parts (ui/kit/parts.lua),
 -- which show the glyphs of the device used last, pad or keyboard; the kit's keyboard icons stand in while a part is not
 -- up. Delete keeps the key's name: it has no pad button yet.
+local Ban=require('online.entry.ban')
 local Place=require('online.entry.place')
 local Parts=require('ui.kit.parts')
 local Screen={GROUP='entry',SHADE='entry_shade',NOTE='entry_note',FIELD='entry_text',BACK=0.15}
@@ -109,9 +110,7 @@ function Screen.new(o)
     end
     local function fmt(w,n)
         if not n then return '' end
-        if n[1]=='ban_owner' then return o.words().card.owner_body end -- Her license owner's ban, not hers.
         local s=w[n[1]] or n[1]
-        if n[1]=='banned' then return s:format(n[2] or o.words().auth.no_reason) end
         return n[2]~=nil and s:format(n[2]) or s
     end
     local function give(who)
@@ -169,7 +168,10 @@ function Screen.new(o)
         v.note.set(list and kind~='delete' and fmt(w,f.note) or '')
         local c=f.slots[f.cursor]
         local rows,head,text={},'',''
-        if kind=='message' then
+        if kind=='message' and f.body[1]=='ban' then -- The banned pane: the ban's card (online/entry/ban.lua).
+            v.title.set(o.words().card.title_ban)
+            text=Ban.lines(o.words(),f.body[2])
+        elseif kind=='message' then
             v.title.set(w.online)
             text=fmt(w,f.body)
         elseif kind=='delete' then
@@ -258,6 +260,8 @@ function Screen.new(o)
     function self.played() return flow.played() end
     function self.typing() return flow.is_open() and flow.view().field==true end
     function self.open() local ok=flow.open(); sync(); return ok end
+    -- A load of the flow runs, under SB's loading screen: Play's, or Back's way to the title.
+    function self.loading() return flow.loading() end
     -- A key or pad word: up, down, select, back, delete; or 'click' (the slot under the mouse). Until the screen shows
     -- (the UI look still warming) only Back reaches the flow: the other keys would drive a list nobody sees.
     function self.nav(what)

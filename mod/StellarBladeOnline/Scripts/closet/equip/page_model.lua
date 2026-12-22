@@ -23,7 +23,7 @@
 --     row labelled by its DisplayName. Then one slider per closet/shape.lua row (0-100 %, under Shape), each change a
 --     shape.step then the worn look on the studio.
 -- region_rows(id): the rows of a region's page (closet/equip/region_list.lua, SB's list style), pure: per slot of the
---   region (closet/equip/buttons.lua's Buttons.slots: Head without hair and earring) that slot's closet/ui/model.lua
+--   region (closet/equip/buttons.lua's Buttons.slots: Head without hair) that slot's closet/ui/model.lua
 --   tiles, no header row (SB's list draws one as a selected blank row): None {id='none:<slot>', text='<slot name>:
 --   None' (closet.options.named), none=true, slot, worn, line=closet.tabs.<region>} first, then each piece
 --   {id='<word>:<fit>', text, icon, slot=<word>, fit, worn, line='<slot name>: <pack>'} (word: the tile's, Slot.Key
@@ -452,11 +452,14 @@ function PageModel.new(o)
         end
         return out
     end
-    -- What is read from the catalogue alone, kept until it changes (Fits.PACKS, Fits.REV, Fits.BY_ID).
+    -- What is read from the catalogue alone, kept until it changes (Fits.PACKS, Fits.REV, Fits.BY_ID) or the model
+    -- lists another curated fit (closet/ui/model.lua's m.rev, bumped by its warm).
     local counted = {}
     local function fresh()
-        if counted.packs ~= Fits.PACKS or counted.rev ~= Fits.REV or counted.hand ~= Fits.BY_ID then
-            counted = {packs = Fits.PACKS, rev = Fits.REV, hand = Fits.BY_ID}
+        local mrev = o.model and o.model.rev
+        if counted.packs ~= Fits.PACKS or counted.rev ~= Fits.REV or counted.hand ~= Fits.BY_ID
+            or counted.mrev ~= mrev then
+            counted = {packs = Fits.PACKS, rev = Fits.REV, hand = Fits.BY_ID, mrev = mrev}
         end
         return counted
     end

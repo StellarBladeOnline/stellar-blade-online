@@ -26,6 +26,8 @@ The SBO server answers a join of another wire with 426 `old_wire`, which shows t
   refuses it.
 - `sbo realm probe on` logs what the realm sender reads of her EVE into `sbo-link.log`: each action record, each
   clip or show name missing from the tables and one counter line a second (`realm act:` and `realm probe:` lines).
+  A `realm probe: sword=<hand|hair|other> battle=<0|1>` line comes at the start and at each change of her sword's
+  socket or of SB's battle mode. The sword's place goes only into the log, not into her presence.
   The status gets a `realm_acts` counter line. `sbo realm probe off` stops the log. It is refused after `sbo off`.
 - `sbo realm mirror <0-18>` feeds her own sender into the realm's body slot 191, 3 m to her right: look 0 is EVE in
   her outfit, 1 to 18 a roster body. It needs no sign-in and no session. The native part writes the drawn slots to
@@ -58,9 +60,10 @@ hair AnimBP, no earrings or face accessory, the post-process AnimBP off, no move
 places in steps of 0, 150, 300, 500 and 700 cm/s. A full body with a name gets a name tag while it is drawn and
 under 30 m from her camera; `realm_frame` (run by `main/frame.lua`) turns the tags to the camera each frame. The gear
 number of each `b` line adds pieces on the same actor (no rebuild): 1 EVE's sword `LightSword1` at the hand socket
-`Weapon` while the slot is in combat or plays a move (a clip or show record other than gun mode's shot or reload clip),
-2 gun mode's rifle there while its animation byte has the rifle bit, 4 SB's bike under it while its state has the bike
-bit. The bike leaves out the weapons and the rifle the sword. A simple body draws the bike only. Each mesh loads the
+`Weapon` while the slot's battle mode bit is set, 2 gun mode's rifle there while its animation byte has the rifle bit,
+4 SB's bike under it while its state has the bike bit, 8 the same sword folded at `SC_SwordingPoint` in an EVE body's
+hair (look 0) outside battle mode. The bike leaves out the weapons. The rifle leaves out the sword. A simple body draws
+the bike only. Each mesh loads the
 first time a body wants it. One that does not load gives one log line. The native part checks each object against the
 object array, places each root 100 ms late (a far body 500 ms late) and
 hides the bodies in her cutscene, her photo mode and SB solo areas. A stranger marked interior (state bit 7) hides
@@ -234,7 +237,7 @@ reads that field yet.
 | 200 | Joined the shared world, channel n. | Opens the UDP session |
 | 400, 500 | The SBO server refused the join. | Nothing until `sbo realm on` again |
 | 401 | none the first time | Signs in again and joins once more. A second 401 is refused |
-| 403 banned | SBO has banned this account from the shared world. End of the ban: date. | Realm off for this run. With a card (wire 8): the card's hold, as after `bye kicked` |
+| 403 banned | SBO has banned this account from the shared world. End of the ban: date. | Nothing until realm on again, which asks the server again: a ban lifted since lets her in. With a card (wire 8): the card's hold, as after `bye kicked` |
 | 403 update, 426 | Update SBO to join the shared world. | Realm off for this run |
 | 404 | No shared world on this map. | Waits for a map change |
 | 409 | Your host is not in the shared world. (after 8 tries) | Tries again every 7 s |

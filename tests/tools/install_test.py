@@ -208,6 +208,9 @@ with tempfile.TemporaryDirectory() as tmp:
                  for folder in ('emblems', 'heroes', 'icons', 'kinds', 'tiers', 'variants')
                  for p in (install.ROOT / 'assets/sbo' / install.MOD_ASSETS / 'Scripts/fight/classes' / folder)
                  .glob('*.png')),
+               # SBO's curated catalogue (tools/closet/catalogue.py's files, closet/packs.lua's env.curated).
+               *(f'Scripts/closet/curated/{n}'
+                 for n in ('list.txt', 'SBO_Curated.dekcns.json', 'SBO_Curated.closet.json')),
                # The emblems of Adam's missions screen (story/adam/ui/missions/art.lua's EMBLEMS).
                *(f'Scripts/story/adam/ui/missions/emblems/{name}.png'
                  for name in ('dawn', 'dusk', 'eclipse', 'abyss', 'void', 'extinction', 'squad')),
@@ -354,12 +357,17 @@ with tempfile.TemporaryDirectory() as tmp:
                               'world/maps/sboxion/engine', 'world/maps/sboxion/recover',
                               'world/maps/sboxion/sboxion', 'world/maps/sboxion/rooms/list',
                               'world/maps/sboxion/rooms/rooms', 'world/maps/sboxion/tetrapod',
+                              'world/maps/outlands/arrival', 'world/maps/outlands/commands',
+                              'world/maps/outlands/data', 'world/maps/outlands/engine',
+                              'world/maps/outlands/outlands', 'world/maps/outlands/recover',
+                              'world/maps/outlands/switchoff',
+                              'world/maps/sboxion/leftover',
                               'closet/cns_import', 'closet/commands', 'closet/dress', 'closet/fits', 'closet/json',
                               'closet/slots', 'closet/ui/model', 'closet/ui/probe',
                               'closet/colour', 'closet/shape', 'closet/thumbs', 'closet/packs', 'closet/options',
-                              'closet/presets', 'closet/head/cut', 'closet/head/stock',
+                              'closet/presets', 'closet/look', 'closet/head/cut', 'closet/head/stock',
                               'closet/head/wear', 'closet/head/made', 'closet/head/parts', 'closet/suits', 'closet/pin', 'closet/tints', 'closet/comrade_world',
-                              'closet/equip/studio', 'closet/equip/rows', 'closet/equip/list', 'closet/equip/icons',
+                              'closet/equip/studio', 'closet/equip/toast', 'closet/equip/rows', 'closet/equip/list', 'closet/equip/icons',
                               'closet/equip/salon', 'closet/equip/page', 'closet/equip/page_model',
                               'closet/equip/mirror', 'closet/equip/search', 'closet/equip/turntable', 'closet/selftest',
                               'closet/tone', 'closet/weapon', 'closet/light',
@@ -370,8 +378,9 @@ with tempfile.TemporaryDirectory() as tmp:
                               'closet/cache/index', 'closet/debug', 'closet/pace', 'closet/reads', 'closet/timer',
                               'world/maps/sboxion/npcs/npcs',
                               'core/eve_bones', 'core/skeleton_size',
-                              'characters/aside', 'characters/arrival', 'characters/commands', 'characters/fit',
-                              'characters/front', 'characters/roster', 'characters/skins', 'characters/stage',
+                              'characters/ahead', 'characters/aside', 'characters/arrival', 'characters/commands', 'characters/cuts', 'characters/face', 'characters/fit',
+                              'characters/front', 'characters/raven', 'characters/roster', 'characters/rows/list', 'characters/rows/rows', 'characters/sb',
+                              'characters/skins', 'characters/slots', 'characters/stage',
                               'characters/ui/creator', 'characters/ui/creator_view', 'characters/size', 'characters/wear',
                               'world/xionlift/commands', 'world/xionlift/data', 'world/xionlift/engine',
                               'world/xionlift/lift', 'world/xionlift/spot',
@@ -409,7 +418,8 @@ with tempfile.TemporaryDirectory() as tmp:
                               'fight/scaling/commands', 'fight/scaling/scaling',
                               'story/escalation/commands', 'story/escalation/missions', 'story/escalation/tier',
                               'story/escalation/ui/page',
-                              'online/entry/api', 'online/entry/commands', 'online/entry/engine', 'online/entry/entry',
+                              'online/entry/api', 'online/entry/ban', 'online/entry/closet_look', 'online/entry/commands', 'online/entry/engine',
+                              'online/entry/entry',
                               'online/entry/equip', 'online/entry/flow', 'online/entry/json', 'online/entry/map/data',
                               'online/entry/map/map', 'online/entry/place', 'online/entry/rules',
                               'online/entry/shell',
@@ -431,7 +441,8 @@ with tempfile.TemporaryDirectory() as tmp:
                               'fight/classes/progress/respec', 'fight/classes/online/record',
                               'fight/classes/trainer/aria', 'fight/classes/trainer/body',
                               'fight/classes/trainer/load', 'fight/classes/trainer/paint', 'fight/classes/trainer/talk', 'fight/classes/trainer/voice', 'fight/classes/trainer/lengths',
-                              'fight/classes/trainer/gestures',
+                              'fight/classes/trainer/gestures', 'fight/classes/trainer/ground/ground',
+                              'fight/classes/trainer/ground/game',
                               'fight/classes/rows/list', 'fight/classes/rows/live', 'fight/classes/rows/rows',
                               'fight/classes/tools/cooldown', 'fight/classes/tools/harm', 'fight/classes/tools/over',
                               'fight/classes/tools/use',
@@ -451,13 +462,17 @@ with tempfile.TemporaryDirectory() as tmp:
                               'story/adam/squad/ready', 'story/adam/ui/talk_box', 'story/adam/spot',
                               'story/adam/probe', 'story/adam/commands', 'story/adam/body/stand', 'story/adam/body/game', 'story/adam/body/holo',
                               'story/adam/body/load', 'story/adam/body/gestures', 'story/adam/talk/mouth',
+                              'story/adam/voice/voice', 'story/adam/voice/lengths', 'story/adam/voice/mouths',
                               'world/areas/commands', 'world/areas/lines', 'world/areas/rule',
                               'world/areas/voice', 'world/areas/lengths',
                               'world/markers/markers',
                               'world/mapmarks/mapmarks', 'world/mapmarks/places', 'world/mapmarks/skin',
+                              'world/residents/cast', 'world/residents/game', 'world/residents/gestures',
+                              'world/residents/load', 'world/residents/salon', 'world/residents/stand',
                               'online/notices/board', 'online/notices/card', 'online/notices/commands',
                               'online/notices/engine', 'online/notices/inbox', 'online/notices/notices',
                               'online/notices/ui/banner', 'online/notices/ui/card',
+                              'online/presence/commands', 'online/presence/place', 'online/presence/presence',
                               *(f'{module}/wiring' for module in ('online/partner', 'online/modes/nightop',
                                                                   'fight/bosses', 'online/group',
                                                                    'online/modes/race', 'eve', 'story/scenes',
@@ -476,7 +491,9 @@ with tempfile.TemporaryDirectory() as tmp:
                                                                    'online/tour', 'fight/classes', 'story/escalation',
                                                                    'story/replay', 'fight/density', 'story/adam',
                                                                    'world/areas', 'online/notices',
-                                                                   'world/markers', 'world/mapmarks')),
+                                                                   'world/maps/outlands', 'world/markers',
+                                                                   'world/mapmarks', 'world/residents',
+                                                                   'online/presence')),
                               'version'))}
     assert set(files) == shipped - docs, sorted(files)
     assert not [rel for rel in files if rel != install.FILE_LIST and
@@ -534,8 +551,9 @@ with tempfile.TemporaryDirectory() as tmp:
         assert b'SBO License' in archive.read(top + 'LICENSE')
 
     # 12b. test_zip_with_paks_at_game_paths: write_zip with paks (assets/sbo's) adds each one at its path under the
-    # game folder, such as SB/Content/Paks/~mods/SBORealm/, with the same time and mode. The mod's entries stay. SHA256SUMS.txt adds
-    # each pak with its path from the mod folder, so sha256sum -c checks it there.
+    # game folder, such as SB/Content/Paks/~mods/SBORealm/, with the same time and mode. The mod's entries stay.
+    # SHA256SUMS.txt keeps the mod's lines first, then gives each pak a line with its path from the mod folder: every
+    # line resolves there to the entry it hashes, so `sha256sum -c SHA256SUMS.txt` in the mod folder checks the paks.
     paks_src = tmp / 'zip-realm'
     paks_src.mkdir()
     for name in install.REALM_PAK: (paks_src / name).write_bytes(f'{name} data'.encode())
@@ -549,16 +567,17 @@ with tempfile.TemporaryDirectory() as tmp:
         for e in realm:
             assert archive.read(e) == f'{e.filename.rsplit("/", 1)[1]} data'.encode()
             assert (e.date_time, e.external_attr) == (time.gmtime(when)[:6], 0o100644 << 16), e
-        sums_name = top + 'SHA256SUMS.txt'
+        sums_entry = top + 'SHA256SUMS.txt'
         assert {e.filename: archive.read(e) for e in archive.infolist()
-                if e.filename.startswith(top) and e.filename != sums_name} == \
-            {e.filename: plain.read(e) for e in plain.infolist() if e.filename != sums_name}
-        plain_sums, pak_sums = plain.read(sums_name).decode(), archive.read(sums_name).decode()
-        assert pak_sums.startswith(plain_sums), pak_sums
-        listed = [line.split('  ', 1) for line in pak_sums[len(plain_sums):].splitlines()]
-        assert [(posixpath.normpath(top + rel), digest) for digest, rel in listed] == \
-            [(e.filename, hashlib.sha256(archive.read(e)).hexdigest()) for e in realm], pak_sums
-        assert all(rel.startswith('../../../../../Content/Paks/') for _, rel in listed), pak_sums
+                if e.filename.startswith(top) and e.filename != sums_entry} == \
+            {e.filename: plain.read(e) for e in plain.infolist() if e.filename != sums_entry}
+        sums, plain_sums = archive.read(sums_entry).decode(), plain.read(sums_entry).decode()
+        assert sums.startswith(plain_sums) and sums != plain_sums, sums
+        lines = [line.split('  ', 1) for line in sums.splitlines()]
+        assert {posixpath.normpath(top + rel): digest for digest, rel in lines} == \
+            {e.filename: hashlib.sha256(archive.read(e)).hexdigest()
+             for e in archive.infolist() if e.filename != sums_entry}, sums
+        assert len(lines) == len(archive.infolist()) - 1, sums
 
     def put(root, files):
         for rel, data in files.items():
@@ -1128,6 +1147,31 @@ started = []
 assert run(install.side_by_side, [wrote(b'a\n'), fails, lambda: started.append(1) or b'late\n'], 1) == (
     'Failed (exit code 3): lua5.4 x_test.lua', 'a\nboom\n') and not started
 assert install.JOBS >= 1
+
+# 14b. Each Lua test runs with its address space capped at LUA_MEMORY. One that asks for more stops with "not enough
+# memory" and fails the run before the other steps, never filling the PC's RAM (issue #192: one grew to 25 GB). Here
+# the cap is 64 MB and the test asks for 256 MB. Without prlimit (Windows) the Lua tests still run with no cap.
+with tempfile.TemporaryDirectory() as tmp:
+    repo, game = Path(tmp) / 'repo', Path(tmp) / 'game'
+    (game / 'SB/Binaries/Win64/ue4ss/Mods').mkdir(parents=True)
+    grow = repo / 'tests/lua/grow_test.lua'
+    grow.parent.mkdir(parents=True)
+    grow.write_text("local s = string.rep('x', 256 << 20)\nerror('256 MB allocated: no cap')\n")
+    saved = install.ROOT, install.LUA_MEMORY, install.shutil
+    install.ROOT, install.LUA_MEMORY = repo, 64 << 20
+    try:
+        if shutil.which('prlimit'):
+            code, out = run(install.main, ['--dry-run', '--game', str(game)])
+            assert str(code).startswith('Failed (exit code 1): '), code
+            assert str(code).endswith(' tests/lua/grow_test.lua'), code
+            assert 'not enough memory' in out and 'no cap' not in out, out
+        else:
+            print('install_test: 14b (the Lua memory cap) not tested: no prlimit here')
+        install.shutil = types.SimpleNamespace(which=lambda name: None)
+        code, out = run(install.main, ['--dry-run', '--game', str(game)])
+        assert code == f'Failed (exit code 1): lua5.4 {Path("tests/lua/grow_test.lua")}', code
+        assert 'no cap' in out, out
+    finally: install.ROOT, install.LUA_MEMORY, install.shutil = saved
 
 # 15. A native test is built again only when its source, a file it includes, the flags or the compiler changed, and
 # it is run every time. When the compiler cannot list what it includes, it is built every time.

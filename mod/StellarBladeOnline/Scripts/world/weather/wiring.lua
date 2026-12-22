@@ -267,6 +267,7 @@ local realm=require('main.loader').get(M,'online.mmo','realm')
 M.weather=require('world.weather.weather').new({log=M.log,ask=function(line) return M.ask(line)() end,
     status=function() return M.link and M.link.status() end,settings=M.settings,
     her=function() return U.her(U.valid(require('UEHelpers').GetPlayer())) end,address=U.address,map_of=U.map_of,
+    at=function(eve) return U.value_of(eve:K2_GetActorLocation()) end,
     solo=function()
         local L=M.link
         local r=realm()

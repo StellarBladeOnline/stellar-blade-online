@@ -22,6 +22,7 @@ function Voice.keys()
     table.sort(list)
     return list
 end
+local U,same=require('core.unreal'),require('core.actors').same
 local STATICS='/Script/Engine.Default__GameplayStatics'
 -- The object itself while it is a live UObject, else nil.
 local function valid(x)
@@ -37,12 +38,12 @@ function Voice.new(o)
         lengths=ok and type(t)=='table' and t or {}
     end
     local self={}
-    local cache,told,pc,statics,playing={},{},nil,nil,nil
+    local cache,told,statics,playing={},{},nil,nil
     -- The asset registry helpers' GetAsset first (finds it by name, loads it only when not in memory), then
     -- LoadAsset (sp/audio/player.lua: GetAsset 1 to 4 ms a wave, LoadAsset 35 ms and none found in a mod pak).
     local function asset(dir,name)
         local path=dir..name..'.'..name
-        local a=valid(cache[path])
+        local a=same(cache[path],path) -- A map change frees it: another object can sit at its address.
         if a then return a end
         local ok,got=pcall(function()
             local helpers=StaticFindObject('/Script/AssetRegistry.Default__AssetRegistryHelpers')
@@ -73,7 +74,7 @@ function Voice.new(o)
             statics=valid(statics) or valid(StaticFindObject(STATICS))
             if not statics then return nil end
             step='pc'
-            pc=valid(pc) or valid(FindFirstOf('PlayerController'))
+            local pc=U.controller()
             if not pc then return nil end
             step='spawn'
             playing=valid(statics:CreateSound2D(pc,wave,Voice.VOLUME,1,0,nil,false,true))

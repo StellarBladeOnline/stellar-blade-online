@@ -2,8 +2,8 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/ui/pictures.lua: SBO's drawings for the class screen and the class tree (art.lua's pictures()), read
--- from the mod folder one a call, long before a screen shows them: a file read when a screen opens would be a hitch. One
--- that a screen asked for before its turn is read next.
+-- from the mod folder one a call, long before a screen shows them: a file read when a screen opens would be a hitch.
+-- One that a screen asked for before its turn is read next.
 -- Kit group GROUP never shows. Its images hold the textures, which the engine would free otherwise. A new build of the
 -- kit's root (a map change) holds none: step() gives them again.
 local THEME=require('ui.kit.kit').THEME

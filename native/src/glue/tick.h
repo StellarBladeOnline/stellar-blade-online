@@ -17,6 +17,7 @@
 #include "online/mmo/travel/declare.h" // Her declared moves (realm_travel_take).
 #include "game/slot.h"     // Saves
 #include "game/twins.h"    // Stat
+#include "online/presence/presence.h" // presence_state
 
 namespace sbo::pose {
 // Worker thread, every pass: pins the build once; reads sbo-session.txt, sbo-components.txt (EVE's capture, sent on
@@ -240,6 +241,7 @@ std::string ask_rows(const sbo::Request &request);
 // in, refused or fault), then the nightshop line (online/modes/nightop/shop_ui.h's), the roxanne and lily lines
 // (online/modes/nightop/roxanne.h's), on the pinned build the guardtext line (online/modes/nightop/guard_text.h's),
 // then the teamshopui line (world/teamshop/shop_ui.h's), then the sboxionwarp line (world/maps/sboxion/sboxion.h's),
+// then the outlandswarp line (world/maps/outlands/outlands.h's),
 // then the sprun line (online/modes/sp/run.h's), then the tiers line (fight/tiers/tiers.h's), then the raid line
 // (world/raids/raid.h's), the scaling line, then the ending line while the story's end is read
 // (story/escalation/ending.h), then the missions line (story/escalation/missions.h).
@@ -305,6 +307,11 @@ std::string ask_teamshop();
 // thread's next frame. Refused off the pinned build, after sbo off and after its latch's fault. Returns the line for
 // the log; sboxion_pass logs the game thread's answer.
 std::string ask_sboxion(const sbo::Request &request);
+// Worker thread, Outlands (world/maps/outlands/outlands.h): Lua's outlands enter (SB's URL warp into one of its zones
+// on the Online save, EVE placed at the request's point), at the game thread's next frame. Refused off the pinned
+// build, after sbo off and after its latch's fault. Returns the line for the log; outlands_pass logs the game thread's
+// answer.
+std::string ask_outlands(const sbo::Request &request);
 // Worker thread, the Online save (online/saves/play.h): SB's in-game reload of StellarBladeOnln00.sav, only from the
 // asked zone (the Online map's), at the game thread's next frame. Refused off the pinned build, after sbo off and after
 // its latch's fault. Returns the line for the log; online_play_pass logs the game thread's answer.
@@ -464,11 +471,19 @@ std::string race_pass();
 void ask_hud(bool hide);
 // Every pass: logs each change the game thread made, a hide it could not make (once an ask) and its fault.
 void hud_pass();
+// Presence (online/presence/presence_worker.inc), every worker pass: reads sbo-presence.txt once a second, keeps the
+// state for presence_state and hands the Discord activity to its own thread, which talks to Discord's pipe; logs
+// that thread's lines.
+void presence_pass(uint64_t now_ms);
+// The state presence_pass last read, for the Steam keys glue/steam.cpp writes: true while one holds.
+bool presence_state(sbo::presence::State &out);
 // Every pass: logs each answer of the team shop's screen (world/teamshop/shop_ui.h's describe) and its fault once.
 void teamshop_pass();
 // Every pass: logs each answer of SBO Xion's warp and way out (world/maps/sboxion/sboxion.h's describe) and its fault
 // once.
 void sboxion_pass();
+// Every pass: logs each answer of Outlands' warp (world/maps/outlands/outlands.h's describe) and its fault once.
+void outlands_pass();
 void online_play_pass();
 // Every pass: logs each answer of SP's run (online/modes/sp/run.h's describe), the stage list and its fault once.
 void sprun_pass();
@@ -536,9 +551,6 @@ void sky_pass();
 void stage_pass();
 // The Online flow's loading screen (online/entry/title_game.inc), worker thread. Every pass: its fault, said once.
 void title_pass();
-// SBO's title movie (online/entry/movie_worker.inc), worker thread. Every pass: the Bink streamer's Init slot swapped
-// once a run, each Init's list in the log, its fault said once.
-void movie_pass();
 // The keep (glue/tick/keep_game.inc, game/keep.h), worker thread. sbo-keep.txt's lines (core/keep.lua writes the whole
 // list each time it grows) into the keep's list; the game thread asks SB for the new ones at its next look. Returns a
 // line for the log the first time a line is refused (not an object path, or the list full), else empty.
@@ -548,6 +560,10 @@ std::string keep_pass();
 // SB's theater read (glue/tick/theater_game.inc, game/theater.h), worker thread. Every pass: a line for the log with
 // its fault, once, else empty.
 std::string theater_pass();
+// The StellarBladeSetting guard (glue/tick/setting_guard_game.inc, game/setting_guard.h), worker thread. Every pass:
+// the install line once, each point's first thread once, a line each time a point's count of skipped writes grew and
+// its fault once.
+std::vector<std::string> setting_guard_pass();
 // The weather (world/weather/weather_worker.inc, world/weather/weather.h), worker thread. Lua's weather request
 // (Command::weather): its state with the map's region (want), a test spell for that region (set), the test spells
 // cleared (clear), the frame time bench (bench).

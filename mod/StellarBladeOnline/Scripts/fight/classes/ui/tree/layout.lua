@@ -2,10 +2,10 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/ui/tree/layout.lua: where the class tree screen (view.lua) puts its lanes and how the arrows move its
--- focus. Pure. Numbers in kit units (3840 x 2160). A class has two pages, its active skills and its passive ones. Column
--- c of the focus is a skill (burst/skills.lua's Skills.ALL), page() and lane() say where it stands. From left to right:
--- row 0 the skill itself, rows 1 to 6 its nodes (a passive has three), row 7 its variant once the skill is open. A skill
--- that is not in the game yet has row 0 alone. Every lane is the same: a kit group of WIDTH by HEIGHT.
+-- focus. Pure. Numbers in kit units (3840 x 2160). A class has two pages, its active skills and its passive ones.
+-- Column c of the focus is a skill (burst/skills.lua's Skills.ALL), page() and lane() say where it stands. From left to
+-- right: row 0 the skill itself, rows 1 to 6 its nodes (a passive has three), row 7 its variant once the skill is open.
+-- A skill that is not in the game yet has row 0 alone. Every lane is the same: a kit group of WIDTH by HEIGHT.
 local Nodes=require('fight.classes.progress.skill_nodes')
 local Skills=require('fight.classes.burst.skills')
 local Layout={
@@ -38,8 +38,8 @@ function Layout.nearest(rows,r)
     return best
 end
 -- The focus after an arrow: left and right to the next present row of the lane, up and down to the neighbouring lane at
--- its present row nearest r, from the last lane of a page to the first of the next. page: the same lane of the other page.
--- None past the ends: the same c, r. cols: {{rows={r, ...}}, ...}, rows ascending.
+-- its present row nearest r, from the last lane of a page to the first of the next. page: the same lane of the other
+-- page. None past the ends: the same c, r. cols: {{rows={r, ...}}, ...}, rows ascending.
 function Layout.move(cols,c,r,dir)
     if dir=='left' or dir=='right' then
         local rows=cols[c].rows

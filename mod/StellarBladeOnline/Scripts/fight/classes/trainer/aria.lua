@@ -40,9 +40,9 @@ Aria.PARTS={
 Aria.HAIR={socket='Bip001-Head',rotation={Pitch=-90,Yaw=0,Roll=-90},location={X=0,Y=0,Z=0}}
 
 -- o: me() (core/where.lua's), game (body.lua's, or a fake: load(part) an object, false while it loads or nil,
--- spawn(got, at, yaw) a body, same(body), remove(body), sweep(path, mesh)), skel (core/skeleton_size.lua), shown() true on a coop
--- save, open() her talk, store (core/link.lua's store), log(m), off() true after sbo off, paint(body) her colours
--- (paint.lua's apply on the body's mesh).
+-- spawn(got, at, yaw) a body, same(body), remove(body), sweep(path, mesh)), skel (core/skeleton_size.lua), shown() true
+-- on a coop save, open() her talk, store (core/link.lua's store), log(m), off() true after sbo off, paint(body) her
+-- colours (paint.lua's apply on the body's mesh).
 function Aria.new(o)
     local self={}
     local at=Aria.AT
@@ -133,6 +133,8 @@ function Aria.new(o)
         failed=nil
         return string.format('Aria.AT={X=%.1f,Y=%.1f,Z=%.1f,yaw=%.1f}',at.X,at.Y,at.Z,at.yaw)
     end
+    -- Her place while her body stands, else nil: her training ground's (ground/ground.lua).
+    function self.place() return body and at or nil end
     -- The AnimBP's instance of her body while she stands on it (body.lua's spawn), else nil.
     function self.anim() return body and o.game.same(body) and body.anim or nil end
     function self.status()

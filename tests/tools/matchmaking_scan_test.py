@@ -56,6 +56,10 @@ ADD_ROWS = {'online/modes/nightop/probe.lua': 1}
 # host (only a client net mode sends it, 0x1423b8700). The job (0x141b15b90 -> 0x141a8da30) sets the drone's current
 # round in EVE's character data and on her pawn. SB's own round switch (0x141a8d9c0) sends the same request. Whether a
 # save keeps that round was not traced, so the probe stays behind its setting.
+# sbo character's pick (characters/wiring.lua): its one ActorEquipBodySuit on our own EVE's GUID with an SBOChar_ item
+# or the suit kept for off, and its header. That request is SB's server RPC (FFunctionParams 0x146dbdf30, exec
+# 0x14275f940, on the controller class that holds ItemBucketItemAdd); its job FSBActorEquipBodySuit::Simulate
+# (0x141b154b0) equips the held item on slot 5 through SB's Equip (0x141bb6fe0). Its give goes through core/items.lua.
 # Score attack (online/modes/scoreattack/run.lua, a copy of Night Operation's run with its heal and group play's
 # respawn): its guarded call (kind 2, the heal row SE_10_E_ActorEff_011 only) and its header; its one CreateActor
 # (its spawn choke point), its one ActorRespawn on our own EVE after a death, that call's log line and the header's two
@@ -66,6 +70,7 @@ ADD_ROWS = {'online/modes/nightop/probe.lua': 1}
 # EVE (each call with its log line, sbo spectate test's one ActorRespawn and the header's two mentions).
 # SBO Xion's recovery (world/maps/sboxion, a copy of score attack's respawn call): engine.lua's one ActorRespawn on our
 # own EVE in place after a death in SBO Xion and its header, recover.lua's log line of that call and its header.
+# Outlands' recovery (world/maps/outlands, its copy of SBO Xion's): the same two in its engine.lua and its recover.lua.
 # SP's clerk (online/modes/sp/xion/clerk.lua, a copy of sbo recruiter's spawn): its guarded call (kind 0 on its spawn
 # row Test_Dialogue_01_E_CharS_022 only, kind 5 on its filter LV_TempTestMap_LevelTargetFilter_001 only; Clerk.allowed),
 # its header's two mentions, one comment and its two log lines.
@@ -147,7 +152,9 @@ RATIONED = {'MultiplayTest_ZoneE_059': {'online/modes/nightop/recruiter.lua': 1}
                                'fight/gunmode/probe.lua': 5, 'fight/gunmode/nikke.lua': 2,
                                'online/modes/scoreattack/run.lua': 5, 'fight/enemies/spectate.lua': 7,
                                'world/maps/sboxion/engine.lua': 2, 'world/maps/sboxion/recover.lua': 2,
-                               'fight/tiers/split.lua': 1, 'fight/density/wiring.lua': 2}}
+                               'fight/tiers/split.lua': 1, 'characters/wiring.lua': 2,
+                               'fight/density/wiring.lua': 2, 'world/maps/outlands/engine.lua': 2,
+                               'world/maps/outlands/recover.lua': 2}}
 
 # Calls are matched with every string literal turned into '', so log prose such as 'heal: CreateSBZoneEvent(2, ...)' is
 # not one. Lua allows space after the ':' and a string or table argument without '(': obj: f(x), obj:f'x', obj:f{}.
@@ -159,10 +166,15 @@ FIRE = "U.find('/Script/SB.Default__SBBlueprintLibrary'):CreateSBZoneEvent(kind,
 # Zone events run directly (bypassing CreateSBZoneEvent's guard), table wipes, the console, anything matchmaking.
 CALL = re.compile(r'[:.]\s*(RunZoneEvent|NotifyClientRunEvent|EnterZone|ServerRequest_EnterZone|RemoveRow|EmptyTable|'
                   r"SetRemainTime|ExecuteConsoleCommand|\w*RunEvent\w*|\w*[Mm]atch[Mm]ak\w*)\s*[('{]")
-# The one console call: online/photo/wiring.lua's photo pause sets SB.PhotoMode.PauseMethod (a constant assigned once)
-# to 0 or 1.
+# The two console calls, one line each in one file: online/photo/wiring.lua's photo pause sets
+# SB.PhotoMode.PauseMethod (a constant assigned once) to 0 or 1; world/maps/outlands/engine.lua's sbo outlands clouds
+# sets r.VolumetricCloud (a constant assigned once) to 1 or 0, the value forced to one of them on the call line.
 PAUSE = "local PAUSE_METHOD='SB.PhotoMode.PauseMethod'"
 CONSOLE = "library:ExecuteConsoleCommand(pc,PAUSE_METHOD..' '..want,pc)"  # The whole line.
+CLOUDS = "local CLOUDS='r.VolumetricCloud'"
+CLOUDS_CALL = "library:ExecuteConsoleCommand(pc,CLOUDS..' '..(value==1 and 1 or 0),pc)"  # The whole line.
+CONSOLES = {'online/photo/wiring.lua': (PAUSE, 'PAUSE_METHOD', CONSOLE),
+            'world/maps/outlands/engine.lua': (CLOUDS, 'CLOUDS', CLOUDS_CALL)}
 NAMES = ('Develop_NetworkPlay', 'DED10_ZoneE_13')  # The network-play option and the vanilla matchmaking rows.
 ADD_ROW = re.compile(r"[:.]\s*AddRow\s*[('{]")
 # StartMatchMaking, RequestMatchRequest, RunEvent, RunZoneEvent and the CreateSBZoneEvent job, as image offsets.
@@ -196,10 +208,11 @@ def scan(root):
             if (len(before) < 2 or not GUARD.fullmatch(before[-1]) or before[-2] != HEADER
                     or lines[row].strip() != FIRE):
                 out.append(f'L1 {at(m)}: CreateSBZoneEvent is not the guarded call of zone_event(kind,name)')
-        allow = (name == 'online/photo/wiring.lua' and [line.strip() for line in lines].count(PAUSE) == 1
-                 and len(re.findall(r'\bPAUSE_METHOD\s*=(?!=)', code)) == 1)
+        site = CONSOLES.get(name)
+        allow = (site is not None and [line.strip() for line in lines].count(site[0]) == 1
+                 and len(re.findall(r'\b' + site[1] + r'\s*=(?!=)', code)) == 1)
         for m in CALL.finditer(code):
-            if allow and lines[code.count('\n', 0, m.start())].strip() == CONSOLE: allow = False  # The first one only.
+            if allow and lines[code.count('\n', 0, m.start())].strip() == site[2]: allow = False  # The first only.
             else: out.append(f'L2 {at(m)}: {m.group(1)} call')
         out += [f'L3 {name}: {word}' for word in NAMES if word in text]
         adds[name] = len(ADD_ROW.findall(code))
@@ -252,6 +265,7 @@ GM, GP = f'{SCRIPTS}/fight/gunmode/mode.lua', f'{SCRIPTS}/fight/gunmode/probe.lu
 SA = f'{SCRIPTS}/online/modes/scoreattack/run.lua'
 SP = f'{SCRIPTS}/fight/enemies/spectate.lua'
 XE, XR = f'{SCRIPTS}/world/maps/sboxion/engine.lua', f'{SCRIPTS}/world/maps/sboxion/recover.lua'
+OE, OR = f'{SCRIPTS}/world/maps/outlands/engine.lua', f'{SCRIPTS}/world/maps/outlands/recover.lua'
 CK = f'{SCRIPTS}/online/modes/sp/xion/clerk.lua'
 SL = f'{SCRIPTS}/online/modes/sp/legacy/main.lua'
 SH, SG, WG = ('native/src/game/sbo.h', 'native/src/online/lobby/sbo_game.inc',
@@ -298,6 +312,10 @@ XION_ENGINE = padded('world/maps/sboxion/engine.lua',
                      'function Engine.respawn(pc,me) pc:ServerRequest_ActorRespawn(me,false) end\n')
 XION_RECOVER = padded('world/maps/sboxion/recover.lua',
                       "log('respawn: ServerRequest_ActorRespawn(%d, false) asked')\n")
+OUTLANDS_ENGINE = padded('world/maps/outlands/engine.lua',
+                         'function Engine.respawn(pc,me) pc:ServerRequest_ActorRespawn(me,false) end\n')
+OUTLANDS_RECOVER = padded('world/maps/outlands/recover.lua',
+                          "log('respawn: ServerRequest_ActorRespawn(%d, false) asked')\n")
 CLERK = padded('online/modes/sp/xion/clerk.lua', GUARDED.replace('NightOp', 'Clerk'))
 SP_MAIN = padded('online/modes/sp/legacy/main.lua', GUARDED.replace('NightOp', 'RL_ZONE'))
 TH = f'{SCRIPTS}/fight/tiers/hurt.lua'
@@ -319,13 +337,17 @@ CLEAN = {N: NIGHTOP, R: RECRUITER, NR: RUN, GR: GROUP, NS: SHOP, LI: LION, EN: E
          H: 'get(api.create_lobby, "SteamAPI_ISteamMatchmaking_CreateLobby");\n', W: 'int main() { return 0; }\n',
          SH: SEQ_CONST, SG: SEQ_CALL, WG: WORLD_CALL,
          IT: padded('core/items.lua', ''), EF: padded('core/effect.lua', ''), GM: GUN, GP: GUN_PROBE, SA: SCORE,
-         SP: SPECTATE, XE: XION_ENGINE, XR: XION_RECOVER, CK: CLERK, SL: SP_MAIN, TH: HURT, TS: SPLIT,
-         DS: DENSITY}
+         SP: SPECTATE, XE: XION_ENGINE, XR: XION_RECOVER, OE: OUTLANDS_ENGINE, OR: OUTLANDS_RECOVER, CK: CLERK,
+         SL: SP_MAIN, TH: HURT, TS: SPLIT, DS: DENSITY}
 CE = f'{SCRIPTS}/fight/bosses/enemy.lua'
 CLEAN[CE] = padded('fight/bosses/enemy.lua', '')  # fight.bosses' copy of core/enemy.lua (November 2026).
+CW = f'{SCRIPTS}/characters/wiring.lua'
+CLEAN[CW] = padded('characters/wiring.lua', 'pc:ServerRequest_ActorEquipBodySuit(guid,FName(alias))\n')
 assert scan_of(CLEAN) == [], scan_of(CLEAN)  # A blank line in zone_event and Steam's Matchmaking are fine.
 PHOTO = f'{PAUSE}\n    {CONSOLE}\n'
 assert scan_of({**CLEAN, P: PHOTO}) == [], scan_of({**CLEAN, P: PHOTO})
+CLOUD_SITE = OUTLANDS_ENGINE + f'{CLOUDS}\n    {CLOUDS_CALL}\n'
+assert scan_of({**CLEAN, OE: CLOUD_SITE}) == [], scan_of({**CLEAN, OE: CLOUD_SITE})
 
 calls = ['x:RunZoneEvent(1)', 'x.NotifyClientRunEvent(1)', 'x:EnterZone(1)', 'x:RemoveRow(n)', 'x . EmptyTable ()',
          'x:\n  SetRemainTime\n(0)', "x:ExecuteConsoleCommand('a')", 'w:RunEvent_StartMatchMaking()',
@@ -385,6 +407,12 @@ PLANTS = [({'L1'}, {N: NIGHTOP.replace("    assert(NightOp.allowed(kind,name),'z
           ({'L2'}, {P: PAUSE + '\n' + CONSOLE.replace("' '", "' 1;'") + '\n'}),
           ({'L2'}, {M: 'local x=1\n', N: NIGHTOP + PHOTO}),
           ({'L2'}, {M: PHOTO}),
+          ({'L2'}, {OE: CLOUD_SITE + CLOUDS_CALL + '\n'}),
+          ({'L2'}, {OE: CLOUD_SITE.replace('r.VolumetricCloud', 'open x')}),
+          ({'L2'}, {OE: CLOUD_SITE + "CLOUDS='exit'\n"}),
+          ({'L2'}, {OE: CLOUD_SITE.replace('(value==1 and 1 or 0)', 'value')}),
+          ({'L2'}, {OE: OUTLANDS_ENGINE + PHOTO}),
+          ({'L2'}, {P: f'{CLOUDS}\n    {CLOUDS_CALL}\n'}),
           ({'L3'}, {M: '-- Develop_NetworkPlay\n'}),
           *[({'L3'}, {N: NIGHTOP + f"local row='DED10_ZoneE_13{i}'\n"}) for i in (6, 7, 8)],
           ({'L4'}, {N: NIGHTOP.replace('-- AddRow\n', 'dt: AddRow (B,row)\n')}),

@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- core/enemy.lua's parts that need no world (the cut enemies run their own copy, fight/bosses/enemy.lua): its 45
+-- core/enemy.lua's parts that need no world (the cut enemies run their own copy, fight/bosses/enemy.lua): its 46
 -- tables are link/protocol.h's kLionTables in order, a batch's line parses by its word only (from the start of its own
 -- line, each of its forms), the generated rows take their named form, the counts a batch's line gives once its rows are
 -- in, and an error's text loses its file and line.
@@ -19,13 +19,20 @@ do
         n=n+1
         assert(Enemy.TABLES[n]==t,'kLionTables order: '..t)
     end
-    assert(n==45 and #Enemy.TABLES==45)
+    assert(n==46 and #Enemy.TABLES==46)
     local words={}
     for w in assert(src:match('kRowWords%[kRowWordCount%] = {(.-)};')):gmatch('"(%w+)"') do words[#words+1]=w end
     assert(table.concat(words,' ')=='lion gardener tendril bolt mxiii shop signal mxspawn mxenv mxupper mxmiddle '
-        ..'mxlower mxnames mxlily mxrecords halls teamshop nikke sboxion sp1 sp2 sp3 sp4 sp5 sp6 sp7 onlinemap traits classes '
-        ..'raidgap',
+        ..'mxlower mxnames mxlily mxrecords halls teamshop nikke sboxion sp1 sp2 sp3 sp4 sp5 sp6 sp7 onlinemap traits '
+        ..'outlands characters classes raidgap',
         'The words, the batches\' order')
+    -- rows/rows_game.inc's kJobs in the same order: a word's place is its job's (no compile error tells another one).
+    f=assert(io.open('native/src/rows/rows_game.inc'))
+    src=f:read('a')
+    f:close()
+    local jobs={}
+    for w in assert(src:match('kJobs%[%] = {(.-)};')):gmatch('&(%w+)_job') do jobs[#jobs+1]=w end
+    assert(table.concat(jobs,' ')==table.concat(words,' '),'kJobs order: '..table.concat(jobs,' '))
 end
 
 local status='mod=v\npeer=1 name=gardener=rows added=13/13\n'

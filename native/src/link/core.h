@@ -21,6 +21,7 @@
 #include <deque>
 #include <functional>
 #include <map>
+#include <random>
 #include <set>
 #include <string>
 #include <type_traits>
@@ -272,13 +273,14 @@ private:
   // members let in, those refused with when a reject may go to her again (0: she is gone), all for this lobby only;
   // our code once the copy request asked for it.
   Who hosting_ = Who::friends;
-  // The session list's rows while we host a Coop session: written (Public and Friends only), listed (Public),
-  // whether Steam friends wait for our answer too (friends_ask=on, from the host request), the members' count as last
-  // written, the times sbo_ping and sbo_host are read again (refresh_rows()). Lua's where and rules words, kept for the
-  // next lobby.
+  // The session list's rows while we host a Coop session: written (Public and Friends only), listed (Public, on a
+  // guest too: type()), whether Steam friends wait for our answer too (friends_ask=on, from the host request), the
+  // members' count as last written, the times sbo_ping and sbo_host are read again (refresh_rows()). Lua's where and
+  // rules words, kept for the next lobby.
   bool rows_ = false, listed_ = false, ask_ = false;
   std::string players_;
   uint64_t rows_at_ = 0, name_at_ = 0;
+  uint64_t group_ = 0; // The lobby's kGroupKey, 0 for none (Invitation, Private, a match lobby).
   std::string zone_, camp_, rules_;
   // The session list: its tab ("public", "friends", or empty with no list), its state ("searching", "done" or
   // "failed"), its rows, the lobbies it hid, the pending Public search, the friends' lobbies waited for with their

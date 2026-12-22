@@ -6,8 +6,11 @@ clang-cl. For the design, see [README.md](../README.md#how-stellar-blade-online-
 
 ## Toolchain
 
-- Python 3 and Git.
+- Python 3 with numpy. Git. The tests of the character tools also need Pillow. Three tests of the closet tools need
+  Blender's Python (`mathutils`). Without them these tests print a `not tested` line.
 - Lua 5.4 (`lua5.4`), the version the game's UE4SS embeds, for the Lua tests.
+- `prlimit` (util-linux), which caps each Lua test's memory in `tools/install.py`. Without it, as on Windows, the Lua
+  tests run with no cap.
 - A host C++17 compiler (`c++`) for the native tests. If it can build and run binaries with AddressSanitizer and
   UndefinedBehaviorSanitizer, the native tests use both.
 - CMake 3.20 or newer and Ninja.
@@ -51,8 +54,9 @@ also need `<game>/SB/Content/Paks`. `--ue4ss` needs `<game>/SB/Binaries/Win64/SB
 
 A run does these steps in order:
 
-1. runs the Lua tests (`tests/lua/**/*_test.lua`), the Python tests (`tests/tools/*_test.py`) and the native tests
-   (`tests/native/**/*_test.cpp`, built and run on this machine as `build/host/<its path with _>_test`:
+1. runs the Lua tests (`tests/lua/**/*_test.lua`, each with 1 GiB of address space: `LUA_MEMORY`), the Python
+   tests (`tests/tools/*_test.py`) and the native tests (`tests/native/**/*_test.cpp`, built and run on this machine
+   as `build/host/<its path with _>_test`:
    `tests/native/online/lobby/loading_test.cpp` builds `online_lobby_loading_test` there). It builds
    `tests/native/online/auth/endpoint_test.cpp` a second time with `-DSBO_AUTH_LOCAL`, as
    `online_auth_endpoint_test_SBO_AUTH_LOCAL` (`TWICE` in `install.py`). On Windows it prints the names of the tests in
@@ -80,7 +84,10 @@ the tests run. After the mod install, it backs up the `zSBO_Lobby` files it repl
 on the first copy whose SHA-256 differs from its source's. `--uninstall` handles these three files before the mod
 folder: it backs them up into their own `Paks` backup folder and removes them. No other file in `~mods` or `LogicMods`
 is read, backed up or removed, so other mods' files stay. The Matrix XIII pak `zMXIII_P` is in assets/sbo: `--assets`
-installs it, `--uninstall` removes it and the release zip leaves it out.
+installs it, `--uninstall` removes it and the release zip leaves it out. The same goes for Aria's voice
+(`zSBO_AriaVoice_P`), Adam's voice (`zSBO_AdamVoice_P`), Lily's voice (`zSBO_LilyVoice_P`), the title music
+(`zSBO_Title_P`) and the title movie (`SBO_Title.bk2`) until their origin is written down (`ZIP_LEFT_OUT` in
+`install.py`). Without them the talks and Lily's lines show as text and the game's own title plays.
 
 ### Paks in the repository
 
@@ -90,7 +97,7 @@ The paks that SBO ships are in `assets/`, stored by Git LFS (see Git LFS in [CON
 
 | Set | Paks |
 | --- | --- |
-| `assets/sbo` | `zSBO_Characters_P`, `zSBO_Xion`, `zSBO_Online`, `zSBO_Lobby`, `SBORealm/zSBO_Realm_P`, `SBOAriaVoice/zSBO_AriaVoice_P`, `zSBO_BikeKit_P` |
+| `assets/sbo` | `zSBO_Characters_P`, `zSBO_Xion`, `zSBO_Online`, `zSBO_Lobby`, `SBORealm/zSBO_Realm_P`, `SBOAriaVoice/zSBO_AriaVoice_P`, `SBOAdamVoice/zSBO_AdamVoice_P`, `SBOLilyVoice/zSBO_LilyVoice_P`, `zSBO_BikeKit_P` |
 | `assets/sp` | `SurvivalProtocolAudio/zSBO_SPAudio_P`, `SurvivalProtocolMusic/SurvivalProtocolMusic_P`, `SurvivalProtocolOutfits/SurvivalProtocolOutfits_P` |
 
 `assets/manifest.json` gives each file's sha256, size and version: the day of the build for SBO's paks, the SP assets
@@ -100,7 +107,7 @@ still a Git LFS pointer (a clone without `git lfs pull`) stops it with `run git 
 
 `--assets` copies both sets. A file already in the game folder with the same sha256 stays as it is. The files it
 replaces are backed up into `~/SBO-install-backups/<UTC time>/Paks`. `--zip` puts the `assets/sbo` set into the
-zip at the same paths. `SHA256SUMS.txt` lists them after the mod folder's files. `assets/sp` also holds SP's menu icons and
+zip at the same paths. `SHA256SUMS.txt` lists them after the mod folder's files, each by its path from the mod folder. `assets/sp` also holds SP's menu icons and
 backgrounds, so `--assets` installs every SP asset. Players get the same files from the SP assets archive. SP's `RoguelikeMode_P` is not in `assets/`: SBO adds SP's rows
 at run time. SP's condition pak `zSBO_SPConditions_P` is in `assets/sp` (the build that passed the game test of 2026-12-06).
 The SP assets archive holds it too. `--sp-pak` copies it alone from a local folder (see
@@ -132,7 +139,7 @@ go to `Mods/StellarBladeOnline/SurvivalProtocol`, SP's folder beside its progres
 It keeps that folder and says so. The paks share their paths with SP's own install.
 
 The release zip from `--zip` holds the mod folder with `INSTALL.md`, `LICENSE`, `NOTICE`, `EXCLUDED-PARTIES.md`, a
-`CHANGELOG.md` and a `SHA256SUMS.txt` over every other file, the paks included. It never holds `sbo-settings.txt`, and it leaves out
+`CHANGELOG.md` and a `SHA256SUMS.txt` over every other file and the paks. It never holds `sbo-settings.txt`, and it leaves out
 `Assets/MotherSphere.png`, which is not covered by the SBO License (an install still copies it). The zip's
 `CHANGELOG.md` is generated when the zip is built, from the commits after `051ab509`, the last commit under
 GPL-3.0-or-later; the repository's own `CHANGELOG.md` is the one Release Please writes (see [Releases](#releases)).
@@ -278,7 +285,7 @@ Git does not hold the DLL. The build needs:
 
 The work folder (default `~/.cache/sbo-ue4ss/ue4ss-build`) must be missing or empty. The tool clones the tag with its
 submodules into `src/`, stops unless the tag is commit `30afe5ff`, applies the patches in file name order with `git am`,
-stops unless that gives commit `20d323ee`, then configures and builds the `UE4SS` target into `build-rel/` with the repository's
+stops unless that gives commit `95e99202`, then configures and builds the `UE4SS` target into `build-rel/` with the repository's
 `cmake/toolchains/xwin-clang-cl-toolchain.cmake`. UE4SS's `CMakeLists.txt` compiles the short hash of that commit into
 the DLL: its version information, the first line of its log and the titles of its debugging windows hold it. `git am`
 runs without the user's and the system's Git config, with the first patch's author as committer and the author's date as
@@ -314,6 +321,60 @@ python3 tools/wine_smoke.py [--wine <wine binary>] [--prefix <scratch WINEPREFIX
 
 It does not touch the game folder or the game's prefix, and it refuses any prefix under a Steam `compatdata` folder.
 It keeps the run folder `build/wine/run` afterwards, so you can read its `sbo-link.log`.
+
+## tools/contained.py
+
+`tools/contained.py` is a tester tool. It starts Stellar Blade with SBO and few other mods, so a tester can tell an
+SBO bug from another mod's. It is not the SBO launcher. A plain Steam launch stays as it was, with SBO installed as
+`tools/install.py` leaves it.
+
+A contained run starts the game on Windows only. On any other system it refuses before it changes anything. On
+Windows it does this:
+
+1. It moves every entry of `SB/Content/Paks/~mods` and `SB/Content/Paks/LogicMods` into
+   `<game>/SBO-contained/stash`. It leaves the files SBO and SP ship (the paths of `assets/manifest.json`, by exact
+   name), Vortex's `vortex.deployment.*.json` and the entries that match a `--keep` pattern. A folder that holds some
+   of SBO's or SP's files stays: its other entries move. SP's old tables pak `RoguelikeMode_P` moves too.
+2. It saves `ue4ss/Mods/mods.txt` and `mods.json`, then turns off every UE4SS mod but SBO, the UE4SS built-ins and
+   `--keep-mod`. The `enabled.txt` of each mod it turns off moves into the stash. It never turns a mod on: a built-in
+   such as `ConsoleCommandsMod` stays on or off as the player set it.
+3. It starts the game with `steam://rungameid/3489700`, waits until the game exits, then puts everything back.
+
+It leaves `SB/Binaries/Win64` alone (UE4SS and any dll loader of another mod), as well as paks placed directly in
+`SB/Content/Paks` and `Engine.ini`. Those are not contained.
+
+```
+python tools/contained.py [--game FOLDER] [--keep PATTERN]... [--keep-mod NAME]... [--dry-run]
+python tools/contained.py --restore [--game FOLDER] [--dry-run]
+```
+
+`--game` defaults to `C:\Program Files (x86)\Steam\steamapps\common\StellarBlade` on Windows. Elsewhere there is no
+default: `--dry-run` and `--restore` run there with `--game` only. Started with `pythonw`, the tool adds its output to
+`~/SBO-contained.log` under a dated line and shows a message box only when the tester has something to do. A game
+that does not start within 300 s ends the run with the setup back. A game Steam starts after that is not contained.
+
+### Restore
+
+The tool puts everything back when the game exits. After an error it does the same at once if the game does not run.
+After Ctrl+C, a kill or a crash, close the game, then run the command the tool printed. It has this form:
+
+```
+"<python>" "<repository>/tools/contained.py" --restore --game "<game folder>"
+```
+
+A restore never replaces an entry that is back in place, for example a mod that Vortex deployed again during the
+run. The stashed copy stays in the stash. The tool lists both copies with their full paths under "Both exist". A
+`mods.txt` or `mods.json` changed during the run is moved to `SBO-contained/changed`. Keep the copy you want, delete
+the other, then run `--restore` again. An entry that cannot be moved back, such as a file another program holds
+open, stays in the stash under "Could not move back". The other entries still go back. Close that program, then run
+`--restore` again. Until everything is back, `SBO-contained/state.json` stays, `--restore` exits
+with an error and a new contained run refuses to start.
+
+`SBO-contained.lock`, beside `SBO-contained`, lets one run or `--restore` go on at a time. It holds the process id
+and the start time of its run, which the tool shows when it refuses. A run that was killed leaves it behind. When no
+run is going on, delete it, then run `--restore`.
+
+`tests/tools/contained_test.py` checks the tool on a fake game folder ([Tests](tests.md#python-tests)).
 
 ## Reproducible build
 
@@ -492,6 +553,8 @@ data/
 tools/
   compat/                   cns_coop_saves.py lets the CNS outfit mod see the unlocks on the coop saves (see
                             tools/compat/README.md)
+  contained.py              a tester tool: a Windows run of the game with SBO and few other mods, then the setup
+                            back (see tools/contained.py)
   gunmode/                  the Blender and Unreal scripts that made an earlier gun mode build's standing rifle set;
                             rebuild/ holds the Windows scripts that build the rifle layer's test pak and send test input
   install.py                checks, build, install, uninstall, release zip
@@ -511,7 +574,7 @@ tools/
   sbo_lobby_rows.py         writes online/lobby/sbo_maps.lua and native/src/online/lobby/halls_rows.h from
                             data/sbo-lobby.json
   story_lines.py            a save's story lines, their digest, and a save against an in-game dump (see story-dump.md)
-  test_release.py           cuts and installs test releases of test-all (see test-releases.md); cut-test.bat and
+  test_release.py           cuts and installs test releases of test-prs (see test-releases.md); cut-test.bat and
                             install-test.bat start it on Windows
   teamshop_rows.py          writes native/src/world/teamshop/teamshop_rows.h and world/teamshop/rows.lua from
                             data/teamshop/

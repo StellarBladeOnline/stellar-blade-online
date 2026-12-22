@@ -80,7 +80,7 @@ namespace sbo {
 // build (CMake option SBO_AUTH_LOCAL, tools/install.py --auth-local) only changes where the sign-in goes
 // (online/auth/login.h's kEndpoint). The guards on kSignIn stay: false brings back public play without the sign-in.
 constexpr bool kSignIn = true;
-constexpr int kProtocol = 36; // Bump on any wire change. 1 was the first link (hello with a name, no accept/reject);
+constexpr int kProtocol = 37; // Bump on any wire change. 1 was the first link (hello with a name, no accept/reject);
                               // 3 added the component table (SBT) beside the pose (SBP); 4 carries them on channel 1;
                               // 5 adds the table's material lines (dyes); 6 adds four effect slots to the pose; 7 adds
                               // channel 2 (shared enemies, SBF7) and the photo line; 8 adds the say and vit lines,
@@ -158,11 +158,15 @@ constexpr int kProtocol = 36; // Bump on any wire change. 1 was the first link (
                               // proof that passed. 35 adds the vit line's party id, a fourteenth number sent only in
                               // an SP run (online/modes/sp/run/run.lua), which a protocol-34 game counts invalid. 36
                               // renames the lobby tag's key (kLobbyKey) from stellarcoop to stellarbladeonline with
-                              // the rename to SBO: a protocol-35 game lists none of its lobbies. An
+                              // the rename to SBO: a protocol-35 game lists none of its lobbies. 37 makes Outlands'
+                              // weather follow the place (game/worldclock.h's kPlaces, core/regions.lua's
+                              // Regions.at): north of X 2900 m the Great Desert's weather, so a protocol-36 game,
+                              // which draws the Wasteland's over the whole map, would see another sky there. The
+                              // host's tiers line may also end with " noremix" (fight/tiers/tiers.lua). An
                               // older peer (6: v0.1.1, 7: v0.2.0, 9: v0.3.0,
                               // 10: stage 2's builds, 11: v0.4.0-beta.1, 12: v0.5.0-beta.1, 13: v0.6.0-beta.1 to beta.3,
                               // 14: v0.7.0-beta.1, 17: a v0.7.5 test build, 18: v0.7.5, 19: v0.8.0 to v0.10.0, 20:
-                              // v0.11.0, 29: v0.12.0 and v0.12.1; 15, 16, 21 to 28 and 30 to 35 were never released) is
+                              // v0.11.0, 29: v0.12.0 and v0.12.1; 15, 16, 21 to 28 and 30 to 36 were never released) is
                               // told why: the lobby tag, then the hello's reject, name both.
 constexpr char kLobbyKey[] = "stellarbladeonline"; // "stellarcoop" up to protocol 35.
 constexpr size_t kMaxMessage = 512; // Longer messages are junk.
@@ -206,11 +210,13 @@ inline const Mode *find_mode(std::string_view name) {
 // bytes at most), her SteamID, the members as "<n>/<max>", her map segment and camp alias (Lua's where request,
 // kMaxPlace and kMaxCamp bytes), her rules word (Lua's rules request, kMaxRules bytes) and her ping location from
 // Steam's ConvertPingLocationToString (kMaxPingText bytes). kAskKey=1 on any Coop session whose host asks her Steam friends
-// too (friends_ask=on): a friend who joins reads it and waits for an answer. Any SBO client can write any of them: a
-// reader cleans each one (row_text(), row_word()).
+// too (friends_ask=on): a friend who joins reads it and waits for an answer. kGroupKey is a random number the host
+// makes for each lobby, which the presence module (online/presence/) shows on Steam: it tells nothing of the lobby id.
+// Any SBO client can write any of them: a reader cleans each one (row_text(), row_word(), number()).
 constexpr char kListKey[] = "sbo_list", kHostKey[] = "sbo_host", kOwnerKey[] = "sbo_owner";
 constexpr char kPlayersKey[] = "sbo_players", kZoneKey[] = "sbo_zone", kCampKey[] = "sbo_camp";
 constexpr char kPingKey[] = "sbo_ping", kRulesKey[] = "sbo_rules", kAskKey[] = "sbo_ask";
+constexpr char kGroupKey[] = "sbo_group";
 // A map segment takes up to 32 bytes: the Great Desert's, e05_greatdesert_p, is already 17. A camp alias takes 24: the
 // longest of online/group/travel.lua's table, ATL_Camp_Maelstrom, is 18.
 constexpr size_t kRowName = 48, kMaxPlace = 32, kMaxCamp = 24, kMaxRules = 32, kMaxPingText = 1023;
@@ -612,8 +618,8 @@ inline std::string let_line(uint64_t pair, const std::vector<uint64_t> &ids, int
 inline std::string wait_line(uint64_t seconds) {
   return "SBC" + std::to_string(kProtocol) + " wait " + std::to_string(seconds);
 }
-// Channel 2's tags, versioned like channel 0's: "SBF36" for the shared fight, "SBQ36" for the shared quests, "SBW36"
-// for the shared world, "SBS36" for story together, "SBA36" for the asset names of a ghost's events (game/events.h).
+// Channel 2's tags, versioned like channel 0's: "SBF37" for the shared fight, "SBQ37" for the shared quests, "SBW37"
+// for the shared world, "SBS37" for story together, "SBA37" for the asset names of a ghost's events (game/events.h).
 inline std::string fight_tag() { return "SBF" + std::to_string(kProtocol); }
 inline std::string quest_tag() { return "SBQ" + std::to_string(kProtocol); }
 inline std::string world_tag() { return "SBW" + std::to_string(kProtocol); }
@@ -1088,9 +1094,11 @@ inline std::string masked(std::string_view text) {
 // tap (ui/pad.h's kCloset, main/pass.lua) "closet on|off"; for Doro races' hold on EVE (online/modes/race/hold.h)
 // "race hold on|off" (drive.lua: her movement's four fields at 0) and "race tick on|off" (doro.lua: her mesh's tick
 // option); for the day/night cycle
-// (world/daynight/sky.h, world/daynight/daynight.lua) "sky off|hold", "sky cycle <hz> <heading> [<dark> <wx> <region>]"
-// and "sky hour <minute> <hz> <heading> [<dark> <wx> <region>]" (whole numbers: hz 0 to 30, heading 0 to 359, minute 0
-// to 1439, dark 0 to 100, wx 0 or 1, region 0 to 127) and "sky twin 0x<world> 0x<day volume> 0x<night preset> ..."
+// (world/daynight/sky.h, world/daynight/daynight.lua) "sky off|hold", "sky cycle <hz> <heading> [<dark> <wx> <region>
+// [<place>]]" and "sky hour <minute> <hz> <heading> [<dark> <wx> <region> [<place>]]" (whole numbers: hz 0 to 30,
+// heading 0 to 359, minute 0 to 1439, dark 0 to 100, wx 0 or 1, region 0 to 127, place 1 to
+// game/worldclock.h's kPlaceMaps: each env element draws the weather of the region at its own position) and
+// "sky twin 0x<world> 0x<day volume> 0x<night preset> ..."
 // (Xion's night twins of that world, 1 to kSkyTwins pairs that replace the last ones) and "sky twin clear" (none);
 // for the weather
 // (world/weather/weather.lua) "weather want <on|off|held|still|none|down> <region 0 to 127> <exposed 0 or 1>",
@@ -1154,8 +1162,8 @@ inline std::string masked(std::string_view text) {
 // ..." and for the raid zones' gap rule (world/raids/zones/gap_rows.lua) "raidgap rows ..." (that batch of
 // online/lobby/halls_rows.h, world/teamshop/teamshop_rows.h, fight/gunmode/nikke_rows.h or
 // world/maps/sboxion/sboxion_rows.h or online/modes/sp/sp_rows.h or online/entry/map/map_rows.h or
-// fight/tiers/traits_rows.h or fight/classes/classes_rows.h or world/raids/gap_rows.h for SB's AddRow,
-// rows/rows_game.inc: one word for each table the batch writes, 1 to 45 of the kLionTables, in any order, each once,
+// fight/tiers/traits_rows.h or characters/characters_rows.h or fight/classes/classes_rows.h or world/raids/gap_rows.h for SB's
+// AddRow, rows/rows_game.inc: one word for each table the batch writes, 1 to 46 of the kLionTables, in any order, each once,
 // its address in 1 to 16 hex digits and plausible; a table left out stays 0, and a batch that writes it refuses it as
 // no UDataTable; Request::batch says which). Lua finds the tables by their fixed paths, so no console argument reaches
 // an address, and the native part trusts none before it checked the table's vtable and row size (rows/rows.h). For sbo
@@ -1179,7 +1187,9 @@ inline std::string masked(std::string_view text) {
 // (world/maps/sboxion/sboxion.lua, world/maps/sboxion/sboxion.h) "sboxion enter <zone FName index> <x> <y> <z> <yaw>"
 // (SB's URL warp into that type-5 zone on the game thread, EVE placed there: an index above 0 within 32 bits, the
 // place in whole centimetres within kMaxSpotAt, the yaw in whole degrees within kMaxSpotYaw) and "sboxion leave <zone
-// FName index>" (SB's reload of the entered slot, only from that zone); for Lily's signal choice
+// FName index>" (SB's reload of the entered slot, only from that zone); for Outlands (world/maps/outlands/outlands.lua,
+// world/maps/outlands/outlands.h) "outlands enter <zone FName index> <x> <y> <z> <yaw>" (SB's URL warp into that
+// type-5 zone on the Online save, EVE placed there, the same limits as sboxion enter); for Lily's signal choice
 // (world/maps/matrix13/quest/on_time.lua, the same header) "lily on" and "lily off"; for the mod's own quests
 // (world/maps/matrix13/quest/on_time.lua, story/quests/own.h) "signal watch" (the reads only, from then on), "signal
 // acquire" (acquire On Time), "signal complete" (its M01 task's Complete), "signal prologue" (acquire the prologue),
@@ -1212,7 +1222,8 @@ enum class Command {
   pausetab, popups, nopause, teamshop, score, spot, rest, mode, fishbook, dr, race, photohunt, spectate, sboxion,
   closet, weather, realm, gm, friends, entry, sprun, tiers, raid, scaling,
   tool, markers, mapmarks,
-  story_replay
+  story_replay,
+  outlands
 };
 constexpr size_t kMaxStage = 40; // sprun start: the stage word's bytes at most (online/modes/sp/run.h's kStageChars).
 constexpr uint32_t kMaxTierRate = 10'000'000; // tiers set: a rate of 10 in millionths.
@@ -1237,16 +1248,18 @@ constexpr const char *kShortcutMaps[4] = {"B07", "F02", "G03", "Matrix_XI"};
 // kTendril, kBolt, kMxiii, kShop, kSignal, kMxspawn, kMxenv, kMxupper, kMxmiddle, kMxlower, kMxnames, kMxlily,
 // kMxrecords, kHalls, kTeamshop, kNikke, kSboxion, then Survival Protocol's kSp1 to kSp7 of
 // online/modes/sp/sp_rows.h, then the Online map's kOnlinemap of online/entry/map/map_rows.h, then the tier traits'
-// kTraits of fight/tiers/traits_rows.h, then the class tools' kClasses of fight/classes/classes_rows.h, then the
-// gap rule's kRaidgap of world/raids/gap_rows.h), in Request::batch's order.
-constexpr size_t kRowWordCount = 30;
+// kTraits of fight/tiers/traits_rows.h, then Outlands' kOutlands of world/maps/outlands/outlands_rows.h, then the
+// characters' kCharacters of characters/characters_rows.h, then the class tools' kClasses of
+// fight/classes/classes_rows.h, then the gap rule's kRaidgap of world/raids/gap_rows.h), in Request::batch's order.
+constexpr size_t kRowWordCount = 32;
 constexpr const char *kRowWords[kRowWordCount] = {"lion",   "gardener", "tendril", "bolt",    "mxiii",    "shop",
                                                   "signal", "mxspawn",  "mxenv",   "mxupper", "mxmiddle", "mxlower",
                                                   "mxnames", "mxlily", "mxrecords", "halls", "teamshop",
                                                   "nikke",  "sboxion", "sp1", "sp2", "sp3", "sp4", "sp5",
-                                                  "sp6",    "sp7", "onlinemap", "traits", "classes", "raidgap"};
+                                                  "sp6",    "sp7", "onlinemap", "traits", "outlands", "characters",
+                                                  "classes", "raidgap"};
 // The tables the rows of every batch go into (rows/rows.h's Table, in this order), as their assets are named.
-constexpr size_t kLionTableCount = 45;
+constexpr size_t kLionTableCount = 46;
 constexpr const char *kLionTables[kLionTableCount] = {
     "CharacterTable",        "CharacterAppearanceTable", "CharacterDeadTable", "CharacterStanceTable",
     "CharacterAnimSetTable", "SkillCommandTable",        "SkillTable",         "SkillActiveStepTable",
@@ -1259,9 +1272,9 @@ constexpr const char *kLionTables[kLionTableCount] = {
     "ConditionTable",        "ConditionGroupTable",      "AlbumTable",         "AchievementTable",
     "PuzzleStringArrayTable", "WorldTable",              "ZoneTable",          "RewardGroupTable",
     "BossChallengeTable",    "EventActorEffectTable",    "EventItemActionTable", "TurntableSoundTable",
-    "ZonePhaseEventTable"};
+    "ZonePhaseEventTable",   "EquipmentTable"};
 // sbo-request.txt's bytes the native part reads (glue/steam.cpp): the longest rows request, 16 digits to each of its
-// 45 addresses, and its line end fit (protocol_test).
+// 46 addresses, and its line end fit (protocol_test).
 constexpr size_t kMaxRequestFile = 2048;
 // nightshop: what online/modes/nightop/shop_ui.h is asked: SB's shop screen opened on Shop_NightOperation_Coop or on
 // Shop_NightOperation_CoopBolt, closed, or no call but the reads.
@@ -1353,7 +1366,7 @@ struct Request {
                                          // closet on, race hold on and race tick on (true) or off (race: text holds
                                          // hold or tick); host
                                          // ... ask.
-                                         // sboxion: enter (true) or leave.
+                                         // sboxion: enter (true) or leave. outlands: true (enter).
   bool lily = false;                     // roxanne: lily on or off (Lily's list) rather than Roxanne's.
   uint8_t signal = 0;                    // signal: its word's index in kSignalWords.
   bool rule = false;                     // nightop rule.
@@ -1394,14 +1407,14 @@ struct Request {
   std::string alias;            // travel, items: the camp's or item's alias (for the log), and its FName. travel
                                 // spot: the world's, or empty. rest: the zone.
   uint32_t index = 0, number = 0; // travel, items: the FName (travel spot: index 0 without a world). sbo arm: the
-                                  // Join's alias; sbo warp: the zone; sbo seq: the sequence's alias. sboxion: the
-                                  // zone's index. story_replay: the zone's index of the Online save's start.
+                                  // Join's alias; sbo warp: the zone; sbo seq: the sequence's alias. sboxion,
+                                  // outlands: the zone's index. story_replay: the zone's index of the Online save's start.
   bool spot = false;            // travel spot: SB's position warp to at, no camp.
   uint8_t keep = 0;             // story_replay on the Online save: 0 Eidos 7's start, 1 the resume of the mission
                                 // save (index: the zone), 2 keep (line: "<character> <run>", number: the server's
                                 // step), 3 keep off (story/replay/keep.h).
-  Spot at{};                    // travel spot, sboxion enter: the place in whole centimetres and the yaw in whole
-                                // degrees.
+  Spot at{};                    // travel spot, sboxion enter, outlands enter: the place in whole centimetres and
+                                // the yaw in whole degrees.
   uint8_t sprun = 0;            // sprun: 1 list, 2 start (number: the tier), 3 back, 4 party (number: the id, 0 off),
                                 // 5 spclerk on, 6 spclerk off.
   std::string stage;            // sprun start: the stage word.
@@ -1451,6 +1464,7 @@ struct Request {
   uint8_t dark = 50;            // sky cycle, sky hour: the night's darkness, 0 to 100 (50 when the line has none).
   bool wx = false;              // sky cycle, sky hour: the weather's light drawn too (0 when the line has none).
   uint8_t region = worldclock::kNoRegion; // sky cycle, sky hour, weather want: the weather region, 0 to 127.
+  uint8_t place_map = 0; // sky cycle, sky hour: the place map (game/worldclock.h's kPlaces), 0 for none.
   WeatherAsk weather = WeatherAsk::want; // weather: what.
   uint8_t wx_state = 0;         // weather want: world/weather/weather.h's State (on, off, held, still, none, down).
   worldclock::Kind kind = worldclock::Kind::clear; // weather set: the kind.
@@ -1935,6 +1949,14 @@ inline Request parse_request(std::string text) {
       ok = signed_number(w[3 + i], i < 3 ? kMaxSpotAt : kMaxSpotYaw, r.at[i]);
     if (ok)
       r.command = Command::sboxion, r.on = enter, r.index = static_cast<uint32_t>(index);
+  } else if (text.rfind("outlands enter ", 0) == 0) {
+    std::string w[7];
+    uint64_t index = 0;
+    bool ok = split(text, w, 7, nullptr) && number(w[2], index) && index && index <= UINT32_MAX;
+    for (size_t i = 0; ok && i < r.at.size(); ++i)
+      ok = signed_number(w[3 + i], i < 3 ? kMaxSpotAt : kMaxSpotYaw, r.at[i]);
+    if (ok)
+      r.command = Command::outlands, r.on = true, r.index = static_cast<uint32_t>(index);
   } else if (text == "sprun list" || text == "sprun back") {
     r.command = Command::sprun, r.sprun = text[6] == 'l' ? 1 : 3;
   } else if (text == "sprun party off") {
@@ -2092,21 +2114,26 @@ inline Request parse_request(std::string text) {
     for (size_t i = 0; i < r.twins; ++i)
       r.twin_volume[i] = v[1 + 2 * i], r.twin_night[i] = v[2 + 2 * i];
   } else if (text.rfind("sky ", 0) == 0) {
-    std::string w[8];
-    // Without or with the tail <dark> <wx> <region>: 5 or 8 fields for hour, 4 or 7 for cycle.
-    const bool hour = (split(text, w, 5, nullptr) || split(text, w, 8, nullptr)) && w[1] == "hour";
-    const bool cycle = !hour && (split(text, w, 4, nullptr) || split(text, w, 7, nullptr)) && w[1] == "cycle";
+    std::string w[9];
+    // Without or with the tail <dark> <wx> <region> [<place>]: 5, 8 or 9 fields for hour, 4, 7 or 8 for cycle.
+    const bool hour =
+        (split(text, w, 5, nullptr) || split(text, w, 8, nullptr) || split(text, w, 9, nullptr)) && w[1] == "hour";
+    const bool cycle =
+        !hour && (split(text, w, 4, nullptr) || split(text, w, 7, nullptr) || split(text, w, 8, nullptr)) &&
+        w[1] == "cycle";
     const size_t at = hour ? 3 : 2; // The horizon's field.
-    uint64_t minute = 0, hz = 0, heading = 0, dark = 50, wx = 0, region = worldclock::kNoRegion;
+    uint64_t minute = 0, hz = 0, heading = 0, dark = 50, wx = 0, region = worldclock::kNoRegion, place = 0;
     bool ok = (hour && number(w[2], minute) && minute <= 1439) || cycle;
     ok = ok && number(w[at], hz) && number(w[at + 1], heading);
     if (ok && !w[at + 2].empty())
       ok = number(w[at + 2], dark) && number(w[at + 3], wx) && number(w[at + 4], region);
+    if (ok && !w[at + 5].empty())
+      ok = number(w[at + 5], place) && place >= 1 && place <= uint64_t(worldclock::kPlaceMaps);
     if (ok && hz <= 30 && heading <= 359 && dark <= 100 && wx <= 1 && region <= worldclock::kNoRegion) {
       r.command = Command::sky;
       r.sky = hour ? SkyAsk::hour : SkyAsk::cycle;
       r.minute = uint16_t(minute), r.horizon = uint8_t(hz), r.heading = uint16_t(heading);
-      r.dark = uint8_t(dark), r.wx = wx == 1, r.region = uint8_t(region);
+      r.dark = uint8_t(dark), r.wx = wx == 1, r.region = uint8_t(region), r.place_map = uint8_t(place);
     }
   } else if (text == "weather clear" || text == "weather bench") {
     r.command = Command::weather;

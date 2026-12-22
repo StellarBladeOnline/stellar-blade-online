@@ -18,7 +18,6 @@ void block() {
   fight_engine.set(false, false); // Its job ends at its next turn; the worker says why at its next pass.
   filter_undo("sbo off");
   hold_undo("sbo off");
-  movie_undo("sbo off"); // SB's Init back in the Bink streamer's slot.
   race_hold_undo("sbo off"); // The game thread puts the race's kept values back at its next frame.
   region_tabs_undo("sbo off");
   mapmarks_undo(); // The game thread puts SB's map row and the map key back at its next frame.
@@ -156,7 +155,8 @@ std::string camp_text_status() {
 // published, then the shock line (rows/shock.h's shock_line), read after the bolt line it was published before, then
 // the nightshop, roxanne, lily and guardtext lines (nightop_worker.inc's nightop_status), then the teamshopui line
 // (teamshop_worker.inc's teamshop_status), then the sboxionwarp line (world/maps/sboxion/warp_worker.inc's
-// sboxion_status), then the sprun line (online/modes/sp/run_worker.inc's sprun_status), then the tiers line
+// sboxion_status), then the outlandswarp line (world/maps/outlands/warp_worker.inc's outlands_status), then the sprun
+// line (online/modes/sp/run_worker.inc's sprun_status), then the tiers line
 // (fight/tiers/tiers_worker.inc's tiers_status), the raid and raid_warm lines
 // (world/raids/raid_worker.inc's raid_status), the scaling line (fight/scaling/scaling_worker.inc's scaling_status),
 // the tool line (fight/classes/wheel_worker.inc's tool_status), the burst line (fight/classes/burst/burst_game.inc's
@@ -169,7 +169,7 @@ std::string rows_status() {
   for (const RowsJob *j : kJobs) {
     lion::Status s;
     s.word = j->word;
-    const uint32_t read = j->read;
+    const uint64_t read = j->read;
     s.read = {uint8_t(read), uint8_t(read >> 8), uint8_t(read >> 16)};
     s.ticks = j->ticks;
     const int64_t spawns = lion_spawns;
@@ -180,8 +180,8 @@ std::string rows_status() {
     lines += (lines.empty() ? "" : "\n") + lion::status_line(j->batch, s);
   }
   return lines + "\n" + lion::shock_line(shock_word, shock_faulted ? fault_where(shock_fault_rva) : std::string()) +
-         "\n" + nightop_status() + "\n" + teamshop_status() + "\n" + sboxion_status() + "\n" + sprun_status() +
-         "\n" + tiers_status() + "\n" + raid_status() + "\n" + scaling_status() + "\n" + tool_status() +
+         "\n" + nightop_status() + "\n" + teamshop_status() + "\n" + sboxion_status() + "\n" + outlands_status() +
+         "\n" + sprun_status() + "\n" + tiers_status() + "\n" + raid_status() + "\n" + scaling_status() + "\n" + tool_status() +
          "\n" + burst_status() + ending_status() + missions_status() + "\n" + markers_status() +
          "\n" + mapmarks_status();
 }

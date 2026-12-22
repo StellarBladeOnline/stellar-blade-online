@@ -53,8 +53,9 @@ her values. After a Lua load it comes back as its parent only.
 
 Once a second the mix is checked. Tachy Mode's suit (`CH_P_EVE_10`) pauses it, with the added meshes hidden, until
 Tachy Mode ends. Any other look the game puts on for 2 s, after a map load or a game reset, gets the mix again. So
-does an outfit CNS puts on. That body mesh becomes her own look, which `sbo closet off` gives back; a closet mesh
-never does. The closet's own wears and previews never count as a change. After `sbo closet off` nothing is watched
+does an outfit CNS puts on. That body mesh becomes her own look, which `sbo closet off` gives back. This check
+never takes a closet mesh as her own look. The next wear or off does, when SB equipped that suit over the look in the
+same open menu. The closet's own wears and previews never count as a change. After `sbo closet off` nothing is watched
 until the next wear. A hidden section the game shows again is hidden again. Her own look and the worn words are kept
 in `sbo-closet.txt`. In the closet's files each byte of an outfit id outside letters, digits, `_`, `.` and `-` is
 written as `%XX`, so a pack's UniqueFitID with a space, a colon or an accented letter reads back the same.
@@ -103,6 +104,7 @@ The files in `mod/StellarBladeOnline/Scripts/closet/` are pure Lua, except `dres
 | `tone.lua` | `sbo closet tone`: one log of EVE's skin as drawn on the player pawn and in the menu studio, to compare her head with her body. It names each mesh, its lighting channels, its materials and their parameter values. It changes nothing |
 | `options.lua` | `sbo closet option`: each pack outfit's variant and, per variant, its piece toggles, colours, finishes, numbers and shape keys, kept in `sbo-closet-options.txt`; those values on the worn outfit |
 | `presets.lua` | `sbo closet preset` and `sbo closet favourite`: the presets and the favourite outfits, kept in `sbo-closet-presets.txt` |
+| `look.lua` | Online looks: the SBO server's look form, its checks and each Online character's own look in `sbo-closet-online.txt`, the offline look kept aside in `sbo-closet-offline.txt`. See [Online looks](#online-looks) |
 | `suits.lua` | The game's own suits: the NanoSuit rows `head/stock.lua` reads, as Full outfit items under Original. A `_VarN` colour version is a variant of its base suit |
 
 The files in `mod/StellarBladeOnline/Scripts/closet/head/` make the head pieces. `head/wear.lua` makes engine calls.
@@ -121,14 +123,15 @@ The files in `mod/StellarBladeOnline/Scripts/closet/equip/` put the closet on th
 | File | Holds |
 | --- | --- |
 | `equip/rows.lua` | Our rows for SB's Nano Suit and Earring lists and our tiles for its Hair Salon grid, with their text, the filter applied to our rows only |
-| `equip/list.lua` | Our rows in SB's Nano Suit and Earring lists: copies of SB's row object with DataIndex -1 after SB's rows, added again once after SB rebuilds the list. A row reads its icon only once it is drawn or one page from the last drawn row; until then it shows its slot's glyph |
+| `equip/list.lua` | Our rows in SB's Nano Suit and Earring lists: copies of SB's row object with DataIndex -1 after SB's rows, added again once after SB rebuilds the list. A row reads its icon only once it is drawn or one page from the last drawn row; until then it shows its slot's glyph. One entry widget of the list is walked, a few milliseconds a frame, for the game's grade stars and the row's picture. The other entries are read at the places that walk found |
 | `equip/salon.lua` | Our hair tiles in SB's Hair Salon grid after SB's styles, with an inert index past SB's own |
-| `equip/studio.lua` | The studio EVE on the Equipment page (`BP_Studio_GameMenu_C`), dressed with the closet's look through a dress and head part of its own. Under a worn `sbo character` row it dresses the characters module's follower (`M.character_stage_body`) in place of `Mesh_Body`. No file, no watchdog |
+| `equip/studio.lua` | The studio EVE on the Equipment page (`BP_Studio_GameMenu_C`), dressed with the closet's look through a dress and head part of its own. Under a worn `sbo character` row it dresses the characters module's follower (`M.character_stage_body`) in place of `Mesh_Body`. When the look goes off, the characters module shows what is under it itself (`M.character_stage_off`). Otherwise a follower that was empty before the look, or that the characters module emptied under it, is empty after it. No file, no watchdog |
 | `equip/buttons.lua` | Our Exterior icons Head, Torso, Arms, Hips, Legs and Body under SB's seven, each shown only when its region has pieces |
 | `equip/region_list.lua` | A region's page or the Custom sort: our own instance of SB's list widget in SB's list box, each slot's None row then its pieces. Icons are read from the first drawn row to two pages on, again at each scroll |
 | `equip/hints.lua` | A line of the game's key hints above its hint bar: the studio camera's keys and the closet's sort |
+| `equip/toast.lua` | The game's short message made invisible while a page of ours opens over it |
 | `equip/detail.lua` | Our row's or tile's name in SB's detail panel. SB's text goes back when the cursor leaves |
-| `equip/widget.lua` | The widget reads the Equipment page's files share: a named widget by its property, the Images of a widget's tree |
+| `equip/widget.lua` | The widget reads the Equipment page's files share: a named widget by its property, the Images of a widget's tree, the widget at a place (child indices from the tree's root) |
 | `equip/icons.lua` | The icons of our rows and tiles: a preview picture or a glyph imported once as a texture |
 | `equip/page_model.lua` | The closet's pages: Colour and options, a preset's page, the name page, the Yes/No pages, the Shape page and a region page's rows |
 | `equip/page.lua` | The page's controller: hover, select and wear on our rows and tiles, the favourite key, the Colour key, the page stack, the native hold, camera mode and preview pictures |
@@ -169,7 +172,7 @@ the game equips. A native hold keeps the game's Confirm (and on a closet page it
 
 The Nano Suit list (the suit's Exterior button) gets these rows after the game's suits:
 
-- Colour and options: opens the Colour and options page of the suit row hovered last, else of the worn suit.
+- Colour and options: opens the Colour and options page of the suit row selected last, else of the worn suit.
 - Sort: Custom (in the game's own sort modes) or Sort: Default (in the Stock sort): steps the closet's sort, the way
   in and out for the mouse.
 - The custom outfits of the installed packs, then the game's own suits the player does not own, marked "(preview
@@ -184,15 +187,34 @@ own sort modes come two of the closet's:
   on too. Back returns to the game's list.
 - Stock: the game's own suits and the game's suits the player does not own (preview only).
 
+A Custom sort with no row (no custom outfit installed, a search with no match) says "No custom outfits to show."
+(`closet.equip.no_custom` in every `ui/text/` file). An empty Favorites page says "No favourites yet.". A page with no
+row draws the game's item layout (`InfoDetail`), so the game's Equipped badge of its last row does not show.
+
 The next sort press returns to the game's own sort. A line above the game's hint bar names the closet's sort. Without
 the native hold of the sort key (an older DLL) each sort of the game's steps the closet's sort.
+
+In the first 2 s after Custom opens (`EquipPage.TOP_SETTLE`) the closet does not trust a counted sort press alone: a
+press once came there with no key pressed. A press steps the sort then when the F key or the pad's Triangle (Y) came
+with it, within 0.25 s (`EquipPage.DROP`). It is the same with rows and without. A key tap shorter than the key bind's
+poll sends no word, so its press is dropped. A press and its word more than 0.25 s apart do nothing either. The log says
+the first dropped press of each cause with its time: `equip: a sort press 1.20 s after the closet's sort opened was
+dropped: no key word came within 0.25 s`.
+
+The sort key on the game's own sort is no input the closet counts. When the game's sort index moves, the closet reads
+the list in full for half a second. The detail panel, the stars and the selection then follow the row the game selects.
+The first time the log says `SB's sort (SortIndex 0 to 1) with no input`. The game's sort label belongs to its pause
+menu. In a menu opened again the closet finds the label by its name (`Text_Sort`, `Text_Sort_ar`), so a list that opens
+on Custom says Custom.
 
 The Earring list gets the pack earrings after the game's earrings. A row of ours shows its preview picture, else the
 outfit's own picture from its pack, else the slot's glyph. The game's detail panel shows our row's name.
 
-The row under the cursor shows on the studio EVE at once: our row with the worn look, a game row without the
-closet's piece of that list (the game's piece under the kept head pieces and colours). While a `sbo character` row is
-worn, the studio shows that character in her own outfit. Our rows then go on her at her own height, on the body the
+The row under the cursor shows on the studio EVE at once: our row with the worn look, a game row without the closet's
+piece of that list (the game's piece under the kept head pieces and colours). A suit of the game's that the closet put
+on the studio is never taken for the game's own worn suit, also after the menu closed on that studio. On a new studio
+that same suit is the game's own. While a `sbo character` row is worn, the studio shows that character in her own
+outfit. Our rows then go on her at her own height, on the body the
 characters module draws over her. Under a character whose head is part of her body (Hazel) our rows do not go on the
 studio. The game's suits are the characters module's to show there (see
 [Suits on the worn character](../characters/characters.md#suits-on-the-worn-character)). Select (A on a pad, Enter or
@@ -233,10 +255,77 @@ Our Exterior icons Head, Torso, Arms, Hips, Legs and Body sit under the game's E
 game's own, before the Comrades title, in the game's style with our glyphs. Each shows only when its region has
 wearable pieces. Select on an icon (A, Enter, Space) or one click opens its region's page in the game's suit-list
 style: our own list in the game's list box, below the tab strip. Each slot starts with its None row ("Glasses:
-None"), then its pieces. Head has no hair and no earrings: hairs live in the Hair Salon, earrings in the Earring list.
-The row under the cursor shows on the studio and in the detail panel (the game's stat and skill lines hide). Select on
-a piece or None wears it. Back (B, Esc, a right click) closes the page, the game's list and grid come back and the
-focus goes back to the icon. Back on an icon is the game's own Back.
+None"), then its pieces. Head has no hair: hairs live in the Hair Salon. Head lists the earrings with the glasses
+under Accessories, the stock ones too, so a character who owns no earring or face decoration still reaches them.
+The game opens no Earring or Face Decorations list for such a character. Select on either of those game icons (A,
+Enter, Space or a click) that leaves the game's list closed for 1 s (`EquipPage.SB_NONE`) opens the Head page on
+Accessories by the Head icon's own route: the focus goes to our Head icon, then the page opens at the next read, 0.1 s
+(`EquipPage.TICK`) after the press at the soonest. A Select in between is spent. The game opens its list inside the
+press (Ghidra: `FUN_141dc0110` calls the state change `FUN_141db5360`). In a game log it showed 13 to 59 ms after a
+click. A click whose icon reads its hover only within the next 0.5 s starts the wait too, counted from the click. A
+second press keeps the first deadline. Another game icon, an icon of ours hovered or focused, or another page ends the
+wait. When the game's list opens in that time, the game's list keeps the keys.
+From the Face Decorations icon the page opens on
+the worn Glasses row, else on the first one ("Glasses: None"), selected and scrolled into view
+(`EquipPage.SB_NONE_ROW`). From the Earring icon it opens on the row the Head icon opens on (the first worn row:
+"Earring L: None" with no earring worn).
+The game answers such a press with its short message "No items available to equip.". A refused press shows it and opens
+no list (Ghidra: `FUN_141dbfbf0`, return 2), so a new message shortens the wait to 0.25 s
+after the press (`EquipPage.SB_REFUSED`).
+Not to nothing: the game shows the same message type for every icon it refuses, in combat and in Tachy or Fusion mode
+too, so the message may be an earlier press's. A list that opens shows before the 0.25 s are over and ends the wait.
+`equip/toast.lua` makes that message invisible. It looks for it in each pass from the press on, over our page too, until
+it hid one, the game's list shows or 1 s went by. With no press on those icons it does nothing. A message it hid for an
+earlier press proves nothing: the 1 s rule holds then.
+The message's class comes from the game's own UI definition of logic type 0x78 (`SBUIDefinitionData`), found by a walk
+over the objects in the first pass after the press, alone in it (about 2 ms in two game logs). Its `WidgetPath` is a
+soft object path, not a soft class path (Ghidra: record `0x145f2ec48`, kind 0x10). The game appends `_C` to its text
+when that is missing and loads the class (`FUN_1422b6ad0`), so the closet does the same without the load. That the
+stored text has no `_C` is inferred. The log says it. A walk that found nothing is made again at a later press, 3
+times in a row at most (`Toast.TRIES`). Only a message on top of the screen gets opacity 0. It stays in place, so the
+game still closes it by itself. The log tells the cases apart, once a press, each after "equip: SB's short message: ":
+`class not in memory: <path>`, `no widget on top (<n> nested)`, `<n> widget(s) hidden <ms> ms after the press`, then
+the opacity 0.3 s later.
+Our rows are objects of the game's row class. Before any game list opened, the page took that class from the game's
+list. On an empty slot the game's list holds only its blank padding entries, so our rows were blanks: the game's
+padding took them off and the page drew no row. Now the class skips the blanks. With no game row it is the game's
+row class by name (`List.ROW_CLASS`, the class of the game's row asset
+`/Game/Art/UI/Data/Equip/BP_EquipInvenData.BP_EquipInvenData_C`, which the game loads only when it adds a row; a miss
+loads its Blueprint once a Lua load, then looks again; a failed lookup is not tried again for `List.ROW_WAIT` s; the
+log says "SB's list holds no SB row" once). In a world the closet asks that class async after the key icons and
+keeps it in memory with one row of it in the root set (`List.hold_row_class`), so the page's open takes it from that
+row with no load and no search. A class still loading (the AsyncLoading or NeedLoad flag) makes no row. The native `/Script/SB.SBGameMenuEquipInvenData`
+of the earlier fix is the game's row data struct, not a class: a row made from it crashed the game. A row class must
+be a class (`List.is_class`). A struct, a default object or a freed object makes no row: the log says "is no class"
+once and the page shows no rows.
+The selected row shows in the detail panel (the game's stat and skill lines hide). Select on a piece or None wears it.
+A left click selects the row under the pointer (see [How the lists take input](#how-the-lists-take-input)).
+The page counts each press of the left mouse
+button itself (one a click), so a short click right after the page opens selects its row too. UE4SS's mouse bind can
+miss a press shorter than its poll. Until the page sets the list's scroll offset itself, a click reads the rows from the
+offset the open left: the top of the list while its first drawn row is the first row, the open's row is one of the
+whole rows at the top and no key, wheel notch or click moved the selection. A page that opens scrolled to its row (Face
+Decorations) reads the rows from the page's first offset at once while that offset is a whole row, the first drawn row
+is on it and the selection is still the open's. At the list's end the offset can stop on a part of a row: a click then
+waits a tick or two for the page to read it back. A click made while the page does not know the list's view yet is
+held for up to 0.6 s. It acts once the page reads its offset back, only if that offset is a whole row on the first row
+drawn at the click with the same selection and the same number of rows drawn. A click made while no row is drawn
+(the refill after the open's jump) and the page's offset is a whole row is held the same way, only once the page read
+the list drawn at that offset. It acts once that offset is read back with the first drawn row on it. A scroll, a part row, another click or
+key, a closed page or the end of the hold drops it. The log says why.
+The page hides the game's grade stars on our rows, in its ticks and in the frames between them. Each open makes a new
+list with new entries. A tick that reads icons hides no stars. So the frames do, for up to 4 ms each
+(`RegionList.BUDGET`), until 0.5 s (`RegionList.STARS`) after the last rows put in, scroll or redraw. A frame that hid
+stars reads no icon. One that loads or wears a piece hides none. The entries are made and drawn in the same frame, so
+the stars can still show for one frame after an open. On the last rows it can be a few frames (inferred). The log
+gives the entries, the frames and the time from the open once. In the game's own lists the closet also checks which
+row each drawn entry holds, on each read after input. A mark or a new picture makes the closet redraw the list. The
+game then draws its entries again with other rows, so the next read that finds entries drawn checks all of them, with
+input or not. The log says the first time a redraw moved a row's stars: `our redraw gave drawn entries other rows`. A
+counted click that lands off the list pans the view. A counted click on the list under no row acts on nothing. A click
+counted while no pass read the count is dropped. The log says each one. Back (B, Esc, Backspace, a right click on the
+list) closes the page, the game's list and grid come back and the focus goes back to the icon. A right click over EVE
+turns the view. Back on an icon is the game's own Back.
 
 A region page of pieces has two sorts, Default and Favorites: Triangle on a pad, F on the keyboard or a click on its
 Sort hint steps them. The game's sort label names the sort. R3, G or a click on the Favorite hint marks the piece under
@@ -245,6 +334,200 @@ the cursor as a favourite or takes the mark off. The game's own favourite mark s
 On the Body page the Colour key (D-pad Right, the Right arrow), the Shape row or a click on the Shape hint opens the
 Shape page: one slider per body shape value (see [Body shape](#body-shape)). On a pack piece the Colour key opens the
 piece's Colour and options page instead. Back on the Shape page returns to the Body page.
+
+### How the lists take input
+
+The closet's lists take input the way the game's own lists do (Test-all, 2026-12-20, the game's Exospine list). This
+holds on every region page (the Head page too), the Custom list, the Presets list, Mix and Match and our rows in the
+game's lists:
+
+- The mouse wheel over the list scrolls its view only, one whole row a notch (the game's list scrolls about half a
+  row). The selection, the detail panel and the look stay. Nothing is worn. The view stays where the wheel left it
+  until the selection moves. Off the list the wheel zooms the camera as before. Over the list the game's own zoom is
+  kept off (see below).
+- Hover is not the selection. The game's own lists draw a thin outline. Our region lists take no hover at all.
+- One left click selects the row: the detail panel, the hints and the row's selected style follow. Nothing is worn.
+  A click held until the list's view is known selects in the same way.
+- A double click on a row wears it at once. Enter or Space on the selected row wears it. A double click is the one
+  Windows reports: it wears the row its first press selected (see below). A double click on a hint acts once, as one
+  click. A third click starts a new pair.
+- Up and Down move the selection and wear nothing. On a pad the D-pad and the stick move it, Confirm wears it.
+- The game's page keys, 1 and 3 or L2 and R2 (LT and RT), page every list (see "The page keys" below).
+- A wear still sends the Online look as before. Select on the worn row takes it off, as before.
+- With an outfit of the closet worn, a double click, Enter, Space or the pad's Confirm on the row the game itself has
+  equipped takes the closet's outfit off, each time. One click does not. With nothing of the closet's worn over that
+  list the row is the game's alone (see "The game's own equipped row" below).
+
+A selected row shows its look on EVE once the cursor rested on it. In a comrade's list it shows on that comrade. With
+`EquipPage.PREVIEW` set to false in `equip/page.lua` a selected row shows nothing: EVE keeps the worn look and a comrade
+its closet choice. The Hair Salon's tiles stay as they were: the tile under the cursor shows on EVE and a click on it
+wears it. The game's own rows in its lists stay the game's.
+
+The selected row's assets still go into memory after it rests 0.12 s (`EquipPage.HOVER_WEAR`): the studio warm asks
+them through the game's async `LoadAsset`. The closet holds none of them. The engine may free them again while the row
+stays selected. So Select (Enter, Space, a double click, the pad's Confirm) checks each one again
+(`studio.warmed(fit, true)`). A freed one is asked async again first and the row is worn at a later pass. The frame of
+the wear checks once more. The closet keeps no hold of its own on a worn piece either: it stays set on EVE's
+components while it is worn (in the game test `SB.Earring_010` stayed on for 75 s with no load). Whether that alone
+keeps it from the engine's collector was not read in Ghidra. Game test of
+`8d4f40acc`: Enter on Black Rectangle (`SB.Earring_010`) 1.5 s after its warm found it in memory loaded its mesh, AnimBP
+and physics asset on the game thread (172 ms).
+
+#### The game's own equipped row
+
+The closet learns that the game equipped a suit from the list: the row with the game's badge is another one than at the
+last read. The game's equip (`FUN_141dcbd40`, build 26123051) gives no such change when the pressed row is the one it has
+equipped already. What it does then depends on the slot:
+
+| Slot | A press on the row the game has equipped |
+| --- | --- |
+| Nano Suit, Drone, Lily, Adam: the default suit | Nothing (a message). |
+| The same slots, another suit, the default not owned | Nothing. |
+| The same slots, another suit, the default owned | The game puts the default suit on. |
+| Glasses, Earrings | The game takes the piece off. |
+
+So the closet takes its own outfit off itself on such a press (`pace.take_own` in `equip/page.lua`). A press on a row the
+game has not equipped stays with the game's equip and the badge rule: it acts once.
+
+- Enter, Space and the pad's Confirm: while an outfit of the closet is worn over the selected equipped row, the native
+  hold keeps Confirm from the game (level 3, as on our own rows). The game's piece stays on. This holds
+  on the Nano Suit, Glasses, Earrings and comrades' lists. The hold stays at level 1 for 0.25 s (`EquipPage.DROP`) after
+  that press, as the game may read the same press after the closet.
+- A double click on the Nano Suit or a comrade's list takes the closet's outfit off too. The native hold does not see the
+  mouse: a list click reaches the game through the list's own listeners. `FUN_141dc0f20` is the mouse's shared way to the
+  game's equip. Its callers are the list's two listeners (`0x141df123b` in `FUN_141df1220`, `0x141df12e9` in
+  `FUN_141df12c0`) and a second entry of each (`0x141df1267`, `0x141df1325`). The equip's one other caller is the Confirm
+  handler (`0x141db7164` in `FUN_141db7110`). A player who owns the default suit and has another one equipped gets the default
+  suit from the game on that double click, as with no closet. Only a native change can keep it.
+- One click never takes the closet's outfit off, also when it makes the game equip its row (below).
+- Mix and Match pieces on EVE's body count as the closet's outfit on the Nano Suit list: such a press takes them off, as
+  the first pick of a game suit does. Head pieces and hair stay.
+- A double click on the equipped Glasses or Earrings row: the game takes its piece off, the closet's stays on. The next
+  double click equips the game's piece again and takes the closet's off. Never both off in one press. The closet may read
+  a double click before or after the game acts on it. Both orders give the same result.
+- The Hair Salon has other code (`FUN_141e28e30` equips the tile's hair) and stays as it was: the game's Apply takes the
+  closet's hair off once the game's badge shows on a tile.
+
+One click of the mouse can make the game equip. `FUN_141dc89d0` binds two listeners to the list. The double click
+(`ESBUMGWidgetListView_OnDoubleClicked`, value `0xf`) runs `FUN_141df1220`, which always equips. The mouse press
+(`ESBUMGWidgetListView_OnPressed`, value `0x11`) runs `FUN_141df12c0`. It equips only when the list's last two focus
+changes gave the same row: `+0x3c8` and `+0x3cc` of `WB_Equip_Inven`, compared at `0x141df12c8` and written by
+`FUN_141dc9560` at `ListFocusChanged`. That is the first list after a start: its selected suit has no E yet, the closet
+gives that list its focus twice, so one click equips it (in a game test 2 of 2 starts). That the second focus is what
+makes the two rows equal is inferred. A second possible cause is the list's start state, also inferred: `FUN_141dc89d0`
+writes -1 to `+0x3c8` and `+0x3cc`, so the two are equal before any focus change. No test told the two apart. The closet
+reads the new badge about 0.1 s after the click and judges it once the clicks of that pass are read (`pace.settle_new`):
+
+- After one click (within 1 s, or in the first three list reads after it) the closet's outfit stays worn. The new
+  badge is the one later equips are compared with. On a comrade's list the new badge goes off as the first one did. On
+  the Nano Suit list EVE in the world wears the game's suit then. For 2 s after such a click (`Dress.SOON`) the closet
+  reads her body in each pass and puts its outfit on again at the first wrong read, once. After that the check is once
+  a second and needs two wrong reads, as before. Such clicks never count as something outside that fights the closet's
+  outfit. The log gives the time from the click ("a kept click: the mix again 40 ms after it") or says that nothing
+  changed.
+- After a double click, Enter, Space or Confirm on the game's row the outfit comes off, also when the first click of the
+  double click made the game equip already. A click on the bar's Equip hint counts as Enter.
+- A double click counts only when its first press was on a row of the game's in that list. One on the Nano Suit tile, on
+  a hint, on a row of ours or off the rows leaves the next click one click. So does the change to another list.
+- The game's equip on a comrade's list can be read while the closet fills that list again. The same rules hold then. A
+  badge that comes back with the fill, or a new one with no press of the player's before it, is no equip there.
+- With no click of the player's (a preset of the game, another menu) it comes off as before.
+- Glasses and Earrings: the first press of a double click can put the game's piece on and the second one takes it off
+  again. The closet waits for three list reads after a double click there. Its own piece stays on when the game's went.
+
+The hint bar reads Equip on the equipped row while an outfit of the closet is worn over it (`pace.sb_equip`). The game's
+own type comes back when that outfit comes off and when the menu closes. When the selected row is no longer the equipped
+one (the game took its piece off, the player switched the list), the bar is left as the game wrote it. On Glasses and
+Earrings the bar's Equip holds for Enter, Space and the pad's Confirm only: a double click takes the game's piece off
+there. On a comrade's
+list the game's badge is off while the closet's outfit is worn. On EVE's lists the game's E stays on its row: the badge
+is the flag `Equiped` of the game's list item. The closet writes it on the comrades' lists and in the salon only.
+
+After a start the game's own equipped row can show no E until the game equips it once. The game compares two things. The
+list's flag looks for the item's own instance id among the equipped items (`FUN_141dc9810`, the flag set at
+`0x141dca0a7`). The detail panel compares the item's table id (`0x141dc6f61`). So the panel can read Equipped while the
+row has no E. That the two ids differ after a start is inferred from the missing E. No test has read them. Why they
+would differ is not known.
+
+The game's window asks Windows for double-click messages. Ghidra (build 26123051): `FUN_142be9d20` writes the class
+style 8 (`CS_DBLCLKS`) at `0x142bea0c9` into the class named `L"UnrealWindow"` (`0x145fcb070`) and registers it with
+`RegisterClassW` at `0x142bea0de`. The class's window procedure `0x142bed180` runs `FUN_142bed1e0`, which hands the
+message `0x203` (`WM_LBUTTONDBLCLK`) on to Slate's `FUN_142bf2870` with the button's down and up. So Windows applies
+its own double-click time and place. The second press of a double click comes as `WM_LBUTTONDBLCLK`, not as a
+press. The closet's window procedure (`native/src/closet/wheel_game.inc`) counts that message apart from the presses.
+`sbo_clicks` hands both counts to Lua (`M.left_clicks()`: the presses, then the double clicks). In the game's lists each
+double click comes after the presses of its read, as the second press on the row under the pointer: on the row the
+press before it selected it wears that row.
+
+In the game's lists the hover alone does not name the clicked row. In the game test of `ec0cc68b4` 4 of 22 double clicks
+wore nothing: no drawn entry ever read `IsHovered`, while the game had selected the clicked row. `IsHovered` is a bit
+that the entry's mouse enter sets, not a test of the pointer's place. From Ghidra (build 26123051), a mouse move that
+Slate makes itself while a button is held skips that enter (`0x142cdbc1f`) and still stores the row as seen
+(`0x142cea240`). That this happened in the 4 misses is inferred, not shown.
+
+So a press there is judged by three signs (`List.pressed` in `equip/list.lua`). A row not selected yet selects itself on
+the mouse button's down (`FUN_143cd2e80`). The pointer's place must be able to hold that row: `RegionList.ROWS` and the
+first drawn entry give one row, or two neighbours, as the list can rest on a part of a row. An entry that reads hovered
+must be the same row. If two signs name different rows, nothing is worn. Nothing is worn under the last row, on the scrollbar
+or off the rows either. Near the game's blank entries at the end of a short list, the last row counts only when
+it reads hovered or the press moved the selection onto it. A double click acts at once, with no wait, on the row of its
+first press (`pace.sb_click` in `equip/page.lua`). The pointer must be less than 8 units (`Cam.DRAG`) from that press. A
+key, a pad button, a wheel notch, Back, a right click or another list or page between the two ends the pair. A row of
+the game's stays the game's.
+
+The place does not count in one case: the press moved the selection onto the row that reads hovered. `RegionList.ROWS`
+is measured on 16:9 screenshots. Where the game draws the list on a 21:9 or 16:10 screen is not known. If it is
+elsewhere, a double click still wears a row that its first press selects and hovers. A double click on the row selected
+before, or one with no hover, then acts on nothing.
+
+Each refused double click logs one line: the cause, the pointer, the drawn entries, the row by place, the hovered row and
+the game's selected row. The click that brings the game's window to the front logs `nothing read` in their place.
+
+Two limits are left:
+
+- In every list that can scroll (9 items or more, also at its top) the 10 units between two rows cannot be told from the
+  rows. A double click there, with no hover and the selection unchanged, wears the selected row beside it. It takes that
+  row off when it is worn. The exact place needs the part of a row that is scrolled away, which no function of the list
+  gives to Lua. From Ghidra (build 26123051), the list's table view (`UListViewBase` `+0x208`) holds its scroll offset
+  in rows as a double at `+0x418`. The DLL would have to read it.
+- A row that was selected before the press wears nothing with no hover read where the pointer may be on no row: the cut
+  ninth row at the bottom edge and the lower part of the last row before the game's blanks.
+
+Who zooms on the wheel, from Ghidra (build 26123051): the game's Equipment tick runs `FUN_141dbe790`. With one of the
+game's lists open (state `+0x1e8` is 2) and no pad read it hands the wheel axis (`+0x420` of the input singleton) to
+`FUN_1422aa6f0`. That adds the notch times the studio's `CameraSplineMoveFactor` (`+0x2f0`) to `TargetSplineProgress`
+(`+0x810`). The game's own list keeps the wheel from that axis. The closet's list takes no mouse hit, so a notch over
+the Custom list scrolled it and zoomed the view too. While the pointer is over the Custom list the closet sets
+`CameraSplineMoveFactor` to 0 and puts the game's value back when the pointer leaves the list, the list closes, the
+camera mode starts or the game reads a pad (`self.list_wheel` in `equip/camera.lua`). A region page opened from the
+Exterior grid (the Head page) needs none of this: the game's list is closed there and the state is not 2. Opened over
+one of the game's open lists it could zoom in the same way, so it is covered too.
+
+On a region page (the Custom list too) the left clicks come from that count. A double click acts on the row its first
+press picked (`pace.second_press` in `equip/page.lua`). The row under the pointer is not read again: the first press
+moves the selection and the list's scroll offset is not known for the next passes, so that read found no row and a fast
+double click only selected (game test of `96b1a9e22`). It wears nothing in these cases, with one log line:
+
+- The first press picked no row: no row under the pointer, a hint, or the click that brought the game's window to the
+  front.
+- A page change, Back, a key, a pad button or a wheel notch came between the two presses, or the game moved the
+  selection itself.
+- One read holds a double click and a press on another row than the press before it: the count gives no order, so the
+  double click may be either row's. It wears the later row only when the press before was already
+  `EquipPage.PAIR_MAX` (1 s) old at the read before the last one. The time of the read itself does not count: a hitch
+  holds clicks back for one read.
+
+A first press the list still holds (its view not known yet, `RegionList.HOLD`) keeps its double click: the row is worn
+once the list gives it. When the list drops the held press nothing is worn.
+
+Two presses Windows did not join (each `WM_LBUTTONDOWN`) are two single clicks and wear nothing. On the closet's other
+pages a double click is no press, so two quick clicks never press Delete and then Yes at one place. The Hair Salon
+ignores it. While the count reads, a click of UE4SS's left mouse bind does nothing on these lists, so one press acts
+once. The bind can come a few hundredths of a second after the count. It is dropped for `EquipPage.CLICK_SAME` (0.5 s)
+after a counted press in the framing of Make preview too, where the count is not read: Cancel or Take picture may then
+be under the pointer. With an older DLL that counts nothing the bind's clicks act. The bind sees no message: there two
+clicks on the same row within `EquipPage.CLICK_SAME` (0.5 s) are a double click. A click before Back never pairs with
+one after it.
 
 ### The closet's pages
 
@@ -284,7 +567,76 @@ bar take at most two rows, with the same gap between every two hints. Each hint 
 then the line is laid out again with the measured widths. When the full labels need a third row, Colour & options
 reads Customize. A result message (`<preset> saved`, `Preview picture saved for <name>.`) takes its hint's place for
 2 s: it hides the hints it covers and adds no row. On the keyboard a one-key hint shows the game's square key icon
-(`KeyIcon_KeyBoard_<key>`). A hint of several keys shows their names with no icon.
+(`KeyIcon_KeyBoard_<key>`). A hint of several keys shows their names with no icon. The icon of `/` is
+`KeyIcon_KeyBoard_Slash`, the texture of the row `Default_StandardKeyboard_Slash` in the game's
+`UIKeyImageAssetTable`. That name comes from an FModel export of an unknown game build and is not confirmed in game yet
+(the log line `key icons preloaded: 14 of 14` would confirm it). The icons and the pad glyphs come into memory through
+the async load after a world start. A hint never loads one itself: without its icon a key shows as text and a pad action
+keeps the game's glyph (the missing `/` icon had frozen the menu for 88 ms).
+
+On the game's stats page (View Stats) none of our hints shows. Our keys, pad buttons and clicks do nothing there: each
+one is the game's. The closet knows the page by the type of the game's hint bar (`EquipStatViewer`). The hints come back
+when Back returns to the list or the grid. The page cannot open over a closet page or the Custom list. Its two ways in
+(`FUN_141db73a0`, `0x141db6070`) are handlers of the game's input dispatcher. The native hold keeps every action from it
+there. In a game test 3 of 3 clicks on the View Stats hint and 2 of 2 presses of R did nothing on the Custom list.
+
+A hint of the game's bar that does nothing is not drawn (`pace.sb_dead` in `equip/page.lua`). The bar shows on the Custom
+list and in Make preview over a game list. The other closet pages and the camera mode hide the whole bar. The bar's hints
+on the Custom list:
+
+| The game's hint | On the Custom list | Drawn |
+| --- | --- | --- |
+| Favorite | G, R3 or a click on it marks the row | With a row |
+| Zoom, Rotate | Read in the game's tick (`FUN_141dbe790`), which the hold does not reach | Always |
+| View Stats | Nothing: the hold keeps the action from the game | Never |
+| Equip, Unequip | Space, Enter, Confirm or a click on it wears the row or takes it off | With a row |
+| Back | Esc or B leaves the list | Always |
+
+With no row (an empty list, a search that matches nothing) and in Make preview Favorite and Equip do nothing, so they
+are not drawn either. In Make preview the game's Back is not drawn too: a click on it did nothing. Our Cancel beside it
+does what Esc and B do there. On the game's own lists Favorite is not drawn on a row of ours that is no custom outfit: G
+marks custom outfits only. A click on the Equip hint there wears our selected row or takes it off, as Enter. A click on
+Favorite marks our custom outfit, as G. On the game's row both hints are the game's.
+
+The hints come back when the game's own list has the input again: Back, a sort step, a closed
+menu, `sbo off`. The game sets each hint's own visibility every frame (`FUN_141dbe210` queues a Refresh, `FUN_1425157f0` runs it). So the
+closet collapses the hint's content and takes the hint's padding in the bar off. The hints right of it close the gap. The
+closet finds a hint by its action's pad key (`InputAction1`): Square for View Stats. One log line names the hint found
+and its padding, another says that a bar has none. The hints are read again every 0.5 s (`List.QUIET`).
+
+The game also draws a hint for its two page keys (the triggers, 1 and 3) beside the list. The closet never hides it:
+the keys page our lists too.
+
+### The page keys
+
+1 or L2 goes a page up, 3 or R2 a page down:
+
+| List | What a press does |
+| --- | --- |
+| The game's own lists, on its rows and on ours | The game pages its list. It moves the selection by the rows that fit the view, stops at the first and the last row and scrolls that row into view |
+| The Custom list and the region pages (Head, Weapons, Presets) | The closet scrolls its list's view by 8 rows (`RegionList.ROWS.full`), at most to the first or the last page. The selection stays, as with the wheel |
+| Mix and Match | The region before or the next one, wrapping |
+
+A list of the closet's that fits its page does not move and makes no sound. In Camera/Lighting, Make preview, a closet
+page over the list (a Yes/No question, Colour and options), the search box and the game's stats page the closet does
+nothing with these keys. A held key pages once. On a region page the triggers no longer zoom: the right stick does (up
+zooms in).
+
+How a press arrives (Ghidra, build 26123051):
+
+- On a row of ours in the game's list the native hold (level 3) used to keep the triggers from the game, so nothing
+  paged. The hold now lets them through in the Equipment logic. The Hair Salon still keeps them, as they are its dyes.
+  The game's page jump is `FUN_1424dfbf0` (UI messages 0x14 and 0x15): the step comes from `FUN_142531160`, the move from
+  `FUN_142531880`. It works on the ListView's items, so our rows count as any other.
+- The Custom list lies over the game's open list (state 2 of the Equipment logic). The native hold keeps the triggers
+  from the game there and counts them for the closet.
+- A region page lies over the game's grid (state 1). The game registers its two trigger actions only as a list opens
+  (`FUN_141db6090`, taken off by `FUN_141db6680`), so on the grid they reach nothing. The closet counts the keys 1 and 3
+  from the messages of the game's window (`page_key` in `native/src/closet/equip_hold.h`) and takes the triggers from its
+  own pad read. A page key moved to another key in the game's settings is not read on a region page.
+- On the game's own list that count pages nothing. It tells the closet that there was input, so the closet reads the
+  moved selection and its hold follows it.
+- A press that comes both ways counts once (`PagePresses` for the keys, `pace.page_press` for the pad).
 
 A hint with a mouse way is clickable. One left click acts: the game gives a hint its hover a frame after the click, so
 a click that finds no hint hovered waits 0.3 s for one. The clickable hints:
@@ -317,6 +669,37 @@ checks them); `tools/install.py` ships them in the mod folder. An Exterior icon 
 `equip/icons.lua` imports each glyph or picture it shows once with the engine's `ImportFileAsTexture2D` and gives a
 row the texture's object path as its icon. A hidden image in the root set holds each texture, so the engine does not
 free it. A texture that reads invalid is imported again.
+
+One import is one block of the game's thread, about 12 ms: the engine reads the file, decodes the PNG and copies its
+pixels in the call. In one game test an import took 72 ms. Which part took the time is not known. An import over 16 ms
+(`Icons.SLOW_IMPORT`) logs one line with its file and its parts: the engine's call, the hidden image that holds the
+texture, the rest. The mod cannot split the engine's call. So the pictures are imported before a page needs them. On
+the title screen the closet imports one picture a frame (`preload_next`), from the merged catalogue with the game's own
+pieces: the glyphs of the region pages' slots, the game's own earrings and glasses, the hairs, the packs' head pieces,
+then the rest by id. It takes the framed squares only (see below), 96 at most (`Icons.PRELOAD`). The game's own
+earrings and glasses come first, so a player with many framed hair packs keeps them.
+
+A picture of 256 x 256 holds 256 KB of graphics memory. The preload's squares and glyphs hold 34 MB at most. That is the
+preload's share only. The pictures a page loads later come on top, 256 KB each, with no limit. A Lua reload keeps the old
+set in memory until the game closes and imports its own again.
+
+At a first launch the game's own pieces are not known at the title screen: `closet-stock.txt` is not there yet. The
+closet reads them in the first world. So the first title screen preloads the glyphs and the packs' pictures only. The
+log says so once. The preload stays open until it ran over a catalogue that holds the game's own pieces: at the next
+title screen of the same launch, or at the title screen of the next launch. Until then the Head page loads its pictures
+through the queue below. The closet never preloads in a world: an import is a slow frame while the player is in control.
+
+A region page's row (the Head page, the Body page, the Custom list) never imports its picture itself. When the picture
+is not in memory (over the limit, a short title screen, a first launch, a Lua reload in a world, a new picture) the row
+shows its glyph and keeps its place. The picture waits in a queue. One pass imports one waiting picture, on a pass whose
+other parts took under 2 ms, or after 30 busy passes. The next pass puts it on the drawn rows. The list is not filled
+again for it. A page that opens puts its pictures in front of the queue. The pictures of a page the player left come
+after them.
+
+A glyph that is not in memory waits in the same way, before every picture. Its rows show the game's Nano Suit icon until
+then. Once the waiting glyphs are in, every row reads its icon again. The game's own lists and the Hair Salon still
+import a missing glyph as they fill their rows. Only a region page reads its rows again once the glyphs are in. On those
+lists a glyph that waits would leave the Nano Suit icon on its rows until the whole list is filled again.
 
 ### Preview pictures
 
@@ -368,7 +751,7 @@ line).
 
 - Keyboard and mouse, at any time on those lists: J and L turn 10 degrees, U and O zoom, I and K raise and lower 5 cm.
   Shift with I or K held raises, Shift with J or L held pans (20 cm/s). A right drag turns, a middle drag pans.
-  Backspace resets the camera.
+  Backspace resets the camera. On a closet page (outside Camera/Lighting) Backspace is Back.
 - Camera/Lighting (the camera mode): L3 on a pad, C on the keyboard or a click on its hint turns it on. L3, C, B,
   Esc or a click on the Leave hint leaves it. A closet page over a region page and the Hair Salon leave it too. Its
   hints show its keys (see [Hints and clicks](#hints-and-clicks)): pad glyphs while the game reads a pad, else the
@@ -617,6 +1000,14 @@ On EVE the Hair piece goes on her own `SBHair` component: its mesh, its AnimBP c
 own, else the mesh's own, else the one the game names after the mesh, as the game does), its variant's materials and a
 stock row's rotation. The ponytail goes on `SBPonytail`. `SBPonytailShort` is hidden while the closet holds the
 ponytail. The game's own pieces on these three components are read before the first change.
+A wear finds the assets of the pieces it puts on only: a piece that stays on (the ponytail when the glasses change)
+finds none. The Equipment page's preview asks a piece's assets async before it wears it. For a ponytail fit and a
+stock hair that brings its ponytail that includes the collision the game names from the studio body's mesh. A
+physics asset named after a mesh with none of its own waits up to 1 s. A switch (off) ends that wait once the mesh
+this preview asked is in and the named asset has no package in memory. It stays off because the game's loader does
+not prove such an asset missing at that moment. The named asset is then found once it is in, never loaded on the game
+thread. An asset
+step of 10 ms or more (a load on the game thread) is logged with its path, once more when it is slow again.
 
 Once a second, unless the game is paused or shows one of its screens, the head part checks its pieces. A component
 the game changed for 2 s (the Hair Salon, photo mode, a map load with a new EVE) gets the game's new look as the one to
@@ -638,6 +1029,119 @@ head pieces.
 Presets keep the worn head pieces with their variants and values. A preset head piece whose pack is gone is left
 out and logged: the preset still wears. A preset from an older file with no head piece leaves the worn ones on.
 `sbo closet thumbs` makes no picture of a head piece. A head piece has no body shape.
+
+## Online looks
+
+Online shows only SBO's curated pieces besides SB's stock suits and head pieces. A curated piece is listed (rows,
+tiles, region pages) only while its mesh loads, so the curated rows show once the curated pak is installed. A list
+never loads a curated mesh: it reads the closet's cached answer. In a world the closet asks the curated meshes not
+known yet async, then checks each with no load on the game thread (`closet/ui/model.lua`'s warm, after the key
+icons). Until then those pieces are not listed. When the warm finds one, the counts and an open page's rows are read
+again (`m.rev`).
+
+The closet's Online check (`online` in `closet/wiring.lua`) opens no file. It follows `M.online()`'s rule over the slot
+line the 250 ms pass read last (`core/link.lua`'s `saves()`), the title's Online flow and the realm. The slot line
+moves between closet passes only, so each part of a pass has the same answer. A flip reaches the closet within one
+250 ms pass. A pass that could not read `sbo-status.txt` keeps the last answer. After a Lua load the kept look is worn
+again only once that line was read, so an Online reload never puts the offline look back by mistake. A status text with
+no slot line (`missing=<export>` or `stopped=fault <code>`: the native part is off) counts as offline when this Lua load
+has read no slot line yet. After one was read, its answer stays. With no slot line 5 s after a world came the log says
+once `sbo-status.txt has no slot line: the closet takes the game as offline`, or `sbo-status.txt not read yet 5 s after
+the world came: the kept look waits`.
+
+Each Online character keeps its own closet look. The SBO server keeps it too (`PUT /v1/me/look`). A look there is a body
+and its pieces by slot:
+`{"body":"SBO_Eve","pieces":{"Chest":"CI_Tee"}}`. The body is one of these:
+
+- a curated entry with `Base` (`SBO_Eve`);
+- a stock suit, `SB.<ItemTable row>` (`suits.lua`). A colour variant past the first is `SB.<the variant's row>`
+  (`SB.BS_05_Var2_E`). The variant is held in the look line and in memory, never in `sbo-closet-options.txt`. Before
+  an Online look wears the suit, the options layer holds that variant (`hold_variant`) for this Lua load only. Off
+  Online each pass gives every held suit back its variant from `sbo-closet-options.txt`. A switch to another Online
+  character does the same before her look or her own look goes on. A failed preset wear puts a held variant back as
+  held. A reload or a crash finds
+  only that file, so the offline variant is the one from before the session. The select-screen studio wears the
+  variant on its own EVE alone: no variant is chosen for EVE herself. A variant the player picks while Online
+  (the Colour and options page, `sbo closet option`, a reset) is kept in the file as offline;
+- left out when the closet wears no suit or body: SB's own suit stays and only the head pieces go on.
+
+Each piece is a curated parts entry of one piece under its `Slot`, or a stock head piece (`head/stock.lua`) under
+the closet's own slot word: `Hair`, `Ponytail`, `EarringL` or `Glasses`. The fixed stock ids are `SB.Ponytail_Long`,
+`SB.Ponytail_Short`, `SB.Ponytail_None`, `SB.EarringL_None` and `SB.Glasses_None`. A look with no body has at least one
+piece. The body's underwear (its `Defaults`) is never in a look: the closet puts it on while no piece takes its slot.
+The look keeps a stock suit's colour variant only. A stock hair's colour is not in the look.
+
+While Online, `sbo-closet-online.txt` holds one line per character: its id, a tab, then the look in the words of
+`sbo closet wear`. The id is the server's character id, the one `GET /v1/me/characters` gives each slot. The
+select-screen branch's Play hands it over once the server has selected the slot. It is not the model id of
+online.mmo's `chr=` line, since two slots may wear the same model. A line with a bad id or bad words is skipped. The log says so once. When the Online
+character changes, the closet puts that character's look on once a world shows and the catalogue is in. While SBO's
+own state holds her body (the bike, Doro, the rifle, an emote, a `sbo wear` suit) it tries again each pass. A
+character with no line gets her own look back. A kept look with an `SB.` id waits until the stock items are read. Each
+later change of the worn look is kept under the character, a variant picked on the Colour and options page too. No closet look clears the line. Any other look that is no
+Online look (a CNS piece, a hand fit) leaves the line as it was. Off Online the file is not touched: `sbo-closet.txt` stays the closet's store. Going
+Online never replaces the offline look line or a suit's offline variant: see
+[The offline look while Online](#the-offline-look-while-online) and the stock suit above.
+
+Four exports serve the Online screens (the select-screen branch):
+
+| Export | What it does |
+| --- | --- |
+| `M.closet_online_look()` | The worn Online look: curated, stock or both. Else nil and a word: `none` when the closet wears nothing (the line goes: the sender PUTs null only then), `other` for anything else (off Online, a CNS piece, a hand fit, a piece under another slot, an empty catalogue, stock items not read yet: the line stays). It also answers `other` while a wear is due: after a switch until the kept look is on (or her own look is back), after a same-id keep until it goes on. A switch the next pass has not seen yet counts too. The look she wears then is not this character's yet |
+| `M.closet_wear_look(id, look)` | Keeps `look` under the character `id` (nil clears it) and answers true. When `id` is the current Online character the look goes on at the next pass, as at a switch: once a world shows and the catalogue is in, tried again each pass while SBO's own state holds her body. While the stock items are not read a look with an `SB.` id is kept after the shape checks alone: its wear waits for the stock and checks the rest then (a look that fails them gives her own look back, logged). Off Online it answers false and `offline` |
+| `M.closet_studio_look(look)` | Dresses the menu studio's EVE (`BP_Studio_GameMenu_C`) in `look`, stock pieces too. A look with no body keeps her own suit and puts the head pieces on. nil gives her SB's look back. It answers as the studio does: false and `no studio` when none stands |
+| `M.closet_online_character(id)` | Makes `id` the played Online character (the select-screen branch's Play). True, or false and `bad_request` for a bad id |
+
+`M.closet_wear_look` and `M.closet_studio_look` refuse a look with `false` and the server's word: `bad_request` (not
+a table of pieces, a key besides body and pieces, no body and no piece, or a character, body, slot or piece id off the
+rule `^[0-9A-Za-z_.-]{1,128}$`, an `SB.` id off `^SB\.[0-9A-Za-z_.-]{1,125}$`), `unknown_body`, `unknown_piece`
+(also an `SB.` id the closet has no stock item for), `wrong_slot` (a piece under another slot than its `Slot`, an `SB.` piece under a slot word besides the four head ones),
+`not_on_body` (the piece's `OnlyOn` does not list the body, a stock suit or no body included) or `overlap` (a slot two
+pieces take through `Occupies`). The closet's own word `stock_unread` refuses a look with an `SB.` id while the stock
+items are not read: no live read in a world has ended well yet. `closet-stock.txt` merged with the packs counts as read
+until a live read fails. `M.closet_wear_look` keeps such a look all the same (above).
+`M.closet_studio_look` also refuses a stock suit variant whose mesh does not load with `false` and
+`closet: <suit> variant <n>: its mesh does not load`.
+With the closet module off each of the four answers nothing.
+
+### The offline look while Online
+
+Three files hold looks:
+
+| File | Look |
+| --- | --- |
+| `sbo-closet.txt` | The look worn now, Online or offline. The next Lua load or game start wears it again. Its fields also give her own look back |
+| `sbo-closet-online.txt` | Each Online character's look (above) |
+| `sbo-closet-offline.txt` | EVE's offline look while she is Online: the line `sbo-closet.txt` held before |
+
+The closet's first write of `sbo-closet.txt` while Online (a wear, an off, the restore's own) first copies its line
+into `sbo-closet-offline.txt`. With no offline look the copy is an empty line. An `sbo-closet-offline.txt` already
+there is never replaced: it is the first offline look, even after a Lua reload or a crash while Online. The log says
+`offline look set aside in sbo-closet-offline.txt` once.
+
+Offline again, the line goes back into `sbo-closet.txt`, `sbo-closet-offline.txt` is removed and the log says
+`offline look back from sbo-closet-offline.txt`. This happens at one of two times:
+
+- At the restore's read of a Lua load or game start that is offline. The restore then wears the line as usual.
+- After Online in the same Lua load, once a world shows and the catalogue is in. Then the closet wears the line again.
+  With no offline look she gets her own look back. While SBO's own state holds her body it tries again each pass. A
+  look that does not go on gives her own look back. The line stays in `sbo-closet.txt` for the next restore.
+
+The put-back also removes the restore's crash guard (`sbo-closet-restoring.txt`) when it names another look than the
+line put back. That guard is an Online restore's, left by a crash within 20 s. So the next restore never drops the
+offline look for the Online look's crash. A guard that names the offline look itself stays.
+
+A file that cannot be read (any error but a missing file) is never written over. While Online the write is refused.
+Offline the line is not put back and that restore wears no look. The log says so once. The same holds when Online
+ends in that Lua load: the put-back at the tick waits for the file. Each later offline write of
+`sbo-closet.txt` in that Lua load is then refused while `sbo-closet-offline.txt` cannot be read: its older line would
+come back over the newer look at the next load. The log says why once. Once it reads, the write puts the older line
+back first. The newer look then goes over it and stays.
+
+A `sbo-closet-offline.txt` still there after the put-back removed it (the removal failed) is said once in the log:
+`sbo-closet-offline.txt not removed`. Each offline write tries to remove it again and is refused while it stays. So it
+never brings its older line back over a look worn offline since then. A player who never goes Online never gets
+`sbo-closet-offline.txt`.
 
 ## Coop sessions
 
@@ -725,7 +1229,8 @@ The Lua tests are in `tests/lua/closet/`. All but `off_test.lua` and `closet_tes
   pieces for the names the body lacks, the shape put on again after a wear, her own look, the shape file, `sbo off`
   and `sbo closet shape`.
 - `options_test.lua` runs the options layer on a fake dress: followers, values per outfit and variant
-  kept only when they differ from the pack, gone values said once, the tick, reset and off. On fake components it
+  kept only when they differ from the pack, gone values said once, the tick, reset and off, an Online look's held
+  variant that never reaches the file (through a switch and back offline). On fake components it
   checks the colours (swatches and Custom channels), a value above its range, the steps, the finishes and a missing
   texture, the numbers, the shape keys and the values written again after a new look. With the shape layer on the
   same component and the same name it checks that nothing is written again after the first paint. It runs

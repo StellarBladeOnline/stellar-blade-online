@@ -2,13 +2,13 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/ui/art.lua: the pictures of the class screen (choice/view.lua) and of the class tree (tree/view.lua),
--- data only. FRAME: SB's own textures under /Game/Art/UI/Texture/ (the pak listing of build 26123051), kept in memory by
--- core/keep.lua: paths(). PAINTING: SB's painting behind each class and how much larger than the screen it is drawn (some
--- have clear bars at their edges). They are up to 3840 x 2160, so shell.lua loads the one shown off the game thread and
--- nothing keeps it. The other pictures are SBO's own drawings, white on alpha, files of Scripts\fight\classes:
--- emblems (a class, 200 x 200), heroes (the same emblem, 512 x 512), icons (a skill), kinds (a kind of node, by its word
--- in ui/text's steps.kinds, and the self-heal every class but the Vitalist has), variants (by its skill) and tiers (the
--- emblems of the difficulty tiers, copies of story.adam's). pictures() lists them all.
+-- data only. FRAME: SB's own textures under /Game/Art/UI/Texture/ (the pak listing of build 26123051), kept in memory
+-- by core/keep.lua: paths(). PAINTING: SB's painting behind each class and how much larger than the screen it is drawn
+-- (some have clear bars at their edges). They are up to 3840 x 2160, so shell.lua loads the one shown off the game
+-- thread and nothing keeps it. The other pictures are SBO's own drawings, white on alpha, files of
+-- Scripts\fight\classes: emblems (a class, 200 x 200), heroes (the same emblem, 512 x 512), icons (a skill), kinds (a
+-- kind of node, by its word in ui/text's steps.kinds, and the self-heal every class but the Vitalist has), variants (by
+-- its skill) and tiers (the emblems of the difficulty tiers, copies of story.adam's). pictures() lists them all.
 local Classes=require('fight.classes.classes')
 local Skills=require('fight.classes.burst.skills')
 local Art={}

@@ -92,7 +92,7 @@ setting or a rule are refused with a `STOP:` line.
 | `sbo cns` | Show whether the ghost's CNS part is on and which mod assets the crash sentinel set aside |
 | `sbo cns reset` | Clear the set-aside list, turn the CNS part on again and build the ghost again |
 | `sbo wear [<name>\|off [hair\|suit]]` | Put a [cut hair or suit](eve/eve.md#cut-hairs-and-suits-sbo-wear) on your EVE (display only, untested in game), or give the game's back |
-| `sbo character [<id> [mix]\|off\|list\|status]` | Put one of SBO's [characters](characters/characters.md) on your EVE in place of her own look (display only), give her own look back, list them or print the status line |
+| `sbo character [<id> [mix]\|off\|list\|status]` | Put one of SBO's [characters](characters/characters.md) on your EVE in place of her own look, give her own look back, list them or print the status line. Coop saves and Online only. On a coop save the character is an item, which [stays in that save](characters/characters.md#on-a-coop-save) and blocks `sbo saves export`. `mix` works in Online only |
 | `sbo character pick` | Open the [character creator](characters/characters.md#the-character-creator) on its Character tab (untested in game) |
 | `sbo character stage <id>\|eve\|on\|off` | Test words for [SB's menu stage](characters/characters.md#console-words): a character or EVE on the stage EVE, the stage entered by the native part, or EVE's look back on it and the stage left (untested in game) |
 | `sbo lines [<name>\|stop]` | Show the subtitles of a [scene cut before it was voiced](story/scenes.md#cut-scene-lines-sbo-lines) in the chat's feed, or play unused voice takes, or end it (untested in game) |
@@ -302,7 +302,7 @@ These three commands run the ghost pipeline on one PC. They need the native tick
   `sbo-record.bin` in the mod folder if it holds a pose. The name is fixed, so a new recording replaces the last one.
   Rename the file by hand to keep it.
 - `sbo replay` checks the whole of `sbo-record.bin` before anything plays and refuses a file that fails, with the
-  reason (`protocol` for a file made under another protocol, which includes every file made before protocol 36). It
+  reason (`protocol` for a file made under another protocol, which includes every file made before protocol 37). It
   then plays the file in a loop as the remote side, each pose re-stamped as if sent now, until `sbo replay off`, which
   removes the ghost. The generation, map and positions stay as recorded: the ghost wears the recorded outfit and walks
   where you walked, with no offset, and the map gate applies.
@@ -484,11 +484,15 @@ line the mod writes to its logs. `sbo-status.txt` in the mod folder holds the sa
   [block list](players/playing-with-a-friend.md#block-list). A `block=<SteamID> <name>` line follows for each player you
   blocked in this game run.
 - Link: `link=<none|host|guest> lobby=<id>`, with `pending=1` while a lobby call runs, `held=<lobby>` for an invite held
-  and `rejoin=<n>/3` while rejoining. While you host, a `code=<join code|none> refused=<n>` line follows: the join code
-  (`none` outside an Invitation session) and the number of players refused for the rest of this lobby, blocked players
-  who came in included; then a `pending=<SteamID> <name>` line for each player who waits for your answer (not your Steam
-  friend, or any player with `friends_ask=on`), in the order the native part asks about them. As a joiner who waits for
-  the host's answer, a `wait=<seconds left> <host's name>` line. While a session list lasts, a `list=` line and a
+  and `rejoin=<n>/3` while rejoining. In a lobby, `who=<friends|public|invitation|closed>` follows: the type it was
+  made with. A match lobby is `public` or, joined with its code, `invitation`. In a Public or Friends only Coop session,
+  `group=<number>` ends the line: the random number your Steam friends see as your group
+  ([Presence](online/presence.md)). While you host, a
+  `code=<join code|none> refused=<n>` line follows: the join code (`none` outside an Invitation session) and the number
+  of players refused for the rest of this lobby, blocked players who came in included; then a `pending=<SteamID>
+  <name>` line for each player who waits for your answer (not your Steam friend, or any player with `friends_ask=on`),
+  in the order the native part asks about them. As a joiner who waits for the host's answer, a `wait=<seconds left>
+  <host's name>` line. While a session list lasts, a `list=` line and a
   `session=` line per row ([The session list](online/steam-link-internals.md#the-session-list)). In a Coop session,
   `host=<host's SteamID> pair=<pair's SteamID or 0, yours when you are the pair> max=<max_players, 0 before a guest
   heard it>` and `players=<the players in the session as the host counts them, you and the host included, 0 before a

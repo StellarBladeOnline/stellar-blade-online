@@ -135,8 +135,26 @@ finds its region in `core/regions.lua` and decides the state with `Rule.state`. 
 Talks and cutscenes are no input: the weather keeps running through them. The module asks `weather want` when the line
 changes. While a toxic storm can hurt EVE it asks every second pass (see Toxic storm damage). Its export `M.weather`
 gives `now()` (the parsed `wx=` line) and `sky_bits()`, which gives `wx` (true while `on` or `held`) with the region's
-index. Day and night puts both in its sky request.
+index. On a map whose region follows the place it gives the place map too. Day and night puts them in its sky request.
 With the weather module off, day and night sends 0 and 127.
+
+## Regions by place
+
+On Outlands (`/Game/SBO_World/Outlands_P`, the Online world map) the region follows the place. `Regions.PLACES` in
+`core/regions.lua` and `kPlaces` in `game/worldclock.h` hold the same rows: the first row whose box holds a place gives
+its region, else the map's own (the Wasteland's). Today one row: the Great Desert north of X 2900 m, the middle of
+Exile's Road's sky band (X 2400 to 3400 m). `tests/tools/regions_test.py` compares both tables.
+
+- `Regions.at(map, x, y)` gives the region at EVE's place and its weight there: 1 out of the band, 0.5 to 1 inside it.
+  The weather module reads it each pass on such a map. Its `weather want` names the region of her side of the band.
+- The rain, snow, sand and clouds drawn around EVE take `Rule.band_share(w)` of their amount: all of it out of the band,
+  none on its middle line. So each side's weather fades out over its half of the band and the other side's fades in.
+  The toxic storm's damage does not fade.
+- The sky request ends with the place map (`sky cycle <hz> <heading> <dark> <wx> <region> <place>`). The sky pass then
+  draws each env element with the weather of the region at the element's own position (element `+0x4`, the brush bounds
+  origin its volume writes at register). SB's blend mixes the elements by the camera's place. So the weather's light
+  and fog cross-fade over the band with the sky. Another region's weather is drawn with no bolt: a storm flashes only
+  in EVE's region.
 
 ## The solo rule
 

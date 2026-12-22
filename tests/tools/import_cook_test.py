@@ -4,7 +4,7 @@
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/characters/unreal/import_cook.py, the driver's plan without Unreal: a mesh manifest and a skin manifest (two
 EVE skin MIs, one in a DLC folder, two groups each, three baked maps) with a made-up master. The plan must list the
-maps with their settings (the LOD bias too, with the size the editor gives less its top mips), the stand-ins (game textures of the MICs and of the master in its order, the profile, the
+maps with their settings (LOD bias 0, the manifest's bias 1 too), the stand-ins (game textures of the MICs and of the master in its order, the profile, the
 master, each EVE MI under it), the never-cook folders (every stand-in's, none holding a cook folder) and one cook folder
 for the Lily folder and its Skin sub-folder. A master's one null texture keeps its place in the stand-in's list. A
 texture of the engine is listed apart: it gets no stand-in and its folder is never cooked. Two
@@ -22,9 +22,12 @@ import copy
 import hashlib
 import importlib.util
 import json
+import sys
 import tempfile
 from pathlib import Path
-from PIL import Image
+try: from PIL import Image
+except ImportError:
+    print('import_cook_test: not tested: no Pillow here'); sys.exit(0)
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location('import_cook', ROOT / 'tools/characters/unreal/import_cook.py')
@@ -72,9 +75,9 @@ assert list(masters) == [MASTER], masters
 plan = ic.skin_plan([skin], masters)
 t = {x['path']: x for x in plan['textures']}
 assert t[A]['no_alpha'] and not t[O]['no_alpha'] and not t[N]['no_alpha'], t
-assert (t[N]['lod_bias'], t[A]['lod_bias']) == (1, 0), t   # the EVE texture's LOD bias; a manifest without one: 0
-# the size the editor gives after the import: the PNG's less the LOD bias's top mips (CH_P_EVE_19_BB_A: 2048, bias 1, 1024)
-assert (t[N]['size'], t[N]['editor_size'], t[A]['editor_size']) == ([8, 8], [4, 4], [8, 8]), t
+# every map cooks with LOD bias 0 at the PNG's size, the manifest's bias 1 too: the bake has the size SB cooks the EVE
+# texture to, its bias already applied (CH_P_EVE_19_BB_A: 4096 with bias 1 cooks to 2048, the bake is 2048)
+assert (t[N]['lod_bias'], t[A]['lod_bias'], t[N]['size'], t[A]['size']) == (0, 0, [8, 8], [8, 8]), t
 assert (t[N]['compression'], t[N]['srgb'], t[O]['srgb'], t[A]['srgb']) == ('TC_Normalmap', False, False, True), t
 assert plan['game_textures'] == sorted(REFS + ['/Game/Art/Materials/HEad/skin_n']), plan['game_textures']
 assert plan['profiles'] == [PROFILE]

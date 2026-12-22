@@ -4,7 +4,7 @@
 -- T.en of ui/text.lua (see there).
 return {
     title='SBO',
-    head={closet='STELLAR CLOSET',tools='TEST TOOLS',
+    head={presence='PRESENCE',closet='STELLAR CLOSET',tools='TEST TOOLS',
         modes='MODES',
         session='SESSION',settings='SETTINGS',help='HELP',controls='CONTROLS',photo='PHOTO MODE',partner='PARTNER',
         ghost='GHOST',saves='SAVES',combat='COMBAT',display='DISPLAY',chat='CHAT',line='COOP LINE'},
@@ -43,6 +43,7 @@ return {
         gun_mode='Gun mode',gun_key='Bring out or put away the rifle',daynight='Day and night',weather='Weather',daynight_dark='Night darkness',drone_light='Drone light at night',
         pause_tab='Online tab in the pause menu',
         hide_popups='Hide popups online',
+        steam_presence='Steam presence',discord_presence='Discord presence',presence_join='Join from Steam (Online)',
         spectate='Watch a friend when I fall',
         boss_finish="Boss finisher (host's)",
         reset_keys='Reset all keys'},
@@ -179,7 +180,7 @@ return {
         ['online.saves']='Coop saves',
         ['world.teamshop']='Team shop',['fight.gunmode']='Gun mode',['online.modes.scoreattack']='Score attack',
         ['online.modes.fishing']='Fishing tournament',['online.modes.photohunt']='Photo hunt',
-        ['world.maps.sboxion']='SBO Xion',['closet']='Stellar Closet',
+        ['world.maps.sboxion']='SBO Xion',['world.maps.outlands']='Outlands',['closet']='Stellar Closet',
         ['characters']='Characters',['world.xionlift']='Xion lift',
         ['online.auth']='SBO sign-in',['online.mmo']='Shared world',['online.staff']='Staff tools',
         ['online.modes.sp']='Survival Protocol',['fight.tiers']='World tiers',['world.raids']='Raid bosses',
@@ -190,7 +191,9 @@ return {
         ['fight.density']='Enemy density',
         ['story.adam']='Adam',
         ['world.areas']='Areas',['world.markers']='Quest markers',['world.mapmarks']='Map marks',
-        ['online.notices']='Announcements and notices'},
+        ['world.residents']="Xion's residents",
+        ['online.notices']='Announcements and notices',
+        ['online.presence']='Presence'},
     -- The shared enemies' notices (main.lua): on, off, stopped, and what keeps sbo fight on from sharing (%s: her
     -- name). The title question's buttons are saves.convert and saves.play.
     fight={on='Shared enemies on: %d enemies linked.',one='Shared enemies on: 1 enemy linked.',
@@ -566,13 +569,16 @@ return {
         one={card='1 point · place %d',points='1 point',end_notice='Photo hunt over: 1 point.'},
         go='Photo hunt: take your photos. %d min left.',end_notice='Photo hunt over: %d points.',
         top='Photo hunt: %s.',entry='%d. %s %d',sep=', ',placed='You placed %d of %d.'},
+    -- What Steam and Discord friends see (online/presence/presence.lua): Discord's two lines by mode.
+    presence={solo='Solo',coop='Coop',hosting='Hosting',guest='Guest',private='Private session',lobby='In the lobby',
+        match='In a match',online='Online'},
     -- The pause menu's Online tab (ui/kit/pause_tab.lua): its word and the notice when the game stays paused.
     pause_tab={tab='Online',stuck='The game stayed paused, so the SBO menu did not open.',
         shop_stuck='The game stayed paused, so the shop did not open.'},
     -- The pause menu's Online page (ui/kit/online_page.lua): the left list's categories and the section headers.
     online_page={cat={sbo='SBO',session='Session',players='Players',world='Shared world',combat='Combat',modes='Game modes',
         controls='Controls',display='Display',others='Other players',photo='Photo mode',saves='Saves',help='Help'},
-        sec={play='Play online',current='This session',hosting='Hosting',members='Members',
+        sec={presence='Presence',play='Play online',current='This session',hosting='Hosting',members='Members',
         sharing='What is shared',travel='Travel',difficulty='Difficulty',rules='Rules',modes='Modes',
         keyboard='Keyboard and mouse',controller='Controller',features='Features',all='All keys',interface='Interface',
         names='Names',sky='Sky',look='Look',sound='Sound',motion='Motion',chat='Chat',photo='Photo mode',saves='Saves',
@@ -616,10 +622,10 @@ return {
     closet={
         -- The Equipment page's rows (closet/equip/rows.lua): the closet's own sorts after
         -- SB's (Custom: only the custom outfits; Stock: only the base-game suits), Reset, the preview picture rows and
-        -- the suffix of a stock row SB does not own.
+        -- the suffix of a stock row SB does not own. no_favs: an empty Favorites page; no_custom: the empty Custom sort.
         equip={no_open='Open the pause menu: Stellar Closet is on its Equipment tab.',
             sorts={custom='Custom',stock='Stock',sb='Default',fav='Favorites'},
-            reset='Reset Stellar Closet',no_favs='No favourites yet.',make_thumbs='Make preview pictures',clear_thumbs='Clear preview pictures',stock='(preview only)',
+            reset='Reset Stellar Closet',no_favs='No favourites yet.',no_custom='No custom outfits to show.',make_thumbs='Make preview pictures',clear_thumbs='Clear preview pictures',stock='(preview only)',
             -- The closet's pages on the Equipment page (closet/equip/page_model.lua).
             global='Global colours',no_tint='This stock outfit has no tint parameter on the body material.',wear='Wear',rename='Rename',delete='Delete',name='Name',
             save='Save',yes='Yes',no='No',
@@ -734,8 +740,12 @@ return {
         closet_back='The Stellar Closet look is back.',
         closet_lost='The Stellar Closet look could not come back now. sbo character off tries again.',
         closet_stuck='The Stellar Closet look could not be set aside. Use sbo closet off first.',said='%s',
+        own_save='Characters play on the coop save only. Load a coop save, then pick again.',
+        mix='%s mix works in Online only. Pick the character without mix.',
+        dlc='%s needs the %s DLC.',
         -- The character creator (characters/ui/creator_view.lua): its tabs, list, right pane and Identity tab.
         creator={
+            dlc='Needs the %s DLC.',
             id_label='SBO ID (once, permanent)',id_warn='You choose it once. It can never be changed.',
             id_free='This ID is free. It can never be changed.',name_label='Character name',
             name_note='Free: other players may have the same name.',sbo_id='SBO ID',char_name='Name',
@@ -765,7 +775,7 @@ return {
         online='Online',later='Online opens in a later build of SBO.',
         connecting='Connecting to the SBO server...',down='The SBO server does not answer. Solo play is open.',
         world_closed='The online world is closed for now. Try again in a minute.',
-        banned='SBO has banned this account: %s',update='This build of SBO is too old for the server. Update SBO.',
+        solo_open='Solo play stays open.',update='This build of SBO is too old for the server. Update SBO.',
         server_error='The SBO server had an error. Try again later.',
         local_only='Online needs the SBO sign-in. For now only the test build has it.',
         failed='Online could not load your character. UE4SS.log and sbo-link.log say why.',loading='Loading %s...',
@@ -820,7 +830,7 @@ return {
                 later='Later'},
             answers={tour='Great! Follow the markers. I\'ll talk you through it on the radio.',
                 later='No problem. Find me if you change your mind.'}},
-        stops={vending='This is the kiosk. Supplies, parts, the usual. Prices are fair. Mostly.',
+        stops={vending='This is Kaya\'s shop. She trades Beta Seeds for supplies and outfits. Her prices are fair. Mostly.',
             cabinet='This cabinet runs Survival Protocol. Waves of Naytiba, real rewards. Come back once you\'ve got '..
                 'a class.',
             finished='That\'s the tour! Aria\'s waiting. Then Adam has work for you.'},
@@ -1432,7 +1442,7 @@ return {
     -- Lily's radio line in a closed area of the Online save (world/areas/lines.lua). lily: her name. says: her
     -- line on screen (her name, the words).
     areas={lily='Lily',says='%s: %s',
-        wasteland="Whoa, not yet. The Wasteland opens once you've beaten Gigas in Eidos 7. Talk to Adam.",
+        wasteland="Whoa, not yet. The Wasteland opens once you've finished Eidos 7. Talk to Adam.",
         desert="Hold on. The Great Desert opens after Matrix 11. Talk to Adam.",
         other="That area's still sealed. Adam can send you there once you're ready."},
     -- SBO's places on SB's map in SBO Xion (world/mapmarks/): an icon's name and the line under it.
@@ -1442,7 +1452,8 @@ return {
         lily={name="Lily",line="She shows you around."},
         cabinet={name="Survival Protocol",line="Fight waves of Naytiba for rewards."},
         vending={name="Beta Seeds shop",line="Spend Beta Seeds on supplies and outfits."},
-        salon={name="Hair salon",line="Change your hairstyle and hair colour."}}},
+        salon={name="Hair salon",line="Change your hairstyle and hair colour."},
+        raids={name="Nova",line="She puts squads together for raids."}}},
     raids={near='Raid: the boss is here.',
         -- graded: a kill's grade points, said after its paid or capped notice (world/raids/grades.lua). grades and
         -- grades_note: the raid page's row of them and its note.

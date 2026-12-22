@@ -172,8 +172,8 @@ function Page.value(x,id,i,bought,tier,names)
 end
 
 -- o: state() (choice.lua's); store (store.lua's); tier() the difficulty tier (story.escalation's), nil without one,
--- false while it cannot be told; clock() in seconds; screen() (optional) opens the class tree screen (ui/tree/view.lua):
--- true, or false and why. Given, the first row is the screen's: its Select calls it.
+-- false while it cannot be told; clock() in seconds; screen() (optional) opens the class tree screen
+-- (ui/tree/view.lua): true, or false and why. Given, the first row is the screen's: its Select calls it.
 function Page.new(o)
     local self={}
     local unfolded,moved=nil,-math.huge -- The skill whose nodes are listed and when that changed.

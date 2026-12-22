@@ -32,17 +32,24 @@ def stop(fn, *args):
     raise AssertionError(f'{fn.__name__}{args} did not stop')
 
 
-# The patches in git am order, git format-patch output of commits on tag v4.0.0: 0001 is 9a61a393, 0002 is PATCHED.
-# git am reads the mail header, the message up to '---' and the diffs; the note below '---' stays out of the commit.
+# The patches in git am order, git format-patch output of commits on tag v4.0.0: 0001 is 9a61a393, 0002 is 20d323ee,
+# 0003 is PATCHED. git am reads the mail header, the message up to '---' and the diffs; the note below '---' stays out
+# of the commit.
 assert [p.name for p in tool.PATCHES] == sorted(p.name for p in (ROOT / 'ue4ss/patches').iterdir()) == [
     '0001-fix-Lua-don-t-block-loading-threads-on-m_thread_actions_mutex-in-the-StaticConstructObject-hook.patch',
-    '0002-fix-Lua-fall-back-to-ProcessEvent-when-the-EngineTick-hook-never-runs.patch'], tool.PATCHES
-for path, commit, subject, note in (
+    '0002-fix-Lua-fall-back-to-ProcessEvent-when-the-EngineTick-hook-never-runs.patch',
+    '0003-fix-Lua-keep-other-threads-off-a-mod-s-hook-thread.patch'], tool.PATCHES
+lua_mod = ['UE4SS/include/Mod/LuaMod.hpp', 'UE4SS/src/Mod/LuaMod.cpp']
+for path, commit, subject, note, files in (
         (tool.PATCHES[0], '9a61a393dec17696dc7d2cf4094e2ce13edcf7b4',
          "fix(Lua): don't block loading threads on\n m_thread_actions_mutex in the StaticConstructObject hook",
-         'https://github.com/UE4SS-RE/RE-UE4SS/issues/1504'),
-        (tool.PATCHES[1], tool.PATCHED,
-         'fix(Lua): fall back to ProcessEvent when the EngineTick hook\n never runs', 'after 0001')):
+         'https://github.com/UE4SS-RE/RE-UE4SS/issues/1504', lua_mod + ['UE4SS/src/UE4SSProgram.cpp']),
+        (tool.PATCHES[1], '20d323ee72e42e34fe8cbc702b1da597cd7472c8',
+         'fix(Lua): fall back to ProcessEvent when the EngineTick hook\n never runs', 'after 0001',
+         lua_mod + ['UE4SS/src/UE4SSProgram.cpp']),
+        (tool.PATCHES[2], tool.PATCHED, "fix(Lua): keep other threads off a mod's hook thread",
+         'after 0001 and 0002', lua_mod + ['deps/first/LuaRaw/include/lua.h', 'deps/first/LuaRaw/src/lapi.c',
+                                        'deps/first/LuaRaw/src/lauxlib.c'])):
     patch = path.read_text(encoding='utf-8')
     assert patch.startswith(f'From {commit} Mon Sep 17 00:00:00 2001\nFrom: MotherSphere <'), patch[:60]
     assert f'\nSubject: [PATCH] {subject}\n' in patch, patch[:300]
@@ -50,7 +57,8 @@ for path, commit, subject, note in (
     assert note in rest.split('\n UE4SS/include/', 1)[0], rest[:400]
     assert 'diff --git' not in message and '\r' not in patch
     diffs = [line.split(' b/')[1] for line in patch.splitlines() if line.startswith('diff --git ')]
-    assert diffs == ['UE4SS/include/Mod/LuaMod.hpp', 'UE4SS/src/Mod/LuaMod.cpp', 'UE4SS/src/UE4SSProgram.cpp'], diffs
+    assert diffs == files, diffs
+assert 'stellar-blade-online/issues/237' in tool.PATCHES[2].read_text(encoding='utf-8').split('\n---\n', 1)[1][:400]
 
 # The tag must be the release's commit: another one is refused with both hashes.
 assert tool.COMMIT == '30afe5fff94a94c2313e220b2002059a080da9a0'
@@ -58,10 +66,10 @@ assert tool.check_commit(tool.COMMIT + '\n') is None
 assert stop(tool.check_commit, 'f' * 40 + '\n') == (
     f'Tag v4.0.0 is commit {"f" * 40}, not {tool.COMMIT}: refused. Nothing was built.')
 
-# git am of the patches must give commit 20d323ee on every PC: UE4SS's CMakeLists.txt compiles its short hash into the
+# git am of the patches must give commit 95e99202 on every PC: UE4SS's CMakeLists.txt compiles its short hash into the
 # DLL. The committer is the first patch's author. No user or system Git config is read: commit.gpgsign=true or
 # am.messageid=true would give another commit.
-assert tool.PATCHED == '20d323ee72e42e34fe8cbc702b1da597cd7472c8'
+assert tool.PATCHED == '95e99202754d36f9c40df07a50c1434ff29d112b'
 assert tool.check_commit(tool.PATCHED + '\n', tool.PATCHED, 'The patched source') is None
 assert stop(tool.check_commit, tool.COMMIT + '\n', tool.PATCHED, 'The patched source') == (
     f'The patched source is commit {tool.COMMIT}, not {tool.PATCHED}: refused. Nothing was built.')

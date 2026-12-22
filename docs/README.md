@@ -30,6 +30,7 @@ server decides.
 | [SBO shared world](online/mmo.md) | `sbo realm`, `sbo name`, the join, her character, what the game sends (the look among it), the map hash, the server's answers, the status lines |
 | [Realm bodies for modders](online/realm-bodies.md) | How other players are drawn in the shared world: the action and outfit records, the events, the rates, the body build, adding a move or a character, the debug words and status lines |
 | [Staff tools](online/staff.md) | `sbo gm` for staff: profiles, kick, mute, ban, warn, note, unban, name reset, weather, the hidden watch |
+| [Presence](online/presence.md) | What Steam and Discord friends see while you play: the settings, what each mode shows, Linux bridges, the files |
 | [Online entry](online/entry.md) | The Online entry on SB's title menu (a probe in this build): what it shows, its hooks, the `newestsave=` status line, its log lines |
 | [Lily's guide](online/tour.md) | Lily in SBO Xion, her quests on the Online save, the page on the SBO menu's Modes tab, `sbo tour` (untested in game) |
 | [Announcements and notices](online/notices.md) | `sbo notices`, the SBO server's announcements over the game, the Notices page on the Online tab |
@@ -66,11 +67,13 @@ server decides.
 | [Lily's signal](world/lily-signal.md) | The mod's two quests that lead through Matrix XIII, their talks, lines and status lines |
 | [Team shop](world/teamshop.md) | `sbo teamshop`: outfits made by the SBO team for gold in the game's own shop screen on a coop save; when it refuses |
 | [SBO Xion](world/maps/sboxion.md) | An empty Xion in a world of SBO's own (experimental): `sbo xion`, its test pak, its rows, the warp, the light, the log lines of its first test |
-| [Raid bosses](world/raids.md) | Survival Protocol's raid lines fought for Beta Seeds: SP's arena, the warp price, the pay, the hour a boss stays down, `sbo raid`, the page on the SBO menu's Modes tab. The open-world spots and the SBO Xion kiosk have no place yet. Shown only with SP's SBO mode installed |
+| [Outlands](world/maps/outlands.md) | The first world map of the Online world (experimental): the Wasteland, Exile's Road and the Great Desert in one map, `sbo outlands`, its test pak, its rows, the test points, the arrival hold, the switch-off of SB's logic actors |
+| [Raid bosses](world/raids.md) | Survival Protocol's raid lines fought for Beta Seeds: SP's arena, the warp price, the pay, the hour a boss stays down, `sbo raid`, the page on the SBO menu's Modes tab. The open-world spots have no place yet. Shown only with SP's SBO mode installed |
 | [Difficulty](story/escalation.md) | The difficulty tier of a coop save, Dawn to Extinction, Dawn from its first moment, raised by playing every story mission at the tier, the page on the SBO menu's Modes tab, `sbo difficulty` |
 | [Weather](world/weather.md) | Each region's weather from the shared clock (experimental, nothing drawn yet): the regions, `weather=off` in solo only, `sbo weather` |
 | [Areas](world/areas.md) | Which areas an Online character may be in: the Wasteland after story mission 3, the Great Desert after mission 7, `sbo areas`. Data only: no wall keeps anyone out yet |
 | [Quest markers](world/markers.md) | SBO's targets drawn by the game as its own quests': the compass, the marker with its metres, when they show, what the native part writes |
+| [Xion's residents](world/residents.md) | Kaya, Kasim, Nova and the raid post in SBO Xion: who stands where, what each one opens, how the bodies are made and removed |
 | [Map marks](world/mapmarks.md) | The game's own map of Xion in SBO Xion with SBO's places on it: what each icon is, what the native part changes and puts back |
 | [Xion lift](world/xionlift.md) | A lift between SB's Xion and SBO Xion built from SB's own cabin (experimental): `sbo lift`, placing its ends, the rides |
 

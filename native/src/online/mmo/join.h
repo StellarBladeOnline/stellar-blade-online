@@ -227,14 +227,15 @@ enum class Do : uint8_t { nothing, sign_in, post, renew };
 // session does, the notice Lua shows (a word of ui/text's mmo table), the joined flag with its grace.
 class Realm {
 public:
-  // On again while closed (a refusal, a ban, the host's absence): one more try, or the ban's notice again.
+  // On again while closed (a refusal, a ban, the host's absence): one more try, or the update notice again. After a ban
+  // the server decides again: a ban lifted since lets her in.
   void want(bool on, uint64_t now_ms) {
     if (on == wanted_ && !(on && phase_ == Phase::closed))
       return;
     wanted_ = on;
     if (on) {
-      if (banned_ || stopped_) {
-        notice_ = banned_ ? "banned" : "update";
+      if (stopped_) {
+        notice_ = "update";
         return;
       }
       phase_ = Phase::signing, next_ms_ = now_ms, tries_ = 0, step_ = 0, token_retry_ = false, told_ = "";
@@ -303,7 +304,7 @@ public:
     case Answer::refused:
       return close("refused");
     case Answer::banned: // With a card (wire 8): the return to the title (take_title), then the card at the title.
-      banned_ = true, until_ = r.until;
+      until_ = r.until;
       if (r.has_card)
         carded(r.card, false);
       return close("banned");
@@ -437,7 +438,7 @@ public:
 private:
   void rejoin(uint64_t now_ms) {
     ++gen_;
-    if (wanted_ && !banned_ && !stopped_ && !held_ && phase_ != Phase::off)
+    if (wanted_ && !stopped_ && !held_ && phase_ != Phase::off)
       phase_ = Phase::signing, next_ms_ = now_ms, tries_ = 0, step_ = 0;
   }
   // Closed until realm on again: a map change does not join.
@@ -463,7 +464,7 @@ private:
     ++step_;
   }
 
-  bool wanted_ = false, posting_ = false, banned_ = false, stopped_ = false, token_retry_ = false, renew_ = false;
+  bool wanted_ = false, posting_ = false, stopped_ = false, token_retry_ = false, renew_ = false;
   bool told_closed_ = false, lost_told_ = false, held_ = false;
   Phase phase_ = Phase::off;
   uint32_t map_ = 0, gen_ = 0, posted_gen_ = 0; // gen_: one more at each new map or group.

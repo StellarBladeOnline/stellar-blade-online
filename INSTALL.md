@@ -32,10 +32,9 @@ in [docs/](https://github.com/StellarBladeOnline/stellar-blade-online/tree/main/
    game's own path, `SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/`, so the mod lands in the Mods folder. If Windows
    asks, let it merge the folders. Windows "Extract All" may put everything in a new folder named after the zip. In that
    case, move the `SB` folder from it into the game folder. The zip also puts SBO's paks into
-   `SB/Content/Paks/~mods/`: `zSBO_Characters_P`, `zSBO_Xion`, `zSBO_Online`, `zSBO_Lobby`, `zSBO_BikeKit_P`, `zNGMSpike_P`
-   and `zSBO_Title_P` (the title music), each as a `.pak`, a `.ucas` and a `.utoc` file. `zSBO_Realm_P` (the same three
-   files) goes into `~mods/SBORealm/`, `zSBO_AriaVoice_P` (Lieutenant Aria's voice) into `~mods/SBOAriaVoice/`. The
-   title movie, `SBO_Title.bk2`, goes into `SB/Content/Movies`, next to the game's own movies, which stay as they are.
+   `SB/Content/Paks/~mods/`: `zSBO_Characters_P`, `zSBO_Xion`, `zSBO_Online`, `zSBO_Lobby`, `zSBO_BikeKit_P`
+   and `zNGMSpike_P`, each as a `.pak`, a `.ucas` and a `.utoc` file. `zSBO_Realm_P` (the same three files) goes into
+   `~mods/SBORealm/`.
 3. Optional but recommended: check the files (see "Check the files" below).
 4. Check the result: `SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/main.lua` exists, with
    `StellarBladeOnline.dll` and `enabled.txt` next to `Scripts/`.
@@ -87,7 +86,7 @@ so check for a new Stellar Blade Online version first. Both players need the sam
 
 `CHANGELOG.md` in the zip gives the zip's version and its features and fixes, newest first. Both players must update
 together. Two games with different protocols cannot link, and the player who tries to join sees
-`Version mismatch: that game runs protocol ..., build ...; yours runs ...`. This version uses protocol 36, for
+`Version mismatch: that game runs protocol ..., build ...; yours runs ...`. This version uses protocol 37, for
 the shared world, story together, sessions of up to 4 players, the score attack, the travel to the host, the fishing
 tournament, Doro races in matches, the ghost's drone, sounds, effects and faces, then spectate, the first-press
 finisher and the QTE owner in boss fights, then the weather calendar and the hour a private match pins, then ghosts
@@ -388,8 +387,8 @@ game closed, and named on one line of `StellarCoopSlot.txt` (UTF-8) in the same 
 ## Check the files
 
 `SHA256SUMS.txt` lists the SHA-256 sum of every other file in the folder, including `INSTALL.md`, `LICENSE`, `NOTICE`,
-`EXCLUDED-PARTIES.md` and `CHANGELOG.md`. It also lists SBO's paks, with their paths from this folder
-(`../../../../../Content/Paks/~mods/...`).
+`EXCLUDED-PARTIES.md` and `CHANGELOG.md`. It also lists each SBO pak of the zip by its path from the folder, such as
+`../../../../../Content/Paks/~mods/zSBO_Online.pak`.
 
 - Linux: in the `StellarBladeOnline` folder, run `sha256sum -c SHA256SUMS.txt`. Every file must pass (`OK`, or the same
   word in your language). A mismatch ends with a warning.
@@ -418,9 +417,8 @@ Close the game first.
   parked bike (`sbo-bike-<steamid>-*.txt`) and the block list (`sbo-blocked.txt`), so first copy out what you want to
   keep. If you added a `StellarBladeOnline` line to `Mods/mods.txt`, remove that line. Then delete SBO's paks from
   `SB/Content/Paks/~mods`: the `.pak`, `.ucas` and `.utoc` files of `zSBO_Characters_P`, `zSBO_Xion`, `zSBO_Online`,
-  `zSBO_Lobby`, `zSBO_BikeKit_P`, `zNGMSpike_P` and `zSBO_Title_P`. Also delete the `SBORealm` folder there, which holds
-  the three `zSBO_Realm_P` files, the `SBOAriaVoice` folder, which holds the three `zSBO_AriaVoice_P` files, and
-  `SBO_Title.bk2` in `SB/Content/Movies`. The game's own title movie was never changed.
+  `zSBO_Lobby`, `zSBO_BikeKit_P` and `zNGMSpike_P`. Also delete the `SBORealm` folder there, which holds
+  the three `zSBO_Realm_P` files.
 - Installed with `tools/install.py` (Linux), from the Stellar Blade Online repository:
   `python3 tools/install.py --uninstall` (add `--dry-run` first to see what it would do, and
   `--game <Stellar Blade folder>` if the game is not in the script's default folder). It backs up the whole folder into

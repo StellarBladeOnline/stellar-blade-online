@@ -112,7 +112,8 @@ function Hints.pad_key(a)
     return pad_keys[a]
 end
 -- A pad key's PlayStation texture path: the AssetPath of SB's UIKeyImageAssetTable row Hints.PS_ROW..key, or nil.
--- The table is found once and kept while it lives. One that neither is in memory nor loads is asked once a Lua load.
+-- The table is found once and kept while it lives. One not in memory is asked once, then again after pad_paths found
+-- it. Task OL8e: never loaded here, no hint loads an asset on the game thread (the '/' icon took 88 ms in the menu).
 local key_images,key_images_lost=nil,false -- {o, full}
 function Hints.ps_path(key)
     local c=key_images
@@ -120,22 +121,14 @@ function Hints.ps_path(key)
     if dt and U.text(dt:GetFullName())~=c.full then dt=nil end
     if not dt and not key_images_lost then
         dt=find(Hints.KEY_IMAGES)
-        if not dt and type(LoadAsset)=='function' then
-            pcall(LoadAsset,Hints.KEY_IMAGES)
-            dt=find(Hints.KEY_IMAGES)
-        end
         key_images=dt and {o=dt,full=U.text(dt:GetFullName())} or nil
         key_images_lost=dt==nil
     end
     local row=dt and U.value_of(dt:FindRow(Hints.PS_ROW..key))
     return row and Hints.asset_path(U.text(row.AssetPath)) or nil
 end
--- A texture by path: in memory, else after LoadAsset; nil when neither.
-function Hints.ps_texture(p)
-    local t=find(p)
-    if not t and type(LoadAsset)=='function' then pcall(LoadAsset,p); t=find(p) end
-    return t
-end
+-- A texture by path, in memory only: closet/wiring.lua's async loads bring them.
+Hints.ps_texture=find
 -- Said once a Lua load; one constant, so the quiet frame's once() makes no string.
 local PS_LINE="equip hints: SB reads a pad with no PlayStation glyphs: our pad hints get SB's PlayStation \z
     textures (one scheme, Schizo 3 Dec 2026)"
@@ -148,7 +141,11 @@ local IMAGE='/Script/UMG.Image'
 function Hints.key_path(k) return Hints.KEY..k..'.KeyIcon_KeyBoard_'..k end
 -- The keys our lines draw (closet/equip/page.lua's key= hints), preloaded one a frame (preload_next):'s first
 -- show spent about 55 of its 66 ms of hints in one LoadAsset of KeyIcon_KeyBoard_C.
-Hints.KEYS={'C','V','BackSpace','F','Right','X','G','N','P','Enter','Escape','Z','Left'}
+-- Slash is '/': SB's UIKeyImageAssetTable (the row Default_StandardKeyboard_Slash, its Key and its AssetPath) names
+-- the texture KeyIcon_KeyBoard_Slash. Read in an FModel export of the table, its game build not known: the exe names
+-- no key icon (Ghidra, build 26123051). 'key icons preloaded: 14 of 14' in a game log confirms it. Without it the
+-- text '/' shows.
+Hints.KEYS={'C','V','BackSpace','F','Right','X','G','N','P','Enter','Escape','Z','Left','Slash'}
 -- Copy of closet/equip/icons.lua's holder: RF_Public; EInternalObjectFlags::RootSet [R ui/kit/pause_tab.lua:51].
 local PUBLIC,ROOT_SET=0x1,0x40000000
 -- A root-set UImage whose brush references t, so the collector keeps the key icon while no hint of ours draws it.
@@ -332,12 +329,8 @@ function Hints.new(o)
     local said=false
     local told={}
     local function once(m) if not told[m] then told[m]=true; log(m) end end
-    local key_texture=o.key_texture or function(k)
-        local p=Hints.key_path(k)
-        local t=U.valid(StaticFindObject(p))
-        if not t and type(LoadAsset)=='function' then pcall(LoadAsset,p); t=U.valid(StaticFindObject(p)) end
-        return t
-    end
+    -- In memory only (Task OL8e: the LoadAsset of a missing icon froze the menu 88 ms).
+    local key_texture=o.key_texture or function(k) return find(Hints.key_path(k)) end
     local sb_hints=o.sb_hints or function() return FindAllOf and FindAllOf(Hints.SB_HINT) or {} end
     local hold=o.hold or default_hold
     -- The Image name SB's hints draw key icons on (nil: not read yet, false: SB's hints read and none holds one).
@@ -388,9 +381,9 @@ function Hints.new(o)
     -- SB+0x3c777d7 in FUN_143c776d0 under FUN_142c90750, the Slate paint that reads a widget's brush at +0x2d8 and
     -- that brush's ResourceObject at +0x48, here a freed object): a key icon only
     -- our hints draw is held only by our hint's Image, so the collector frees it once that hint is gone. A cached
-    -- texture is used only while it reads valid with its own full name, else it is found again (LoadAsset).
-    -- find (preload_next's): the texture in memory through it, no LoadAsset; one it does not give is left for the
-    -- first show.
+    -- texture is used only while it reads valid with its own full name, else it is found again.
+    -- find (preload_next's): the texture in memory through it, also one a hint asked in vain before; one it does not
+    -- give is left for the first show.
     local texs={}
     local function texture(k,find)
         local c=texs[k]
@@ -398,7 +391,7 @@ function Hints.new(o)
             once('equip hints: key icon '..k..' was freed since its last hint: found again')
             c=nil
         end
-        if c==nil then
+        if c==nil or find and not c then
             local t
             if find then
                 t=U.valid(find(Hints.key_path(k)))
@@ -567,7 +560,7 @@ function Hints.new(o)
     local self={}
     local now=nil
     local build -- The line's next part (below).
-    -- One key icon of Hints.KEYS looked up (LoadAsset when not in memory) and held a call. find(path) -> the object in
+    -- One key icon of Hints.KEYS looked up and held a call. find(path) -> the object in
     -- memory or nil: the lookup goes through it alone (closet/wiring.lua: core/unreal.lua's object_at after an async
     -- load in a world). true while keys remain; one line at the end.
     local next_key,pre_ms,pre_n=1,0,0
@@ -590,11 +583,11 @@ function Hints.new(o)
         return out
     end
     -- The PlayStation textures of our pad hints' actions (Hints.ACTIONS), for closet/wiring.lua's async load, read
-    -- once SB's table is in memory: none before, since Hints.ps_path would load it on the game thread.
+    -- once SB's table is in memory.
     local pads,next_pad,pads_n=nil,1,0 -- {a=UI action, key=, p=texture path}, by action.
     function self.pad_paths()
         if not pads and find(Hints.KEY_IMAGES) then
-            pads={}
+            pads,key_images_lost={},false -- A hint may have asked the table in vain before its load.
             for a in pairs(Hints.ACTIONS) do
                 a=Hints.UI_ACTION[a] or a
                 local key=pad_key(a)
@@ -608,7 +601,7 @@ function Hints.new(o)
         return out
     end
     -- One of them found through find and held a call, as preload_next does. One find does not give is left for the
-    -- first show, which loads it as before. true while some remain; one line at the end.
+    -- first show, which looks for it in memory. true while some remain; one line at the end.
     function self.preload_pad(find)
         local x=pads and pads[next_pad]
         if not x then return false end

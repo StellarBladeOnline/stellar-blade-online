@@ -109,6 +109,11 @@ UE4SS_OLD = ('ue4ss/Changelog.md',)  # The 1.3 package's UE4SS 3.0.1 changelog: 
 # sanitizers takes a GB of RAM). STELLAR_JOBS=1 runs them one at a time, in the old order.
 JOBS = int(os.environ.get('STELLAR_JOBS') or 0) or max(1, len(getattr(os, 'sched_getaffinity', lambda _: range(
     os.cpu_count() or 1))(0)) // 2)
+# Each Lua test's address space, in bytes. A test that asks for more stops with "not enough memory" and fails the run
+# alone instead of filling the PC's RAM (issue #192: one grew to 25 GB). The heaviest Lua test peaked at 90 MB of RSS
+# on 2026-12-18 (tests/lua/online/modes/nightop/run_test.lua); no weather or realm test above 27 MB
+# (tests/lua/online/mmo/off_test.lua).
+LUA_MEMORY = 1 << 30
 # Native tests built and run a second time with these defines: each checks a compile-time option of the DLL both ways.
 TWICE = {'online/auth/endpoint_test.cpp': ('-DSBO_AUTH_LOCAL',)}
 CXX = 'clang++' if sys.platform == 'win32' else 'c++'  # The host compiler of the native tests.
@@ -491,7 +496,10 @@ def asset_names(kind, mod=False):
             if (kind == 'sbo' and rel.startswith(MOD_ASSETS)) == mod]  # SP's own files there ship with --assets.
 
 
-ZIP_LEFT_OUT = ('zMXIII_P.',)  # The Matrix XIII test area: kept in assets/sbo, not in the release zip.
+# Kept in assets/sbo (--assets installs them), not in the release zip: the Matrix XIII test area, then Aria's, Adam's
+# and Lily's voices, the title music and the title movie until the owner decides for the release.
+ZIP_LEFT_OUT = ('zMXIII_P.', 'zSBO_AriaVoice_P.', 'zSBO_AdamVoice_P.', 'zSBO_LilyVoice_P.', 'zSBO_Title_P.',
+                'SBO_Title.bk2')
 
 
 def zip_assets():
@@ -595,14 +603,14 @@ def write_build_copy(folder, files, paks):
 def write_zip(path, files, changelog_text, when, paks=None):
     """The same files, text and commit time give the same bytes: every entry gets the commit's time and one mode, in
     sorted names (writestr with a bare name would stamp the current time). paks ({path under the game folder: file},
-    assets/sbo's) go after the mod's entries at those paths. SHA256SUMS.txt lists the mod's files, then the paks with
-    their paths from the mod folder."""
+    assets/sbo's) go after the mod's entries at those paths. SHA256SUMS.txt lists the mod's files, then each pak by its
+    path from the mod folder, so `sha256sum -c SHA256SUMS.txt` run there checks the paks too."""
     files = {**{rel: data for rel, data in files.items() if rel != ART},
              **{name: (ROOT / name).read_bytes() for name in DOCS}, 'CHANGELOG.md': changelog_text.encode()}
-    sums = [(hashlib.sha256(data).hexdigest(), rel) for rel, data in sorted(files.items())]
-    sums += [(hashlib.sha256(pak.read_bytes()).hexdigest(), posixpath.relpath(rel, ZIP_DIR))
-             for rel, pak in sorted((paks or {}).items())]
-    files['SHA256SUMS.txt'] = ''.join(f'{digest}  {rel}\n' for digest, rel in sums).encode()
+    files['SHA256SUMS.txt'] = (''.join(f'{hashlib.sha256(data).hexdigest()}  {rel}\n'
+                                       for rel, data in sorted(files.items())) +
+                               ''.join(f'{sha256(pak)}  {posixpath.relpath(rel, ZIP_DIR)}\n'
+                                       for rel, pak in sorted((paks or {}).items()))).encode()
     path.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(path, 'w') as archive:
         for rel, data in sorted(files.items()):
@@ -624,9 +632,12 @@ def run_tests():
         for path in left: print(f'Not run on Windows: {path.relative_to(ROOT).as_posix()}', flush=True)
         return [path for path in found if path not in left]
 
-    # The game embeds Lua 5.4. which: Windows takes the .4 for an extension and would not look for lua5.4.exe.
+    # The game embeds Lua 5.4. which: Windows takes the .4 for an extension and would not look for lua5.4.exe. prlimit
+    # (util-linux) sets LUA_MEMORY before lua5.4 starts: subprocess's preexec_fn is not safe beside side_by_side's
+    # threads. Windows has no prlimit: the tests run there with no cap.
     lua = shutil.which('lua5.4') or 'lua5.4'
-    side_by_side([lambda t=t: step([lua, t.relative_to(ROOT)]) for t in tests('lua/**/*_test.lua')])
+    cap = ['prlimit', f'--as={LUA_MEMORY}'] if shutil.which('prlimit') else []
+    side_by_side([lambda t=t: step([*cap, lua, t.relative_to(ROOT)]) for t in tests('lua/**/*_test.lua')])
     checks = sanitizers()
     side_by_side([lambda t=t: step([sys.executable, t]) for t in tests('tools/*_test.py')])
     told = subprocess.run([CXX, '--version'], capture_output=True)

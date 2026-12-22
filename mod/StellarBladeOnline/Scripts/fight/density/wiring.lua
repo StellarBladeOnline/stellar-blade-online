@@ -105,6 +105,8 @@ local g={
         return (U.actors_of(U.find('/Script/SB.SBSpawnPoint'),'SBSpawnPoint',Player.her()))
     end,
     point=function(obj,eve)
+        obj=U.valid(obj) -- Its level may have gone since the scan listed it.
+        if not obj then return nil end
         local at=place_of(obj)
         if math.sqrt((at.X-eve.X)^2+(at.Y-eve.Y)^2)>Density.SCAN_CM then return nil end
         return U.text(obj.SpawnPointName),at

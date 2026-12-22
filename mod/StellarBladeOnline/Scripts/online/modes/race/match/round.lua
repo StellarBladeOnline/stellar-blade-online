@@ -32,7 +32,7 @@ function Round.new(o)
     -- refusal line a sender)}. kept: the owner's lines of one seed {seed=, at=, track=, cps={...}, go=}.
     local cur,kept=nil,nil
     local fresh=true -- No tick has read the link yet: a round already playing is one from before a Lua reload.
-    -- Our dr lines and asks, in order, one handed to the link a pass. Its request queue keeps 8 (core/link.lua). The
+    -- Our dr lines and asks, in order, one handed to the link a pass. Its request queue keeps 32 (core/link.lua). The
     -- host's lines at a round's start are up to 8, with its ready after them.
     local out={}
     local function name(id)

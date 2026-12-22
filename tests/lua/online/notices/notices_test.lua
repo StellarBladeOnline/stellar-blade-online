@@ -42,6 +42,7 @@ local function setup(status)
         banner=function() return s.banner end,sound=function(name) s.sounds[#s.sounds+1]=name end,
         words=function() return T.en end,clock=function() return s.t end,now_ms=function() return s.ms end,
         log=function(line) s.logs[#s.logs+1]=line end,card=function() return s.card end,
+        flow_card=function() return s.flow_card end,
         tell=function(build) s.feed[#s.feed+1]=build(T.en) end})
     -- n ticks (1 by default), the clock 0.25 s further before each.
     function s.tick(n,off)
@@ -614,6 +615,13 @@ assert(seen.id==nil)
 s.status,s.title='auth=ok 0 0 0\nrcard=2 ban 0 -1 0 - 78\nokick=none 2\n',true
 s.tick()
 assert(seen.id=='realm 2' and seen.hold==false)
+-- A call of the Online flow refused for a ban (online.entry's entry_card): its card once closed the other, no pause.
+s.flow_card={n=1,kind='ban',appeal=false,['until']=-1,case=0,rule='',reason='x'}
+s.tick()
+assert(seen.id=='realm 2')
+seen.id=nil
+s.tick()
+assert(seen.id=='entry 1' and seen.hold==false and seen.card==s.flow_card)
 s.tick(1,true)
 assert(seen.stopped)
 print('notices_test ok')

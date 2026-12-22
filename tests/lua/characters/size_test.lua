@@ -141,4 +141,34 @@ s.apply(f.skeleton)
 f.skeleton.alive=false
 ok,line=s.restore()
 assert(ok and line=='real size off with its skeleton unloaded',line)
+
+-- Plan C: the claim at SB's dress (Size.dress), driven by the face hook's slot 0 events.
+do
+    local Roster=require('characters.roster')
+    local logs={}
+    local g=fake()
+    local base=g.modes()
+    local sz=Size.new()
+    local cuts={['/Game/Art/Character/SBO/LilyCuts/a/BS_05.BS_05']='lily'}
+    local d=Size.dress({size=sz,log=function(m) logs[#logs+1]=m end,cut=function(p) return cuts[p] end})
+    assert(d.event(0,'/Game/Art/Character/SBO/LilyCuts/a/BS_05.BS_05',g.skeleton) and sz.on()==g.skeleton,
+        'A cut claims')
+    assert(logs[#logs]:find('claim for lily cut',1,true),logs[#logs])
+    assert(d.event(2,'/Game/x/Hair.Hair',g.skeleton)==nil and #logs==1,'Only slot 0 events count')
+    local h=fake()
+    d.event(0,Roster.get('lily').body,h.skeleton)
+    assert(sz.on()==h.skeleton and same(g.modes(),base),'A body on a skeleton at a new address claims again')
+    for _,id in ipairs({'tachy','raven','scarlet'}) do
+        d.event(0,Roster.get(id).body,h.skeleton)
+        assert(sz.on()==nil and logs[#logs]:find('release',1,true),id..' (resize=false) takes no claim')
+    end
+    d.event(0,Roster.get('kaya').body,h.skeleton)
+    assert(sz.on()==h.skeleton,'Kaya claims')
+    d.event(0,'/Game/Art/Character/PC/CH_P_EVE_05/CH_P_EVE_05.CH_P_EVE_05',h.skeleton)
+    assert(sz.on()==nil,'An EVE suit for kaya releases')
+    d.event(0,Roster.get('kaya').body,h.skeleton)
+    local n=#logs
+    assert(sz.on()==h.skeleton and #logs==n,'Tachy mode fires no slot 0 event: the claim stays')
+    sz.restore()
+end
 print('characters_size_test ok')

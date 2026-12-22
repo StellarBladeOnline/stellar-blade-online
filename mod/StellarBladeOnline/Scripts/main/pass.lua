@@ -74,6 +74,8 @@ if M.link then
         if not M.off then M.guarded('teamshop',M.teamshop.tick) end
         -- SBO Xion's rows' wait and read-back, then its watch while EVE is there: likewise.
         if not M.off then M.guarded('sboxion',M.sboxion.tick) end
+        -- Outlands' rows' wait and read-back, then its watch while EVE is there: likewise.
+        if not M.off and M.outlands then M.guarded('outlands',M.outlands.tick) end
         -- The Xion lift's ends, its cabin near EVE and its arrivals after a map change: likewise.
         if not M.off and M.lift then M.guarded('lift',M.lift.tick) end
         -- Gun mode's rounds: their rows asked once a coop save has loaded (never at the title), their wait and
@@ -97,6 +99,9 @@ if M.link then
         -- The photo hunt's round and photo checks, after the inbox, which keeps its mode lines apart: it logs its own
         -- lines.
         if not M.off then M.guarded('photohunt',M.photohunt.tick) end
+        -- What Steam and Discord friends see (online/presence/presence.lua): sbo-presence.txt when it changed, else
+        -- every 5 s. After sbo off it writes nothing and the native part drops the state after 15 s.
+        if not M.off then M.guarded('presence',M.presence.tick) end
         -- Survival Protocol's relay (online/modes/sp/coop.lua), after the inbox keeps its mode lines apart.
         -- It logs its own lines. After sbo off it only tells SP that the session ended.
         M.guarded('sp',M.sp.tick)
@@ -115,6 +120,7 @@ if M.link then
         M.guarded('areas',M.areas_tick) -- Lily's radio line in a closed area (world/areas/lines.lua).
         M.guarded('adam',M.adam_talk.tick) -- Adam's talk box: after sbo off too, it closes.
         M.guarded('mapmarks',M.mapmarks_tick) -- SBO's places on SB's map in SBO Xion (world/mapmarks/).
+        M.guarded('residents',M.residents_tick) -- The people of SBO Xion (world/residents/): after sbo off too, they leave.
         -- Enemy scaling (fight/scaling/scaling.lua), after SP's relay: it reads its party export. It asks nothing after
         -- sbo off.
         M.guarded('scaling',M.scaling.tick)
@@ -218,12 +224,16 @@ if M.link then
             -- SB's camp phone screen at a booth (online/session/phone.lua): read near one, its hint over the screen.
             local where=require('core.where').me()
             M.guarded('phone',M.phone.pass,os.clock(),M.guarded('booth',M.booth.near,where)~=nil)
-            M.guarded('menu',M.menu.slow,shown,M.guarded('phone',M.phone.hint) or not (M.guarded('chat',M.box.is_open)
+            -- SB's loading screen covers the world until its warp ends: no hint over it. Read on the engine line only:
+            -- the peer and member lines carry Steam names the players choose.
+            local loading=('\n'..(M.link.status() or '')):find('\nengine=[^\r\n]* warp=busy')
+            M.guarded('menu',M.menu.slow,shown,not loading and (M.guarded('phone',M.phone.hint)
+                or not (M.guarded('chat',M.box.is_open)
                 or M.guarded('join',M.code_box.is_open) or M.guarded('join',M.approval.is_open)
                 or M.guarded('saves',M.saves_ui.is_open) or M.open_screen())
                 and (M.guarded('booth',M.booth.near,where) or M.guarded('sbo',M.seat_hint)
                     or M.lift and M.guarded('lift',M.lift.hint)
-                    or M.spot_hint()) -- The modules' spots (main/input.lua).
+                    or M.spot_hint())) -- The modules' spots (main/input.lua).
                 or nil)
             M.guarded('wheel',M.wheel.slow,shown)
             M.guarded('lobby',M.lobby.slow)

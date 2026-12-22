@@ -6,7 +6,14 @@
 -- failed once per wave (a missing pak: the text shows alone), and lengths.lua has a length for every key it speaks.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Voice=require('world.areas.voice')
-local function obj(t) t=t or {} t.IsValid=function() return true end return t end
+local function obj(t)
+    t=t or {}
+    t.IsValid=function() return true end
+    t.IsA=function() return true end
+    t.type=function() return 'UObject' end
+    t.GetFullName=function(x) return 'SoundWave '..tostring(x.path) end
+    return t
+end
 local wave=obj({})
 local found,spawned,stopped=true,true,0
 local played
@@ -20,7 +27,8 @@ local statics=obj({CreateSound2D=function(_,pc,w)
 end})
 local helpers=obj({GetAsset=function(_,data)
     local class=data.ObjectPath:match('/SoundClass/.*%.([%w_]+)$')
-    if class then return classes and obj({class=class}) or nil end
+    if class then return classes and obj({class=class,path=data.ObjectPath}) or nil end
+    if found then wave.path=data.ObjectPath end
     return found and wave or nil
 end})
 local pc=obj({})
@@ -29,8 +37,9 @@ function LoadAsset() return nil end
 function StaticFindObject(p)
     if p:find('AssetRegistryHelpers') then return helpers end
     if p:find('GameplayStatics') then return statics end
+    if p:find('PlayerController') then return obj() end
 end
-function FindFirstOf() return pc end
+package.loaded.UEHelpers={GetPlayerController=function() return pc end}
 local logs={}
 local function new(lengths) return Voice.new({log=function(l) logs[#logs+1]=l end,lengths=lengths}) end
 
@@ -59,6 +68,16 @@ local n=#logs
 local w=new({})
 w.play('F'); w.play('F')
 assert(#logs==n+1,'logged once per wave')
+-- The wave went with its map: another object at its address is never played, the wave is found again.
+do
+    local s=new({A=1})
+    assert(s.play('A')==1)
+    local real=wave
+    real.path='/Game/Map/WB_Other.WB_Other' -- What the kept reference reads now.
+    wave=obj({})
+    assert(s.play('A')==1 and wave.path:find('%.A$'),'found again')
+    assert(s.play('A')==1)
+end
 local s0=stopped
 v.play('A'); v.stop(); assert(stopped>s0,'stop cuts the wave')
 assert(Voice.wave('x')=='SBO_Lily_x_VO','the wave name')

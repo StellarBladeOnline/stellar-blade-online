@@ -36,9 +36,9 @@ function api.tick() end
 function api.forget() end
 local function last() return calls[#calls] end
 local function answer(status,value) last().done(status,value) end
-local env={now=1796515200,wear_answer=true,signin=true,saves='main',world=false,title=true,map=nil,ban=nil,continued=0,
+local env={now=1796515200,wear_answer=true,signin=true,saves='main',world=false,title=true,map=nil,continued=0,
     zone_id=4321,
-    xion=0,realm=0,black=false,ready=false,open_ok=true,done=nil}
+    xion=0,realm=0,black=false,ready=false,open_ok=true,done=nil,looks={},look_answer=true,keep_answer=true}
 local stage={loading={}}
 function stage.loading.show(a,b) env.black=true; ev[#ev+1]='show '..a..' | '..b; return true end
 function stage.loading.hide() env.black=false; ev[#ev+1]='hide'; return true end
@@ -67,7 +67,7 @@ end
 function studio.tick() studio.ticks=(studio.ticks or 0)+1 end
 function studio.stop() studio.stops=studio.stops+1 end
 local f=Flow.new({now=function() return env.now end,api=api,log=function(l) logs[#logs+1]=l end,
-    signin=function() return env.signin end,ban=function() return env.ban end,
+    signin=function() return env.signin end,status=function() return env.status end,
     write=function(name,text) wrote[name]=text; return true end,
     request=function(line)
         if env.refuse and line:find(env.refuse,1,true) then return false,'no link' end
@@ -78,6 +78,13 @@ local f=Flow.new({now=function() return env.now end,api=api,log=function(l) logs
     travel=function(what) loads[#loads+1]='travel '..what; return true end,
     zone_index=function(alias) env.zone=alias; return env.zone_id end,
     wear=function(id) env.worn=id; return env.wear_answer,'unknown' end,
+    played=function(id) env.played=id end,
+    keep=function(id,look) env.kept={id=id,look=look}; return env.keep_answer,env.keep_why end,
+    look=function(look)
+        env.looks[#env.looks+1]=look and look.body..':'..(look.pieces.Chest or '') or 'nil'
+        if env.order then env.order[#env.order+1]='look '..env.looks[#env.looks] end
+        return env.look_answer,env.look_why
+    end,
     saves=function() return env.saves end,
     continue=function() env.continued=env.continued+1; loads[#loads+1]='continue'; return true end,
     world=function() return env.world end,title=function() return env.title end,map=function() return env.map end,
@@ -128,15 +135,83 @@ answer(503,{error='world_unreachable',retry_after=60})
 assert(f.view().body[1]=='world_closed' and not env.black)
 f.nav('select'); answer(502,nil)
 assert(f.view().body[1]=='down','a proxy with no sbo-api behind it')
+-- A ban: a 403 banned with its card shows the banned pane with that card, never a load. Each such answer to a call of
+-- the flow counts once for online.notices' sanction card (card()). An older server's 403 with no card: the pane with
+-- its reason, no card for the notices.
+local before_ban=#asked
+local CARD={kind='ban',reason='Speed hack',rule='4.2',case=12,['until']=1764724800000,appeal=true}
+assert(not f.banned() and f.card()==nil)
+f.nav('select'); answer(403,{error='banned',reason='Speed hack',['until']=1764724800,card=CARD})
+assert(kind()=='message' and f.view().body[1]=='ban' and f.view().body[2].reason=='Speed hack' and not env.black)
+assert(f.banned() and f.card().n==1 and f.card().kind=='ban' and f.card().case==12 and f.card().appeal)
 f.nav('select'); answer(403,{error='banned',reason='cheating'})
-assert(f.view().body[1]=='banned' and f.view().body[2]=='cheating')
-f.nav('select'); env.ban='spam'; answer(403,{error='banned'})
-assert(f.view().body[2]=='spam')
--- A license borrower: the card's kind ban_owner, never the server's English reason in 'this account' banned.
-env.ban=nil
+assert(f.view().body[1]=='ban' and f.view().body[2].reason=='cheating' and f.card().n==1)
+-- A license borrower: the card's kind ban_owner, never the server's English reason.
 f.nav('select'); answer(403,{error='banned',reason='The owner of the Steam license you play on is banned from Online.',
     card={kind='ban_owner',reason='x',rule='',case=0,['until']=-1,appeal=false}})
-assert(f.view().body[1]=='ban_owner' and f.view().body[2]==nil)
+assert(f.view().body[2].kind=='ban_owner' and f.card().n==2 and f.card().kind=='ban_owner')
+-- No answer because the sign-in was refused for a ban (auth=banned: the native part holds no token): the banned pane
+-- with the sign-in's card, never the server-down text. A real network failure keeps the server-down text.
+env.status='auth=banned 1 0 0\nacard=4 ban_owner 0 -1 0 - 78\n'
+f.nav('select'); answer(0,nil)
+assert(f.view().body[1]=='ban' and f.view().body[2].kind=='ban_owner' and f.view().body[2].n==4 and f.card().n==2)
+-- No answer while the flow holds a ban (the sign-in's 429 after five tries in a minute, its retry wait, a network
+-- failure): the ban, never the server-down text. A proxy with no sbo-api behind it: the same.
+env.status='auth=unreachable 1 0 0\n'
+f.nav('select'); answer(0,nil)
+assert(f.view().body[1]=='ban' and f.view().body[2].kind=='ban_owner' and f.banned() and f.card().n==2)
+f.nav('select'); answer(502,nil)
+assert(f.view().body[1]=='ban' and f.banned())
+-- Try again asks the server again: still banned, the card counts again and the pane shows; a 2xx answer says the ban
+-- is gone: the flow goes on. Nothing was asked of the native part while banned.
+env.status=nil
+f.nav('select')
+assert(last().verb=='GET' and last().path=='/v1/me/account' and kind()=='wait')
+answer(403,{error='banned',card=CARD})
+assert(f.view().body[1]=='ban' and f.card().n==3)
+assert(#asked==before_ban,'no load while banned')
+f.nav('select'); answer(200,{account_id='Lyra'})
+assert(not f.banned() and has('the SBO server answered: the ban is gone') and last().path=='/v1/me/characters')
+f.nav('back')
+-- The sign-in's ban alone (its auth= line, no call of the flow refused): the ban is known at the next pass.
+env.status='auth=banned 3 0 0 cheating\nacard=0\n'
+f.tick()
+assert(f.banned() and not f.is_open(),'the auth= line alone')
+env.status=nil
+assert(f.open()); answer(200,{account_id='Lyra'}); f.nav('back')
+assert(not f.banned())
+-- With no ban known, no answer shows the server-down text. The sign-in's state read after the answer (both files of
+-- one native pass, read in two Lua passes): the pane at the next tick.
+assert(f.open()); answer(0,nil)
+assert(f.view().body[1]=='down' and not f.banned())
+env.status='auth=banned 2 0 0 cheating\nacard=0\n'
+f.tick()
+assert(f.banned() and f.view().body[1]=='ban' and f.view().body[2].reason=='cheating')
+f.nav('back')
+env.status=nil
+assert(f.open()); answer(200,{account_id='Lyra'}); f.nav('back')
+assert(not f.banned())
+-- Another caller's 403 banned (online.notices, Survival Protocol, the outfit, the rules: online/entry/api.lua's
+-- banned): the ban is known, no card for the notices.
+f.refused({error='banned',card=CARD})
+assert(f.banned() and f.card().n==3)
+-- A realm card of a ban since the first read (a kick-ban in the world, a realm join refused): the ban is known; a kick
+-- is none. The next entry asks the server before anything loads.
+assert(f.open()); answer(200,{account_id='Lyra'}); f.nav('back')
+assert(not f.banned())
+env.status='rcard=1 ban 0 -1 0 - 78\n'
+f.tick()
+assert(not f.banned(),'the first read only remembers')
+env.status='rcard=2 kick 0 0 0 - 78\n'
+f.tick()
+assert(not f.banned(),'a kick is no ban')
+env.status='rcard=3 ban 1 1764724800000 7 - 78\n'
+f.tick()
+assert(f.banned() and has('a realm card of a ban'))
+assert(f.open() and last().path=='/v1/me/account' and kind()=='wait' and #asked==before_ban)
+answer(403,{error='banned',card=CARD})
+assert(f.view().body[1]=='ban' and #asked==before_ban)
+env.status=nil
 f.nav('select'); answer(500,{error='server_error'})
 assert(f.view().body[1]=='server_error')
 f.nav('select'); answer(426,{error='update_required'})
@@ -534,6 +609,24 @@ assert(not f.open(),'no open while SB returns')
 env.title,env.world,env.map=true,false,nil
 f.tick()
 assert(not f.loading() and has('back at the title'))
+-- A 403 banned on the Online map (here Play's select): SB's return to the title as Back asks it, the screen closed
+-- while SB returns, then the banned pane at the title. Nothing of the Online save stays loaded.
+to_map()
+f.tick()
+assert(kind()=='slots')
+f.nav('select')
+assert(last().path=='/v1/me/characters/c1/select')
+answer(403,{error='banned',card={kind='ban',reason='Speed hack',rule='4.2',case=12,['until']=-1,appeal=false}})
+assert(asked[#asked]=='saves online back 4321' and not f.is_open() and f.loading() and not env.black)
+assert(has('banned on the Online map: saves online back asked'))
+f.tick()
+assert(not f.is_open(),'no pane before the title shows')
+env.title,env.world,env.map=true,false,nil
+f.tick()
+assert(not f.loading() and kind()=='message' and f.view().body[1]=='ban' and f.view().body[2].reason=='Speed hack')
+assert(f.banned())
+f.nav('back')
+assert(not f.is_open())
 -- SB never shows the title: EVE freed and the stage left on the map after TITLE_BACK passes.
 to_map()
 f.tick()
@@ -582,4 +675,131 @@ env.moving=true
 f.tick()
 assert(table.concat(ev,',')=='pawn false here,stage leave')
 env.moving=false
+
+-- The server's look of a slot (character.look): read when it holds a body and pieces of words; none for JSON null,
+-- a missing look or another shape. Its key sorts the pieces by slot.
+local L=Flow.look_of({body='SBO_Eve',pieces={Chest='CI_Tee',Cape='CI_Scarf'}})
+assert(L.body=='SBO_Eve' and L.pieces.Chest=='CI_Tee' and Flow.look_key(L)=='SBO_Eve Cape=CI_Scarf Chest=CI_Tee')
+assert(Flow.look_of(Json.null)==nil and Flow.look_of(nil)==nil and Flow.look_of({body='SBO_Eve'})==nil)
+assert(Flow.look_of({body='SBO_Eve',pieces={Chest=3}})==nil and Flow.look_of({body=1,pieces={}})==nil)
+assert(Flow.look_key(nil)=='-' and Flow.look_key(Flow.look_of({body='SBO_Eve',pieces={}}))=='SBO_Eve ')
+-- SB stock pieces over the suit of her save: body JSON null, a piece needed. A look of nothing is no look.
+local B=Flow.look_of({body=Json.null,pieces={Hair='SB.Hair_01'}})
+assert(B and B.body==nil and B.pieces.Hair=='SB.Hair_01' and Flow.look_key(B)=='- Hair=SB.Hair_01')
+assert(Flow.look_of({body=Json.null,pieces={}})==nil and Flow.look_of({body=false,pieces={Hair='SB.Hair_01'}})==nil)
+-- Only JSON null means no body: a look with no body key is a shape this client does not read.
+assert(Flow.look_of({pieces={Hair='SB.Hair_01'}})==nil)
+assert(Flow.look_key(Flow.look_of({body='SB.BS_Nikke_06',pieces={}}))=='SB.BS_Nikke_06 ')
+-- A look this client cannot read is no known look: the closet keeps its own then. JSON null is a known 'none'.
+local ODD={slots={{slot=1,character={id='q1',name='Q',model='eve',level=1,deleted_at=Json.null,purge_at=Json.null,
+    look={body='SBO_Eve',pieces={Chest=7}}}}}}
+-- The stage wears the slot under the cursor's closet look on EVE: asked once, again while the closet says no studio
+-- (logged once), SB's look back for an EVE slot with no look, never on another character, taken off before another
+-- character's dress (its give-back would put EVE's parts over hers), again on EVE after another character.
+local LOOKS={slots={
+    {slot=1,character={id='e1',name='Ana',model='eve',level=3,deleted_at=Json.null,purge_at=Json.null,
+        look={body='SBO_Eve',pieces={Chest='CI_Tee'}}}},
+    {slot=2,character={id='e2',name='Bea',model='eve',level=1,deleted_at=Json.null,purge_at=Json.null,look=Json.null}},
+    {slot=3,character={id='r3',name='Cy',model='raven',level=1,deleted_at=Json.null,purge_at=Json.null,
+        look={body='SBO_Eve',pieces={Chest='CI_Tee'}}}}}}
+title_state()
+assert(f.open()); answer(200,{account_id='Lyra3'}); answer(200,LOOKS)
+env.saves='online'; f.tick()
+env.world,env.title,env.map=true,false,Map.MAP; f.tick()
+local worn={}
+chars.dress=function(id) worn[#worn+1]=id; return true end
+env.looks,env.look_answer,env.look_why={},false,'no studio'
+f.tick()
+assert(kind()=='slots' and table.concat(worn,',')=='eve' and table.concat(env.looks,',')=='SBO_Eve:CI_Tee',
+    table.concat(env.looks,','))
+f.tick()
+assert(table.concat(env.looks,',')=='SBO_Eve:CI_Tee,SBO_Eve:CI_Tee','asked again while the studio is not found')
+local waits=0
+for _,l in ipairs(logs) do if l:find('closet look SBO_Eve Chest=CI_Tee waits: no studio',1,true) then waits=waits+1 end end
+assert(waits==1,'the wait logged once: '..waits)
+env.look_answer,env.look_why=true,nil
+f.tick(); f.tick()
+assert(#env.looks==3 and has('the stage wears the slot\'s closet look SBO_Eve Chest=CI_Tee'),#env.looks)
+f.nav('down'); f.tick() -- EVE with no look: SB's look back, no new dress (the same character).
+assert(table.concat(worn,',')=='eve' and env.looks[4]=='nil' and #env.looks==4)
+f.nav('down'); f.tick() -- Raven: her dress, no look (none is on).
+assert(table.concat(worn,',')=='eve,raven' and #env.looks==4)
+f.nav('up'); f.nav('up'); f.tick() -- EVE again after Raven: dressed, then her look again.
+assert(table.concat(worn,',')=='eve,raven,eve' and env.looks[5]=='SBO_Eve:CI_Tee' and #env.looks==5)
+env.order={}
+chars.dress=function(id) worn[#worn+1]=id; env.order[#env.order+1]='dress '..id; return true end
+f.nav('up'); f.tick() -- From EVE in her look straight to Raven (the cursor wraps): the look off first.
+assert(table.concat(env.order,',')=='look nil,dress raven',table.concat(env.order,','))
+env.order=nil
+chars.dress=function(id) worn[#worn+1]=id; return true end
+f.nav('down'); f.tick()
+assert(env.looks[#env.looks]=='SBO_Eve:CI_Tee' and worn[#worn]=='eve')
+-- Play: the closet told the slot's id and keeps the server's look; the look comes off the stage with the list.
+local n_looks=#env.looks
+f.nav('select')
+assert(env.looks[n_looks+1]=='nil' and #env.looks==n_looks+1,'the stage\'s look taken off when the list goes')
+answer(200,{character_id='e1'})
+assert(env.played=='e1' and env.kept.id=='e1' and Flow.look_key(env.kept.look)=='SBO_Eve Chest=CI_Tee')
+assert(f.look().look==env.kept.look and has('the closet keeps SBO_Eve Chest=CI_Tee for e1'))
+local first=f.look()
+chars.dress=nil
+f.stop()
+-- A Play of a slot with no look: the closet keeps none; refused: logged. A new table each Play.
+title_state()
+assert(f.open()); answer(200,{account_id='Lyra3'}); answer(200,LOOKS)
+env.saves='online'; f.tick()
+env.world,env.title,env.map=true,false,Map.MAP; f.tick(); f.tick()
+assert(kind()=='slots')
+f.nav('down')
+env.keep_answer,env.keep_why=false,'unknown_body'
+f.nav('select'); answer(200,{character_id='e2'})
+assert(env.kept.id=='e2' and env.kept.look==nil and f.look()~=first and f.look().look==nil)
+assert(has('the closet keeps - for e2: refused (unknown_body)'))
+env.keep_answer,env.keep_why=true,nil
+f.stop()
+-- sbo off on the list takes the look off the stage. A server with no look route (no look key): the closet keeps its
+-- own, no look is known for the sender.
+local OLD={slots={{slot=1,character={id='o1',name='Ola',model='eve',level=1,deleted_at=Json.null,purge_at=Json.null}},
+    {slot=2,character={id='e1',name='Ana',model='eve',level=3,deleted_at=Json.null,purge_at=Json.null,
+        look={body='SBO_Eve',pieces={Chest='CI_Tee'}}}}}}
+local function to_old()
+    title_state()
+    assert(f.open()); answer(200,{account_id='Lyra3'}); answer(200,OLD)
+    env.saves='online'; f.tick()
+    env.world,env.title,env.map=true,false,Map.MAP; f.tick(); f.tick()
+    assert(kind()=='slots')
+end
+chars.dress=function() return true end
+to_old()
+f.nav('down'); f.tick()
+assert(env.looks[#env.looks]=='SBO_Eve:CI_Tee')
+f.stop()
+assert(env.looks[#env.looks]=='nil','sbo off takes the stage\'s look off')
+to_old()
+env.kept=nil
+f.nav('select'); answer(200,{character_id='o1'})
+assert(env.played=='o1' and env.kept==nil and f.look()==nil)
+assert(has('the SBO server gives no closet look for o1: the closet keeps its own'))
+f.stop()
+title_state()
+assert(f.open()); answer(200,{account_id='Lyra3'}); answer(200,ODD)
+env.saves='online'; f.tick()
+env.world,env.title,env.map=true,false,Map.MAP; f.tick(); f.tick()
+env.kept=nil
+f.nav('select'); answer(200,{character_id='q1'})
+assert(env.kept==nil and f.look()==nil and has('gives no closet look for q1'))
+-- The closet module off: nothing put on, so nothing taken off and no line says so.
+f.stop()
+env.look_answer,env.look_why=nil,nil
+to_old()
+f.nav('down'); f.tick()
+local offs=0
+for _,l in ipairs(logs) do if l:find('closet look taken off',1,true) then offs=offs+1 end end
+f.stop()
+local offs2=0
+for _,l in ipairs(logs) do if l:find('closet look taken off',1,true) then offs2=offs2+1 end end
+assert(offs2==offs,'nothing was put on: nothing taken off')
+env.look_answer=true
+chars.dress=nil
+f.stop()
 print('online.entry flow_test ok')

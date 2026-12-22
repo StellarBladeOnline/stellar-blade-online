@@ -109,6 +109,35 @@ do
     eve={at=0x450,map='/game/sbo_world/xion_p'}; Q.slow(false)
     assert(got[3].clouds==0 and got[3].wind==0.8,'Wind alone brings no clouds')
 end
+-- By place on Outlands: the region read at her place each pass (the Wasteland's south of X 2900 m, the Great
+-- Desert's north of it), the place map 1 in the sky bits, the rain's share fading to 0 on the band's middle line.
+do
+    local line='wx=on r=wasteland k=rain a=0.800 w=0.000 m=0.000 au=0 bolt=0,0,0 src=pc cal=1\n'
+    local got,ask,place={},{},{X=0,Y=0}
+    local Q=Weather.new(setmetatable({status=function() return line end,at=function() return place end,
+        ask=function(l) ask[#ask+1]=l; return true end,
+        parts={{pass=function(s) got[#got+1]=s end,off=function() end}}},{__index=o}))
+    why='clock'; eve={at=0x460,map='/game/sbo_world/outlands_p'}; Q.slow(false)
+    assert(ask[#ask]=='weather want on 0 0' and got[1].amount==0.8 and got[1].clouds==0.8)
+    assert(got[1].region=='wasteland')
+    local wx,index,map=Q.sky_bits()
+    assert(wx and index==0 and map==1,'The place map in the sky bits')
+    place={X=265000,Y=-40000}; Q.slow(false)
+    assert(ask[#ask]=='weather want on 0 0' and math.abs(got[2].amount-0.4)<1e-9,'Half the band\'s south half')
+    place={X=289000,Y=-40000}; Q.slow(false)
+    assert(got[3].amount<0.02,'Almost none by the middle line')
+    line='wx=on r=desert k=sand a=0.900 w=1.000 m=0.000 au=0 bolt=0,0,0 src=pc cal=1\n'
+    place={X=315000,Y=-40000}; Q.slow(false)
+    assert(ask[#ask]=='weather want on 1 0' and math.abs(got[4].sand-0.45)<1e-9 and got[4].region=='desert')
+    assert(select(2,Q.sky_bits())==1 and select(3,Q.sky_bits())==1)
+    place={X=592100,Y=0}; Q.slow(false)
+    assert(got[5].sand==0.9 and got[5].amount==0)
+    -- Another map: its own region, no place map, the whole amount.
+    eve={at=0x470,map='/game/sbo_world/xion_p'}
+    line='wx=on r=xion k=rain a=0.500 w=0.000 m=0.000 au=0 bolt=0,0,0 src=pc cal=1\n'
+    Q.slow(false)
+    assert(ask[#ask]=='weather want on 4 0' and got[6].amount==0.5 and select(3,Q.sky_bits())==nil)
+end
 -- Sand: its amount and the region's name go to the parts; SB's story sandstorm (sb_sand) stands it down: want down,
 -- the parts stopped, no weather light. Its end brings ours back.
 do

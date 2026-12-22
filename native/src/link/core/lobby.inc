@@ -52,7 +52,7 @@ private:
     peers_.clear();
     api_.leave_lobby(mm_, lobby_);
     event("left lobby " + std::to_string(lobby_) + ": " + why);
-    lobby_ = host_id_ = wait_until_ = pair_ = 0;
+    lobby_ = host_id_ = wait_until_ = pair_ = group_ = 0;
     max_players_ = 0;
     let_.clear();
     host_ = public_ = rows_ = listed_ = proofs_ = host_checked_ = false;
@@ -354,6 +354,9 @@ private:
       }
       if (!read_mode())
         return;
+      const char *group = api_.lobby_data(mm_, lobby, kGroupKey);
+      if (group && !match())
+        number(group, group_); // Not a number: group_ stays 0, leave()'s.
       std::string host = name_of(host_id_);
       const bool stranger = !match() && !api_.has_friend(friends_, host_id_, kImmediateFriends);
       // Before our first hello, which poll_members() sends in this pass.
@@ -361,8 +364,9 @@ private:
       const char *state = api_.lobby_data(mm_, lobby, kStateKey);
       public_ = match() && state && *state;
       const char *listed = api_.lobby_data(mm_, lobby, kListKey);
+      listed_ = !match() && listed && std::string(listed) == "1";
       // check_host() reads the host's proof, in a build with the sign-in only.
-      proofs_ = kSignIn && (match() ? public_ : listed && std::string(listed) == "1");
+      proofs_ = kSignIn && (listed_ || public_);
       // Not her Steam friend, or her lobby says she asks friends too (sbo_ask): her game holds the handshake until she
       // lets us in (an answer she keeps for a rejoin). A match lobby lets everyone in.
       const char *ask = api_.lobby_data(mm_, lobby, kAskKey);

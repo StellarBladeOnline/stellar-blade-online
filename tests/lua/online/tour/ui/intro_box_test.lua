@@ -27,8 +27,9 @@ end
 function kit.view() return view end
 function kit.off() return false end
 function kit.show(_,on) kit.shown=on end
-function kit.input(on) kit.inputs[#kit.inputs+1]=on end
 local function holds() return kit.inputs[#kit.inputs]==true end
+-- As the kit: a change only, none with no player controller (kit.gone).
+function kit.input(on) if on~=holds() and not kit.gone then kit.inputs[#kit.inputs+1]=on end end
 function kit.sound(n) kit.sounds[#kit.sounds+1]=n end
 local intro=Intro.new({words=function() return W end,tour=function() tours=tours+1 end,done=function() end})
 local box=Box.new({kit=kit,intro=intro,words=function() return W end,now=function() return t end})
@@ -70,4 +71,8 @@ spoken.start(); own.tick(); for _=1,5 do own.nav('select') end
 own.nav('down'); own.nav('select'); t=t+2; own.tick(); assert(own.is_open() and view.line.get()==I.answers.later)
 t=t+Intro.GAP; own.tick(); assert(not own.is_open(),'closed by itself')
 busy=true; intro.start(); held.tick(); held.stop(); assert(not held.is_open(),'sbo off closes it during a pan too')
+-- no player controller at the one give-back tick (a map change): asked again until the kit gives the input back
+busy=false; intro.start(); held.tick(); assert(holds())
+kit.gone=true; intro.stop(); held.tick(); t=t+Box.BACK; held.tick(); assert(holds(),'no controller: still held')
+kit.gone=nil; held.tick(); assert(not holds(),'the controller is there: the input back')
 print('tour_intro_box_test ok')

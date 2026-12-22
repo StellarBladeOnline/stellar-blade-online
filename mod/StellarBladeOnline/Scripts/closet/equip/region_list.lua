@@ -26,7 +26,7 @@
 --     core/unreal.lua's), title=fn(region, sub) -> the page's name (TITLE, RegionList.title; none: SB's texts
 --     are left as they are),
 --     message=fn(region, rows) -> Text_Message or nil (nil: blank, as before), room=fn -> bool (the closet pass so far
---     leaves room for an icon read; none: always), log}
+--     leaves room for an icon read; none: always), page=fn (a page opens: closet/equip/icons.lua's page), log}
 --   EMPTY PAGE: a page with no row (the Favorites sort with no favourite, game check of 8ed5d184: SB's Exospine
 --     detail showed) puts our panel in SB's detail: the page's name and o.message's line.
 --   REFILL: under the Custom sort (opened right after SB's own sort, SB's list on screen) the game showed SB's Nano
@@ -59,9 +59,10 @@
 --     SB's refill writes them back (game log after 470769e0: 'Exospine', 'Default'): each tick writes ours again on
 --     each one whose text differs from ours; close gives back SB's text from the open.
 --
--- RegionList.new(o) -> {open(region, rows, menu, into, at, label, sub), close(), shown() -> bool,
+-- RegionList.new(o) -> {open(region, rows, menu, into, at, label, sub), close(), shown() -> bool, empty() -> bool,
 --     selected() -> row|nil, under(x, y) -> the row under the pointer at x, y now|nil, pick(row) -> true when that row became the selection,
 --     mark(slot, fit), fav_marks(), reicon(fit) -> rows changed, tick(), filling() -> bool, fill_step(), icon_step() -> bool,
+--     star_step() -> bool,
 --     info() -> text (our list's visibility, canvas slot, focus), forget(), stop()}
 local U=require('core.unreal')
 local Widget=require('closet.equip.widget')
@@ -84,6 +85,12 @@ function RegionList.title(w,id,sub)
     if (utf8.len(t) or 0)<=RegionList.TITLE_CHARS then return t end
     return t:sub(1,utf8.offset(t,RegionList.TITLE_CHARS-2)-1)..'...'
 end
+-- The line of a page with no row from the closet's words w: the empty Custom sort's own (no custom outfit, a search
+-- with no match; game test of 8d4f40acc said 'No favourites yet.' there), else an empty Favorites page's. nil: none.
+function RegionList.empty_line(w,id)
+    local e=w and w.equip
+    return e and (id=='custom' and e.no_custom or e.no_favs) or nil
+end
 
 -- In the pause menu's root canvas units (3840 by 2160): left of the studio EVE, where SB's list draws, from below the
 -- pause menu's tab strip to above the key hints: y 452 to 1900, the rows window of SB's pause menu pages
@@ -95,12 +102,23 @@ RegionList.AT={x=100,y=452,w=1240,h=1448}
 -- Rows put in at an open and at each fill_step; false: all at the open. Measured in game (region 22
 -- ms for 40 rows, about 0.5 ms a row): 12.
 RegionList.CHUNK=12
+-- false: no OnListItemObjectSet hook (the ticks hide SB's stars on our rows). The hook stays off until a game test
+-- of many region opens, scrolls and sorts shows no UE4SS frame-copy crash (see watch_stars).
+RegionList.STAR_HOOK=false
+-- Game test of bd0b7daf6 (Face Decorations: clicks 297 ms and 464 ms after the open found no row, our first offset
+-- set 62 ms after the first; controller's ruling): how long (s) a click that finds no row because the list's view is
+-- not known yet is held (self.under). It acts only on the view it was made on (settle below). Game test of c41225318:
+-- a click while no row is drawn and our offset is set to a whole row is held the same way.
+RegionList.HOLD=0.6
 -- Measured in game (region 11-22 ms a fill step, about 0.5 ms a row in game): a step also ends once its rows took
 -- BUDGET s (at least one row a step), as closet/equip/list.lua's fill.
 RegionList.BUDGET=0.004
 -- Measured in game (a preview picture's import is about 12 ms and cannot be split): s of a tick, from its start,
 -- in which icon reads after the first go on (ahead below); the frames between two ticks read one each (icon_step).
 RegionList.ICONS=0.002
+-- S after the last rows put in, offset set or entries made again in which the frames between two ticks hide SB's stars
+-- too (star_step). Game test of ae81f67d8: the first tick that hid any came 262 ms after the open.
+RegionList.STARS=0.5
 local CLIP_TO_BOUNDS=1 -- EWidgetClipping.
 local WIDGETS='/Script/UMG.Default__WidgetBlueprintLibrary' -- Create(pc, class, pc) [R ui/kit/online_page.lua:462]
 local ENTRY_LIB='/Script/UMG.Default__UserObjectListEntryLibrary' -- GetListItemObject
@@ -169,7 +187,7 @@ function RegionList.new(o)
     local cur=nil -- {w, full, rows, kept={{o, full, row}}, lv, lfull}: the page shown.
     local detail=Detail.new()
     local hid=nil -- {d, full, vis}: SB's detail panel we showed and its own visibility.
-    local last_hover,last_sel,by_mouse=nil,nil,false
+    local last_hover=nil -- The hovered entry's index at the last read; false: not read since the open.
     local told={}
     local function once(m) if not told[m] then told[m]=true; log(m) end end
     local clock=o.clock or os.clock
@@ -189,13 +207,14 @@ function RegionList.new(o)
     -- calls +0x208's vtable slot +0x250. GetDisplayedEntryWidgets (exec 0x143d4cad0) copies the array +0x140. So the
     -- walk after a regen finds no old entry: it returns before done() until the new entries are drawn.
     local function regen(lv)
-        if cur then cur.gen,cur.regen_at,cur.de=(cur.gen or 0)+1,clock(),nil end
+        if cur then cur.gen,cur.regen_at,cur.de=(cur.gen or 0)+1,clock(),nil; cur.star_at=cur.regen_at end
         pcall(function() lv:RegenerateAllEntries() end)
     end
     -- (review: name_selected's walk, light's and unstar's each ran with their own budget in
     -- one tick): the entry walks of a tick share one RegionList.BUDGET from the tick's start (wb.t0). One walk a tick
     -- at least; the next waits once the time since the tick began and the last walk's reach the budget.
     local wb={t0=-math.huge,n=0,last=0}
+    local function budget() wb.t0,wb.n,wb.last=clock(),0,0 end
     local function room()
         if wb.n==0 or clock()-wb.t0+wb.last<RegionList.BUDGET then return true end
         once("region list: a tick's entry walks (name, our picture, stars) share one RegionList.BUDGET, the rest next "..
@@ -369,7 +388,7 @@ function RegionList.new(o)
     -- reads (its list made and mounted) against their budget (cur.t0, used once).
     local function add_rows(lv,cls,upto)
         local t0=cur.t0 or clock()
-        cur.t0=nil
+        cur.t0,cur.star_at=nil,clock()
         for i=cur.next,upto do
             local row=cur.rows[i]
             local x=o.make_row(cls,lv,nil)
@@ -399,7 +418,9 @@ function RegionList.new(o)
             if x and fine then
                 -- A row is known by its address (one full name a row was garbage and time); the list
                 -- holds it while it lives.
-                cur.kept[#cur.kept+1]={o=x,at=address_of(x),row=row}
+                local at=address_of(x)
+                cur.kept[#cur.kept+1]={o=x,at=at,row=row}
+                if at~=nil then cur.mine[at]=true end -- watch_stars: an entry of our row.
                 if not cur.first and not row.header then cur.first=x end
                 if cur.at and row.id==cur.at then cur.picked={o=x,full=full(x)}; cur.picked_at=#cur.kept end
             end
@@ -413,11 +434,47 @@ function RegionList.new(o)
     -- o.typing(): the Nano Suit search box types (closet/equip/search.lua): the keys are its own, never taken by the
     -- list (game check of 783c1d250: the 'n' of 'ocean' went to the list as it filled).
     local function typing() return o.typing~=nil and o.typing()==true end
+    -- Game test of 8835b5659 (SB's grade stars on our rows right after a Face Decorations open, gone 1 s later: the
+    -- ticks that put rows in, read icons or made the entries again hide no stars, unstar below): an entry takes its row
+    -- before it is drawn. The object row's init (0x143cd2310, a vtable slot at 0x1461d4b00) reads the row's item
+    -- and calls UserObjectListEntry's SetListItemObject (0x143c924d0) on the entry widget; with no native interface
+    -- of the entry's class it runs the BP event OnListItemObjectSet (0x143d49ee0: the UFunction found by the FName
+    -- 0x146fc54e8 of 'OnListItemObjectSet' 0x1461e7288, then called through the object's vtable +0x218). The entry
+    -- class is our ListView's EntryWidgetClass (UListViewBase's class property at +0x108, params 0x1461ef280)
+    -- [V Ghidra 26123051]. A hook on it hides SB's stars on an entry of our row (cur.mine) as it takes the row. SB's
+    -- rows keep theirs. Hooked once a Lua load, one line. unstar stays for an entry the hook missed. An entry's first
+    -- walk (about 2 to 4 ms) moves from the ticks to the frame its row is drawn in.
+    -- shortcut: an SB entry class with a native NativeOnListItemObjectSet that skips the BP event never runs the hook
+    -- (no star hidden early, the ticks hide them as before); check the stars at the game test.
+    -- Crash risk: online/modes/sp/legacy/main.lua (lua245) took its OnListItemObjectSet hook out as the prime suspect
+    -- for the 2952 frame-copy crash (UE4SS 3.0.1 copies a BP frame for its hooks and read past its end, lua97/lua99).
+    -- Our list remakes entries often (regen, refills, a 238-row sort), so this hook fires many times. Game test: open,
+    -- scroll and sort each region page many times and watch for a UE4SS crash before this ships.
+    local star_hook=nil -- nil: not tried this Lua load; true: hooked; else why not.
+    local function star_set(ctx,item)
+        if not cur then return end
+        local e,x=U.valid(ctx:get()),U.valid(item:get())
+        local at=x and address_of(x)
+        if e and at~=nil and cur.mine[at] then List.stars(e,true,nil,log) end
+    end
+    local function watch_stars(lv)
+        if star_hook~=nil or not RegionList.STAR_HOOK then return end
+        local ok,err=pcall(function()
+            local reg=assert(o.register_hook or RegisterHook,'no RegisterHook')
+            local cls=assert(U.valid(lv.EntryWidgetClass),'our ListView has no EntryWidgetClass')
+            local path=assert(U.text(cls:GetFullName()):match('^%S+%s+(.+)$'),'no class path')
+            reg(path..':OnListItemObjectSet',function(ctx,item) pcall(star_set,ctx,item) end)
+        end)
+        star_hook=ok or tostring(err)
+        log(ok and "region list: SB's stars hidden as an entry takes our row (OnListItemObjectSet hooked)"
+            or "region list: SB's stars hidden by the ticks only: "..tostring(err))
+    end
     local function fill()
         local lv=child(cur.w,'ListView_Inven')
         if not lv then return end
         local cls=o.row_class()
         if not cls then once('region list: no row class yet (open an SB list first)'); return end
+        watch_stars(lv)
         cur.lv,cur.lfull=lv,full(lv)
         cur.next,cur.first,cur.picked,cur.picked_at=1,nil,nil,nil
         -- Measured in game (the Custom sort's open of 238 rows took 31 ms, one row made and added at a time): the
@@ -441,8 +498,23 @@ function RegionList.new(o)
         -- Measured in game (a sort step's open 64 ms, its icons about 15 ms): the open draws the glyphs only; the
         -- icons around the first drawn row are read at the next tick (its first draw: cur.top nil).
         cur.top=nil
+        -- Review of OL7h: the open's scroll into view lands at once, never by a part offset in transit. With the
+        -- animation on (+0x410, tested at 0x142e250e8) the view's tick moves the offset by FInterpTo 0x1428c0d10 at
+        -- speed 12.0 (0x146750148, called at 0x142e25112) and snaps only within 0.01 (0x14674f9e8, at 0x142e25131);
+        -- off, the target goes in at once (0x142e2513b). SetScrollAnimationEnabled's exec 0x143d4c660 writes the
+        -- table view's (+0x208) +0x410 [V Ghidra 26123051]. A click held on a part offset in transit of the same first
+        -- drawn row as our whole set resolved at the whole row (it wore the row above the one clicked).
+        -- shortcut: the open's target is the item index - lines/2 while SB's asset leaves +0x79a off, else
+        -- index - nav or index - (lines - 1 - nav), nav +0x7a0 (0x143cce280) [V Ghidra 26123051]. A centred line
+        -- count of 13 (index - 6.5) or a nav offset of SB's asset can land a part offset in the first drawn row of our
+        -- first set (index - 7 with 8 whole rows). Read the click line at the game test (first drawn row, drawn count)
+        -- if a held click wears the row next to it.
+        pcall(function() lv:SetScrollAnimationEnabled(false) end)
         if first then lv:BP_SetSelectedItem(first) end
         if picked then pcall(function() lv:BP_ScrollItemIntoView(picked) end) end
+        -- The open's selection (by_layout: the open's offset while it stays). Only the open's own fill sets it (review
+        -- of OL7f: keep's refill set it again).
+        cur.s0=not cur.refilled and first and tonumber(lv:GetIndexForItem(first)) or nil
         local pc=controller()
         if pc and not typing() then lv:SetUserFocus(pc) end
     end
@@ -475,7 +547,7 @@ function RegionList.new(o)
             once(('region list: %d rows not ours in our list (%d of ours): ours put in again'):format(n-#cur.kept,
                 #cur.kept))
             lv:ClearListItems()
-            cur.kept,cur.lv={},nil
+            cur.kept,cur.mine,cur.lv,cur.refilled={},{},nil,true
             fill()
             return
         end
@@ -514,6 +586,7 @@ function RegionList.new(o)
     function self.open(region,rows,menu,into,at,label,sub,mix)
         local t_open=clock()
         self.close()
+        if o.page then o.page() end -- Its pictures go before those a page left still waits for.
         local m=menu and U.valid(menu) or o.master and U.valid(o.master())
         local root=m and U.valid(m.WidgetTree) and U.valid(m.WidgetTree.RootWidget)
         local cls=o.class and U.valid(o.class())
@@ -548,7 +621,7 @@ function RegionList.new(o)
             log('region list: WB_Equip_InvenList_C visible at open: ours '..mine..", SB's "..#theirs..
                 ' ('..table.concat(theirs,'; ')..')')
         end
-        cur={w=w,full=full(w),region=region,sub=sub,mix=mix,rows=rows or {},kept={},refocus=0,refills=0,slot=slot,m=m,at=at,
+        cur={w=w,full=full(w),region=region,sub=sub,mix=mix,rows=rows or {},kept={},mine={},refocus=0,refills=0,slot=slot,m=m,at=at,
             hold=AT_HOLD,moved=moved and {w=moved,full=full(moved)},dk={next=-math.huge,hot=-math.huge}}
         if moved and region~='custom' then
             local fine,e=pcall(titled,m,region,label)
@@ -559,8 +632,8 @@ function RegionList.new(o)
             cur.empty={text=o.title and o.title(region,sub,mix) or label or '',line=type(msg)=='string' and msg or ''}
         end
         -- false: the hover not read since the open (the first entries drawn under a pointer at rest are no mouse move).
-        last_hover,last_sel,by_mouse=false,nil,false
-        cur.t0=t_open
+        last_hover=false
+        cur.t0,cur.opened=t_open,t_open
         fill()
         if cur and cur.next and cur.next<=#cur.rows then
             once("region list: the open's rows count its own reads")
@@ -568,6 +641,8 @@ function RegionList.new(o)
         return true
     end
     function self.shown() return cur~=nil end
+    -- True while the page shows with no row (the empty Custom sort, an empty Favorites page).
+    function self.empty() return cur~=nil and #cur.rows==0 end
     -- True while the open's rows are still being put in (fill_step, a chunk a frame).
     function self.filling() return cur~=nil and cur.lv~=nil and cur.next~=nil and cur.next<=#cur.rows end
     -- true when it put rows in.
@@ -588,13 +663,17 @@ function RegionList.new(o)
                 if p then
                     pcall(function() lv:BP_SetSelectedItem(p) end)
                     pcall(function() lv:BP_ScrollItemIntoView(p) end)
+                    -- The open's selection (by_layout), as fill's: the open's row further down (game test of
+                    -- 8835b5659, Face Decorations).
+                    if not cur.refilled then cur.s0=tonumber(lv:GetIndexForItem(p)) end
                 end
             end
         -- No row but headers in the open's chunk: the first other row selected once put in.
         elseif not had_first and cur.first then pcall(function() lv:BP_SetSelectedItem(cur.first) end) end
         return true
     end
-    -- Our row under the cursor: the mouse's hovered entry while it moved last, else the selection; nil off a row.
+    -- Our row at the selection, nil off a row. Task OL8 (Test-all 2026-12-20, SB's Exospine list: hover draws a thin
+    -- outline only and is not the selection): the hovered entry never stands in for it.
     function self.selected()
         if cur then cur.seen_ok=false end
         local lv=list_live()
@@ -620,10 +699,8 @@ function RegionList.new(o)
                     once('region list: the pointer rests on row '..tostring(k.row.id)..' at an open: no mouse move')
                 end
             end
-        elseif h~=last_hover then last_hover=h; if h then by_mouse=true end end
-        if s~=last_sel then last_sel=s; by_mouse=false end
-        local at=(by_mouse and h) or s
-        local k=at and at>=0 and cur.kept[at+1]
+        else last_hover=h end
+        local k=s>=0 and cur.kept[s+1]
         cur.seen_ok,cur.seen_row=true,k and k.row or nil
         return cur.seen_row
     end
@@ -661,9 +738,32 @@ function RegionList.new(o)
         if x<R.x or x>=R.x+R.w or y<R.y or y>=R.bottom[1] then return nil,'off the rows' end
         local t,f,off=top(lv),cur.fol,cur.off
         local s=index_of(lv)
+        local opens=false -- Read from the open's offset (the click line says so).
+        -- Game test of 77214534f (a click about 150 ms after the Earring page opened read no offset; controller's
+        -- ruling): before any offset of ours the list's offset is the open's: 0 while the first drawn row is 0, the
+        -- open's selection stays and that row is one of the whole rows at the top (its scroll into view moved nothing:
+        -- BP_ScrollItemIntoView's exec 0x143d4a730 puts the item in the view's request at +0x728; the view's tick
+        -- 0x142e24f90 runs its ScrollIntoView, vtable 0x1461d2978 +0x2a0 = 0x143cce280, which sets an offset only for
+        -- an index outside the rows drawn from the offset +0x418 and keeps the desired one +0x420 for a row in view
+        -- [V Ghidra 26123051]).
+        if not f and t==0 and cur.s0 and s==cur.s0 and cur.s0<R.full then
+            f,off,opens={s=s,lo=0,hi=0},0,true
+        -- Game test of 8835b5659 (Face Decorations opens scrolled; clicks 260 ms after it read 'first drawn row 20,
+        -- offset set 20': no layout; controller's ruling): the open's own offset counts for any value. Follow's first
+        -- set over the open's selection (f.open), a whole row that lands where it was set, with the first drawn row on
+        -- it: read at once. A part-row landing (the list's end) waits for the read back.
+        -- shortcut: in the pass of the set the drawn offset may still be the open's scroll into view's (0x143cce280
+        -- sets index - lines/2, or index - (lines - 1 - its nav offset), clamped to items - lines: a part of a row)
+        -- until the view's next tick lands ours (0x142e2513b) [V Ghidra 26123051]; a click in that pass reads from the
+        -- whole set. Check the click line at the game test if a click there acts on the row next to it.
+        elseif f and f.open and not off and f.lo==f.x and f.hi==f.x and t==f.x and s==f.s then
+            off,opens=f.x,true
+        end
         if not (off and t==off and f and s==f.s) then
+            -- Third value: the first drawn row while the view is not known, false with no row drawn (a click there is
+            -- held: self.under).
             return nil,('the scroll offset not known (first drawn row %s, offset set %s%s): no layout'):format(
-                tostring(t),tostring(f and f.x),f and s~=f.s and ', the selection moved since' or '')
+                tostring(t),tostring(f and f.x),f and s~=f.s and ', the selection moved since' or ''),t or false
         end
         local d=(y-R.y)/R.pitch
         local a,b=f.lo+d,f.hi+d
@@ -674,7 +774,8 @@ function RegionList.new(o)
         end
         local k=cur.kept[i+1]
         if not k then return nil,('row %d: none of ours'):format(i) end
-        return k.row,('row %d of the list (%s) under the offset %s, by layout'):format(i,tostring(k.row.id),span)
+        return k.row,('row %d of the list (%s) under the offset %s%s, by layout'):format(i,tostring(k.row.id),span,
+            opens and " (the open's)" or '')
     end
     -- After a scroll: UListViewBase has no read of its scroll offset in this build [V Ghidra 26123051:
     -- GetScrollOffset (pair 0x1461f0390, exec 0x143d59dd0) is one of the 0x12 pairs at 0x1461f0380 that FUN_143d5ad10
@@ -731,12 +832,33 @@ function RegionList.new(o)
         if e+h>n then e=target(n-h,fixed) end
         return e
     end
+    -- Our whole offset x set over the selection s and the first drawn row t (f: the set before, nil at the first):
+    -- cur.fol and the span it lands in. Answers the first drawn row it moves the list to, else nil.
+    local function put(lv,s,t,x,f)
+        local R=RegionList.ROWS
+        lv:SetScrollOffset(x)
+        cur.star_at=clock() -- The rows that come into view may get new entries.
+        local n,fixed=tonumber(lv:GetNumItems()) or #cur.kept,cur.fixed
+        local lo,hi=lands(x,n,(R.bottom[2]-R.y)/R.pitch,fixed),lands(x,n,(R.bottom[1]-R.y)/R.pitch,fixed)
+        local e=math.floor(lo)==math.floor(hi) and math.floor(lo) or nil
+        -- Review of 12becc7be (a click in the tick after this set read no layout): the first set over the open's
+        -- selection is the open's offset (open: by_layout reads it at once when whole and drawn).
+        cur.fol,cur.off={s=s,t=t,x=x,lo=lo,hi=hi,e=e,open=not f and cur.s0~=nil and s==cur.s0},nil
+        if lo~=target(x,fixed) and not told.lands then
+            told.lands=true
+            log(('region list: our offset %d lands at the list\'s end (%d rows): %s to %s; a click by layout reads '..
+                'the rows from both (at the end)'):format(x,n,rows_text(lo),rows_text(hi)))
+        end
+        local first=e or x
+        return first~=t and first or nil
+    end
     local function follow(lv,t)
         if not (cur.moved and t) then return nil,false end
         local s=index_of(lv)
         local f=cur.fol
         if s<0 then cur.off=nil; return nil,false end
-        if f and f.s==s and (f.t==t or f.e==t) then
+        -- Task OL8: a view the wheel scrolled (f.wheel) stays while the selection stays, even off the selection.
+        if f and f.s==s and (f.t==t or f.e==t or f.wheel) then
             f.t=t
             if t==f.e then cur.off=f.e end
             return nil,false
@@ -750,18 +872,7 @@ function RegionList.new(o)
             once(('region list: our list scrolls in whole rows set to keep the selection in its %d whole rows; a click '..
                 'by layout reads the rows from that offset (after a scroll)'):format(full))
         end
-        lv:SetScrollOffset(x)
-        local n,fixed=tonumber(lv:GetNumItems()) or #cur.kept,cur.fixed
-        local lo,hi=lands(x,n,(R.bottom[2]-R.y)/R.pitch,fixed),lands(x,n,(R.bottom[1]-R.y)/R.pitch,fixed)
-        local e=math.floor(lo)==math.floor(hi) and math.floor(lo) or nil
-        cur.fol,cur.off={s=s,t=t,x=x,lo=lo,hi=hi,e=e},nil
-        if lo~=target(x,fixed) and not told.lands then
-            told.lands=true
-            log(('region list: our offset %d lands at the list\'s end (%d rows): %s to %s; a click by layout reads '..
-                'the rows from both (at the end)'):format(x,n,rows_text(lo),rows_text(hi)))
-        end
-        local first=e or x
-        return first~=t and first or nil,true
+        return put(lv,s,t,x,f),true
     end
     local function hovered_of(w) return w:IsHovered() end
     local function enabled_of(w) return w:GetIsEnabled() end
@@ -786,7 +897,51 @@ function RegionList.new(o)
         end
         return table.concat(out,' < ')
     end
+    -- A held click (RegionList.HOLD) dropped with one line saying why.
+    local function drop(why)
+        if not (cur and cur.held) then return end
+        cur.held=nil
+        log('region list: a held click dropped: '..why)
+    end
+    -- At each tick while a click is held: the click acts (take_held) only on the view it was made on. That is our
+    -- offset read back as a whole row equal to the first drawn row at the click, with the same selection and drawn
+    -- count. Anything else drops it: a wrong row is worse than a lost click (one click wears).
+    local function settle()
+        local h=cur and cur.held
+        if not h then return end
+        local lv=list_live()
+        if not lv then return drop('the list is gone') end
+        if clock()-h.at>RegionList.HOLD then return drop(('the hold ran out (%.1f s)'):format(RegionList.HOLD)) end
+        if index_of(lv)~=h.s then return drop('the selection moved') end
+        local f=cur.fol
+        if f and f.e~=h.t then
+            return drop(('our offset shows the list from row %s, the click was made on the view from row %d')
+                :format(tostring(f.e),h.t))
+        end
+        local t=top(lv)
+        if not (t and cur.off==t and f) then return end -- Not read back yet (a scroll before it: tick's check).
+        if f.lo~=t or f.hi~=t then
+            return drop(('the offset read back is a part of a row (%s to %s)'):format(rows_text(f.lo),rows_text(f.hi)))
+        end
+        local n=#displayed(lv)
+        if h.n and n~=h.n then return drop(('%d drawn, %d at the click'):format(n,h.n)) end
+        local row,how=by_layout(lv,h.x,h.y)
+        if not row then return drop(how) end
+        cur.held,cur.take=nil,row
+        log('region list: the held click acts on '..how)
+    end
+    -- The row a held click acts on, once (the page selects it as a click's), else nil, then true while a click is
+    -- still held.
+    function self.take_held()
+        local row=cur and cur.take
+        if cur then cur.take=nil end
+        return row,cur~=nil and cur.held~=nil
+    end
+    -- Another click or a key came (closet/equip/page.lua): a held click is dropped.
+    function self.unhold(why) drop(why) end
+    -- The row under x, y, else nil and true when the click is held (RegionList.HOLD: the view not known yet).
     function self.under(x,y)
+        drop('another click came')
         local lv=list_live()
         local found,lib=pcall(U.find,ENTRY_LIB)
         if not (lv and found and lib) then return nil end
@@ -799,7 +954,7 @@ function RegionList.new(o)
                 if k then return k.row end
             end
         end
-        local row,how=by_layout(lv,x,y)
+        local row,how,drawn=by_layout(lv,x,y)
         if row then
             if Debug.on or not told.layout then
                 told.layout=true
@@ -807,10 +962,37 @@ function RegionList.new(o)
             end
             return row
         end
+        -- Review of OL7h: held only before any offset of ours (the open's view). A click in the frame before a set of
+        -- ours lands may be on a part offset of the same first drawn row (after a part-row landing at the list's end).
+        -- Game test of c41225318 (clicks 222 and 312 ms after an open read 0 drawn, offset set 6 and 20: the refill
+        -- after the open's jump; controller's ruling): a click while no row is drawn and our offset is set to a whole
+        -- row is held for the view of that offset (the open's scroll animation is off: fill). It acts once that offset
+        -- is read back with the first drawn row on it (settle); the drawn count is not known at the click (n nil).
+        -- Review of OL7i: RegenerateAllEntries (exec 0x143d4cab0 jumps to FUN_143caffe0) sets the drawn count +0x148
+        -- to 0 at once, in the tick of our set. So 0 drawn also comes while the screen still shows the view the set
+        -- was made on. Held only once the list was read drawn at our offset (f.t, the first drawn row read, is f.x).
+        local f,s=cur.fol,index_of(lv)
+        if drawn==false and #shown==0 and f and f.lo==f.x and f.hi==f.x and s==f.s and f.t==f.x then
+            cur.held={x=x,y=y,t=f.x,s=s,at=clock()}
+            log(('region list: a click held until its view is known (pointer %s,%s; 0 drawn; %s; up to %.1f s)')
+                :format(tostring(x),tostring(y),how,RegionList.HOLD))
+            return nil,true
+        end
+        if drawn and not cur.fol then
+            cur.held={x=x,y=y,t=drawn,n=#shown,s=index_of(lv),at=clock()}
+            log(('region list: a click held until its view is known (pointer %s,%s; %d drawn; %s; up to %.1f s)')
+                :format(tostring(x),tostring(y),#shown,how,RegionList.HOLD))
+            return nil,true
+        end
         if Debug.on or not told.under then
             told.under=true
             log(('region list: no drawn entry reads hovered at the click (pointer %s,%s; %d drawn; %s): %s')
                 :format(tostring(x),tostring(y),#shown,how,hover_chain(lv)))
+        else
+            -- Game test of 1c86d0cc4 (a click right after the Head page's open selected nothing): each later click on
+            -- no row says where the pointer was.
+            log(('region list: no row at the click (pointer %s,%s; %d drawn; %s)'):format(tostring(x),tostring(y),
+                #shown,how))
         end
         return nil
     end
@@ -836,28 +1018,27 @@ function RegionList.new(o)
         return false
     end
     -- Game check of 2fb4381b6: the wheel over our list scrolled nothing (our ListView is HitTestInvisible: the wheel
-    -- never reaches it). n wheel notches (up positive, as the camera's) move the selection n rows up, past headers, the
-    -- preview, detail panel and bar following it as a click's pick. true when the selection moved.
+    -- never reaches it). Task OL8 (Test-all 2026-12-20, SB's Exospine list: the wheel scrolls the view only, the
+    -- selection and the detail panel stay, nothing is equipped): n wheel notches (up positive, as the camera's) scroll
+    -- our list in SB's list (INTO) n whole rows, so a click by layout reads the rows from our offset (follow). The
+    -- selection stays: the view stays with it off screen until the selection moves (follow's f.wheel). Before our
+    -- first offset (the open's view, cur.fol nil) a notch does nothing. true when the offset moved. One line a Lua
+    -- load.
+    -- shortcut: a notch scrolls one whole row (SB's own list about half a row); a part row would leave the click by
+    -- layout no row. Change it if a game test asks for SB's step.
     function self.wheel(n)
-        local lv=cur and n and n~=0 and list_live()
+        local lv=cur and n and n~=0 and cur.moved and cur.fol and list_live()
         if not lv then return false end
-        local it=U.valid(lv:BP_GetSelectedItem())
-        local i=it and tonumber(lv:GetIndexForItem(it)) or -1
-        local step=n>0 and -1 or 1
-        local j,left=i+1,math.abs(n)
-        local to=nil
-        while left>0 do
-            j=j+step
-            local k=cur.kept[j]
-            if not k then break end
-            if not k.row.header then to=k; left=left-1 end
-        end
-        local x=to and row_of(to)
-        if not x then return false end
-        lv:BP_SetSelectedItem(x)
-        pcall(function() lv:BP_ScrollItemIntoView(x) end)
-        cur.hold,cur.seen_ok=0,false
-        once('region list: the wheel over our list moves its selection a row a notch')
+        local f,s=cur.fol,index_of(lv)
+        if s<0 then return false end
+        -- Our rows only: SB's blanks (EMPTY) fill a short list to 9 items, more than its view holds.
+        local x=math.max(0,math.min(f.x-n,#cur.kept-RegionList.ROWS.full))
+        if x==f.x then return false end
+        local t=top(lv)
+        local moved=put(lv,s,t,x,f)
+        cur.fol.wheel=true
+        if moved then cur.regen,cur.top=true,moved end
+        once('region list: the wheel over our list scrolls its view a whole row a notch, the selection kept')
         return true
     end
     -- Measured in game (the page's hint line read the list 2 to 4 times a frame, f_line 12.2 KB a pass): the row
@@ -962,7 +1143,7 @@ function RegionList.new(o)
         local n,olds=0,{}
         for _,k in ipairs(cur.kept) do
             local x=k.iconed and row_of(k) -- A row not at its turn yet reads its icon then.
-            if x and k.row.fit and (fit==nil or k.row.fit==fit) then
+            if x and (fit==nil or k.row.fit==fit) then -- nil: a None row's glyph too.
                 local p=o.icon(k.row)
                 local ok,was=pcall(function() return U.text(x.IconAssetPath) end)
                 if p and not (ok and was==p) then
@@ -1040,7 +1221,11 @@ function RegionList.new(o)
                 if not fine then
                     once('region list: '..tostring(cur.region)..': row '..tostring(k.row.id)..' keeps its glyph: '..
                         tostring(p))
-                elseif p then x.IconAssetPath=p; late=late or i<=from+AHEAD end
+                elseif p then
+                    -- The glyph it has already (its picture waits for an import): nothing to draw again.
+                    local ok,was=pcall(function() return U.text(x.IconAssetPath) end)
+                    if not (ok and was==p) then x.IconAssetPath=p; late=late or i<=from+AHEAD end
+                end
             end
         end
         return late,read,false
@@ -1207,8 +1392,9 @@ function RegionList.new(o)
         local walk=not lk.imgs and not List.known(entry,log)
         if walk and not room() then lk.due=true; return true end
         local t1=clock()
-        List.lit(entry,icon,lk,log)
+        local n=List.lit(entry,icon,lk,log,true)
         if walk then walked(t1) end
+        if n==nil then lk.due=true; return true end -- Its walk goes on.
     end
     -- Stars (closet/equip/list.lua List.stars): each drawn entry of our list hides SB's grade stars once a set of drawn
     -- entries (cur.gen); one line a Lua load says how many star Images an entry had. true while entries are left.
@@ -1218,19 +1404,44 @@ function RegionList.new(o)
         for _,e in ipairs(displayed(lv)) do
             local at=address_of(e)
             if at~=nil and cur.starred[at]~=gen then
-                -- An entry's first walk is about 2 to 4 ms: the next entry waits for the next tick once the tick's walks
-                -- reach RegionList.BUDGET (room).
+                -- The first walk of an entry class runs in steps (List.stars paced): the entry waits for its end. The
+                -- next entry waits for the next tick once the tick's walks reach RegionList.BUDGET (room).
                 if not room() then return true end
                 local t1=clock()
                 cur.starred[at]=gen
-                local _,found=List.stars(e,true,nil,log)
+                local n,found=List.stars(e,true,nil,log,true)
                 walked(t1)
+                if n==nil then cur.starred[at]=nil; return true end
                 once(found>0 and ("region list: SB's grade stars hidden on our entries (%d Image(s) an entry)"):format(
                     found) or "region list: no grade_<n> Image in our entry: SB's stars stay (sbo closet debug on "..
                     'dumps it)')
             end
         end
         return false
+    end
+    -- The stars in the frames between two ticks (closet/equip/page.lua). Each open makes a new list with new entries,
+    -- drawn first in the view's own tick. The page's ticks that read icons hide none. A budget of its own a frame.
+    -- Armed by time (RegionList.STARS), so a still page and one with no row make no engine call. true when it walked an
+    -- entry. One line a Lua load, at the end of the first time that hid any (os.clock steps 1 ms: no time an entry).
+    function self.star_step()
+        if not (cur and cur.star_at and cur.kept[1]) then return false end
+        if clock()-cur.star_at>=RegionList.STARS then
+            cur.star_at=nil
+            if cur.star_n and not told.stars then
+                told.stars=true
+                log(("region list: SB's stars hidden on %d entries in %d frames between ticks, the last %.0f ms "..
+                    'after the open'):format(cur.star_n,cur.star_frames,cur.star_ms))
+            end
+            return false
+        end
+        local lv=list_live()
+        if not lv then return false end
+        budget()
+        unstar(lv)
+        if wb.n==0 then return false end
+        cur.star_n,cur.star_frames=(cur.star_n or 0)+wb.n,(cur.star_frames or 0)+1
+        cur.star_ms=(clock()-cur.opened)*1000
+        return true
     end
     -- Rows put in once our ListView exists; the row under the cursor in SB's detail panel. After a scroll the entry
     -- widgets SB's list reuses drew the old row's text over the new one (game check of 1f93a90): a scroll makes them
@@ -1267,6 +1478,7 @@ function RegionList.new(o)
     -- no drawn entry is read. SB's list texts are written again once a List.QUIET s there. Said once a Lua load.
     local function tick(still)
         if cur and not alive() then
+            drop('the page closed')
             local c=cur
             cur=nil; detail.forget(); hid=nil; texts_back()
             -- Our ListView in SB's list (INTO) out of it when it still lives: no list of ours left over SB's.
@@ -1313,7 +1525,6 @@ function RegionList.new(o)
             local k=s>=0 and cur.kept[s+1]
             if p and live(p.o,p.full) and not (k and k.row.id==cur.at) then
                 lv:BP_SetSelectedItem(p.o)
-                last_sel=nil
                 log(('region list: the selection left row %s for %s after the open: put back'):format(tostring(cur.at),
                     k and tostring(k.row.id) or 'none'))
             end
@@ -1322,6 +1533,11 @@ function RegionList.new(o)
         if lv and not busy and cur.late then self.fill_step()
         elseif lv and not busy then
             local t=top(lv)
+            -- A held click (settle): its view moved before this tick's offset set made the entries again.
+            -- A click held while no row was drawn (n nil) waits through ticks that still draw none.
+            if cur.held and t~=cur.held.t and (t~=nil or cur.held.n) then
+                drop(('the list scrolled (first drawn row %s, %d at the click)'):format(tostring(t),cur.held.t))
+            end
             -- After a scroll: an offset of ours that moves the first drawn row is a scroll (the entries made again
             -- in this tick when they can be); a tick that set one is not calm (the next reads it back).
             local ok,moved,set=pcall(follow,lv,t)
@@ -1367,15 +1583,17 @@ function RegionList.new(o)
         panel_write(row or #cur.kept==0 and cur.empty or nil)
     end
     function self.tick(still)
-        wb.t0,wb.n,wb.last=clock(),0,0 -- The tick's entry walks share one budget from here.
+        budget() -- The tick's entry walks share one budget from here.
         if cur then cur.in_tick,cur.de=true,nil end
         local fine,e=pcall(tick,still)
+        if fine then fine,e=pcall(settle) end -- After follow: an offset read back in this tick counts.
         if cur then cur.in_tick,cur.de=false,nil end
         if not fine then error(e,0) end
     end
     -- Our list out of the pause menu, SB's detail texts back.
     function self.close()
         if not cur then return end
+        drop('the page closed')
         local c=cur
         cur=nil
         if c.refills>0 then
@@ -1391,6 +1609,7 @@ function RegionList.new(o)
     -- menu is not touched). The page forgets on a tab change with the menu kept: a list left there drew under the
     -- next open's list, two rows' texts stacked after a scroll (game check of 8f8ef9a7).
     function self.forget()
+        drop('the page closed')
         local c=cur
         cur,hid=nil,nil
         detail.forget()

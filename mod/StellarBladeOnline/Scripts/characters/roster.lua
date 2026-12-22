@@ -9,7 +9,8 @@
 -- or the character's own hair worn on SBHair, shown under hide_hair: mesh, anim the AnimBP class set on SBHair,
 -- physics a PhysicsAsset or nil for none, rotation SBHair's RelativeRotation, location its RelativeLocation) and
 -- materials (nil, or {slot=<0-based slot of the body>, path=<material>} put on the body after it), neck (nil, or
--- the row's neck band: the mesh characters/stage.lua shows under an EVE suit on SB's menu stage) and skin (nil, or
+-- the row's neck band: the mesh characters/stage.lua shows under an EVE suit on SB's menu stage), necks (nil, or
+-- {[<suit mesh>]=<a neck band>}: the band shown under that suit in place of neck) and skin (nil, or
 -- {[<an EVE skin material>]=<the row's skin material for it>}: characters/stage.lua puts the row's material on each
 -- slot of an EVE suit on SB's menu stage whose material, or the first parent of its dynamic instance that is not
 -- one, is a key. A key '<suit mesh>|<EVE skin material>' wins over the material's own key on that mesh only: see
@@ -26,9 +27,17 @@ Roster.EVE_HEIGHT_CM=EVE_HEIGHT_CM
 -- Lily's neck bands, one per outfit (her choice, 2026-12-09). EVE's suits start on EVE's face ring. Lily's face stops
 -- 2.5 to 4.1 cm above that ring as it lands on her body, where her body draws her neck. Each band is her body's skin
 -- between her face's lowest ring and that ring, cut by tools/characters/neckband.py. SBO's pak zSBO_Characters_P.
-local function lily_neck(outfit)
-    local name='SBO_Lily_'..outfit..'_Neck'
+-- With a suffix: the outfit's band for the suits characters/skins.lua's Skins.necks gives that suffix (option 1a).
+local function lily_neck(outfit,suffix)
+    local name='SBO_Lily_'..outfit..'_Neck'..(suffix and '_'..suffix or '')
     return '/Game/Art/Character/SBO/Lily/'..name..'.'..name
+end
+local Skins=require('characters.skins')
+-- An outfit's bands by suit mesh: {[<suit mesh>]=<its band>}.
+local function lily_necks(outfit)
+    local out={}
+    for mesh,suffix in pairs(Skins.necks) do out[mesh]=lily_neck(outfit,suffix) end
+    return out
 end
 -- Lily's hair, worn by her seven rows: the MI_CH_HR_NPC_Lily slot of her bodies, cut once from CH_NPC_Lily_03.
 local LILY_HAIR={
@@ -249,7 +258,7 @@ local ROWS={
         body='/Game/Art/Character/SBO/Lily/SBO_Lily_Artemis_Body.SBO_Lily_Artemis_Body',
         -- Her own face (CH_NPC_01_Face_JALI2, 166 JALI morphs) rebuilt on EVE's skeleton with this body. Same pak.
         face='/Game/Art/Character/SBO/Lily/SBO_Lily_Artemis_Face.SBO_Lily_Artemis_Face',
-        neck=lily_neck('Artemis'),
+        neck=lily_neck('Artemis'),necks=lily_necks('Artemis'),
         -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
         hair=LILY_HAIR,height_cm=164,resize=true,hide_hair=true},
     {id='lily_stargazer',name='Lily (Stargazer Coat)',of='lily',look=12,
@@ -261,7 +270,7 @@ local ROWS={
         body='/Game/Art/Character/SBO/Lily/SBO_Lily_Stargazer_Body.SBO_Lily_Stargazer_Body',
         -- Her own face (CH_NPC_01_Face_JALI2, 166 JALI morphs) rebuilt on EVE's skeleton with this body. Same pak.
         face='/Game/Art/Character/SBO/Lily/SBO_Lily_Stargazer_Face.SBO_Lily_Stargazer_Face',
-        neck=lily_neck('Stargazer'),
+        neck=lily_neck('Stargazer'),necks=lily_necks('Stargazer'),
         -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
         hair=LILY_HAIR,height_cm=164,resize=true,hide_hair=true},
     {id='lily_rainy',name='Lily (Rainy Day)',of='lily',look=13,
@@ -271,7 +280,7 @@ local ROWS={
         body='/Game/Art/Character/SBO/Lily/SBO_Lily_Rainy_Body.SBO_Lily_Rainy_Body',
         -- Her own face (CH_NPC_01_Face_JALI2, 166 JALI morphs) rebuilt on EVE's skeleton with this body. Same pak.
         face='/Game/Art/Character/SBO/Lily/SBO_Lily_Rainy_Face.SBO_Lily_Rainy_Face',
-        neck=lily_neck('Rainy'),
+        neck=lily_neck('Rainy'),necks=lily_necks('Rainy'),
         -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
         hair=LILY_HAIR,height_cm=164,resize=true,hide_hair=true},
     {id='lily_shower',name='Lily (Shower Day)',of='lily',look=14,
@@ -281,7 +290,7 @@ local ROWS={
         body='/Game/Art/Character/SBO/Lily/SBO_Lily_Shower_Body.SBO_Lily_Shower_Body',
         -- Her own face (CH_NPC_01_Face_JALI2, 166 JALI morphs) rebuilt on EVE's skeleton with this body. Same pak.
         face='/Game/Art/Character/SBO/Lily/SBO_Lily_Shower_Face.SBO_Lily_Shower_Face',
-        neck=lily_neck('Shower'),
+        neck=lily_neck('Shower'),necks=lily_necks('Shower'),
         -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
         hair=LILY_HAIR,height_cm=164,resize=true,hide_hair=true},
     {id='lily_offduty',name='Lily (Off-duty)',of='lily',look=15,
@@ -291,7 +300,7 @@ local ROWS={
         body='/Game/Art/Character/SBO/Lily/SBO_Lily_OffDuty_Body.SBO_Lily_OffDuty_Body',
         -- Her own face (CH_NPC_01_Face_JALI2, 166 JALI morphs) rebuilt on EVE's skeleton with this body. Same pak.
         face='/Game/Art/Character/SBO/Lily/SBO_Lily_OffDuty_Face.SBO_Lily_OffDuty_Face',
-        neck=lily_neck('OffDuty'),
+        neck=lily_neck('OffDuty'),necks=lily_necks('OffDuty'),
         -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
         hair=LILY_HAIR,height_cm=164,resize=true,hide_hair=true},
     {id='lily_dayoff',name='Lily (Day Off)',of='lily',look=16,
@@ -301,7 +310,7 @@ local ROWS={
         body='/Game/Art/Character/SBO/Lily/SBO_Lily_DayOff_Body.SBO_Lily_DayOff_Body',
         -- Her own face (CH_NPC_01_Face_JALI2, 166 JALI morphs) rebuilt on EVE's skeleton with this body. Same pak.
         face='/Game/Art/Character/SBO/Lily/SBO_Lily_DayOff_Face.SBO_Lily_DayOff_Face',
-        neck=lily_neck('DayOff'),
+        neck=lily_neck('DayOff'),necks=lily_necks('DayOff'),
         -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
         hair=LILY_HAIR,height_cm=164,resize=true,hide_hair=true},
     {id='lily_yorha',name='Lily (YoRHa No.9 Type S)',of='lily',look=17,
@@ -313,7 +322,7 @@ local ROWS={
         body='/Game/Art/Character/SBO/Lily/SBO_Lily_YoRHa_Body.SBO_Lily_YoRHa_Body',
         -- Her own face (CH_NPC_01_Face_JALI2, 166 JALI morphs) rebuilt on EVE's skeleton with this body. Same pak.
         face='/Game/Art/Character/SBO/Lily/SBO_Lily_YoRHa_Face.SBO_Lily_YoRHa_Face',
-        neck=lily_neck('YoRHa'),
+        neck=lily_neck('YoRHa'),necks=lily_necks('YoRHa'),
         -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
         hair=LILY_HAIR,height_cm=164,resize=true,hide_hair=true},
     {id='iberis',name='Iberis',look=18,
@@ -348,10 +357,40 @@ for i,row in ipairs(ROWS) do
     BY_ID[row.id]=row
 end
 -- Lily's rows take their group's skin map from characters/skins.lua (the bake's output).
-local Skins=require('characters.skins')
 for id,group in pairs(Skins.rows) do
     assert(BY_ID[id] and Skins.groups[group],'characters/skins.lua: row '..id..', group '..group)
     BY_ID[id].skin=Skins.groups[group]
+end
+-- Tries: Raven in the SBO underwear (mesh and head in the test pak zSBO_RavenTest_P) and in EVE's outfits
+-- (characters/raven.lua; heads and skin in the test pak zSBO_RavenTest_P2_P). sbo character <id> wears them. They are
+-- not in Roster.list, so the creator, the list command and the title do not show them. Realm players see Raven (look
+-- 2). Her hair is in the body mesh of raven_sbo and in the head of the outfit rows.
+local Raven=require('characters.raven')
+local function object(package) return package..'.'..package:match('[^/]+$') end
+local OUTFITS='/Game/Art/Character/SBO/RavenOutfits/'
+Roster.tries={'raven_sbo'}
+BY_ID.raven_sbo={id='raven_sbo',name='Raven (SBO underwear)',look=2,
+    body=object('/Game/Art/Character/SBO/RavenTest/SBO_RavenTest_sbo'),
+    -- CH_M_NA_53_Facial with its neck weights fitted to this body. Same pak.
+    face=object('/Game/Art/Character/SBO/RavenTest/SBO_RavenTest_Head'),
+    height_cm=EVE_HEIGHT_CM,resize=false,hide_hair=true}
+local raven_skin={}
+for from,to in pairs(Raven.SKIN) do raven_skin[object('/Game/'..from)]=object(OUTFITS..'Mat/'..to) end
+for _,r in ipairs(Raven.ROWS) do
+    local id,mats='raven_'..r[1],{}
+    for slot,from in pairs(r[5]) do mats[#mats+1]={slot=slot,path=raven_skin[object('/Game/'..from)]} end
+    table.sort(mats,function(a,b) return a.slot<b.slot end)
+    Roster.tries[#Roster.tries+1]=id
+    -- suit: the body is a suit of EVE's own, so its mesh alone does not say that the row is on (characters/wear.lua).
+    BY_ID[id]={id=id,name='Raven ('..r[2]..')',look=2,suit=true,
+        body=object('/Game/'..r[3]),physics=object('/Game/'..r[4]),materials=mats,skin=raven_skin,
+        face=object(OUTFITS..(r.bare and 'SBO_Raven_HeadBare' or 'SBO_Raven_Head')),
+        height_cm=EVE_HEIGHT_CM,resize=false,hide_hair=true}
+end
+-- Every row's id: the list, then the tries.
+Roster.all={}
+for _,ids in ipairs({Roster.list,Roster.tries}) do
+    for _,id in ipairs(ids) do Roster.all[#Roster.all+1]=id end
 end
 -- The row of id, or nil.
 function Roster.get(id) return BY_ID[id] end

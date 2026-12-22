@@ -19,7 +19,7 @@ std::atomic<uint8_t> options_faults{0};
 std::atomic<bool> options_forced[2];
 std::atomic<int32_t> options_kept[2];
 // For the worker's log: each option's forces, restores and drops this run; why it was skipped (0 none, 1 not in SB's
-// registry, else the vtable it holds).
+// settings manager, else the vtable it holds).
 std::atomic<uint32_t> options_forces[2], options_restores[2], options_drops[2];
 std::atomic<uint64_t> options_skip[2];
 std::atomic<uint64_t> options_fault_code{0}, options_fault_rva{0}, options_fault_address{0};
@@ -27,8 +27,8 @@ std::atomic<uint64_t> options_fault_code{0}, options_fault_rva{0}, options_fault
 sbo::options::Pass options_run;
 uint64_t options_next = 0;
 
-// Pass's g on SB's memory: each option as SB's lookup finds it, its vtable checked before its value is read or SetValue
-// called.
+// Pass's g on SB's memory: each option as SB's lookup finds it in the settings manager, its vtable checked before its
+// value is read or SetValue called.
 struct OptionsGame {
   uint64_t find(size_t k) {
     using namespace sbo::options;
@@ -36,7 +36,10 @@ struct OptionsGame {
       std::memcpy(out, reinterpret_cast<const void *>(where), n);
       return true;
     };
-    const uintptr_t option = sbo::options::find(read, base + (kRegistry - game::kImageBase), kKinds[k].key);
+    // [0x1470374f8] is the settings manager, its option map at +0x18 (online/session/options.h).
+    const uintptr_t manager = at<uintptr_t>(base + (kSettingsAt - game::kImageBase));
+    const uintptr_t option =
+        game::plausible(manager) ? sbo::options::find(read, manager + kSettingsMap, kKinds[k].key) : 0;
     const uintptr_t vtable = game::plausible(option) ? at<uintptr_t>(option) : 0;
     const bool ours = vtable == base + (kKinds[k].vtable - game::kImageBase);
     options_skip[k] = ours ? 0 : vtable ? vtable : 1;

@@ -153,7 +153,7 @@ int main() {
   m = parse_text(p + " say  two spaces ");
   assert(m.kind == Kind::say && m.text == "two spaces");
 
-  // The race line, reliable: Lua's text after "SBC36 race ", printable ASCII only, the whole line within kMaxMessage.
+  // The race line, reliable: Lua's text after "SBC37 race ", printable ASCII only, the whole line within kMaxMessage.
   // Anything else is invalid, never cleaned into another line.
   assert(race_line("cp 7 1 2 34567") == p + " race cp 7 1 2 34567");
   m = parse_text(race_line("cp 7 1 2 34567"));
@@ -172,7 +172,7 @@ int main() {
                             "SBC27 race cp 7 1 2 3", "SBC28 race cp 7 1 2 3", "SBC29 race cp 7 1 2 3",
                             "SBC30 race cp 7 1 2 3", "SBC31 race cp 7 1 2 3", "SBC32 race cp 7 1 2 3",
                             "SBC33 race cp 7 1 2 3", "SBC34 race cp 7 1 2 3", "SBC35 race cp 7 1 2 3",
-                            "SBC37 race cp 7 1 2 3",
+                            "SBC36 race cp 7 1 2 3", "SBC38 race cp 7 1 2 3",
                             "SBC race end 7"})
     assert(parse_text(other).kind == Kind::invalid);
   for (int c = 0x20; c < 0x7f; ++c) { // Every printable byte passes as it is.
@@ -180,7 +180,7 @@ int main() {
     assert(m.kind == Kind::race && m.text == std::string("x") + static_cast<char>(c) + "x");
   }
 
-  // The score attack line, reliable: Lua's text after "SBC36 score ", read as the race line is and never as one.
+  // The score attack line, reliable: Lua's text after "SBC37 score ", read as the race line is and never as one.
   assert(score_line("rank 7 1001:1620:10:win,2002:0:900:dead") == p + " score rank 7 1001:1620:10:win,2002:0:900:dead");
   m = parse_text(score_line("go 4294967295 targets"));
   assert(m.kind == Kind::score && m.text == "go 4294967295 targets");
@@ -196,7 +196,7 @@ int main() {
                                  std::string("SBC32 score go 7 targets"),
                                  std::string("SBC33 score go 7 targets"),
                                  std::string("SBC34 score go 7 targets"), std::string("SBC35 score go 7 targets"),
-                                 std::string("SBC37 score go 7 targets")})
+                                 std::string("SBC36 score go 7 targets"), std::string("SBC38 score go 7 targets")})
     assert(parse_text(bad).kind == Kind::invalid);
   assert(parse_text(race_line("go 7 targets")).kind == Kind::race);
 
@@ -234,7 +234,7 @@ int main() {
         std::string("SBC31 mode fish go"),
         std::string("SBC32 mode fish go"),
         std::string("SBC33 mode fish go"), std::string("SBC34 mode fish go"), std::string("SBC35 mode fish go"),
-        std::string("SBC37 mode fish go")})
+        std::string("SBC36 mode fish go"), std::string("SBC38 mode fish go")})
     assert(parse_text(bad).kind == Kind::invalid);
   assert(parse_text(score_line("fish go 7")).kind == Kind::score);
 
@@ -264,7 +264,7 @@ int main() {
   for (const char *other :
        {"SBC24 gift a 1", "SBC25 gift a 1", "SBC26 gift a 1", "SBC27 gift a 1", "SBC28 gift a 1", "SBC29 gift a 1",
         "SBC30 gift a 1", "SBC31 gift a 1", "SBC32 gift a 1", "SBC33 gift a 1", "SBC34 gift a 1", "SBC35 gift a 1",
-        "SBC37 gift a 1",
+        "SBC36 gift a 1", "SBC38 gift a 1",
         "SBC gift a 1"})
     assert(parse_text(other).kind == Kind::invalid);
 
@@ -444,7 +444,7 @@ int main() {
                                  std::string("SBC31 mark 3"),
                                  std::string("SBC32 mark 3"),
                                  std::string("SBC33 mark 3"), std::string("SBC34 mark 3"), std::string("SBC35 mark 3"),
-                                 std::string("SBC37 mark 3")})
+                                 std::string("SBC36 mark 3"), std::string("SBC38 mark 3")})
     assert(parse_text(bad).kind == Kind::invalid);
 
   // A v0.1.1 peer runs protocol 6, and her lobby tag says so. Her hello still parses, so the link answers it with a
@@ -511,7 +511,10 @@ int main() {
   // invalid, so its player would lose the card of a partner in a run. Protocol 35 refuses the link.
   // Protocol 35 (the vit line's party id) was never released: its lobbies carry the tag under the old key
   // "stellarcoop", which a protocol-36 game never lists. Protocol 36 refuses the link.
-  static_assert(kProtocol == 36, "36 renames the lobby tag's key to stellarbladeonline (the rename to SBO); "
+  // Protocol 36 (the lobby tag's new key) was never released: it draws the Wasteland's weather over the whole of
+  // Outlands, so in its Desert part a protocol-37 player and it would see another sky. Protocol 37 refuses the link.
+  static_assert(kProtocol == 37, "37 makes Outlands' weather follow the place (game/worldclock.h's kPlaces); "
+                                 "36 renames the lobby tag's key to stellarbladeonline (the rename to SBO); "
                                  "35 adds the vit line's party id (a fourteenth number in an SP run); "
                                  "34 raises the proof's cap to 512 for its SBO name (nam) and the hello to kMaxHello; "
                                  "33 adds the SBO peer proofs of Public lobbies: the hello's sixth field and the "
@@ -566,19 +569,20 @@ int main() {
          parse_text("SBC33 let 0 2002 4").kind == Kind::invalid &&
          parse_text("SBC34 let 0 2002 4").kind == Kind::invalid &&
          parse_text("SBC35 let 0 2002 4").kind == Kind::invalid &&
-         parse_text("SBC37 let 0 2002 4").kind == Kind::invalid &&
+         parse_text("SBC36 let 0 2002 4").kind == Kind::invalid &&
+         parse_text("SBC38 let 0 2002 4").kind == Kind::invalid &&
          parse_text(let_line(0, {2002}, 4)).kind == Kind::let);
   // The spot?, spot, rest and 13-number vit lines (protocol 25), the mode line (protocol 26) and the dr line
-  // (protocol 27) and the vit line with an SP run's party id (protocol 35) under protocol 24's to 35's tags: refused
+  // (protocol 27) and the vit line with an SP run's party id (protocol 35) under protocol 24's to 36's tags: refused
   // by the tag alone.
   {
     Vitals alive{};
     alive[vital::max_hp] = 1600, alive[vital::life] = 1;
     for (std::string line : {spot_ask_line(5), spot_line(5, Spot{100, -200, 300, 90}), rest_line("Zone_Xion_10", 1001),
                              vit_line(alive), vit_line(alive, 77), mode_line("fish go 7 10 1001,2002"),
-                             dr_line("go 7 4242 xion_eight"), std::string("SBC36 ping 1 2")}) {
-      assert(parse_text(line).kind != Kind::invalid && line.rfind("SBC36 ", 0) == 0);
-      for (const char *old : {"24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35"}) {
+                             dr_line("go 7 4242 xion_eight"), std::string("SBC37 ping 1 2")}) {
+      assert(parse_text(line).kind != Kind::invalid && line.rfind("SBC37 ", 0) == 0);
+      for (const char *old : {"24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36"}) {
         std::string under = line;
         under.replace(3, 2, old);
         assert(parse_text(under).kind == Kind::invalid);
@@ -1331,9 +1335,17 @@ int main() {
   k = parse_request("sky hour 600 8 205 0 0 127\n");
   assert(k.command == Command::sky && k.sky == SkyAsk::hour && k.minute == 600 && k.dark == 0 && !k.wx &&
          k.region == 127);
+  assert(k.place_map == 0 && parse_request("sky cycle 8 205 80 1 4").place_map == 0);
+  // The place map (game/worldclock.h's kPlaces): 1 to kPlaceMaps after the region.
+  k = parse_request("sky cycle 8 205 80 1 0 1");
+  assert(k.command == Command::sky && k.sky == SkyAsk::cycle && k.region == 0 && k.place_map == 1);
+  k = parse_request("sky hour 600 8 205 80 1 1 1\n");
+  assert(k.command == Command::sky && k.sky == SkyAsk::hour && k.minute == 600 && k.region == 1 && k.place_map == 1);
   for (const char *bad : {"sky cycle 8 205 101 1 4", "sky cycle 8 205 80 1 128", "sky cycle 8 205 80 2 4",
                           "sky cycle 8 205 80 1", "sky cycle 8 205 80", "sky hour 600 8 205 80 1",
-                          "sky cycle 8 205 80 1 4 0", "sky hour 600 8 205 80 1 4 1", "sky cycle 8 205 -1 1 4"})
+                          "sky cycle 8 205 80 1 4 0 0", "sky hour 600 8 205 80 1 4 1 1 1", "sky cycle 8 205 -1 1 4",
+                          "sky cycle 8 205 80 1 4 0", "sky cycle 8 205 80 1 4 2", "sky hour 600 8 205 80 1 4 0",
+                          "sky cycle 8 205 80 1 4 x", "sky cycle 8 205 80 1 4 -1"})
     assert(parse_request(bad).command == Command::none);
   // Xion's night twins: sky twin 0x<world> then 1 to kSkyTwins pairs 0x<day volume> 0x<night preset>, each address
   // 1 to 16 hex digits and plausible. The longest line fits the request file.
@@ -1988,10 +2000,10 @@ int main() {
   // sbo lion's rows (batch 0), sbo gardener fight's (batch 1), sbo tendril fight's (batch 2), the Shock Bolt's
   // (batch 3), sbo mxiii's (batch 4), the Night Operation shop's (batch 5), Lily's signal's (batch 6), Matrix XIII's
   // mxspawn, mxenv, mxupper, mxmiddle, mxlower, mxnames, mxlily and mxrecords (batches 7 to 14) and the hall lobbies'
-  // halls (batch 15): one <Table>=0x<address> word for each table the batch writes, 1 to 45 of them, in any order, each
+  // halls (batch 15): one <Table>=0x<address> word for each table the batch writes, 1 to 46 of them, in any order, each
   // once (the others stay 0); the addresses in 1 to 16 hex digits of either case, plausible (user space, 8-aligned).
-  // The longest request Lua could write (all 45, %x, so 12 digits at most under plausible's bound) is 1464 bytes with
-  // its line end; the longest one parsed (16 digits each, 1644 bytes) fits the native part's read of its request file
+  // The longest request Lua could write (all 46, %x, so 12 digits at most under plausible's bound) is 1494 bytes with
+  // its line end; the longest one parsed (16 digits each, 1678 bytes) fits the native part's read of its request file
   // (kMaxRequestFile 2048, up from 1024 when the table list passed 27). Anything off is refused.
   const auto rows = [](const char *word, const std::vector<std::string> &words) {
     std::string text = std::string(word) + " rows";
@@ -2034,7 +2046,7 @@ int main() {
   Request mx = parse_request(mxiii(shuffled));
   assert(mx.command == Command::rows && mx.batch == 4 && mx.tables == li.tables);
   Request so = parse_request(shop(shuffled));
-  assert(so.command == Command::rows && so.batch == 5 && so.tables == li.tables && kLionTableCount == 45 &&
+  assert(so.command == Command::rows && so.batch == 5 && so.tables == li.tables && kLionTableCount == 46 &&
          li.tables[17] == 0x1f4a2b3c1100ull && li.tables[18] == 0x1f4a2b3c1200ull &&
          li.tables[19] == 0x1f4a2b3c1300ull && li.tables[24] == 0x1f4a2b3c1800ull &&
          li.tables[31] == 0x1f4a2b3c1f00ull);
@@ -2052,7 +2064,7 @@ int main() {
   assert(mi.command == Command::rows && mi.batch == 10 && mi.tables == li.tables);
   const Request lo = parse_request(mxlower({words[31], words[28], words[27], words[25], words[16]}));
   assert(lo.command == Command::rows && lo.batch == 11 && lo.tables[31] == 0x1f4a2b3c1f00ull &&
-         lo.tables[16] == 0x1f4a2b3c1000ull && lo.tables[0] == 0 && kRowWordCount == 30);
+         lo.tables[16] == 0x1f4a2b3c1000ull && lo.tables[0] == 0 && kRowWordCount == 32);
   const Request na = parse_request(rows("mxnames", {words[15]}));
   assert(na.command == Command::rows && na.batch == 12 && na.tables[15] != 0 && na.tables[16] == 0);
   const Request ly = parse_request(rows("mxlily", {words[32], words[33]}));
@@ -2068,7 +2080,7 @@ int main() {
   // The team shop's batch (16) names its three tables only: ItemTable, ShopTable and ShopItemTable.
   const Request ts = parse_request(rows("teamshop", {words[12], words[17], words[18]}));
   assert(ts.command == Command::rows && ts.batch == 16 && ts.tables[12] != 0 && ts.tables[17] != 0 &&
-         ts.tables[18] != 0 && ts.tables[16] == 0 && kRowWordCount == 30 && !std::strcmp(kRowWords[16], "teamshop"));
+         ts.tables[18] != 0 && ts.tables[16] == 0 && kRowWordCount == 32 && !std::strcmp(kRowWords[16], "teamshop"));
   // Gun mode's rounds batch (17) names its three tables only: ShopTable, ShopItemTable and RewardGroupTable (39).
   const Request nk = parse_request(rows("nikke", {words[17], words[18], words[39]}));
   assert(nk.command == Command::rows && nk.batch == 17 && nk.tables[17] != 0 && nk.tables[18] != 0 &&
@@ -2094,21 +2106,31 @@ int main() {
   const Request tt = parse_request(rows("traits", {words[41]}));
   assert(tt.command == Command::rows && tt.batch == 27 && tt.tables[41] != 0 && tt.tables[40] == 0 &&
          !std::strcmp(kRowWords[27], "traits"));
-  // The class tools' batch (28) names its two tables only: TargetFilterTable (9) and EffectTable (11).
+  // Outlands' batch (28) names its two tables only: WorldTable and ZoneTable.
+  const Request ol = parse_request(rows("outlands", {words[37], words[38]}));
+  assert(ol.command == Command::rows && ol.batch == 28 && ol.tables[37] != 0 && ol.tables[38] != 0 &&
+         ol.tables[16] == 0 && !std::strcmp(kRowWords[28], "outlands"));
+  // The characters' batch (29) names its two tables only: ItemTable and EquipmentTable.
+  const Request ch = parse_request(rows("characters", {words[12], words[45]}));
+  assert(ch.command == Command::rows && ch.batch == 29 && ch.tables[12] != 0 && ch.tables[45] != 0 &&
+         ch.tables[0] == 0 && !std::strcmp(kRowWords[29], "characters"));
+  // The class tools' batch (30) names its two tables only: TargetFilterTable (9) and EffectTable (11).
   const Request cl = parse_request(rows("classes", {words[9], words[11]}));
-  assert(cl.command == Command::rows && cl.batch == 28 && cl.tables[9] != 0 && cl.tables[11] != 0 &&
-         cl.tables[10] == 0 && !std::strcmp(kRowWords[28], "classes") &&
+  assert(cl.command == Command::rows && cl.batch == 30 && cl.tables[9] != 0 && cl.tables[11] != 0 &&
+         cl.tables[10] == 0 && !std::strcmp(kRowWords[30], "classes") &&
          !std::strcmp(kLionTables[9], "TargetFilterTable") && !std::strcmp(kLionTables[11], "EffectTable"));
-  // The gap rule's batch (29) names its one table only: EffectTable (11).
+  // The gap rule's batch (31) names its one table only: EffectTable (11).
   const Request rg = parse_request(rows("raidgap", {words[11]}));
-  assert(rg.command == Command::rows && rg.batch == 29 && rg.tables[11] != 0 && rg.tables[9] == 0 &&
-         !std::strcmp(kRowWords[29], "raidgap"));
+  assert(rg.command == Command::rows && rg.batch == 31 && rg.tables[11] != 0 && rg.tables[9] == 0 &&
+         !std::strcmp(kRowWords[31], "raidgap"));
   assert(parse_request(rows("sp8", {words[0]})).command == Command::none &&
          parse_request(rows("sp", {words[0]})).command == Command::none);
   // Survival Protocol's five tables (40 to 44), in rows/rows.h's Table order.
   assert(!std::strcmp(kLionTables[40], "BossChallengeTable") && !std::strcmp(kLionTables[41], "EventActorEffectTable") &&
          !std::strcmp(kLionTables[42], "EventItemActionTable") && !std::strcmp(kLionTables[43], "TurntableSoundTable") &&
          !std::strcmp(kLionTables[44], "ZonePhaseEventTable"));
+  // The characters' EquipmentTable (45), last.
+  assert(!std::strcmp(kLionTables[45], "EquipmentTable"));
   assert(!std::strcmp(kLionTables[15], "ZoneCampTable") && !std::strcmp(kLionTables[16], "ZoneEnvSpawnTable") &&
          !std::strcmp(kLionTables[17], "ShopTable") && !std::strcmp(kLionTables[18], "ShopItemTable") &&
          !std::strcmp(kLionTables[19], "ZoneTriggerTable") && !std::strcmp(kLionTables[20], "QuestTable") &&
@@ -2122,14 +2144,14 @@ int main() {
   std::vector<std::string> tables_longest;
   for (size_t i = 0; i < kLionTableCount; ++i)
     tables_longest.push_back(std::string(kLionTables[i]) + "=0x7ffffffefff8");
-  assert(gardener(tables_longest).size() + 1 == 1464 &&
+  assert(gardener(tables_longest).size() + 1 == 1494 &&
          parse_request(gardener(tables_longest)).command == Command::rows);
   assert(parse_request(lion(tables_longest)).command == Command::rows);
   tables_longest[0] = "CharacterTable=0x00007ffffffefff8"; // Leading zeros Lua never writes: still parsed.
   assert(parse_request(lion(tables_longest)).command == Command::rows);
   for (std::string &w : tables_longest)
     w = w.substr(0, w.find('=')) + "=0x00007ffffffefff8";
-  assert(gardener(tables_longest).size() + 1 == 1644 && gardener(tables_longest).size() + 1 <= kMaxRequestFile &&
+  assert(gardener(tables_longest).size() + 1 == 1678 && gardener(tables_longest).size() + 1 <= kMaxRequestFile &&
          parse_request(gardener(tables_longest)).command == Command::rows);
   const auto with = [&words](size_t i, const std::string &w) {
     std::vector<std::string> v = words;
@@ -2149,7 +2171,8 @@ int main() {
   const Request short_one = parse_request(lion(one_short));
   assert(short_one.command == Command::rows && short_one.tables[31] == 0x1f4a2b3c1f00ull &&
          short_one.tables[37] == 0x1f4a2b3c2500ull && short_one.tables[39] == 0x1f4a2b3c2700ull &&
-         short_one.tables[43] == 0x1f4a2b3c2b00ull && short_one.tables[44] == 0);
+         short_one.tables[43] == 0x1f4a2b3c2b00ull && short_one.tables[44] == 0x1f4a2b3c2c00ull &&
+         short_one.tables[45] == 0);
   std::vector<std::string> doubled = {words[3], words[7], words[3]};
   for (const std::string &bad :
        {lion(one_more), lion(with(1, words[0])), lion(doubled), signal({}) + " ",
@@ -2198,6 +2221,17 @@ int main() {
         "sboxion enter 4294967296 1 2 3 4", "sboxion enter 4660 1 2 3 4 5", "sboxion leave", "sboxion leave 0",
         "sboxion leave 4660 1", "sboxion leave  4660", "sboxion status 4660", "sboxion go 4660 1 2 3 4"})
     assert(parse_request(bad).command != Command::sboxion);
+  // outlands enter: the same fields and limits as sboxion enter; no other verb.
+  const Request oe = parse_request("outlands enter 4661 13150 12276 113 -10\r\n");
+  assert(oe.command == Command::outlands && oe.on && oe.index == 4661 && oe.at[0] == 13150 && oe.at[1] == 12276 &&
+         oe.at[2] == 113 && oe.at[3] == -10);
+  assert(parse_request("outlands enter 4661 -1000000 -10000000 -26000 360").command == Command::outlands);
+  for (const char *bad :
+       {"outlands", "outlands enter", "outlands enter 4661", "outlands enter 0 1 2 3 4", "outlands enter 4661 1 2 3",
+        "outlands enter 4661 1 2 3 361", "outlands enter 4661 10000001 2 3 4", "outlands enter 4661 1.5 2 3 4",
+        "outlands enter 4294967296 1 2 3 4", "outlands enter 4661 1 2 3 4 5", "outlands leave 4661",
+        "outlands status", "outlands go 4661 1 2 3 4"})
+    assert(parse_request(bad).command != Command::outlands);
   // SP's run (online/modes/sp/run.h): list, start with a tier 1-6 and a stage word of 1 to 40 letters, digits or
   // underscores, back. The tier goes in number, the word in stage.
   const Request pl = parse_request("sprun list\r\n");

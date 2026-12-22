@@ -2,8 +2,8 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-"""Test releases: the same build of test-all on every tester's PC. docs/dev/test-releases.md explains them.
-cut: runs the tests, builds test-all's commit, tags it test-<date>, then attaches the zip to a draft release on that
+"""Test releases: the same build of test-prs on every tester's PC. docs/dev/test-releases.md explains them.
+cut: runs the tests, builds test-prs's commit, tags it test-<date>, then attaches the zip to a draft release on that
 tag. A draft is only visible to people with write access. The zip holds the mod and every pak of assets/ (SBO's and
 SP's). With --dry-run it stops after the zip: no tag, nothing sent.
 install: downloads the zip of a test release with gh, checks its SHA-256 and installs it. No build. Without a tag it
@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # python3 -I leaves th
 import install  # noqa: E402
 
 REPO = 'StellarBladeOnline/stellar-blade-online'
-BRANCH = 'test-all'
+BRANCH = 'test-prs'
 WORK = install.ROOT / 'build/test-releases'  # The zips, built or downloaded: on disk, git-ignored.
 STEAM = Path(r'C:\Program Files (x86)\Steam\steamapps\common\StellarBlade')
 GAME = STEAM if sys.platform == 'win32' else install.GAME

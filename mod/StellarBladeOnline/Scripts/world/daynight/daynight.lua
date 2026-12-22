@@ -13,10 +13,11 @@
 -- EVE's world or nil, stars_ready() -> the star material can be had without a load on the game thread (the keep's),
 -- solo() -> no Coop session, match or realm (daynight=off and sbo daynight off count only then; absent: solo),
 -- match_hour() -> a private match's pinned minute or nil (online.lobby's; absent: none),
--- weather() -> the weather flag and region index the cycle's ask carries (world/weather's sky_bits), nothing while
--- that module is off, floodlight (world/daynight/floodlight.lua: the drone's light, asked each pass for the light of
--- the sun's elevation). A cycle or hour ask ends with <dark> <wx> <region> when one differs from 50, 0, 127 (the values
--- the native part reads for a line without them).
+-- weather() -> the weather flag, region index and place map the cycle's ask carries (world/weather's sky_bits; the
+-- place map, on a map whose region follows the place, has each env volume drawn with its own place's region),
+-- nothing while that module is off, floodlight (world/daynight/floodlight.lua: the drone's light, asked each pass for
+-- the light of the sun's elevation). A cycle or hour ask ends with <dark> <wx> <region> when one differs from 50, 0,
+-- 127 (the values the native part reads for a line without them), then <place> when there is one.
 -- The sky dressing, from the status line's sun while the native part's light is ours: the painted domes of a real-sky
 -- map hidden; SBO's star layer (a StaticMeshComponent tagged SBO_Stars on the first dome's actor, the dome's
 -- mesh with SB's star material, found again by its tag after a Lua reload) shown at night; each SkyCreator's own time
@@ -447,12 +448,13 @@ function Daynight.new(o)
         return m
     end
     -- A new star layer on the first dome's actor: the dome's mesh with the star material, no collision, no shadow,
-    -- tagged so a Lua reload finds it. Raises, with nothing left, when it cannot be made.
+    -- scaled by the row's star_scale on the dome's root, tagged so a Lua reload finds it. Raises, with nothing left,
+    -- when it cannot be made.
     local function make_layer()
-        local d=w.domes[1]
-        local identity=assert(U.valid(o.find(MATH)),MATH..' is missing'):MakeTransform({X=0,Y=0,Z=0},
-            {Pitch=0,Yaw=0,Roll=0},{X=1,Y=1,Z=1})
-        local c=assert(U.valid(d.actor:AddComponentByClass(class(),false,identity,false)),'no component added')
+        local d,k=w.domes[1],w.row.star_scale or 1
+        local scaled=assert(U.valid(o.find(MATH)),MATH..' is missing'):MakeTransform({X=0,Y=0,Z=0},
+            {Pitch=0,Yaw=0,Roll=0},{X=k,Y=k,Z=k})
+        local c=assert(U.valid(d.actor:AddComponentByClass(class(),false,scaled,false)),'no component added')
         local ok,e=pcall(function()
             c:SetStaticMesh(d.c.StaticMesh)
             c:SetMaterial(0,w.material)
@@ -705,12 +707,12 @@ function Daynight.new(o)
         end
         local want,reason=Rule.decide(s)
         if want:find('^sky cycle') or want:find('^sky hour') then
-            local wx,region=nil,nil
-            if o.weather then wx,region=o.weather() end
+            local wx,region,place=nil,nil,nil
+            if o.weather then wx,region,place=o.weather() end
             local dark=math.tointeger(o.settings and o.settings.daynight_dark) or 50
-            region=math.tointeger(region) or 127
-            if dark~=50 or wx or region~=127 then
-                want=want..' '..dark..' '..(wx and 1 or 0)..' '..region
+            region,place=math.tointeger(region) or 127,math.tointeger(place)
+            if dark~=50 or wx or region~=127 or place then
+                want=want..' '..dark..' '..(wx and 1 or 0)..' '..region..(place and ' '..place or '')
             end
         end
         send(want,reason)

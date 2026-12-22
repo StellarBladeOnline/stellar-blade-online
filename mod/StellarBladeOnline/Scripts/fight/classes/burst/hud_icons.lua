@@ -11,7 +11,9 @@
 -- * The slots are named by their class's Construct (a hook, once the keep holds the class), else by a look over every
 --   object (FindAllOf, 25 to 80 ms) at most once a RETRY s while a slot with a class skill is missing.
 -- * Each tick (250 ms) an image whose texture is not ours gets it again, as SB's rebuild puts back its own. A button
---   without a class skill gets back the texture SB had, and so does every slot at sbo off.
+--   without a class skill gets back the texture SB had, and so does every slot at sbo off. Nothing of the engine's holds
+--   that texture while ours shows, so it goes back only while it is still that object. Else the slot keeps ours until SB
+--   draws it again.
 local HudIcons={
     SLOT='/Game/Art/UI/Widget/HUD/WB_MainHUD_Skill_BurstSlot.WB_MainHUD_Skill_BurstSlot_C',
     RETRY=10,
@@ -32,7 +34,7 @@ end
 -- object of a class), valid(object), now, log.
 function HudIcons.new(o)
     local self={}
-    local slots,was={},{} -- slot number -> widget; slot number -> {image name -> the texture SB had}
+    local slots,was={},{} -- slot number -> widget; slot number -> {image name -> {t=the texture SB had, full=its full name}}
     local look_at,hooked=0,false
     o.keep.want({HudIcons.SLOT})
     local function note(w)
@@ -61,6 +63,10 @@ function HudIcons.new(o)
         local ok,t=pcall(function() return img.Brush.ResourceObject end)
         return ok and o.valid(t) or nil
     end
+    local function full(x)
+        local ok,name=pcall(function() return x:GetFullName() end)
+        return ok and name or nil
+    end
     local function put(img,t) pcall(function() img:SetBrushFromTexture(t,false) end) end
     -- Slot n's images back to SB's textures.
     local function give_back(n)
@@ -69,9 +75,9 @@ function HudIcons.new(o)
         was[n]=nil
         local slot=o.valid(slots[n])
         if not slot then return end
-        for name,t in pairs(w) do
-            local img=image(slot,name)
-            if img and t then put(img,t) end
+        for name,had in pairs(w) do
+            local img,t=image(slot,name),had and o.valid(had.t)
+            if img and t and full(t)==had.full then put(img,t) end
         end
     end
     function self.tick()
@@ -97,7 +103,7 @@ function HudIcons.new(o)
                     local img=image(slot,name)
                     local now_t=img and texture_of(img)
                     if img and address(now_t)~=address(t) then
-                        if was[n][name]==nil then was[n][name]=now_t or false end
+                        if was[n][name]==nil then was[n][name]=now_t and {t=now_t,full=full(now_t)} or false end
                         put(img,t)
                     end
                 end

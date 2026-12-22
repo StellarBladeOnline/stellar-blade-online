@@ -25,8 +25,8 @@
 -- another save. The passives (passives/): Second wind's row on EVE, the trigger that starts its clock, its notice and
 -- its seconds, sbo class events, its row ended with its class and after sbo off.
 -- A skill's variant bought with grade points and switched.
--- A class has its own skills alone. The four Burst buttons (burst/): the class's skills on them, a start, the gauge opened, sbo class burst, EVE's own
--- again wherever the tools are off, after sbo off and with an older native part.
+-- A class has its own skills alone. The four Burst buttons (burst/): the class's skills on them, a start, the gauge
+-- opened, sbo class burst, EVE's own again wherever the tools are off, after sbo off and with an older native part.
 -- The looks (looks/): the shows built with the passes, the lights started with a skill, both ended with the module.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')
@@ -706,6 +706,18 @@ local _,n1=imports(); M.classes.tick(); assert(select(2,imports())==n1+1,'one a 
 for _=1,130 do M.classes.tick() end
 local n2,total=imports(); assert(n2==#require('fight.classes.ui.art').pictures(),n2)
 for _=1,5 do M.classes.tick() end; assert(select(2,imports())==total,'read again')
+-- a new build of the root (a map change) asks for each again: none read while it is still that texture; the engine
+-- freed them and another object sits at the address: each read again, once
+do
+    local function rebuilt() kit_views.class_pictures.held={}; for _=1,n2+5 do M.classes.tick() end end
+    rebuilt(); assert(select(2,imports())==total,'still there: read again')
+    local freed,named=art.texture,art.texture.GetFullName
+    freed.GetFullName=function() return 'SBAIController /Game/Maps/E05.E05:PersistentLevel.SBAIController_3' end
+    art.texture={type=freed.type,IsValid=freed.IsValid,GetFullName=named}
+    rebuilt(); assert(select(2,imports())==total+n2,'freed drawings: '..select(2,imports()))
+    rebuilt(); assert(select(2,imports())==total+n2,'freed drawings: read twice')
+    freed.GetFullName,art.texture=named,freed
+end
 M.class_tree_screen.nav('back'); assert(not M.class_tree_screen.is_open() and not menu_up)
 for _=1,4 do clock=clock+0.25; M.classes.tick() end
 assert(#reopened==1 and reopened[1][1]=='modes' and reopened[1][2]==M.class_tree_page and menu_up,#reopened)
@@ -991,6 +1003,28 @@ local here=status
 files['sbo-class-7656-4.txt']='v1 class=vitalist\n'
 status=here:gsub('index=2','index=4'); quarter(); points('Burst1 VitalStrike - -')
 status=here; quarter(); points('Burst1 VitalStrike - -')
+-- The test words of a coop save count for nothing in Online: the SBO server decides the steps and the tier there.
+do
+    local kept,api,near=status,M.entry_api,M.tiers.near
+    M.tiers.near=function() return 0 end
+    assert(M.classes.pick('lancer') and M.run('class','try','scanner','4','10') and M.run('class','band','c'))
+    assert(M.run('class','burst','3','ricochet')); quarter(); points('Burst1 Burst2 Burst3 -')
+    status='mod=x steamid=7656\nslot=online index=0 marker=none saves=online\n'..READY..IN..BURST:format(1600,1)
+    M.entry_api={busy=function() return false end,ready=function() return true end,
+        character=function() return '0123456789abcdef' end,
+        call=function(_,_,_,done) done(200,{character='0123456789abcdef',class='lancer',met=true,day='2026-12-22',got=0,
+            used=0,trees={{class='lancer',earned=0,xp=0,resets=0,steps=''}}}) return true end}
+    M.classes.tick(); quarter(); points('Burst1 Burst2 - -')
+    before=#asks; assert(M.classes.use(1))
+    local rows={}
+    for i=before+1,#asks do rows[#rows+1]=asks[i]:match('%d+$') end
+    assert(table.concat(rows,' ')=='9101051','Online asks no tried step\'s row: '..table.concat(rows,' '))
+    local _,answer=M.run('class','status')
+    assert(answer:find(', band a$'),'Online: the band of the tiers: '..tostring(answer))
+    status,M.entry_api,M.tiers.near=kept,api,near
+    assert(M.run('class','try','off') and M.run('class','band','auto') and M.classes.pick('vitalist'))
+    M.run('class','ready'); quarter(); points('Burst1 VitalStrike - -')
+end
 before=#asks
 assert(M.run('class','burst','fill')==true and asks[#asks]=='228 SBApplyEffectMe 8000407' and #asks==before+1)
 -- EVE's own four where the tools are off, within one pass, and the class's again after it. polled: how often a frame
@@ -1216,6 +1250,20 @@ do
     require('fight.classes.trainer.body').load=function(part) painting=part return false end
     ran,answer=M.run('class','trainer')
     assert(ran and M.class_tree_screen.is_open() and kit_shown.class_choice and kit_holder=='class_choice',tostring(answer))
+    -- both cover the whole screen: over the SBO menu, under the host's join question, the banner and the sanction card
+    local place={}
+    for i,name in ipairs(kit_order) do place[name]=i end
+    for _,name in ipairs({'class_choice','class_tree','class_tree_lane4','aria_talk'}) do
+        assert(place[name]>place.sbo_menu,name)
+        for _,over in ipairs({'ask','ask_popup','notices_banner','sanction','sanction_popup'}) do
+            assert(place[name]<place[over],name..' is drawn over '..over)
+        end
+    end
+    -- E and Q on the keyboard: the first class of the pair after, of the pair before
+    local shown=kit_views.class_choice.name
+    assert(shown.s==W.classes.names.lancer); key('E'); assert(shown.s==W.classes.names.tachyon,shown.s)
+    key('Q'); assert(shown.s==W.classes.names.descender,shown.s); key('DOWN_ARROW')
+    assert(shown.s==W.classes.names.lancer,shown.s)
     clock=clock+1
     M.class_tree_screen.nav('right'); M.class_tree_screen.nav('select')
     assert(kit_shown.class_tree and kit_holder=='class_tree' and M.class_tree_screen.page_open())
@@ -1251,6 +1299,16 @@ do
     look=0; status='mod=x steamid=7656\nslot=online index=0 marker=none saves=online\n'..READY
     assert(given.online()==true and given.eve()==false,'Online: not EVE')
     status=COOP..READY; M.character_look=real
+end
+-- her training ground: one tick a classes tick, one a rows tick after sbo off, so its props leave then
+do
+    local Ground=require('fight.classes.trainer.ground.ground')
+    local new,ticks=Ground.new,0
+    Ground.new=function() return {tick=function() ticks=ticks+1 end} end
+    begin(); Ground.new=new
+    M.classes.tick(); assert(ticks==1,ticks)
+    M.class_rows.tick(false); assert(ticks==1,ticks)
+    M.class_rows.tick(true); assert(ticks==2,'sbo off: '..ticks)
 end
 -- after sbo off nothing is asked and the cooldowns stand still
 load(true)

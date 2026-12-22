@@ -50,7 +50,7 @@ function View.new(o)
     local kit,model,keep=o.kit,o.model,o.keep
     local now,log=o.now or os.clock,o.log or function() end
     local self={}
-    local open,held,back_at,armed_at,said=false,false,nil,0,''
+    local open,back_at,armed_at,said=false,nil,0,''
     local anim=nil -- The open or close under way: {at, open}.
     local told={}
     local P,hint_parts=Parts.new(kit,log,'missions'),{}
@@ -372,7 +372,6 @@ function View.new(o)
         anim={at=now(),open=true}
         kit.show(View.GROUP,true)
         kit.input(true,View.GROUP,true,true)
-        held=true
         kit.sound('open')
         draw()
         if not looping then looping=true o.loop(frame) end
@@ -385,8 +384,7 @@ function View.new(o)
         close('stopped',true)
         if anim then hide() end
         back_at=nil
-        if held then kit.input(false,View.GROUP) end
-        held=false
+        kit.input(false,View.GROUP)
     end
     -- up, down, left, right, tab_left, tab_right (LB and RB, Q and E: the tier), select (Enter, Space, pad A), back
     -- (Esc, pad B) or click (a left click: what is under the mouse takes the focus, a button is then selected).
@@ -430,17 +428,18 @@ function View.new(o)
     -- Every 250 ms: the input back once due; one emblem read; while open, the guards, then the screen drawn (a run or
     -- an invite that came, the art the keep serves now).
     function self.tick()
-        if back_at and now()>=back_at then
-            back_at=nil
-            if held then kit.input(false,View.GROUP) end
-            held=false
-        end
+        if back_at and now()>=back_at then back_at=nil end
+        -- Asked at each tick, as ui/kit/hub.lua does: with no player controller (a map change) the kit gives nothing
+        -- back.
+        if not (open or back_at) then kit.input(false,View.GROUP) end
         local v=kit.view(View.GROUP)
         if v and o.warm() then warm(v) end
         if not open then return end
         if kit.off() or not v then return close('its view went',true) end
         if o.fighting() then close('a fight') return o.say(function(w) return w.adam.screen.why_fight end) end
         if o.away() then close('a cutscene or EVE down') return o.say(function(w) return w.adam.screen.why_away end) end
+        -- The host's join question (online/session/join.lua) took the input over this screen, then gave it to the game.
+        if not kit.holding() then kit.input(true,View.GROUP,true,true) end
         draw()
     end
     return self

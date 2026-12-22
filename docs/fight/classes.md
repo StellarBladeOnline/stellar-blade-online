@@ -84,8 +84,8 @@ SB's art book under shades and a thin grid, SB's slot frames and key hints.
 
 - Left: the 8 classes in their four pairs, each with its emblem. The class played says "Your class".
 - Middle: the class in focus, with its large emblem in SB's rings, its pair, what it does and its 8 skills with their
-  drawn icons: 4 active ones and under them 4 passive ones. A skill that is not in the game yet is dim, and one line
-  under the tiles says so.
+  drawn icons: 4 active ones and under them 4 passive ones. A skill that is not in the game yet is dim. One line under
+  the tiles says so.
 - Right: the class played with its XP, the steps bought of all for the active and for the passive skills of the class in
   focus, its [Field dressing](#field-dressing) and the buttons.
 
@@ -102,7 +102,8 @@ SB's art book under shades and a thin grid, SB's slot frames and key hints.
 | go to the buttons, press one | Enter | A | left click on a class shows it, on a button presses it |
 | close | Esc | B, the SBO menu button | right click |
 
-A refused choice, tree or respec says why under the buttons.
+A refused choice, tree or respec says why under the buttons. After an answer there, Select and clicks do nothing for
+0.5 s unless a direction moved the focus: a double click on Choose picks the class once.
 
 ### The tree screen
 
@@ -167,6 +168,14 @@ Each is imported once with `ImportFileAsTexture2D`, one a classes tick, so no fr
 logged once a picture. Its place then stays empty. The frames, the rings and the paintings are SB's own textures
 (`ui/art.lua` lists their paths). They come from the keep (`core/keep.lua`). Until it serves them, a frame is flat
 colour.
+
+### Lieutenant Aria's training ground
+
+In SBO Xion a small training ground stands around Lieutenant Aria: a light post over her, a hologram of SB's common
+infected soldier on a projector plate, a crate with a case, a cabinet and an ammunition dispenser. Every part is a mesh of
+SB on one plain actor with no collision. The hologram is no SB character. It has no row and no AI, so it cannot fight,
+die or reach a save. The ground stands while her body stands and goes with it, also at `sbo off`. Its parts load off the
+game thread, one prop a pass. A part that is late or missing is said once in the log and the others stand without it.
 
 ### Talking to Lieutenant Aria
 
@@ -238,8 +247,8 @@ shared too, gives them Q and E as LB and RB.
 | `sbo class aria cape <0-1>`, `sbo class aria cape <scalar> <0-100>`, `sbo class aria grey <0-1>`, `sbo class aria skin <on\|off\|r,g,b>` | Lieutenant Aria's look, a test: `cape` sets the scalar `UOffset` of her cape (parent `MA_CH_NPC_Rael_Cape`, default 0.375), the shift of its thin-film colour. With a name it sets that scalar of the cape instead: `UOffset`, `scale`, `Exponet`, `Intensity`, `CapeIntensity`, `HDR_Intensity` or `Noise_UV`. `grey` sets the scalar `Desaturation` (default 1) of her other slots (parents `MA_CH_Monster_Normal` and `MA_CH_Standard`): her chest panel and mask are red in their textures, and the navy tint is a multiply that cannot turn red to blue. `skin on` (the default) sets `BaseTint` (1,0.8,0.7) on her skin (parent `MA_Skin_NPC`). `skin off` puts back the game's tint. `skin r,g,b` (each 0 to 2, for example `skin 0.75,0.55,0.45`) sets that `BaseTint` instead of the warm one. Both act on her body at once and at her next spawns, until a Lua reload |
 
 `ready`, `band`, `burst`, `events`, `try` and `variant` are refused with a friend linked. A band, a skill on a button or
-steps tried before the friend came do not count while he is linked. Online refuses every use of `sbo class` but `status`
-([Online locks the settings](../players/settings.md#online-locks-the-settings)).
+steps tried before the friend came do not count while he is linked. They do not count in Online either. Online refuses
+every use of `sbo class` but `status` ([Online locks the settings](../players/settings.md#online-locks-the-settings)).
 
 ## The class wheel
 
@@ -489,6 +498,8 @@ EVE, every 2 s at most and not while she is down or in a cutscene.
 | `fight/classes/trainer/voice.lua` | her talk's waves played as 2D sounds, one at a time; logs the step that failed |
 | `fight/classes/trainer/gestures.lua` | her gestures while she speaks, SB's own talk clips of EVE in the realm AnimBP's slot |
 | `fight/classes/trainer/lengths.lua` | each wave's length in seconds, written by `tools/classes/aria_voice/build.py` |
+| `fight/classes/trainer/ground/ground.lua` | her training ground: the props, their places, the lights, when it stands |
+| `fight/classes/trainer/ground/game.lua` | the engine calls of the training ground |
 | `fight/classes/ui/talk_box.lua` | her talk drawn with the kit: the line, the list, the input, the hover, the guards |
 | `fight/classes/ui/wheel.lua` | the class wheel's pages on the kit's wheel (`ui/kit/wheel.lua`) and what a choice does |
 | `fight/classes/commands.lua` | `sbo class` |
@@ -676,8 +687,11 @@ of a node's ten steps can be bought:
 |---|---|---|---|---|---|---|
 | Steps of each node | 2 | 4 | 5 | 7 | 9 | 10 |
 
-Steps bought past a cap stay, as from a file written when each node had a tier of its own. The SBO server holds the same
-table for Online (`api/src/class_rules.ts`).
+Steps bought past a cap stay, as from a file written when each node had a tier of its own.
+
+The SBO server does not have this table yet. `stepsPrice` in its `api/src/class_rules.ts` still wants every step of the
+node before and a tier for each node. In Online it refuses most of the steps that the tree sells below tier 6. The mod
+then says so and reads the class record again. The server needs the table before the class tree is used in Online.
 
 | Node | XP a step | XP of the node |
 |---|---|---|
@@ -695,7 +709,8 @@ and 3,000, counted apart.
 ### The nodes
 
 A step moves each number of its node a tenth of the way. Heal pulse at node 2 goes from 35 % to 45 %, 1 % a step. Two
-nodes that raise the same number each add their own part, so the order they are bought in changes nothing. An effect that the node adds starts with the first step at a tenth of its strength.
+nodes that raise the same number each add their own part, so the order they are bought in changes nothing. An effect
+that the node adds starts with the first step at a tenth of its strength.
 
 Some nodes cannot be split, as a second charge. They are fillers: each of their first nine steps makes one number of the
 skill 1 % larger. The tenth step gives the node. Two fillers of one skill add up to 18 %. A node that raises a number
@@ -890,8 +905,8 @@ no light. Not tried in the game yet.
 3. `native/src/fight/classes/classes_rows.h` and `rows/list.lua`: its rows, each number with its value before any step. A
    field that `skill_nodes.lua` names stays out of `list.lua`.
 4. `ui/text/`: nothing for one of the 64 skills of the design. Their names stand in `classes.tools` and their lines in
-   `classes.about`, in every language, and `Skills.ALL` in `burst/skills.lua` has their order on the screens. A number with a new name also needs its entry in `SAYS` or
-   `OWN` of `ui/steps_page.lua`.
+   `classes.about`, in every language. `Skills.ALL` in `burst/skills.lua` has their order on the screens. A number with
+   a new name also needs its entry in `SAYS` or `OWN` of `ui/steps_page.lua`.
 5. `looks/list.lua`: how it looks. A skill with a first step of its own names its rows in `rows`, each field with the
    value the row holds and the one beside our show. Those fields stay out of `rows/list.lua`.
 6. What starts it. A skill that Lua starts by an EffectTable row needs an entry in `classes.lua`, which puts it on the

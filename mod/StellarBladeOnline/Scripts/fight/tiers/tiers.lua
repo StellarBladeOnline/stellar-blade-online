@@ -288,7 +288,7 @@ function Tiers.new(o)
         if text==told and now-told_at<Tiers.EVERY then return end
         if o.send(text) then told,told_at=text,now end
     end
-    -- One line a pass: the native part takes one request a pass and core/link.lua's queue keeps 8, so a burst would
+    -- One line a pass: the native part takes one request a pass and core/link.lua's queue keeps 32, so a burst would
     -- push out other modules' requests. A new group starts over from its first line (tiers seed).
     local outbox -- {text, run, lines, at}: the group being sent, at its next line.
     local said -- The last refused ask's why, logged once.

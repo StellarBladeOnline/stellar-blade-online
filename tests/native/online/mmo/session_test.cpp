@@ -164,7 +164,8 @@ int main() {
   s.take(parse(rel(2, chat) + rel(3, note) + rel(4, gone)), 2300, 0);
   lines = s.take_lines();
   assert(s.roster() == 1 && lines.size() == 5);
-  assert(lines[2] == "chat say #9999: he?ll" && lines[3] == "notice: busy" && lines[4] == "roster remove: slot 5");
+  assert(lines[2] == "chat say: a line in" && lines[2].find("he") == std::string::npos &&
+         lines[2].find("9999") == std::string::npos && lines[3] == "notice: busy" && lines[4] == "roster remove: slot 5");
   // World lines (wire 2) go to take_world() in order, once each, not to the log lines.
   std::string world_a(1, char(kWorld)), world_b(1, char(kWorld));
   world_a += char(4), world_a += "wx a", world_b += char(4), world_b += "wx b";

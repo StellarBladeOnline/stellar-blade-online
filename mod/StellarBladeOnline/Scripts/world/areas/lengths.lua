@@ -5,5 +5,5 @@
 return {
 SBO_Lily_area_desert_VO=4.432,
 SBO_Lily_area_other_VO=3.572,
-SBO_Lily_area_wasteland_VO=5.700,
+SBO_Lily_area_wasteland_VO=5.680,
 }

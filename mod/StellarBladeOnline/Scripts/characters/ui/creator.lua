@@ -14,6 +14,8 @@
 -- (o.put, or o.off for EVE), restores the stage EVE, leaves the stage and closes.
 -- Retour goes one tab back. On Identity it closes with nothing saved, after "Keep this choice?" when the pick or the
 -- name changed since the open: Yes (select) confirms, No closes with nothing saved, Back stays.
+-- A character SB keeps from her (o.locked(id): the DLC it needs, nil when usable or unknown) shows greyed with its
+-- reason (self.locked); Valider on Character and Confirm do not move on with it.
 -- The guards are functions (o.guards, each answering ok, why): the open refuses on the first that fails, a tick
 -- closes on it. The model holds no stage code: o.show, o.restore and o.leave are the wiring's. An open whose o.show
 -- raises gives the stage EVE back and stays closed.
@@ -54,6 +56,7 @@ function Creator.new(o)
     -- On the title: the slot, the first time, the Identity field with the focus ('id' or 'name'), the character's name.
     local slot,first,field,chosen
     local function id() return entries[i].rows[k] end
+    local function locked(r) return o.locked and o.locked(r) or nil end
     local function current() local s=o.name_state(); return s and s.name end
     local function guard()
         for _,g in ipairs(o.guards) do
@@ -139,6 +142,19 @@ function Creator.new(o)
         return true
     end
     function self.is_open() return open end
+    -- The DLC the shown row needs and she lacks, or nil; entry n's, when every row of it is kept from her.
+    function self.locked(n)
+        if not n then return locked(id()) end
+        local e=entries[n]
+        if not e then return nil end
+        local dlc
+        for _,r in ipairs(e.rows) do
+            local d=locked(r)
+            if not d then return nil end
+            dlc=d
+        end
+        return dlc
+    end
     function self.id() return id() end
     -- n / N: the shown entry and the number of entries.
     function self.count() return i,#entries end
@@ -183,7 +199,8 @@ function Creator.new(o)
     function self.press(word)
         if not open then return end
         if asking then
-            if word=='select' or word=='yes' then confirm()
+            if (word=='select' or word=='yes') and locked(id()) then asking=false
+            elseif word=='select' or word=='yes' then confirm()
             elseif word=='no' then closed()
             elseif word=='back' then asking=false end
             return
@@ -199,6 +216,7 @@ function Creator.new(o)
             return
         end
         if word=='select' then
+            if tab>1 and locked(id()) then return end -- Greyed: SB keeps it from her.
             if tab==1 then identity() elseif tab==2 then tab=3 else confirm() end
         elseif word=='back' then
             if tab>1 then tab=tab-1

@@ -50,6 +50,12 @@ local eve=object({GetWorld=function()
     return {GetFullName=function() return 'World /Game/Art/BG/WorldMap/Level_P/E04.E04' end}
 end})
 package.loaded['core.player']={her=function() return eve end}
+-- The leftover cube (its own test: leftover_test.lua): what sboxion.lua calls, so its looks are not counted here.
+local cube={}
+package.loaded['world.maps.sboxion.leftover']={new=function()
+    local function did(name) return function() cube[#cube+1]=name end end
+    return {arrive=did('arrive'),tick=did('tick'),stop=did('stop')}
+end}
 local Xion=require('world.maps.sboxion.sboxion')
 local D=require('world.maps.sboxion.data')
 local NPCS='; npcs 0 of 11 shown; look ' -- The NPCs' part of the status line, before the last look.
@@ -967,4 +973,15 @@ assert(x.recover('off'))
 assert(x.friend_wait()==nil,'With the recovery off no respawn comes')
 together=false
 x.stop()
+
+-- leftover: the cube's part is started at the arrival, ticked each pass inside, stopped at a map change and at sbo off.
+x=new()
+cube,me={},at(D.ARRIVALS.city)
+pass(x,0.5)
+assert(table.concat(cube,' ')=='arrive tick tick',table.concat(cube,' '))
+cube,me={},{at={X=0,Y=0,Z=0},map=SB_XION}
+pass(x,0.5)
+assert(table.concat(cube,' ')=='stop',table.concat(cube,' '))
+x.stop()
+assert(table.concat(cube,' ')=='stop stop',table.concat(cube,' '))
 print('sboxion_world_test ok')

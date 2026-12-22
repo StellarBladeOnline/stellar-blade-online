@@ -310,6 +310,22 @@ local tests={
         eq(#CnsImport.sidecar('{"Format":1,"Entries":{"Ayane":{"Role":"parts","Expect":[1]}}}', 'side', again), 1)
         eq(again[1].Closet.Expect, nil, 'an Expect that is not an object')
     end,
+    -- The curated plan: a body's Defaults are the Keys of its pieces worn when no other piece claims their slots. A
+    -- word that is not one of its piece Keys is dropped with a line.
+    sidecar_reads_defaults_and_drops_an_unknown_key = function()
+        local items = CnsImport.parse('[{"UniqueFitID":"Eve","OutfitPaths":["/Game/M/A.A"]}]', 'pack').items
+        local side = [=[{"Format":1,"Entries":{"Eve":{"Body":"sbo_eve","Role":"body","Skin":{"0":["TorsoUpper"]},
+          "Pieces":[{"Slot":"UndergarmentTop","Key":"Bra","Name":"Bra","Materials":[4]},
+            {"Slot":"UndergarmentBottom","Key":"Panty","Name":"Panty","Materials":[5]}],"Defaults":%s}}}]=]
+        same(CnsImport.sidecar(side:format('["Bra","Panty"]'), 'side', items), {}, 'no line')
+        same(items[1].Closet.Defaults, {'Bra', 'Panty'})
+        local lines = CnsImport.sidecar(side:format('["Bra","Socks",3]'), 'side', items)
+        same(items[1].Closet.Defaults, {'Bra'}, 'the unknown words dropped')
+        eq(#lines, 2, table.concat(lines, ' | '))
+        for _, line in ipairs(lines) do ok(line:match('^side: Eve%.Defaults: unknown .+ dropped$'), line) end
+        eq(#CnsImport.sidecar(side:format('"Bra"'), 'side', items), 1, 'not a list')
+        same(items[1].Closet.Defaults, {}, 'not a list: none')
+    end,
     sidecar_not_an_object_is_ignored = function()
         local items = pack_items()
         for _, text in ipairs({'[1,2]', 'x', '', '{"Format":1,"Entries":[1]}'}) do

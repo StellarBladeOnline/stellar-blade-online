@@ -117,6 +117,8 @@ function Box.new(o)
             else talk.tick() end
         end
         sync()
+        -- The host's join question (online/session/join.lua) took the input over the box, then gave it to the game.
+        if shown and not kit.holding() then kit.input(true,Box.GROUP,true,true) end
     end
     -- Each frame: every HOVER s, a row the mouse moved onto takes the focus. A mouse at rest on a row leaves the focus
     -- where the D-pad or the arrows put it (Schizo, 18 December: the D-pad could not move through her rows).

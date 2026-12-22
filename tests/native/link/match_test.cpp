@@ -188,11 +188,14 @@ int main() {
     m[0].member_update(ChatUpdate{m[0].lobby(), kFriend, kFriend, 0x4});
     m[0].member_update(ChatUpdate{777, kFriend, kFriend, 0x2});
     assert(saw("P1: lobby update: P2 disconnected") && !saw("P1: lobby update: P2 left"));
-    // Our name on its own line after the first; a coop lobby's link= line names no owner.
+    // Our name on its own line after the first; a coop lobby's link= line names no owner, only its type (who=) and its
+    // random number (group=).
+    const std::string lobby = " lobby=" + std::to_string(m[0].lobby()),
+                      group = " group=" + F.data[m[0].lobby()][kGroupKey] + "\n";
     assert(m[0].status(Counters{1, 2, 3, 4})
-               .find(" cb333=1 cb505=2 cb506=3 cb1251=4\nme=Me\nblocked=0\nlink=host lobby=" +
-                     std::to_string(m[0].lobby()) + "\n") != std::string::npos);
-    assert(m.status(1).find("\nme=Me\nblocked=0\nlink=guest lobby=" + std::to_string(m[0].lobby()) + "\n") !=
+               .find(" cb333=1 cb505=2 cb506=3 cb1251=4\nme=Me\nblocked=0\nlink=host" + lobby + " who=friends" +
+                     group) != std::string::npos);
+    assert(m.status(1).find("\nme=Me\nblocked=0\nlink=guest" + lobby + " who=friends" + group) !=
            std::string::npos);
     // The mute works in a coop lobby too.
     m.tick(0, "mute 2002");
@@ -215,8 +218,9 @@ int main() {
              m[i].linked() && m[i].slots() == 0x7f);
     const std::string s = m.status(0);
     assert(s.find("\npending=") == std::string::npos && s.find("\nmate=") == std::string::npos);
-    // The owner's SteamID after the lobby id, for the owner and for a guest; our name after the first line.
-    const std::string owned = " lobby=" + std::to_string(L) + " owner=" + std::to_string(kMe) + "\n";
+    // The owner's SteamID after the lobby id, for the owner and for a guest, then the lobby's type (joined with its
+    // code); our name after the first line.
+    const std::string owned = " lobby=" + std::to_string(L) + " owner=" + std::to_string(kMe) + " who=invitation\n";
     assert(s.find(" cb1251=0\nme=Me\nblocked=0\nlink=host" + owned) != std::string::npos);
     assert(m.status(5).find("\nme=Me\nblocked=0\nlink=guest" + owned) != std::string::npos);
     std::set<std::string> slots; // The second field of each member= line.
@@ -435,7 +439,7 @@ int main() {
     const int mover = m[0].lobby() == hi ? 0 : 1;
     advance(m, 6000);
     assert(m[0].lobby() == lo && m[1].lobby() == lo);
-    assert(m.status(mover).find(std::string(" room=") + (mover ? "hotel" : "station") + " hall=v7\n") !=
+    assert(m.status(mover).find(std::string(" room=") + (mover ? "hotel" : "station") + " hall=v7 who=public\n") !=
                std::string::npos &&
            F.client[mover].searched.back() == (Filter{kHallKey, "v7", kLobbyEqual}));
     assert(has_op("leave " + std::to_string(kPlayer[mover]) + " " + std::to_string(hi)) &&
@@ -587,7 +591,7 @@ int main() {
     m.round();
     assert(F.data[kCodeLobby][kRoomKey] == "station" && F.data[kCodeLobby][kHallKey] == "47101_5096");
     assert(m.status(0).find("\nlink=host lobby=" + std::to_string(kCodeLobby) + " owner=" + std::to_string(kMe) +
-                            " room=station hall=47101_5096\n") != std::string::npos);
+                            " room=station hall=47101_5096 who=invitation\n") != std::string::npos);
   }
   // create_pins_hour: a private match created with a minute writes it under kHourKey; the link= line gives hour= after
   // the hall. A member reads it each pass and keeps only a whole minute under 1440; she forgets it when she leaves.
@@ -601,7 +605,7 @@ int main() {
     assert(F.data[kCodeLobby][kHourKey] == "570");
     const std::string head = "\nlink=host lobby=" + std::to_string(kCodeLobby) + " owner=" + std::to_string(kMe) +
                              " room=station hall=47101_5096";
-    assert(m.status(0).find(head + " hour=570\n") != std::string::npos);
+    assert(m.status(0).find(head + " hour=570 who=invitation\n") != std::string::npos);
     m.tick(0, "leave");
     assert(m.status(0).find("\nlink=none lobby=0\n") != std::string::npos);
   }
@@ -626,11 +630,11 @@ int main() {
     m.round();
     const std::string head = "\nlink=guest lobby=7001 owner=" + std::to_string(kPlayer[7]) +
                              " room=cloister hall=47101_5096";
-    assert(m.status(0).find(head + " hour=1439\n") != std::string::npos);
+    assert(m.status(0).find(head + " hour=1439 who=public\n") != std::string::npos);
     for (const char *bad : {"1440", "9.5", "-1", "x", ""}) {
       F.data[7001][kHourKey] = bad;
       m.round();
-      assert(m.status(0).find(head + "\n") != std::string::npos);
+      assert(m.status(0).find(head + " who=public\n") != std::string::npos);
     }
   }
   // search_filters_hall and member_reads_room: a search finds only lobbies of its own hall, whatever their room. A
@@ -653,14 +657,14 @@ int main() {
     m.round();
     assert(m[0].lobby() == 7001 && !has_op("join 1001 7000"));
     const std::string head = "\nlink=guest lobby=7001 owner=" + std::to_string(kPlayer[7]);
-    assert(m.status(0).find(head + " room=cloister hall=47101_5096\n") != std::string::npos);
+    assert(m.status(0).find(head + " room=cloister hall=47101_5096 who=public\n") != std::string::npos);
     F.data[7001][kRoomKey] = "foyer";
     m.round();
-    assert(m.status(0).find(head + " room=foyer hall=47101_5096\n") != std::string::npos);
+    assert(m.status(0).find(head + " room=foyer hall=47101_5096 who=public\n") != std::string::npos);
     F.data[7001][kRoomKey] = "fo-yer";
     F.data[7001][kHallKey] = std::string(kMaxToken + 1, '1');
     m.round();
-    assert(m.status(0).find(head + "\n") != std::string::npos);
+    assert(m.status(0).find(head + " who=public\n") != std::string::npos);
     m.tick(0, "leave");
     assert(m.status(0).find("\nlink=none lobby=0\n") != std::string::npos);
   }

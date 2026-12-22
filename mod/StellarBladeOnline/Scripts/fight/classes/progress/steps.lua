@@ -130,7 +130,8 @@ function Steps.cap(tier) return Steps.CAPS[math.min(tier or 0,#Steps.CAPS)] or 0
 
 -- Why the next step of a node cannot be bought with that XP at that difficulty tier (nil: none, false: it cannot be
 -- told), nil when it can: later (it does not exist yet), full (no such node either), unread, tier and the tier that
--- lets it be bought, xp and the XP missing. Every node is open from the first tier. Steps bought past a tier's cap stay.
+-- lets it be bought, xp and the XP missing. Every node is open from the first tier. Steps bought past a tier's cap
+-- stay.
 function Steps.why(id,bought,node,tier,xp)
     local n=Nodes[id].nodes[node]
     if not n then return 'full' end

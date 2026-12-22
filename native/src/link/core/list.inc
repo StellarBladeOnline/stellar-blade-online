@@ -168,6 +168,10 @@ private:
     put(kZoneKey, zone_);
     put(kCampKey, camp_);
     put(kRulesKey, rules_);
+    // Random, never made from the lobby's id: only 32 bits of an id vary, so a value made from it gives it away.
+    std::random_device random;
+    group_ = uint64_t(random()) << 32 | random();
+    put(kGroupKey, std::to_string(group_));
     rows_at_ = name_at_ = 0;
   }
   // sbo_host and sbo_ping of the Coop session we host, both at create. Then our name each kNameEveryMs: our SBO

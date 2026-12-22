@@ -37,6 +37,150 @@ local function ours(lv)
 end
 
 return run('list', {
+    -- Game test of 92ef31f0a's base (Tester, no SB list opened in that Lua load): the region list took the first item
+    -- of SB's ListView for SB's row class. SB's list of an empty slot holds only blanks (SBListViewEmptyItem), so our
+    -- rows were blanks SB's padding took off. SB's row class skips blanks; with no SB row it is SB's class by name.
+    sbs_row_class_is_never_a_blank = function()
+        F.reset()
+        local function view(items)
+            return {GetListItems = function() return items end}
+        end
+        local c, how = List.sb_row_class(view({F.blank(), F.blank(), F.row(0)}))
+        ok(c == F.CLASS, 'the class of the first item that is no blank') eq(how, 'row')
+        c = List.sb_row_class(view({F.blank()}))
+        eq(c, nil, 'no class found: none (the region list waits for an SB row)')
+        ok(List.sb_row_class(view({})) == nil, 'an empty list, no class found: none')
+        -- A miss walks the object array (25 to 35 ms): it is not looked up again for List.ROW_WAIT s.
+        local clock, t, finds = List.clock, 100, 0
+        List.clock = function() return t end
+        local find = StaticFindObject
+        StaticFindObject = function(path)
+            if path == List.ROW_CLASS then finds = finds + 1 end
+            return find(path)
+        end
+        t = t + List.ROW_WAIT
+        eq(List.sb_row_class(view({F.blank()})), nil, 'the wait after the miss above ended: asked again, still none')
+        eq(finds, 1, 'the miss: one lookup')
+        local bp = F.CLASS -- A UClass (IsA F.UCLASS).
+        F.paths[List.ROW_CLASS] = bp
+        eq(List.sb_row_class(view({F.blank()})), nil, 'within List.ROW_WAIT s of a miss: not asked again')
+        eq(finds, 1, 'no lookup within the wait')
+        t = t + List.ROW_WAIT
+        c, how = List.sb_row_class(view({F.blank(), F.blank()}))
+        ok(c == bp, 'only blanks, the wait over: the row class by its path') eq(how, List.ROW_CLASS)
+        eq(finds, 2, 'one lookup after the wait')
+        c = List.sb_row_class(view({F.blank()}))
+        ok(c == bp, 'found: kept') eq(finds, 2, 'a found class is not looked up again')
+        StaticFindObject, List.clock = find, clock
+        F.paths[List.ROW_CLASS] = nil
+    end,
+    -- Game test of 1abc0a1c8 (Tester, SB's empty Earring tile): the game crashed in StaticConstructObject. The row class
+    -- by name was /Script/SB.SBGameMenuEquipInvenData, a UScriptStruct, not a UClass. An object that is no class (a
+    -- struct, a CDO) is never a row class and never constructed: no row, the reason told once by the caller.
+    a_lookup_that_is_no_class_makes_no_row = function()
+        F.reset()
+        local view = {GetListItems = function() return {F.blank()} end}
+        local struct = F.obj('SBGameMenuEquipInvenData', {IsA = function() return false end})
+        local cdo = F.item({}, F.CLASS) -- An object of the class: IsA F.CLASS, not F.UCLASS.
+        local clock, t = List.clock, -1000 -- Its misses end long before the other checks' clocks.
+        List.clock = function() return t end
+        for _, x in ipairs({struct, cdo}) do
+            t = t + List.ROW_WAIT
+            F.paths[List.ROW_CLASS] = x
+            local c, how, why = List.sb_row_class(view)
+            eq(c, nil, 'no class') eq(how, nil)
+            ok(type(why) == 'string' and why:find(List.ROW_CLASS, 1, true) ~= nil, tostring(why))
+            eq(List.make_row(x, F.view(), F.row(1)), nil, 'no row of it')
+            F.free(x) -- U.find keeps what it found while it lives: the next lookup asks again.
+        end
+        -- A row of SB whose class reads as no class: not taken either.
+        t = t + List.ROW_WAIT
+        F.paths[List.ROW_CLASS] = nil
+        local odd = F.item({}, F.obj('SBGameMenuEquipInvenData', {IsA = function() return false end}))
+        eq(List.sb_row_class({GetListItems = function() return {odd} end}), nil, "a row's class that is no class")
+        same(F.calls, {}, 'nothing constructed')
+        ok(List.make_row(F.CLASS, F.view(), nil) ~= nil, 'a class still makes its row')
+        List.clock = clock
+    end,
+    -- Review of f77427d67: SB loads its row class only when it adds a row (FUN_1424ddb70's StaticLoadObject), so a
+    -- slot with no SB row may leave it out of memory. A miss loads its Blueprint once a Lua load, then looks again.
+    a_miss_loads_sbs_row_class_once = function()
+        F.reset()
+        local view = {GetListItems = function() return {F.blank()} end}
+        local cls = F.obj('BP_EquipInvenData_C', {IsA = F.CLASS.IsA}) -- A UClass of this check's own.
+        local clock, t, load, loads = List.clock, -500, LoadAsset, {}
+        List.clock = function() return t end
+        LoadAsset = function(path)
+            loads[#loads + 1] = path
+            F.paths[List.ROW_CLASS] = cls
+        end
+        local c, how = List.sb_row_class(view)
+        ok(c == cls, 'not in memory: loaded, then found') eq(how, List.ROW_CLASS)
+        same(loads, {'/Game/Art/UI/Data/Equip/BP_EquipInvenData.BP_EquipInvenData'}, "the class's Blueprint, once")
+        F.paths[List.ROW_CLASS] = nil
+        F.free(cls) -- U.find keeps what it found while it lives: the next lookup asks again.
+        t = t + List.ROW_WAIT
+        eq(List.sb_row_class(view), nil, 'gone again: none')
+        eq(#loads, 1, 'no second load in the Lua load')
+        List.clock, LoadAsset = clock, load
+    end,
+    -- Game test of 86a9b4bcb: SB's row class asked async in a world, then kept in memory by one root-set row of it
+    -- (closet/wiring.lua's key parts), so the Head page's open from SB's empty Earring tile finds it with no walk and
+    -- no load. One row a Lua load; a find that gives no class holds nothing.
+    sbs_row_class_is_held_once_found = function()
+        F.reset()
+        local struct = F.obj('SBGameMenuEquipInvenData', {IsA = function() return false end})
+        eq(List.hold_row_class(function() return struct end), false) eq(#F.calls, 0, 'no class: nothing made')
+        eq(List.hold_row_class(function() return nil end), false) eq(#F.calls, 0, 'not in memory: nothing made')
+        local cls = F.obj('BP_EquipInvenData_C', {IsA = F.CLASS.IsA, GetOuter = function() return 'package' end})
+        local asked, made = nil, nil
+        local construct = StaticConstructObject
+        StaticConstructObject = function(c, outer, name, flags, internal)
+            made = {c = c, outer = outer, name = name, flags = flags, internal = internal}
+            return construct(c, outer)
+        end
+        eq(List.hold_row_class(function(p) asked = p; return cls end), false, 'nothing more to hold')
+        eq(asked, List.ROW_CLASS)
+        ok(made and made.c == cls, 'a row of the class') eq(made.outer, 'package') eq(made.internal, 0x40000000, 'root set')
+        eq(made.flags, 0x1, 'public')
+        eq(List.hold_row_class(function() return cls end), false) eq(#F.calls, 1, 'once')
+        StaticConstructObject = construct
+        -- Review of OL7d: the open takes the held row's class, with no walk of the object array (U.find).
+        local find, finds = StaticFindObject, 0
+        StaticFindObject = function(path)
+            if path == List.ROW_CLASS then finds = finds + 1 end
+            return find(path)
+        end
+        local c, how = List.sb_row_class({GetListItems = function() return {F.blank()} end})
+        StaticFindObject = find
+        ok(c == cls, "the held row's class") eq(how, List.ROW_CLASS) eq(finds, 0, 'no lookup')
+        F.free(cls) -- Gone (a later check's lookup asks again).
+    end,
+    -- Review of OL7d: closet/wiring.lua asks List.ROW_CLASS async. A class found while it still loads (the
+    -- AsyncLoading internal flag or RF_NeedLoad) may have no ClassConstructor yet: it is no row class and no row is
+    -- made of it. Loaded through, it is one. No flag tables in UE4SS: not told, a class as before.
+    a_class_still_loading_is_no_row_class = function()
+        F.reset()
+        local internal, flags = 1, 0
+        local cls = F.obj('BP_EquipInvenData_C', {IsA = F.CLASS.IsA,
+            HasAnyInternalFlags = function(_, f) return internal & f ~= 0 end,
+            HasAnyFlags = function(_, f) return flags & f ~= 0 end})
+        local fi, fo = EInternalObjectFlags, EObjectFlags
+        EInternalObjectFlags, EObjectFlags = {AsyncLoading = 1}, {RF_NeedLoad = 2}
+        local good, why = pcall(function()
+            eq(List.is_class(cls), false, 'AsyncLoading: no class')
+            eq(List.make_row(cls, F.view(), F.row(1)), nil, 'no row of it') same(F.calls, {}, 'nothing constructed')
+            internal, flags = 0, 2
+            eq(List.is_class(cls), false, 'RF_NeedLoad: no class')
+            flags = 0
+            eq(List.is_class(cls), true, 'loaded through: a class')
+            internal = 1
+            EInternalObjectFlags, EObjectFlags = nil, nil
+            eq(List.is_class(cls), true, 'no flag tables: a class, as before')
+        end)
+        EInternalObjectFlags, EObjectFlags = fi, fo
+        ok(good, why)
+    end,
     -- A comrade outfit with no pack or author: its pack line is its name; the detail says it once (title only).
     a_line_that_repeats_the_title_is_empty = function()
         eq(List.line({text = 'Adam Coat', line = 'Adam Coat'}), '')
@@ -417,8 +561,9 @@ return run('list', {
         F.reset()
         eq(l.selected(), nil) eq(F.touched, 0, 'no read of a freed list')
     end,
-    -- HOVER: the mouse moves only the hovered entry, keys and pad the selection: the last one that moved counts.
-    hovered_follows_the_mouse_then_the_pad = function()
+    -- HOVER: the mouse moves only the hovered entry, keys and pad the selection. Task OL8 (Test-all 2026-12-20, SB's
+    -- Exospine list: hover draws a thin outline only, it is not the selection): the page's row is the selection.
+    hovered_reads_the_selection_never_the_mouse = function()
         F.reset()
         local p = F.page({items = sb(48), focused = 1})
         local l = make(p)
@@ -426,28 +571,132 @@ return run('list', {
         p.lv.select(3)
         eq((l.hovered()), nil)
         p.lv.hover(50)
-        eq(l.hovered().id, 'custom:c3', 'the mouse on our row 3')
+        local row, at, s = l.hovered()
+        eq(row, nil, "the mouse on our row 3, the selection on SB's row") eq(at, 3) eq(s, 3)
         p.lv.select(48)
-        eq(l.hovered().id, 'custom:c1', 'the pad moved last')
+        eq(l.hovered().id, 'custom:c1', 'the pad moved the selection')
+        p.lv.hover(51)
+        eq(l.hovered().id, 'custom:c1', 'a mouse move: still the selection')
         p.lv.hover(nil)
         eq(l.hovered().id, 'custom:c1')
     end,
-    -- Measured in game (a click with the pointer jumped onto a row wore the selected one): a click's row is the entry
-    -- the pointer hovers now; the selection never stands in for it.
-    under_reads_the_row_under_the_pointer_only = function()
+    -- Measured in game (a click with the pointer jumped onto a row wore the selected one). Task OL8f (game test of
+    -- ec0cc68b4: no drawn entry ever read hovered): a press's row is SB's selected one, when the pointer's place can be
+    -- on it. A hover must name it too.
+    pressed_reads_the_row_by_place_and_selection = function()
         F.reset()
+        local ROWS = require('closet.equip.region_list').ROWS
         local p = F.page({items = sb(48), focused = 1})
         local l = make(p)
         l.tick()
+        p.lv.first, p.lv.shown = 45, 9
+        local function at(d) return 845, ROWS.y + d * ROWS.pitch end
+        local x, y = at(4.5)
         p.lv.select(49)
-        local r, i = l.under()
-        eq(r, nil, 'no hover: no row, the selection not used') eq(i, -1)
+        local r, i, cause, line = l.pressed(x, y, ROWS)
+        eq(r and r.id, 'custom:c2', cause) eq(i, 49) eq(cause, nil)
+        eq(line, 'pointer 845,1231, entries 45 to 53 of 58 drawn, row by place 49 or 50, hovered none, SB selected 49')
+        p.lv.select(50) eq((l.pressed(x, y, ROWS) or {}).id, 'custom:c3', 'the list on a part of a row')
+        for _, s in ipairs({48, 51}) do
+            p.lv.select(s)
+            r, i, cause = l.pressed(x, y, ROWS)
+            eq(r, nil) eq(i, -1) eq(cause, 'the row at the pointer is not the selected one')
+        end
+        p.lv.select(49) p.lv.hover(49)
+        eq((l.pressed(x, y, ROWS) or {}).id, 'custom:c2', 'hovered too')
+        eq((l.pressed(nil, nil, ROWS) or {}).id, 'custom:c2', 'no pointer read: the hover')
+        eq((l.pressed(ROWS.x + ROWS.w + 20, y, ROWS)), nil, 'the scrollbar, the hover left behind')
         p.lv.hover(50)
-        r, i = l.under()
-        eq(r.id, 'custom:c3', 'our row under the pointer') eq(i, 50)
-        p.lv.hover(3)
-        r, i = l.under()
-        eq(r, nil, "SB's row") eq(i, 3)
+        r, i, cause = l.pressed(x, y, ROWS)
+        eq(r, nil, 'another row hovered') eq(i, -1) eq(cause, 'the hovered row is not the selected one')
+        p.lv.hover(nil)
+        eq((l.pressed(nil, nil, ROWS)), nil, 'no pointer, no hover')
+        x, y = at(2.5)
+        p.lv.select(47)
+        r, i = l.pressed(x, y, ROWS)
+        eq(r, nil, "SB's row") eq(i, 47)
+        p.lv.select(nil)
+        eq(select(3, l.pressed(x, y, ROWS)), 'SB selected no row')
+    end,
+    -- SB's blanks after the last row, the list perhaps scrolled by a part of a row: the last row counts only when the
+    -- press moved the selection onto it, was shown to be on it before, or it reads hovered.
+    a_press_that_may_be_on_a_blank_is_no_row = function()
+        F.reset()
+        local ROWS = require('closet.equip.region_list').ROWS
+        local items = sb(3)
+        for _ = 1, 5 do items[#items + 1] = F.blank() end
+        local p = F.page({items = items, focused = 1})
+        local l = make(p, {n = 1})
+        l.tick()
+        local lv = p.lv
+        for i = #lv.items, 1, -1 do -- SB writes its blanks after the other items.
+            if lv.items[i]:GetClass() == F.EMPTY then
+                local x = table.remove(lv.items, i); lv.items[#lv.items + 1] = x
+            end
+        end
+        l.tick()
+        eq(lv:GetNumItems(), 9)
+        lv.select(3)
+        local function at(d, was)
+            local r, i, cause = l.pressed(845, ROWS.y + d * ROWS.pitch, ROWS, was)
+            return r and r.id or cause, i
+        end
+        eq(at(3.2), 'custom:c1', 'its upper part: no blank can be there')
+        eq(at(3.5), 'the pointer may be on no row')
+        eq(at(3.5, 3), 'the pointer may be on no row', 'selected before the press')
+        eq(at(3.5, 0), 'custom:c1', 'the press moved the selection')
+        eq(at(3.5, true), 'custom:c1', 'its first press was shown')
+        lv.hover(3) eq(at(3.5), 'custom:c1', 'hovered')
+        lv.hover(nil)
+        for _, was in ipairs({false, true, 0}) do eq(at(4.5, was), 'no row under the pointer', 'a blank') end
+    end,
+    -- The limit of List.pressed, pinned: no read gives the part of a row a long list rests on, also at its top. So the
+    -- space between two rows is not told from them: a press there with no hover counts on the selected row beside it.
+    -- Turn these checks round once the scroll offset is read.
+    a_press_between_two_rows_of_a_long_list_counts_on_the_selected_one = function()
+        local ROWS = require('closet.equip.region_list').ROWS
+        for _, first in ipairs({0, 10}) do
+            for _, total in ipairs({9, 40}) do
+                if first + 8 < total then
+                    local y = ROWS.y + 5 * ROWS.pitch - ROWS.gap / 2 -- Under the fifth drawn row, its list at rest.
+                    local function at(sel, was)
+                        return (List.pressed({x = 845, y = y, was = was, sel = sel, hovers = {}, first = first,
+                            last = first + 8, total = total, filled = total}, ROWS))
+                    end
+                    for _, was in ipairs({false, first + 4}) do
+                        eq(at(first + 4, was), first + 4, 'the row above the space')
+                    end
+                    eq(at(first + 5), first + 5, 'the row below it')
+                    eq(at(first + 3), nil) eq(at(first + 6), nil, 'no other row')
+                end
+            end
+        end
+        -- A list too short to scroll rests on whole rows: the space is no row.
+        eq((List.pressed({x = 845, y = ROWS.y + 5 * ROWS.pitch - ROWS.gap / 2, sel = 4, hovers = {}, first = 0, last = 7,
+            total = 8, filled = 8}, ROWS)), nil)
+    end,
+    -- RegionList.ROWS is measured on 16:9 screens. A press that moved the selection onto the row that reads hovered was
+    -- on it, wherever the list is drawn. In every other case the place must hold the row.
+    a_press_that_moved_the_selection_onto_the_hovered_row_needs_no_place = function()
+        local ROWS = require('closet.equip.region_list').ROWS
+        local function at(x, y, sel, was, hover, filled)
+            local i, cause = List.pressed({x = x, y = y, was = was, sel = sel, hovers = {hover}, first = 0, last = 8,
+                total = 40, filled = filled or 40}, ROWS)
+            return i or cause
+        end
+        local y = ROWS.y + 4 * ROWS.pitch + 80
+        for _, p in ipairs({{1799, y}, {845, 200}, {845, 2100}, {845, y + 3 * ROWS.pitch}}) do
+            eq(at(p[1], p[2], 4, 2, 4), 4, 'moved from row 2 onto the hovered row')
+            eq(at(p[1], p[2], 4, true, 4), 4, 'its double click')
+        end
+        for _, was in ipairs({4, -1, false}) do
+            eq(at(1799, y, 4, was, 4), 'no row under the pointer', 'not shown to have moved: ' .. tostring(was))
+        end
+        eq(at(1799, y, 4, nil, 4), 'no row under the pointer', 'the selection before not known')
+        eq(at(1799, y, 4, 2), 'no row under the pointer', 'no hover')
+        eq(at(1799, y, 4, 2, 5), 'no row under the pointer', 'another row hovered')
+        eq(at(845, y, 4, 2, 5), 'the hovered row is not the selected one')
+        eq(at(1799, y, 4, 2, 4, 4), 'no row under the pointer', "one of SB's blanks")
     end,
     -- After a refill (the filter, a favourite) the page puts the selection back on the row with the same id.
     select_id_selects_our_row_after_a_refill = function()
@@ -1035,7 +1284,10 @@ return run('list', {
         if not good then error(why, 0) end
     end,
     -- Closet/equip/rows.lua over the real model for 600 suits (about twice the 313 of the game check's index)
-    -- takes less than the 8 ms closet budget (2 List.BUDGET) in lua5.4, so the rows stage is no frame spike.
+    -- takes less than the 8 ms closet budget (2 List.BUDGET) in lua5.4, so the rows stage is no frame spike. The
+    -- check counts Lua VM instructions. os.clock also counted the time a loaded machine stalled the test (issue #199:
+    -- 2.5 ms alone, 23 to 55 ms beside 16 memory-bound processes). Alone on this PC lua5.4 ran the 200 000
+    -- instructions of one call in 2.5 ms (2026-12-18), about 80 million a second: 8 ms is about 640 000.
     the_rows_stage_of_600_fits_fits_the_budget = function()
         package.loaded.UEHelpers = package.loaded.UEHelpers or {GetPlayer = function() return nil end}
         local Model, Slots, Fits = require('closet.ui.model'), require('closet.slots'), require('closet.fits')
@@ -1054,15 +1306,12 @@ return run('list', {
                 presets = {list = function() return {} end, is_fav = function() return false end}})
             local w = {reset = 'R', make_thumbs = 'M', clear_thumbs = 'C', stock = '(s)'}
             Rows.list(m, 'suit', {words = w})
-            local rows
-            local each = math.huge -- The fastest of five: other programs' load only ever adds time.
-            for _ = 1, 5 do
-                local t0 = os.clock()
-                rows = Rows.list(m, 'suit', {words = w, owned = {}, choices = {}})
-                each = math.min(each, os.clock() - t0)
-            end
+            local ins = 0
+            debug.sethook(function() ins = ins + 100 end, '', 100)
+            local rows = Rows.list(m, 'suit', {words = w, owned = {}, choices = {}})
+            debug.sethook()
             eq(#rows, 603, 'every suit and the three action rows')
-            ok(each < 2 * BUDGET, ('Rows.list of 600 suits: %.1f ms'):format(each * 1000))
+            ok(ins < 2 * BUDGET * 80e6, ('Rows.list of 600 suits: %d Lua instructions'):format(ins))
         end)
         Fits.BY_ID, Fits.PACKS = by, was
         if not good then error(why, 0) end
@@ -1133,6 +1382,27 @@ return run('list', {
         eq(l.worn_alias(), 'BS_3')
         local _, at = l.worn_alias()
         eq(at, 3, 'the engine index of SB\'s worn row')
+    end,
+    -- Task OL8i: SB's own equipped row by its index and by the selection. Our worn row is none.
+    sbs_equipped_row_is_known_at_an_index_and_at_the_selection = function()
+        F.reset()
+        local p = F.page({items = sb(4), focused = 1})
+        local l = make(p, {rows = function()
+            local r = F.rows(3)
+            r[2].worn = true
+            return r
+        end})
+        eq(l.own_at(1), false, 'no list read yet') eq(l.own_selected(), false)
+        l.tick()
+        p.lv.items[2].Equiped = true
+        eq(l.own_at(1), true) eq(l.own_at(0), false) eq(l.own_at(-1), false) eq(l.own_at(nil), false)
+        eq(p.lv.items[6].Equiped, true) eq(l.own_at(5), false, 'our worn row')
+        for i, want in pairs({[1] = false, [2] = true, [3] = false, [6] = false}) do
+            p.lv.sel = p.lv.items[i]
+            l.tick(); eq(l.own_selected(), want, 'item ' .. i .. ' selected')
+        end
+        p.lv.sel = nil; l.tick(); eq(l.own_selected(), false, 'nothing selected')
+        l.forget(); eq(l.own_at(1), false, 'after forget') eq(l.own_selected(), false)
     end,
     -- Measured in game: the Equiped flags are read once a pass; a new pass reads them again.
     worn_alias_reads_the_rows_once_a_pass = function()
@@ -1540,9 +1810,9 @@ return run('list', {
             local row, at = l.hovered()
             eq(row.id, 'custom:bw') eq(at, 5)
             lv.select(0) l.hovered()
-            lv.hover(5) -- The mouse on our row.
+            lv.hover(5) -- The mouse on our row. Task OL8: the selection (SB's row 0) is the row read.
             row, at = l.hovered()
-            eq(row.id, 'custom:bw', 'the mouse') eq(at, 5)
+            eq(row, nil, 'the mouse is no selection') eq(at, 0)
             eq(said("equip: drone list holds 4 blank row(s) of SB's (SBListViewEmptyItem) after 5 SB row(s): not SB "
                 .. 'rows'), 1, table.concat(spy.logs, ' | '))
             -- Adam's list with no row of SB's: blanks alone; its kind by its button, no row copied from a blank.
@@ -2059,8 +2329,15 @@ return run('list', {
             shown = {e3, e1}
             read(1)
             eq(g3.vis, 0, "SB's row in our old entry: its stars back")
+            -- Task OL8e (game test of 6cd99afb8: SB's stars on a row of ours and none on SB's row): the same entries in the
+            -- same order draw each other's rows.
+            e1.item = p.lv.items[3]
+            read(1)
+            eq(g1.vis, 2, "our row in SB's row's entry: the stars Hidden") eq(g3.vis, 0, "SB's row keeps its stars")
+            e1.item, e3.item = p.lv.items[1], p.lv.items[3]
+            read(1)
+            eq(g1.vis, 0, "swapped: SB's row has its stars") eq(g3.vis, 2, 'our row has none')
             -- Our row back in that entry and selected: white again; stop writes nothing on the entries it frees.
-            e3.item = p.lv.items[3]
             p.lv.select(2)
             i3.ColorAndOpacity = {R = 0.1, G = 0.1, B = 0.1, A = 1}
             read(1)
@@ -2072,6 +2349,168 @@ return run('list', {
             ok(log:find("equip: SB's grade stars hidden on our rows' entries (1 Image(s) an entry)", 1, true), log)
             ok(log:find('equip: our picture on the selected entry drew ColorAndOpacity', 1, true), log)
             ok(log:find("equip: the entry our picture left keeps SB's style, no colour given back", 1, true), log)
+        end)
+        List.clock = clock
+        if not good then error(why, 0) end
+    end,
+    -- Game test of 5f30b9edc (screenshots 08 and 11): SB's stars on rows of ours and none on SB's Planet Diving until
+    -- the wheel or a key. Our own redraw (a mark, a row's picture read, a name's words) puts every entry in SB's pool.
+    -- SB draws them again with other rows. The reads after it were still ones, which read no drawn entry.
+    our_own_redraw_reads_the_stars_again_with_no_input = function()
+        local clock, t, pass = List.clock, 0, 0
+        List.clock = function() return t end
+        local good, why = pcall(function()
+            for _, by in ipairs({'mark', 'icon', 'icon, one entry a read'}) do
+                F.reset()
+                List.BUDGET = by:find('one entry', 1, true) and -1 or math.huge -- -1: a read walks one entry.
+                List.redrawn_said = nil
+                local p = F.page({items = sb(1), focused = 1})
+                local lv, room = p.lv, true
+                F.pooled(lv, function(e)
+                    local grade = F.panel('Image_Grade')
+                    grade.Brush = {ResourceObject = F.obj('grade_3')}
+                    local root = F.panel('Overlay')
+                    root:AddChild(grade)
+                    e.grade, e.WidgetTree = grade, F.obj('WidgetTree', {RootWidget = root})
+                end)
+                local l, spy = make(p, {n = 3, pass = function() return pass end, room = function() return room end,
+                    icon = function(r) return by ~= 'mark' and "Texture2D'/G/" .. r.id .. "'" or nil end})
+                local function read(n, still)
+                    for _ = 1, n do pass = pass + 1; t = t + 0.1; l.tick(still); lv:paint() end
+                end
+                -- The rows whose entry is wrong: SB's without its stars, ours with SB's.
+                local function wrong()
+                    local out = {}
+                    for i, e in ipairs(lv:GetDisplayedEntryWidgets()) do
+                        if e.grade.vis ~= (e.item.DataIndex == -1 and 2 or 0) then out[#out + 1] = i end
+                    end
+                    return out
+                end
+                if by ~= 'mark' then room = false end -- The pictures wait for a pass with room.
+                read(List.BUDGET < 0 and 16 or 12) -- One step a read: an entry's walk takes up to 3 reads.
+                eq(#lv:GetDisplayedEntryWidgets(), 4, by .. ": SB's row and 3 of ours drawn")
+                F.calls = {}
+                if by == 'mark' then l.mark('Equiped', function(r) return r.id == 'custom:c2' end) lv:paint()
+                else room = true end
+                read(12, true) -- The input is over: still reads.
+                ok(F.count('RegenerateAllEntries') >= 1, by .. ': a redraw of ours')
+                same(wrong(), {}, by .. ': every star as its row has it')
+                local n = 0
+                for _, m in ipairs(spy.logs) do if m:find('equip: our redraw gave drawn entries other rows', 1, true) then
+                    n = n + 1 end end
+                eq(n, 1, by .. ': said once')
+                -- Then still reads rest again.
+                local reads, shown = 0, lv.GetDisplayedEntryWidgets
+                lv.GetDisplayedEntryWidgets = function(x) reads = reads + 1; return shown(x) end
+                read(5, true) eq(reads, 0, by .. ': no drawn entry read on still reads')
+            end
+        end)
+        List.clock, List.BUDGET = clock, math.huge
+        if not good then error(why, 0) end
+    end,
+    -- Game log 23:51:17 of 5f30b9edc: the same wrong stars at the first open after boot and after SB rebuilt its list
+    -- (new items, none of ours). Our pictures wait for a pass with room, so our redraw for them comes with no input.
+    -- same pass: a hover read, a mark and a still read in one pass; the still read must see the redraw's entries, not
+    -- the ones the hover read kept.
+    the_stars_are_right_at_the_first_open_after_a_rebuild_and_in_one_pass = function()
+        local clock, t, pass = List.clock, 0, 0
+        List.clock = function() return t end
+        local good, why = pcall(function()
+            F.reset()
+            local p = F.page({items = sb(1), focused = 1})
+            local lv, room = p.lv, false
+            F.pooled(lv, function(e)
+                local grade = F.panel('Image_Grade')
+                grade.Brush = {ResourceObject = F.obj('grade_3')}
+                local root = F.panel('Overlay')
+                root:AddChild(grade)
+                e.grade, e.WidgetTree = grade, F.obj('WidgetTree', {RootWidget = root})
+            end)
+            local l = make(p, {n = 3, pass = function() return pass end, room = function() return room end,
+                icon = function(r) return "Texture2D'/G/" .. r.id .. "'" end})
+            local function read(n, still)
+                for _ = 1, n do pass = pass + 1; t = t + 0.1; l.tick(still); lv:paint() end
+            end
+            local function check(at)
+                local shown = lv:GetDisplayedEntryWidgets()
+                eq(#shown, 4, at .. ": SB's row and 3 of ours drawn")
+                for i, e in ipairs(shown) do
+                    eq(e.grade.vis, e.item.DataIndex == -1 and 2 or 0, at .. ': the stars of entry ' .. i)
+                end
+            end
+            read(2) room = true; F.calls = {}; read(12, true)
+            ok(F.count('RegenerateAllEntries') >= 1, 'first open: a redraw of ours with no input')
+            check('first open')
+            room = false
+            lv.items = sb(1); lv:RegenerateAllEntries(); lv:paint() -- SB's rebuild.
+            read(2) room = true; F.calls = {}; read(12, true)
+            ok(F.count('RegenerateAllEntries') >= 1, 'rebuild: a redraw of ours with no input')
+            check("SB's rebuild")
+            pass = pass + 1; t = t + 0.1
+            l.hovered() -- Keeps the pass's drawn entries.
+            l.mark('Equiped', function(r) return r.id == 'custom:c2' end)
+            l.tick(true) lv:paint()
+            read(12, true)
+            check('same pass')
+        end)
+        List.clock = clock
+        if not good then error(why, 0) end
+    end,
+    -- Game test of 5f30b9edc (screenshot 12): after F to By Name SB's list lit Planet Diving while its detail panel
+    -- kept our old row's name. F is no input of ours. SB's sort moved its SortIndex and its selection. It writes each
+    -- row's data into the item already at that index and refreshes, it never clears the list (list.lua's split has the
+    -- Ghidra read), so the same items stay at the same places and the still reads kept the last hover. The refresh may
+    -- draw other rows in the entries, so the stars are read again. late: SB selects two reads later.
+    sbs_own_sort_is_read_with_no_input = function()
+        local clock, t, pass = List.clock, 0, 0
+        List.clock = function() return t end
+        local good, why = pcall(function()
+            for _, late in ipairs({false, true}) do
+                local by = late and 'late: ' or 'at once: '
+                F.reset()
+                List.sorted_said = nil
+                local p = F.page({items = sb(1), focused = 1})
+                p.inven.SortIndex = 0
+                local lv = p.lv
+                F.pooled(lv, function(e)
+                    local grade = F.panel('Image_Grade')
+                    grade.Brush = {ResourceObject = F.obj('grade_3')}
+                    local root = F.panel('Overlay')
+                    root:AddChild(grade)
+                    e.grade, e.WidgetTree = grade, F.obj('WidgetTree', {RootWidget = root})
+                end)
+                local l, spy = make(p, {n = 3, pass = function() return pass end})
+                local function read(n, still)
+                    for _ = 1, n do pass = pass + 1; t = t + 0.1; l.tick(still); lv:paint() end
+                end
+                read(6)
+                lv.select(2)
+                read(6)
+                eq((l.hovered(true)).id, 'custom:c2', by .. 'our row selected')
+                eq(p.title.t, 'Ours 2', by .. 'its name in the panel')
+                read(12, true)
+                local function sbs() lv.select(0); p.title.t = 'Planet Diving' end
+                p.inven.SortIndex = 1
+                lv:RegenerateAllEntries() -- SB's own.
+                if not late then sbs() end
+                lv:paint()
+                read(2, true)
+                if late then sbs() end
+                read(12, true)
+                eq(p.title.t, 'Planet Diving', by .. "SB's row named in the panel")
+                eq(l.hovered(true), nil, by .. "SB's row is the row read") eq(l.selected(true), nil, by .. 'none of ours')
+                for i, e in ipairs(lv:GetDisplayedEntryWidgets()) do
+                    eq(e.grade.vis, e.item.DataIndex == -1 and 2 or 0, by .. 'the stars of entry ' .. i)
+                end
+                local n = 0
+                for _, m in ipairs(spy.logs) do
+                    if m:find("equip: SB's sort (SortIndex 0 to 1) with no input: the list read as after input", 1, true) then
+                        n = n + 1 end end
+                eq(n, 1, by .. 'said once')
+                local reads, shown = 0, lv.GetDisplayedEntryWidgets
+                lv.GetDisplayedEntryWidgets = function(x) reads = reads + 1; return shown(x) end
+                read(5, true) eq(reads, 0, by .. 'the still reads rest again')
+            end
         end)
         List.clock = clock
         if not good then error(why, 0) end
@@ -2215,6 +2654,116 @@ return run('list', {
         List.clock, List.BUDGET = clock, math.huge
         if not good then error(why, 0) end
     end,
+    -- Measured in game (l_names 54 to 65 ms, once for each entry widget that first drew a row of ours; no pass of
+    -- the list may hold a frame that long): one entry of SB's entry class is walked, at most List.BUDGET s a step, a
+    -- step a frame. Each other entry of the class has its stars Hidden and its selected picture drawn white at the
+    -- places that walk found, with no walk of its own. shown: the entries drawn at first.
+    an_entry_class_is_walked_once_in_steps_of_the_budget = function()
+        local clock, t, pass = List.clock, 0, 0
+        List.clock, List.BUDGET, List.PLACES = function() return t end, BUDGET, {}
+        local good, why = pcall(function()
+            F.reset()
+            local p = F.page({items = sb(1, 9), focused = 5})
+            local l = List.new({master = function() return p.master end, log = function() end,
+                pass = function() return pass end, rows = function() return F.rows(5) end,
+                icon = function(row) return "Texture2D'/G/" .. row.id .. "'" end,
+                placeholder = function() return "Texture2D'/G/glyph'" end})
+            local walked, longest, frames = 0, 0, 0 -- Widgets walked; the longest step; the frames run.
+            local function timed(f) local t0 = t; f(); longest = math.max(longest, t - t0) end
+            local function read() pass = pass + 1; t = t + 0.05; timed(l.tick) end
+            for _ = 1, 4 do read() end
+            eq(ours(p.lv), 5)
+            local class = F.obj('WB_Entry_C')
+            local grades, icons, shown = {}, {}, {}
+            for i = 2, 6 do
+                -- A tree of 178 panels at 0.3 ms each (as in game): the picture and the stars two levels down.
+                local root, box = F.panel('Overlay'), F.panel('Box')
+                local widgets = {root, box}
+                for k = 1, 88 do
+                    local a, b = F.panel('Pad' .. k), F.panel('In' .. k)
+                    a:AddChild(b); root:AddChild(a)
+                    widgets[#widgets + 1], widgets[#widgets + 2] = a, b
+                end
+                local img, grade = F.panel('Image_Icon'), F.panel('Image_Grade')
+                img.Brush = {ResourceObject = F.obj('Texture2D',
+                    {GetFullName = function() return 'Texture2D /G/' .. F.rows(5)[i - 1].id end})}
+                img.ColorAndOpacity = {R = 0.1, G = 0.1, B = 0.1, A = 1}
+                function img:SetColorAndOpacity(c) self.ColorAndOpacity = c end
+                grade.Brush = {ResourceObject = F.obj('grade_3')}
+                box:AddChild(img); box:AddChild(grade); root:AddChild(box)
+                for _, w in ipairs(widgets) do
+                    local count = w.GetChildrenCount
+                    function w:GetChildrenCount() walked, t = walked + 1, t + 0.0003; return count(self) end
+                end
+                icons[#icons + 1], grades[#grades + 1] = img, grade
+                shown[#shown + 1] = F.obj('Entry', {item = p.lv.items[i], IsHovered = function() return false end,
+                    GetClass = function() return class end, WidgetTree = F.obj('WidgetTree', {RootWidget = root})})
+            end
+            function p.lv:GetDisplayedEntryWidgets() return shown end
+            local function hidden() local n = 0 for _, g in ipairs(grades) do if g.vis == 2 then n = n + 1 end end return n end
+            read()
+            eq(hidden(), 0, 'the first walk is not over in one read')
+            while l.filling() and frames < 60 do frames = frames + 1; t = t + 0.016; timed(l.fill_step) end
+            ok(frames >= 10 and frames < 40, frames .. ' frames for the walk')
+            for _ = 1, 3 do read() end
+            eq(hidden(), 5, "every entry's stars Hidden")
+            eq(walked, 178, 'one entry walked')
+            ok(longest <= 0.0065, ('the longest step %.1f ms'):format(longest * 1000))
+            -- The mouse selects a row whose entry was never walked: white in that read.
+            p.lv.select(4)
+            read()
+            eq(icons[4].ColorAndOpacity.R, 1, 'the selected picture drawn white at once')
+            eq(walked, 178, 'by its place, no walk')
+        end)
+        List.clock, List.BUDGET = clock, math.huge
+        if not good then error(why, 0) end
+    end,
+    -- An entry of the same class whose tree does not read as the places say (another widget there, or no grade
+    -- texture) is walked itself: its own stars are Hidden, the widget at the place is left alone.
+    an_entry_that_does_not_match_the_places_is_walked = function()
+        List.PLACES = {}
+        local class = F.obj('WB_Entry_C')
+        local function entry(first)
+            local grade, other, root = F.panel('Image_Grade'), F.panel(first or 'Image_Other'), F.panel('Overlay')
+            grade.Brush, other.Brush = {ResourceObject = F.obj('grade_3')}, {ResourceObject = F.obj('frame')}
+            root:AddChild(first and other or grade) root:AddChild(first and grade or other)
+            return F.obj('Entry', {GetClass = function() return class end,
+                WidgetTree = F.obj('WidgetTree', {RootWidget = root})}), grade, other
+        end
+        local e1, g1 = entry()
+        local e2, g2, o2 = entry('Image_Other') -- Another name at the place.
+        local e3, g3, o3 = entry('Image_Grade') -- The same name, no grade texture.
+        for i, x in ipairs({{e1, g1}, {e2, g2, o2}, {e3, g3, o3}, {(entry())}}) do
+            local n, found = List.stars(x[1], true)
+            eq(n, 1, 'entry ' .. i) eq(found, 1, 'entry ' .. i)
+            if x[2] then eq(x[2].vis, 2, 'entry ' .. i .. ': its own stars Hidden') end
+            if x[3] then eq(x[3].vis, 0, 'entry ' .. i .. ': the other widget left alone') end
+        end
+    end,
+    -- A walk in steps goes on only while its entry lives: one freed between two steps is not read on.
+    a_walk_stops_when_its_entry_is_freed = function()
+        local clock, t = List.clock, 0
+        List.clock, List.BUDGET, List.PLACES = function() return t end, BUDGET, {}
+        local good, why = pcall(function()
+            local root = F.panel('Overlay')
+            local all = {root}
+            for k = 1, 30 do all[#all + 1] = F.panel('Pad' .. k); root:AddChild(all[#all]) end
+            for _, w in ipairs(all) do
+                local count = w.GetChildrenCount
+                function w:GetChildrenCount() t = t + 0.001; return count(self) end
+            end
+            local e = F.obj('Entry', {WidgetTree = F.obj('WidgetTree', {RootWidget = root})})
+            eq(List.stars(e, true, nil, nil, true), nil, 'the walk goes on at the next step')
+            ok(next(List.WALKS), 'kept')
+            F.touched = 0
+            for _, w in ipairs(all) do F.free(w) end
+            F.free(e)
+            List.walk_on()
+            eq(next(List.WALKS), nil, 'dropped') eq(F.touched, 0, 'no freed widget read')
+        end)
+        List.clock, List.BUDGET = clock, math.huge
+        if not good then error(why, 0) end
+    end,
     a_comrade_list_opens_on_its_worn_closet_outfit = function()
         F.reset()
         local items = sb(3, 9)
@@ -2238,14 +2787,37 @@ return run('list', {
         eq(l.mark('Equiped', function(r) return r.fit == 'a' end), false, "SB's badge stays off")
         eq(a.Equiped, true) eq(b.Equiped, false, 'the badge moved') eq(items[2].Equiped, false)
         eq(F.count('RegenerateAllEntries'), before + 1, 'the moved badge drawn at once')
+        -- Task OL8i: the row SB has equipped stays known while its badge is off.
+        eq(l.own_at(1), true, "SB's equipped row, its badge off") eq(l.own_at(0), false) eq(l.own_at(4), false)
+        p.lv.sel = items[2]; l.tick(); eq(l.own_selected(), true)
+        p.lv.sel = items[1]; l.tick(); eq(l.own_selected(), false)
         eq(l.mark('Equiped', function() return false end), true, 'the closet outfit off')
         eq(items[2].Equiped, true, "SB's badge back") eq(l.worn_alias(), 'BS_1')
+        eq(l.own_at(1), true) eq(l.own_at(0), false)
         eq(l.aim(nil), false, 'nothing taken off: nothing to give back')
         -- LB/RB to Adam's Clothes in the same list: it opens on his own worn row.
         local adam = sb(3, 10)
         p.lv.items, p.lv.sel = adam, nil
         eq(l.tick(), 'adam')
         eq(l.aim('b'), false, 'no SB badge on his list') eq(p.lv.sel, p.lv.items[5], 'his list opens on his worn row')
+    end,
+    -- Task OL8l: SB equips another row while ours stays worn (one click, page.lua pace.settle_new): with our marks taken
+    -- off and set again its new badge goes off too, and that row is SB's own from then on.
+    sbs_new_badge_under_our_worn_row_goes_off_as_the_first_one_did = function()
+        F.reset()
+        local items = sb(3, 9)
+        items[2].Equiped = true
+        local p = F.page({items = items, focused = 5})
+        local l = make(p, {rows = function() return {{id = 'custom:a', text = 'A', fit = 'a', worn = true}} end})
+        eq(l.tick(), 'lily') eq(l.aim('a'), true)
+        items[1].Equiped, p.lv.sel = true, items[1]; l.tick()
+        eq(l.worn_alias(), 'BS_0', "SB's new badge")
+        l.mark('Equiped', function() return false end)
+        eq(l.mark('Equiped', function(r) return r.fit == 'a' end), true)
+        eq(items[1].Equiped, false) eq(items[2].Equiped, false) eq(p.lv.items[4].Equiped, true)
+        eq(l.own_at(0), true, "SB's row now") eq(l.own_at(1), false)
+        eq(l.mark('Equiped', function() return false end), true, 'ours off')
+        eq(l.worn_alias(), 'BS_0') eq(items[2].Equiped, false)
     end,
     -- Game check of d2520ba1c: Lily's worn row, the 9th, opened half under the list's bottom edge
     -- (ScrollItemIntoView). The offset puts it on the last whole row.
@@ -2302,11 +2874,22 @@ return run('list', {
             fresh[2].Equiped = true
             p.lv.items = fresh -- SB's refill: its badge back, our rows gone.
             eq(l.tick(), 'lily') eq(l.filling(), true)
-            eq(l.worn_alias(), 'BS_1', "SB's badge back meanwhile") eq(l.settling(), true, 'settles while it fills')
+            eq(l.worn_alias(), 'BS_1', "SB's badge back meanwhile") eq(l.settling(), 'BS_1', 'settles while it fills')
             eq(l.aim('b'), false, 'no aim before the fill ends')
             while l.filling() do l.fill_step() end
             eq(l.aim('b'), true, 'the filled list: badge off again') eq(fresh[2].Equiped, false)
             eq(l.settling(), false)
+            -- SB equipped another item after one click, read in the fill: the page's marks then (pace.settle_new) take
+            -- the new badge off as the first one, at the latest once the list is filled.
+            fresh = sb(3, 9)
+            fresh[3].Equiped = true
+            p.lv.items = fresh
+            eq(l.tick(), 'lily') eq(l.settling(), 'BS_1') eq(l.worn_alias(), 'BS_2')
+            l.mark('Equiped', function() return false end)
+            l.mark('Equiped', function(r) return r.fit == 'b' end)
+            while l.filling() do l.fill_step() end
+            l.aim('b')
+            eq(l.worn_alias(), nil, "SB's new badge off") eq(fresh[3].Equiped, false) eq(l.own_at(2), true)
             p.lv.items = sb(3, 10)
             eq(l.tick(), 'adam') eq(l.settling(), false, "Lily's badge is not Adam's list's")
         end)

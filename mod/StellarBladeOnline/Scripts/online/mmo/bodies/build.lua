@@ -20,11 +20,14 @@
 -- writes bDisablePostProcessBlueprint +0xbf2 bit 0; Ghidra, build 26123051). The name tag (DESIGN 10.7): a text line
 -- on the body mesh 200 cm over her feet, as the partner's (online/partner/puppet.lua). Gear (DESIGN 10.2): by the gear
 -- bits of sbo-realm-bodies.txt (online/mmo/bodies/feed.h), EVE's sword or gun mode's rifle at the hand socket on the
--- full tier, the bike under her on both tiers; each made once on the body, shown and hidden after, never ticking (its
--- reference pose: no wheel motion), each lit as her own Mesh like the body. The body bench's switches (DESIGN 13, sbo
--- realm benchset) on the full tier: post off sets the post-process AnimBP off as on the simple tier, hair off clears
--- the hair AnimBPs, springs off sets the Alpha of each SB spring bone node of the realm AnimBP (a struct property
--- AnimGraphNode_SpringBone* of its class, UE4SS reflection) to 0, springs on back to the Alpha read first.
+-- full tier, the bike under her on both tiers; each made once on the body, shown and hidden after, the rifle and the
+-- bike never ticking (their reference pose: no wheel motion), each lit as her own Mesh like the body. The sword (#240,
+-- DESIGN 3): one component in hand or folded in her hair, moved between the two sockets; single node, ticking, on SB's
+-- unfold or fold clip; the edge material's Opacity as SB's fold and unfold Shows leave it. The body bench's switches
+-- (DESIGN 13, sbo realm benchset) on the full tier: post off sets the post-process AnimBP off as on the simple tier,
+-- hair off clears the hair AnimBPs, springs off sets the Alpha of each SB spring bone node of the realm AnimBP (a
+-- struct property AnimGraphNode_SpringBone* of its class, UE4SS reflection) to 0, springs on back to the Alpha read
+-- first.
 -- o: find(path) -> a class; identity() -> an identity transform; valid(object) -> it or nil; value(v) -> v unwrapped;
 -- label(actor, size) -> a text component (core/unreal.lua's U.label).
 local Build={}
@@ -37,12 +40,19 @@ Build.TAG_SIZE,Build.TAG_HEIGHT=18,200 -- cm: the tag's letters and its height o
 -- The realm AnimBP's variables the native part writes: number ones, then bools (offset and byte mask).
 Build.NUMBERS={speed='Speed',direction='Direction',mode='Mode',jump_kind='JumpKind',roll='Roll'}
 Build.BOOLS={sprint='Sprint',battle='Battle',lock_on='LockOn',rifle='Rifle',wallslide='Wallslide'}
--- The gear bits (feed.h's kGearSword, kGearRifle, kGearBike) and where each piece goes.
-Build.SWORD,Build.RIFLE,Build.BIKE=1,2,4
+-- The gear bits (feed.h's kGearSword, kGearRifle, kGearBike, kGearHair) and where each piece goes.
+Build.SWORD,Build.RIFLE,Build.BIKE,Build.HAIR=1,2,4,8
+-- The sword's pose (#240, DESIGN 3; pak, build 26123051, two parsers). The weapon Show starts with the body Show, whose
+-- attach key fires at 0.363 s (Eve_Swording, tag Sword) or 0.337 s (Eve_Drawing, tag Draw): the fold clip Weapon_End
+-- stands at 0.363 s then; the unfold clip Weapon_Start, played from 0.2 s, at 0.337 s. A sword not shown before starts
+-- at its clip's end (Weapon_End 3.4666667 s, Weapon_Start 1.5 s: one parser). Its material 1 is the edge,
+-- CH_W_Sword_02_Blade_Edge (one parser), whose scalar Opacity Eve_FoldSword takes to 0 and Eve_UnFoldSword back to 1.
+Build.FOLD_AT,Build.DRAW_AT,Build.FOLD_END,Build.DRAW_END=0.363,0.337,3.4666667,1.5
+Build.EDGE,Build.OPACITY=1,'Opacity'
 -- online.mmo's copy of vehicles/bike/ride.lua's SEAT and SEAT_PITCH (December 2026): the bike relative to her main
 -- mesh, cm and degrees (SD20's attach tracks).
 Build.BIKE_SEAT,Build.BIKE_PITCH={X=1.53,Y=0.52,Z=2.95},0.69
-local GEAR={{key='sword',bit=Build.SWORD,hand=true},{key='rifle',bit=Build.RIFLE,hand=true},
+local GEAR={{key='sword',bit=Build.SWORD|Build.HAIR,hand=true},{key='rifle',bit=Build.RIFLE,hand=true},
     {key='bike',bit=Build.BIKE}}
 local ACTOR,SCENE,SKINNED='/Script/Engine.Actor','/Script/Engine.SceneComponent','/Script/Engine.SkeletalMeshComponent'
 -- online.mmo's copy of characters/fit.lua's Fit.look (December 2026), without the shadow: a realm body's shadow is its
@@ -129,12 +139,12 @@ function Build.new(o)
     end
     -- spec: {body=, physics=, materials={{slot=, object=}}, face=, pieces={{mesh=, anim=, anim_path=, socket=, loc=,
     -- rot=, materials={{index=, object=}}, cloth=, acc=true on an earring or face accessory}}, loco=, anim_class=
-    -- (the realm AnimBP's class or nil), pony=true on an EVE body}. Returns {actor=, name=, path=, root=, body=,
-    -- anim=, abp=, tier='f', meshes=, lit=, lead=} (abp: it runs anim_class; false with why= when the class gave no
-    -- anim instance and the body went single-node; meshes: {c=, anim=, anim_path=, acc=} each, the body first, each
-    -- lit as her Mesh (look); anim_path: bodies.lua finds the class again before a tier change; lit: the words for
-    -- the log, nil without her Mesh; lead: her Mesh, which gear() lights its pieces as); raises with nothing left
-    -- behind.
+    -- (the realm AnimBP's class or nil), pony=true on an EVE body, hide_pony=true when her outfit hides her ponytail
+    -- (no sword in her hair then)}. Returns {actor=, name=, path=, root=, body=, anim=, abp=, hide_pony=, tier='f',
+    -- meshes=, lit=, lead=} (abp: it runs anim_class; false with why= when the class gave no anim instance and the
+    -- body went single-node; meshes: {c=, anim=, anim_path=, acc=} each, the body first, each lit as her Mesh (look);
+    -- anim_path: bodies.lua finds the class again before a tier change; lit: the words for the log, nil without her
+    -- Mesh; lead: her Mesh, which gear() lights its pieces as); raises with nothing left behind.
     function self.spawn(spec,eve)
         local actor=spawn_at(eve)
         local ok,got=pcall(function()
@@ -194,7 +204,7 @@ function Build.new(o)
             root:SetHiddenInGame(true,true) -- Until the native part's first placement.
             return {actor=actor,name=actor:GetFullName(),path=path_of(actor),root=root,body=body,anim=anim,
                 abp=abp,why=why,tier='f',meshes=meshes,loco=spec.loco,anim_class=spec.anim_class,pony=spec.pony,lit=lit,
-                lead=her}
+                lead=her,hide_pony=spec.hide_pony}
         end)
         if not ok then
             pcall(function() actor:K2_DestroyActor() end)
@@ -242,20 +252,45 @@ function Build.new(o)
         end
         h.tier=tier
     end
-    -- The gear of h for the bits (Build.SWORD, RIFLE, BIKE): meshes {sword=, rifle=, bike=} (nil: not loaded, never
-    -- drawn); hand the hand socket's name. The sword and the rifle only on the full tier (DESIGN 10.4: no weapon on the
-    -- simple one). Each piece lit as her Mesh (h.lead) when it is made: a refused call leaves it drawn as it is. Raises
-    -- on a failed call; a piece made stays on h.gear.
-    function self.gear(h,bits,meshes,hand)
+    -- The sword's pose at its place (#240): single node on the fold clip in her hair, the unfold clip in hand, played
+    -- once from where SB's clip stands at the attach key, or from its end when the sword was not shown; it holds the
+    -- last frame. Without the clip it keeps its pose. Its edge's Opacity 0 in the hair, 1 in hand.
+    local function pose(p,clips,hair,shown)
+        local clip=hair and clips.fold or clips.draw
+        if clip then
+            p.c:PlayAnimation(clip,false)
+            p.c:SetPosition(shown and (hair and Build.FOLD_AT or Build.DRAW_AT) or (hair and Build.FOLD_END or
+                Build.DRAW_END),false)
+        end
+        p.clip=clip
+        p.edge=p.edge or o.valid(p.c:CreateDynamicMaterialInstance(Build.EDGE,nil,FName('None')))
+        if p.edge then p.edge:SetScalarParameterValue(FName(Build.OPACITY),hair and 0 or 1) end
+    end
+    -- The gear of h for the bits (Build.SWORD, RIFLE, BIKE, HAIR): meshes {sword=, rifle=, bike=, fold=, draw=}
+    -- (nil: not loaded, never drawn; fold and draw the sword's clips); hand and hair the two sockets' names. The sword
+    -- and the rifle only on the full tier (DESIGN 10.4: no weapon on the simple one). The sword in her hair (bit 8
+    -- without bit 1) only with the fold clip, while her outfit shows a ponytail and her body mesh has the hair socket
+    -- (asked once: h.hair_socket). Each piece lit as her Mesh (h.lead) when it is made: a refused call leaves it drawn
+    -- as it is. Raises on a failed call; a piece made stays on h.gear.
+    function self.gear(h,bits,meshes,hand,hair)
         h.gear=h.gear or {}
+        bits=bits or 0
         for _,g in ipairs(GEAR) do
-            local want=(bits or 0)&g.bit~=0 and (h.tier=='f' or not g.hand) and meshes[g.key]~=nil
+            local want=bits&g.bit~=0 and (h.tier=='f' or not g.hand) and meshes[g.key]~=nil
+            local socket=g.hand and hand or nil
+            local in_hair=want and g.key=='sword' and bits&Build.SWORD==0
+            if in_hair then
+                socket=hair
+                if h.hair_socket==nil then h.hair_socket=h.body:DoesSocketExist(FName(hair))==true end
+                want=meshes.fold~=nil and not h.hide_pony and h.hair_socket
+            end
             local p=h.gear[g.key]
+            local was_on,was_at=p and p.on,p and p.socket
             if want and not p then
                 local c=add(h.actor,SKINNED)
-                on(h.body,c,g.hand and hand or nil)
+                on(h.body,c,socket)
                 c:SetCollisionEnabled(0)
-                c:SetComponentTickEnabled(false)
+                c:SetComponentTickEnabled(g.key=='sword') -- The sword's clips play; the others keep their pose.
                 c.VisibilityBasedAnimTickOption=Build.ONLY_WHEN_RENDERED
                 c:SetSkeletalMesh(meshes[g.key],true)
                 local lead=o.valid(h.lead)
@@ -264,9 +299,12 @@ function Build.new(o)
                     c:K2_SetRelativeLocationAndRotation(Build.BIKE_SEAT,{Pitch=Build.BIKE_PITCH,Yaw=0,Roll=0},false,{},
                         false)
                 end
-                p={c=c,on=false}
+                p={c=c,on=false,socket=socket}
                 h.gear[g.key]=p
+            elseif want and p.socket~=socket then -- The sword to its other place: the same component.
+                on(h.body,p.c,socket)
             end
+            if p and want then p.socket=socket end
             if p and p.on~=want then
                 p.c:SetVisibility(want,false) -- Not the hidden flag: the native part's.
                 p.on=want
@@ -274,6 +312,11 @@ function Build.new(o)
             if p and want and not g.hand and p.shadow~=(h.tier=='f') then
                 p.c:SetCastShadow(h.tier=='f')
                 p.shadow=h.tier=='f'
+            end
+            -- Last: a refused call raises to the caller (said once there) with the sword shown, not posed again.
+            if want and g.key=='sword' and (not was_on or was_at~=socket or p.clip~=(in_hair and meshes.fold or
+                meshes.draw)) then
+                pose(p,meshes,in_hair,was_on and was_at~=socket)
             end
         end
     end

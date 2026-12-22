@@ -10,7 +10,8 @@
 -- tag, an earlier load's dressing put back by a new load that starts off; SBO's own maps: the Sun turned, its intensity
 -- and colour and the SkyLight's scaled, Matrix XIII's exposure bias lowered, each written on change only and put back
 -- at an off; the Terrace hall's day (its lamps, fog cube and Sun temperature); the native line's zone type; Xion's night
--- twins sent once a world; what the drone's floodlight is asked each pass.
+-- twins sent once a world; the star layer at its dome's size, Outlands' scaled 8.4 past the Desert clouds' reach; what
+-- the drone's floodlight is asked each pass.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Rule=require('world.daynight.rule')
 local Daynight=require('world.daynight.daynight')
@@ -86,6 +87,7 @@ function dome_actor:AddComponentByClass(class,manual,transform,deferred)
     assert(class.path=='/Script/Engine.StaticMeshComponent' and manual==false and transform and deferred==false)
     calls.add_component=calls.add_component+1
     local c=new_component()
+    c.transform=transform
     self.components[#self.components+1]=c
     return c
 end
@@ -103,7 +105,9 @@ local creator=uobj({at=0xC0,SunriseTime=5,SunsetTime=21,times={},time=12,GetTime
     SetTime=function(self,t) self.times[#self.times+1]=t; self.time=t end})
 local objects={[Rule.MAPS[E04].flag]=flag,
     ['/Script/Engine.StaticMeshComponent']=uobj({path='/Script/Engine.StaticMeshComponent'}),
-    ['/Script/Engine.Default__KismetMathLibrary']=uobj({MakeTransform=function() return {} end}),
+    ['/Script/Engine.Default__KismetMathLibrary']=uobj({MakeTransform=function(_,at,turn,scale)
+        return {at=at,turn=turn,scale=scale}
+    end}),
     [Rule.MAPS[E04].day_dome]=uobj({RootComponent=xion_day}),
     [Rule.MAPS[E04].night_dome]=night_actor}
 -- SBO's own maps: a light actor is its own light component here (rotation, intensity, colour in one record).
@@ -209,6 +213,10 @@ local wx,region=nil,nil
 o.weather=function() return wx,region end
 wx,region=true,0; D.slow(false); assert(asked[#asked]=='sky cycle 8 0 50 1 0',asked[#asked])
 wx,region=false,0; D.slow(false); assert(asked[#asked]=='sky cycle 8 0 50 0 0',asked[#asked])
+-- A map whose region follows the place: the place map ends the tail.
+o.weather=function() return true,1,1 end
+D.slow(false); assert(asked[#asked]=='sky cycle 8 0 50 1 1 1',asked[#asked])
+o.weather=function() return wx,region end
 settings.daynight_dark=80; wx,region=nil,nil; D.slow(false); assert(asked[#asked]=='sky cycle 8 0 80 0 127')
 settings.daynight_dark=nil; D.slow(false); assert(asked[#asked]=='sky cycle 8 0')
 world.photo='1'; wx,region=true,0; D.slow(false); assert(asked[#asked]=='sky hold','A hold carries no tail')
@@ -323,6 +331,7 @@ local layer=dome_actor.components[1]
 assert(calls.load==1 and calls.add_component==1 and layer.visible==true)
 assert(layer.ComponentTags[1]:ToString()=='SBO_Stars')
 assert(layer.mesh=='SM_SkySphere' and layer.material==material and layer.shadow==false and layer.collision==0)
+assert(layer.transform.scale.X==1 and layer.transform.scale.Z==1 and layer.transform.at.X==0,'The dome\'s own size')
 assert(logged('star material loaded in .* ms, faded by StarEmissive'))
 st.el=2; D.slow(false); assert(layer.visible==false and calls.load==1 and dome.hidden==true)
 -- 13. The fade: a dynamic instance made once; the scalar written only when the fade changed.
@@ -802,5 +811,18 @@ do
     got=nil; F.slow(true); F.slow(true)
     assert(got==nil and stops==1,'sbo off: out at once, then nothing')
     o.floodlight,st.text=none,text0
+end
+-- 30. Outlands: its star layer is scaled past the Desert clouds' reach, 8.4 on the dome's 350 (a 120 km sphere).
+do
+    local OL='/game/sbo_world/outlands_p'
+    local actor=uobj({RootComponent=new_root(false),components={},AddComponentByClass=dome_actor.AddComponentByClass,
+        K2_GetComponentsByClass=dome_actor.K2_GetComponentsByClass})
+    objects[DOME]=actor
+    eve,st.text,st.el=new_eve(0xF00,OL),nil,-10
+    local D9=Daynight.new(o)
+    D9.slow(false); D9.slow(false)
+    local s=actor.components[1].transform.scale
+    assert(s.X==8.4 and s.Y==8.4 and s.Z==8.4 and 4096*350*8.4>=12000000,'The star layer past the cloud reach')
+    objects[DOME]=dome_actor
 end
 print('daynight_test ok')

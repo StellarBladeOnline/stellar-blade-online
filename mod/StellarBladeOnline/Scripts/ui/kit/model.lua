@@ -28,6 +28,9 @@ local function none(c) return c.mode=='none' end
 -- The rows that need the game world: the SBO menu closes before it runs them (ui/kit/menu.lua's away). The pause
 -- menu's Online page keeps its own shorter list (ui/kit/online_page.lua's AWAY): it hosts and invites in place.
 M.AWAY={host=true,invite=true,find=true,join_code=true,chat=true,guide=true}
+-- The settings a player may still change in Online (the owner's decision of 2026-12-08): what her Steam and Discord
+-- friends see of her (online/presence/). The menu writes them there; the Online page shows their rows.
+M.ONLINE_OPEN={steam_presence=true,discord_presence=true,presence_join=true}
 M.MAIN={
     {head='session'},
     {id='host',show=none},
@@ -143,7 +146,10 @@ M.OPTIONS={
     -- it counts in a Coop session too.
     range('daynight_dark',0,100,10,50),
     toggle('drone_light','on'), -- At once: world/daynight/floodlight.lua is asked every 250 ms.
-    {head='chat'},
+    -- At once: online/presence/presence.lua reads them every 250 ms. They also change in Online (ui/kit/menu.lua).
+    {head='presence'},
+    toggle('steam_presence','on'),toggle('discord_presence','on'),toggle('presence_join','on'),
+    {head='chat'}, -- Last: the mute rows follow it.
     toggle('chat','on'),
 }
 -- Every key setting a rebind is checked against: the page's, and host_key, off once the menu holds Host (D-UI2).

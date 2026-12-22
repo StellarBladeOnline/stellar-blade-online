@@ -100,6 +100,9 @@ int main() {
            noticed(m.status(2), "You already host a session: leave it first to host with another Who can join."));
     m.tick(2, "host public"); // The same word: the Online tab's notice, no invite dialog.
     assert(F.invites == 0 && saw("P3: already hosting: invite from the Online tab"));
+    // The host's link line says the type the lobby was made with, then the lobby's random number: online/presence/
+    // reads both.
+    assert(m.status(2).find(" lobby=" + id(L) + " who=public group=" + d[kGroupKey] + "\n") != npos);
     // The list stays as it is until list stop, which empties it; a second stop has nothing to stop.
     m.round();
     assert(lines(m.status(3), "session=").size() == 1);
@@ -156,6 +159,59 @@ int main() {
     assert(m.settle(2) && noticed(m.status(0), "P2 joined.") && noticed(m.status(1), "Joined P1's game."));
   }
 
+  // sbo_group, the number the players' Steam group shows (online/presence/): random, so the same lobby id gives another
+  // one each time. On Public and Friends only sessions; an Invitation one has none, in its data or its status.
+  reset();
+  {
+    Mesh m(1);
+    std::set<std::string> groups;
+    for (const char *word : {"public", "friends", "public", "friends"}) {
+      F.next_lobby = kCodeLobby;
+      const uint64_t L = host(m, 0, word);
+      const std::string group = F.data[L][kGroupKey];
+      uint64_t n = 0;
+      assert(L == kCodeLobby && number(group, n) && n && n != L && groups.insert(group).second);
+      assert(m.status(0).find(std::string(" who=") + word + " group=" + group + "\n") != npos);
+      m.tick(0, "leave");
+      F.data.erase(L);
+    }
+    F.next_lobby = kCodeLobby;
+    const uint64_t I = host(m, 0, "invitation");
+    assert(!F.data[I].count(kGroupKey) && m.status(0).find(" who=invitation\n") != npos);
+  }
+  // A guest's status has the lobby's type as the host's has, and the host's number once the host let her in. A value
+  // that is no number gives none.
+  reset();
+  {
+    Mesh m(3);
+    const uint64_t L = host(m, 0, "public");
+    const std::string group = " group=" + F.data[L][kGroupKey] + "\n";
+    m.tick(1, "join " + id(L)); // P1's Steam friend.
+    m.tick(2, "join " + id(L)); // Nobody's: she waits.
+    m.round();
+    assert(m.status(1).find(group) != npos && m.status(2).find("\nwait=60 P1\n") != npos);
+    assert(m.status(2).find(" group=") == npos);
+    m.tick(0, "allow 4003");
+    assert(m.settle(3) && m.status(2).find(group) != npos);
+    m.tick(1, "leave");
+    assert(m.status(1).find(" group=") == npos);
+    F.data[L][kGroupKey] = "1 who=closed";
+    m.round();
+    m.tick(1, "join " + id(L));
+    m.round();
+    assert(m[1].lobby() == L && m.status(1).find(" group=") == npos);
+    for (const char *word : {"public", "friends", "invitation"}) {
+      m.tick(0, "leave");
+      m.tick(1, "leave");
+      m.tick(2, "leave");
+      const uint64_t S = host(m, 0, word);
+      m.tick(1, "join " + id(S));
+      m.round();
+      const std::string line = " lobby=" + id(S) + " who=" + word;
+      assert(m.status(0).find("\nlink=host" + line) != npos && m.status(1).find("\nlink=guest" + line) != npos);
+    }
+  }
+
   // friends_ask=on (host ... ask): sbo_ask=1 on the lobby, so a Steam friend who joins waits for the host's answer like
   // anyone else; her game reads sbo_ask and shows the wait. Let in, she links. An Invitation session writes sbo_ask
   // too, with no rows.
@@ -196,6 +252,7 @@ int main() {
     assert(saw("P1: creating a private lobby (nobody can join)") && noticed(s, "Hosting a private session: nobody can "
                                                                                 "join it."));
     m.tick(0, "host closed");
+    assert(m.status(0).find(" who=closed\n") != npos);
     m.tick(0, "invite");
     assert(F.invites == 0 && saw("P1: already hosting a private session: no invite dialog") &&
            saw("P1: invite ignored: a private session") && noticed(m.status(0), "Nobody can join a private session."));

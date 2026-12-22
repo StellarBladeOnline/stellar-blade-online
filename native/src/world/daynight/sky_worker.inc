@@ -38,6 +38,7 @@ void ask_sky(const Request &r) {
     w.dark = r.dark;
     w.wx = r.wx;
     w.region = r.region;
+    w.place = r.place_map;
   }
   sky_want_word = sky::pack(w);
   sky_refusal_logged = false;

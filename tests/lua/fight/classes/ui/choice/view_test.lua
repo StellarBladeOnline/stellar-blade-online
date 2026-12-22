@@ -56,6 +56,8 @@ assert(#kit.parts==3 and kit.parts[2].o.actions[1]=='UI_LeftShoulder' and kit.pa
 F.frames({screen},Shell.REST+Shell.FADE+0.1)
 local function painting() for _,a in ipairs(v.big) do if a.img.c.A>0 then return a.img.tex,a.img.c.A end end end
 local tex,alpha=painting(); assert(tex=='big:'..(Art.painting('vitalist')) and alpha==1)
+-- how many images hold a painting: one at most, of whatever size; none once the screen is hidden
+local function held() local n=0 for _,a in ipairs(v.big) do if a.img.tex then n=n+1 end end return n end
 local n=#F.asked
 local y1=v.lit.img.y
 screen.nav('down'); screen.nav('down'); F.frames({screen},0.05); screen.nav('down')
@@ -67,6 +69,7 @@ assert(v.dressing.name.s==t.field_dressing and v.dressing.icon.img.tex=='kinds/d
 F.memory[Art.painting('mechanist')]=false; F.frames({screen},0.6); assert(painting()==nil,'faded out while it loads')
 for i=n+1,#F.asked do assert(F.asked[i]==Art.painting('mechanist')) end
 F.memory[Art.painting('mechanist')]='big:m'; F.frames({screen},0.5); assert(painting()=='big:m')
+assert(held()==1,'the painting before is let go')
 F.memory[Art.painting('overseer')]='none'; screen.nav('up'); screen.nav('up'); F.frames({screen},1)
 local said=0 for _,m in ipairs(F.logs) do if m:find('not on this PC',1,true) then said=said+1 end end
 assert(said==1 and painting()==nil,'a missing painting is logged once')
@@ -81,24 +84,30 @@ screen.nav('down'); assert(v.said.s==''); screen.nav('select')
 assert(went==1 and not screen.is_open() and F.shown[View.GROUP] and F.alpha[View.GROUP]==1,'it stays below the tree')
 kit.holder='class_tree' -- The tree took the input at its open.
 F.clock=F.clock+Shell.BACK; screen.tick(); assert(kit.holder=='class_tree','the tree keeps it')
-F.frames({screen},Shell.OPEN+0.15); assert(F.shown[View.GROUP]==false)
+F.frames({screen},Shell.OPEN+0.15); assert(F.shown[View.GROUP]==false and held()==1,'kept for Back from the tree')
 -- back from the tree: whole at once, on the button that opened it
 assert(screen.open(true) and F.shown[View.GROUP] and F.alpha[View.GROUP]==1 and kit.holder==View.GROUP)
 assert(v.act_lit.img.c.A==1 and model.view(W).acts[2].focus and v.name.s=='Lancer')
 screen.nav('back'); assert(not screen.is_open() and back==1 and kit.holder==View.GROUP,'the input stays held a moment')
 F.clock=F.clock+Shell.BACK; screen.tick(); assert(not kit.holder)
-F.frames({screen},Shell.CLOSE+0.1); assert(F.shown[View.GROUP]==false)
+assert(held()==1); F.frames({screen},Shell.CLOSE+0.1)
+assert(F.shown[View.GROUP]==false and held()==0 and not painting(),'closed: its painting let go')
 -- by clicks alone; the mouse alone moves no focus
 assert(screen.open()); F.frames({screen},0.5); assert(v.name.s=='Lancer','on the class played')
+assert(painting()=='big:'..(Art.painting('lancer')),'its painting again')
 local function over(z) kit.x,kit.y=z.x+z.w/2,z.y+z.h/2; F.frames({screen},0.15) end
 over(v.rows[7].zone); assert(v.over_row.img.c.A==1 and v.name.s=='Lancer')
 screen.nav('click'); assert(v.name.s==t.names.tachyon and #picked==1)
 over(v.acts[1].zone); assert(v.over_row.img.c.A==0 and v.over_act.img.c.A==1); screen.nav('click')
 assert(picked[2]=='tachyon' and v.said.s==t.server.picked:format(t.names.tachyon))
+F.clock=F.clock+0.15; screen.nav('click') -- A double click: the button is No class by now.
+assert(#picked==2 and v.own.name.s==t.names.tachyon and v.said.s==t.server.picked:format(t.names.tachyon))
 kit.x,kit.y=1970,1000; F.frames({screen},0.15); screen.nav('click'); assert(#picked==2 and went==1 and v.over_act.img.c.A==0)
-over(v.acts[3].zone); screen.nav('click'); assert(v.said.s==t.trainer.confirm:format(t.names.tachyon,300,2500))
-screen.nav('click'); assert(v.said.s==t.trainer.done:format(2500,300))
-over(v.acts[2].zone); screen.nav('click'); assert(went==2 and not screen.is_open())
+F.clock=F.clock+View.AGAIN; over(v.acts[3].zone); screen.nav('click')
+assert(v.said.s==t.trainer.confirm:format(t.names.tachyon,300,2500))
+screen.nav('click'); assert(v.said.s==t.trainer.confirm:format(t.names.tachyon,300,2500),'a double click pays nothing')
+F.clock=F.clock+View.AGAIN; screen.nav('click'); assert(v.said.s==t.trainer.done:format(2500,300))
+F.clock=F.clock+View.AGAIN; over(v.acts[2].zone); screen.nav('click'); assert(went==2 and not screen.is_open())
 -- the guards
 F.clock=F.clock+1; screen.tick(); F.frames({screen},1)
 assert(screen.open()); F.fight=true; screen.tick(); assert(not screen.is_open() and F.says[#F.says]==t.choice.closed); F.fight=false

@@ -29,4 +29,10 @@ assert(view.line.v=='' and view.rows[1].v==T.rows.party and view.rows[1].state==
 view.rows[2].hover=true; box.nav('click'); assert(view.line.v==T.later[1],'a click on Not now')
 fight=true; box.tick(); assert(not shown and not talk.is_open(),'a fight closes it')
 assert(input==true,'the input waits BACK s'); t=t+1; box.tick(); assert(input==false,'then comes back')
+-- no player controller at the one give-back tick (a map change): asked again until the kit gives the input back
+fight=false; talk.start(); box.tick(); assert(input==true)
+kit.input=function() end
+talk.stop(); box.tick(); t=t+1; box.tick(); assert(input==true,'no controller: still held')
+kit.input=function(on) input=on end
+box.tick(); assert(input==false,'the controller is there: the input back')
 print('nova_talk_box_test ok')

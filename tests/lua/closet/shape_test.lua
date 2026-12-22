@@ -218,6 +218,15 @@ local tests = {
         eq(Shape.face('jaw_open'), true) eq(Shape.face('MouthSmile'), true) eq(Shape.face('eyeBlink_L'), true)
         eq(Shape.face('Breasts'), false) eq(Shape.face('Butt'), false) eq(Shape.face('Hips'), false)
     end,
+    -- Curated bodies (SBO_Eve and her pieces) ship no morph targets: no slider rows, so the Body region hides.
+    a_body_with_no_morphs_has_no_rows = function()
+        local r = rig()
+        for _, m in ipairs({r.body_mesh, r.skirt_mesh, r.belt_mesh}) do
+            setmetatable(m, {__index = function(_, k) if k == 'MorphTargets' then return {} end end})
+        end
+        r.s.tick()
+        same(r.s.rows(), {}, 'no row')
+    end,
     rows_only_for_the_names_the_rule_allows = function()
         local r = rig()
         same(r.s.rows(), {}, 'nothing painted yet: no row')
@@ -240,6 +249,21 @@ local tests = {
             {c = component('Twice', mesh('/Game/Twice', {'Hips', 'Hips'})), mesh = '/Game/Twice', slots = {}}}
         r.s.tick()
         same(r.s.rows(), {}, 'one mesh, the name twice: no row')
+    end,
+
+    -- Measured in game (22 Dec 2026: 'the morph names of  not read: ... UObject instance is nullptr'): the studio's
+    -- body holds no mesh while the stage shows her on another component. No names and no line. Read once a mesh is on.
+    a_part_with_no_mesh_has_no_names = function()
+        local r = rig()
+        r.s.set('Butt', 50)
+        local bare = component('Body', nil)
+        r.parts, r.log = {{c = bare, mesh = '', slots = {}}}, {}
+        r.s.tick()
+        same(r.log, {}, 'no line') same(bare.calls, {}, 'nothing set')
+        bare.SkeletalMesh = r.body_mesh
+        r.gen = 2
+        r.s.tick()
+        same(bare.curves, {Butt = 0.5}, 'the names are read once a mesh is on')
     end,
 
     values_step_and_clamp = function()

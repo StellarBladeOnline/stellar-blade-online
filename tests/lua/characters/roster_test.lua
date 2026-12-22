@@ -5,6 +5,7 @@
 -- code realm players receive. The numbers are frozen here: a number never moves to another row and is never reused. EVE
 -- is look 0 and has no row. Each row's height_cm is the measured one: EVE's 170 for a row shown at her size. Lily's
 -- seven rows carry of='lily', the group the creator's outfit row walks. Each of them names its neck band, no other row.
+-- Each of them also names a band for each suit mesh of characters/skins.lua's Skins.necks.
 -- Lily's seven rows carry her skin for EVE's 61 skin materials and 22 cloth materials that paint skin
 -- (characters/skins.lua). No other row has skin.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -105,5 +106,71 @@ for id,group in pairs(GROUP) do
         else assert(Roster.skin_on(row.skin,'/Game/SBO_Test/NoSuit.NoSuit')[from]==to,id..' '..from..' in '..group) end
     end
 end
+-- A band per suit (option 1a, her yes of 2026-12-19): characters/skins.lua's Skins.necks gives 20 suit meshes the
+-- suffix of their band, each mesh a game object path. CH_P_EVE_47 and CH_P_EVE_Nikke_04 keep the band as built (Baked):
+-- their normal maps were baked toward it. Each Lily row names, for each of those meshes, her outfit's band with that
+-- suffix. No other row has necks.
+local Skins=require('characters.skins')
+local SUFFIX={['07']=2,['11']=1,['14']=4,['26']=2,['40']=3,['46']=2,['49']=2,Nier03=1,OneMillion=1,Baked=2}
+local per,meshes={},0
+for mesh,suffix in pairs(Skins.necks) do
+    assert(object_path(mesh) and not mesh:find('^/Game/Art/Character/SBO/'),'Skins.necks key '..tostring(mesh))
+    assert(SUFFIX[suffix],'Skins.necks suffix '..tostring(suffix))
+    per[suffix],meshes=(per[suffix] or 0)+1,meshes+1
+end
+assert(meshes==20,meshes..' suit meshes in Skins.necks')
+for suffix,n in pairs(SUFFIX) do assert(per[suffix]==n,suffix..': '..tostring(per[suffix])) end
+assert(Skins.necks['/Game/Art/Character/PC/CH_P_EVE_47/CH_P_EVE_47.CH_P_EVE_47']=='Baked'
+    and Skins.necks['/Game/DLC_2/Art/Character/PC/CH_P_EVE_Nikke_04/CH_P_EVE_Nikke_04.CH_P_EVE_Nikke_04']=='Baked',
+    'CH_P_EVE_47 and Anis keep the band as built')
+for _,id in ipairs(Roster.list) do
+    local row,outfit=Roster.get(id),NECK[id]
+    if outfit then
+        local n=0
+        for mesh,band in pairs(row.necks) do
+            local name='SBO_Lily_'..outfit..'_Neck_'..tostring(Skins.necks[mesh])
+            assert(band=='/Game/Art/Character/SBO/Lily/'..name..'.'..name,id..' '..mesh..': '..tostring(band))
+            n=n+1
+        end
+        assert(n==20,id..' has '..n..' suit bands')
+    else assert(row.necks==nil,id..' has necks') end
+end
 assert(Roster.get('eve')==nil,'EVE has no row')
+-- The tries have rows and stay out of the list. Realm players see Raven. raven_sbo wears a body of the first test pak.
+-- The others wear EVE's suits from the game's own files, with her fitted head and her skin from the second pak.
+local OUTFITS='/Game/Art/Character/SBO/RavenOutfits/'
+assert(#Roster.tries==134 and #Roster.all==#Roster.list+#Roster.tries,#Roster.tries..' tries')
+local bodies,names,bare={},{},{}
+for _,id in ipairs(Roster.tries) do
+    local row=Roster.get(id)
+    assert(not ids[id] and row.id==id and row.look==2 and row.hide_hair and not row.resize,id)
+    ids[id]=true
+    assert(not bodies[row.body] and not names[row.name],id..': a body and a name of its own')
+    bodies[row.body],names[row.name]=true,true
+    if id=='raven_sbo' then
+        assert(not row.suit and row.body=='/Game/Art/Character/SBO/RavenTest/SBO_RavenTest_sbo.SBO_RavenTest_sbo',
+            row.body)
+        assert(row.face=='/Game/Art/Character/SBO/RavenTest/SBO_RavenTest_Head.SBO_RavenTest_Head',row.face)
+    else
+        assert(row.suit and row.skin and row.body:match('^/Game/[%w_/]+/([%w_]+)%.%1$'),row.body)
+        assert(row.physics:match('^/Game/[%w_/]+/([%w_]+)%.%1$'),row.physics)
+        local head=row.face:match('^'..OUTFITS..'(SBO_Raven_Head%a*)%.%1$')
+        assert(head=='SBO_Raven_Head' or head=='SBO_Raven_HeadBare',row.face)
+        if head=='SBO_Raven_HeadBare' then bare[#bare+1]=id end
+        local last=-1
+        for _,m in ipairs(row.materials) do
+            assert(m.slot>last and m.path:match('^'..OUTFITS..'Mat/(MI_RV_[%w_]+)%.%1$'),id..' slot '..m.slot)
+            last=m.slot
+        end
+    end
+end
+-- The suits with hair of their own (Bayonetta's four) and the two closed bear heads: her head without hair.
+assert(table.concat(bare,' ')=='raven_bayonetta_01 raven_bayonetta_02 raven_bayonetta_03 raven_bayonetta_04 raven_45 '
+    ..'raven_45_typeb',table.concat(bare,' '))
+-- A suit slot wears the same material as her skin map gives for it.
+local bunny=Roster.get('raven_47')
+assert(bunny.name=='Raven (Cyber Bunny)' and #bunny.materials==1 and bunny.materials[1].slot==0,bunny.name)
+local known={}
+for _,to in pairs(bunny.skin) do known[to]=true end
+assert(known[bunny.materials[1].path],bunny.materials[1].path)
 print('characters_roster_test ok')

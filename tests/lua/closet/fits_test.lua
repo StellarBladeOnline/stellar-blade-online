@@ -81,6 +81,19 @@ local tests = {
         ok(good, why)
         eq(Fits.get('AiK_CH27_14595'), hand, 'no catalogue: the hand fit')
     end,
+    -- Review of 7f402f0f7: in Online (Fits.only_curated) the hand fits are neither listed nor found.
+    online_leaves_the_hand_fits_out = function()
+        Fits.use(nil)
+        Fits.only_curated = true
+        local good, why = pcall(function()
+            eq(Fits.all().AiK_CH27_14595, nil, 'not listed')
+            eq(Fits.get('AiK_CH27_14595'), nil, 'not found')
+            Fits.only_curated = false
+            ok(Fits.all().AiK_CH27_14595 and Fits.get('AiK_CH27_14595'), 'offline: both')
+        end)
+        Fits.only_curated = nil
+        ok(good, why)
+    end,
     a_head_item_becomes_a_head_fit = function()
         local it = item('h', {Slot = 'Hair', AnimationBP = '/Game/A.A_C', PhysicsAsset = '/Game/Q.Q'})
         it.Variants[1].PonyPhysics = '/Game/P.P'
@@ -142,6 +155,10 @@ local tests = {
             Pieces = {{Slot = 'Shoes', Name = 'Heels', Materials = {1}}}}
         local one, two = Fits.pack(item('h', {Closet = closet}), 1), Fits.pack(item('h', {Closet = closet}), 2)
         eq(one.Primary, true) same(one.Expect, {Sections = 2, Materials = {'Skin', 'Heels'}})
+        eq(one.Defaults, nil, 'no Defaults')
+        closet.Defaults = {'Heels'}
+        same(Fits.pack(item('h', {Closet = closet}), 1).Defaults, {'Heels'}, "the sidecar's Defaults")
+        closet.Defaults = nil
         eq(two.Expect, nil, 'variant 2 is not named: nothing to check')
         closet.Variants = {[2] = {Expect = {Materials = {'Skin'}}}}
         same(Fits.pack(item('h', {Closet = closet}), 2).Expect, {Materials = {'Skin'}}, "variant 2's own")
@@ -230,6 +247,16 @@ local tests = {
             n = item('n', {Slot = 'EarringL', Origin = 'original', Unlisted = true})})
         local good, why = pcall(function()
             same(Fits.heads('EarringL'), {'e'}) eq(Fits.get('n').Unlisted, true) eq(Fits.get('n').Slot, 'EarringL')
+        end)
+        Fits.use(nil)
+        ok(ok_use and good, why)
+    end,
+    -- A curated item (closet/packs.lua: Curated) gives a curated fit: closet/ui/model.lua lists it only while its mesh
+    -- loads (closet menu game test 2026-12-20).
+    curated_items_give_curated_fits = function()
+        local ok_use = pcall(Fits.use, {c = item('c', {Curated = true}), s = item('s')})
+        local good, why = pcall(function()
+            eq(Fits.get('c').Curated, true) eq(Fits.get('s').Curated, nil)
         end)
         Fits.use(nil)
         ok(ok_use and good, why)

@@ -135,10 +135,10 @@ def skin_plan(mans, masters, files=True):
             if fmt == 'PF_DXT5' and colour not in (4, 6): raise ValueError(path + ': DXT5 needs a PNG with alpha')
             if files and sha256_file(t['file']) != t['sha256']: raise ValueError(path + ': the PNG does not hash as the manifest says')
             if files and fmt == 'PF_DXT5' and not has_alpha(t['file']): raise ValueError(path + ': every alpha is 255, Unreal would cook DXT1')
-            bias = int(t.get('lod_bias', 0))
-            # the editor gives a texture's size without its LOD bias's top mips: a 2048 map with bias 1 reads 1024
-            tex[path] = {'path': path, 'file': t['file'], 'format': fmt, 'size': [w, h], 'editor_size': [max(1, w >> bias), max(1, h >> bias)],
-                         'srgb': bool(t['srgb']), 'compression': t['compression'], 'lod_group': t['lod_group'], 'lod_bias': bias,
+            # every map cooks with LOD bias 0, whatever lod_bias the manifest names: the bake has the size SB cooks the EVE
+            # texture to, after EVE's own bias (CH_P_EVE_19_BB_A: 4096 with bias 1 cooks to 2048). A second bias halves it
+            tex[path] = {'path': path, 'file': t['file'], 'format': fmt, 'size': [w, h],
+                         'srgb': bool(t['srgb']), 'compression': t['compression'], 'lod_group': t['lod_group'], 'lod_bias': 0,
                          'no_alpha': fmt == 'PF_DXT1'}
     info = {}
     for man in mans:
@@ -407,8 +407,8 @@ def import_skins(plan, log):
             if tex.get_editor_property(k) != v: tex.set_editor_property(k, v)
         bad = [k for k, v in want.items() if tex.get_editor_property(k) != v]
         size = [tex.blueprint_get_size_x(), tex.blueprint_get_size_y()]
-        if bad or size != t['editor_size']:
-            raise Exception('%s: settings %s, size %s (expected %s)' % (t['path'], bad, size, t['editor_size']))
+        if bad or size != t['size']:
+            raise Exception('%s: settings %s, size %s (expected %s)' % (t['path'], bad, size, t['size']))
         eal.save_loaded_asset(tex, only_if_is_dirty=False)
         log('map', t['path'], t['format'], 'x'.join(map(str, size)), 'sRGB' if t['srgb'] else 'linear', t['compression'], t['lod_group'], 'LOD bias %d' % t['lod_bias'],
             '%d s' % (time.time() - t0), 'MemAvailable %.1f GB' % avail_gb())

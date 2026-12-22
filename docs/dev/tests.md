@@ -16,7 +16,9 @@ build/host/game_codec_test
 `tools/install.py` runs the tests side by side, as many at once as half the CPUs it may use. `STELLAR_JOBS=1` runs
 them one at a time. Each test's output is written in the tests' own order. The first failure writes its output and
 stops the run. A native test is built again only when its source, a file it includes, the compiler or its flags
-changed. It is run every time.
+changed. It is run every time. Each Lua test gets 1 GiB of address space (`LUA_MEMORY` in `install.py`, set with
+`prlimit`). Above it, `lua5.4` stops with `not enough memory` and the run fails there. Windows has no `prlimit`: the
+Lua tests run there with no cap. `install_test.py` then prints a `not tested` line for the cap.
 
 On Windows, `.gitattributes` keeps LF line ends in the checkout: several tests compare file text with LF patterns. A
 clone made before that file keeps its CRLF files. With no uncommitted changes, `git rm -r -q --cached .` then
@@ -56,8 +58,9 @@ The Lua tests (`vehicles/bike/`: `commands`, `drive`, `drive_model`, `fetch`, `m
 `online/modes/race/ui/`: `hud`; `online/modes/scoreattack/`: `board`, `challenges`, `game`, `model`, `off`, `round`,
 `run`, `scoreattack`, `waves`; `online/modes/fishing/`: `board`, `fishing`, `game`, `model`, `off`, `records`, `round`;
 `online/modes/photohunt/`: `board`, `game`, `model`, `off`, `photohunt`, `records`, `round`, `targets`;
-`online/entry/`: `entry`, `off`, `rules`;
-`online/notices/`: `board`, `card`, `commands`, `inbox`, `notices`, `off`; `online/notices/ui/`: `banner`, `card`;
+`online/entry/`: `ban`, `entry`, `off`, `rules`, `wiring`;
+`online/notices/`: `board`, `card`, `commands`, `inbox`, `notices`, `off`, `wiring`;
+`online/notices/ui/`: `banner`, `card`;
 `online/modes/sp/`: `coop`, `off`, `sp`; `online/modes/sp/economy/`: `contract`, `economy`, `ledger`, `rules`, `shop`;
 `online/modes/sp/legacy/`: `floor_log`, `fonts`, `host`, `loadin`, `menu_held`, `sbo`, `spmenu_outfits`,
 `spmenu_shop`, `title`, `words`;
@@ -730,6 +733,22 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   A test-build file with `scaling_online=off` and `enemy_damage_scale=1.0` is read as written through `settings()`,
   with no rewrite. `Link.HOST_RULES` holds `no_pause`, a play rule the server does not send yet: last in
   `Link.ALL_RULES`, on without a value, a value taken and read back.
+- `online/entry/ban_test` covers `online/entry/ban.lua`: the `acard=` and `rcard=` lines read, a `403 banned` answer's
+  card with each field checked (an older server's body as a ban of its reason alone, a broken card of kind `ban_owner`
+  with no reason), the sign-in's ban from the `auth=` line, the banned pane's lines for a ban with its rule, end, case
+  and appeal, a permanent one, an empty reason, a license borrower's and one with no end known, in every language.
+  `online/entry/flow_test` covers a ban in the Online flow: the banned pane for a `403 banned` with or without its card
+  and for no answer while the sign-in is refused for a ban or while the flow holds one, the server-down text for a real
+  network failure with no ban known, the pane at the next pass when the `auth=` line came late, each `403 banned` with
+  its card counted for online.notices, Try again asking the server (still banned, then a 2xx that says the ban is
+  gone), another caller's `403 banned`, a realm card of a ban since the first read (a kick is none), the sign-in's ban
+  from its `auth=` line alone, nothing asked of the native part while banned, a `403 banned` on the Online map that
+  asks SB's return to the title and shows the pane once the title shows.
+  `online/entry/screen_test` covers the banned pane on the title in the player's language, a license borrower's with
+  the card's `owner_body`. `online/entry/api_test` covers a `403 banned` to any caller handed to `banned` before its
+  caller. `online/entry/wiring_test` loads the wiring over the main fixture: `entry_api`'s `ready()` once the sign-in
+  holds, then false after a `403 banned` to the play rules' call (the flow holds the ban). `online/notices/wiring_test`
+  checks that the card of `entry_card` reaches the sanction card's watch and shows once.
 - `main/pass_test` covers the module exports that `main/pass.lua` and `main/frame.lua` call under `guarded()`. With
   `fight_asks` raising, the 250 ms pass still says the link's notices, starts the ghost, writes the state and runs the
   kit's slow pass, the focus watchdog and the menu's slow pass. The error is logged once under `fight`. Then
@@ -1326,7 +1345,7 @@ and `tools/install.py` names its program after that path (`tests/native/game/cod
   lines (places within 10,000,000 cm, a yaw within 360, the six reasons) and the `rest` line (a zone alias, a SteamID
   other than 0) with a fuzz seed each, Lua's `spot?`, `spot`, `rest` and `travel spot` requests,
   `spectate on|off|status|test` and nothing else, a player's life from her vitals (life state 2 read as Coma before
-  the 0 HP rule), then protocol 36 refusing a protocol-29 to protocol-35 lobby and line;
+  the 0 HP rule), then protocol 37 refusing a protocol-29 to protocol-36 lobby and line;
 - `link_core_test`: the link against the shared fake Steam, and two links through it with the handshake both ways,
   channel 1 and channel 2 with their checks, the photo line, the chat and vitals lines, Night Operation's night line, a
   mode line before the handshake that never reaches Lua, an
@@ -1438,7 +1457,8 @@ and `tools/install.py` names its program after that path (`tests/native/game/cod
   count, friends-only lobbies never in a search). A Public host's rows with `where` and `rules`, no relay only forced
   and no regroup alone; a host request with another Who can join refused while hosting; the Public search's exact
   filters, its one row and no join; a player who is not the host's Steam friend joining from the list, `wait=` counting
-  down, denied then let in, with `sbo_players` following; a friend let in at once; `friends_ask` making a friend wait; a
+  down, denied then let in, with `sbo_players` following; a friend let in at once; `sbo_group` random for each lobby, on
+  Public and Friends only sessions; `friends_ask` making a friend wait; a
   Private session shut to joins, with no rows, code or invite dialog, refusing a member Steam let in; what the Public
   tab hides (Friends only, Invitation, another version, full, no rows, match lobby, blocked on Steam or with `sbo
   block`, our own) and its order by ping; the Friends tab's walk (a lobby read only once Steam answered, dropped after 5
@@ -1472,8 +1492,9 @@ stays in memory, never the server's. Run it again only to change a vector.
   fake verifier, a key id our keys lack, the key ring, which takes the fallback key only while no JWKS fetch gave a
   key (`jwt.h`, `keys.h`);
 - `online_auth_login_test`: the server's answers, the requests the gate holds and the ones that drop a held one, the
-  login's states, the renewal and retry waits, a ban, a PC clock hours off, the newest public ask held and the status
-  line (`login.h`);
+  login's states, the renewal and retry waits, a ban, a sign-in again at once after a ban for a call of the Online flow
+  that waits (none for another failure), a PC clock hours off, the newest public ask held and the status line
+  (`login.h`);
 - `online_auth_card_test`: online.auth's copy of `online_mmo_card_test` with no mute (`card.h`), then the sign-in's
   403 `banned` with its card (a card of kind `kick` or one that breaks a rule dropped, the reason of a card of kind
   `ban_owner` dropped) and the login's kept card and count for the `acard=` line (`login.h`);
@@ -1530,7 +1551,7 @@ The headers of `native/src/online/mmo/` ([SBO shared world](../online/mmo.md)), 
   and `until`, a card that breaks a rule, a refusal's card of kind `kick` or a wrong type dropped; the card of `bye
   kicked` and of a 403 `banned` kept for the `rcard=` line, each asking online.saves' kick hold once at once (the
   refusal's with no card before the return), none after any other `bye`, a silent end, no welcome, a lost session or a
-  403 `banned` without a card;
+  403 `banned` without a card; realm on after a 403 `banned` posting a join again, after a 403 `update` or a 426 none;
 - `online_mmo_card_test`: the card object of sbo-api's 403 `banned` read with each range and each rule between its
   fields, the signed `until` of -1, an empty reason, the `rcard=` line, a mute's card and the `rmute=` line
   (`card.h`);
@@ -2087,9 +2108,9 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   no event 14, the tap from the next press once it is on; pad chat: D-pad Left pressed while LB was held at the last
   step making event 15 once a press after its left (closet on or off), that hold making no event 13 at 0.3 s and no
   event 14 at its release, the next D-pad Left alone the wheel's again, LB pressed after D-pad Left or in the same step
-  no event 15, from `PadKeys` too; LT and RT (Mix and Match's region): each pull at `kPadTriggerPress` or past it one
-  event 16 or 17, none while held, a new press only after a release under `kPadTriggerRelease`, a pull between the two
-  no change, no pad forgetting both;
+  no event 15, from `PadKeys` too; LT and RT (Mix and Match's region, a page of the closet's
+  lists): each pull at `kPadTriggerPress` or past it one event 16 or 17, none while held, a new press only after a
+  release under `kPadTriggerRelease`, a pull between the two no change, no pad forgetting both;
   X, L3 and R3 in the buttons from XInput's slots and `PadKeys`; the triggers from XInput's first pad and from
   `PadKeys` (0 to 1 as 0 to 255, clamped, the one pulled furthest, `clear()`);
 - `closet_keys_test`: the closet's reads as the DLL hands them to Lua (`closet/keys.h`): the camera's held keys as
@@ -2104,9 +2125,9 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   most);
 - `closet_equip_hold_test`: the closet's hold on the game's Equipment and Hair Salon input (`closet/equip_hold.h`):
   `all` keeps every action but the pause key from the game, `camera` keeps the two triggers and Cancel, `pick` keeps
-  Confirm and the two triggers and passes Cancel, `off` and a level never sent keep nothing, sbo off keeps nothing at
-  any level; the event's FName mapped against the pause key, the two triggers and the Cancel and Confirm names (any
-  other name and NAME_None are `other`); both pinned slots (each logic's
+  Confirm (in the Hair Salon the two triggers too) and passes Cancel, `off` and a level never sent keep nothing, sbo
+  off keeps nothing at any level; the event's FName mapped against the pause key, the two triggers and the Cancel and
+  Confirm names (any other name and NAME_None are `other`); both pinned slots (each logic's
   vtable slot 14), their functions and the FName globals (the hooks chain through `ui/pause_tab.h`'s `may_swap`, which
   `pause_tab_test` checks);
 - `closet_pause_open_test`: the open of the game's pause menu on its Equipment page for the SBO menu's Closet row
@@ -2321,10 +2342,12 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   `--uninstall`. It stops before the tests on a missing executable, on a build with no set, on a missing `UE4SS.dll`
   build, on a `UE4SS.dll` of other bytes and on a cached zip of other bytes. Its dry run and its install say the mod's
   lines, then the UE4SS lines. The tests it runs side by side write their output in their own order and stop at the
-  first failure. A native test is built again only when its source, a file it includes, the flags or the compiler
-  changed. `main` refuses `--auth-local` with `--zip` before the tests. A dry run configures `build/windows` with
-  `-DSBO_AUTH_LOCAL=OFF`, or `build/windows-auth-local` with `ON` under `--auth-local`, which it says. Either way the
-  endpoint test is built twice, the second time with `-DSBO_AUTH_LOCAL`;
+  first failure. A Lua test that asks for more than `LUA_MEMORY` fails with `not enough memory`. Without
+  `prlimit` the Lua tests run with no cap. A native test is built again only when its source, a file it includes, the
+  flags or the compiler changed. `main` refuses `--auth-local` with `--zip` before the tests. A dry run
+  configures `build/windows` with `-DSBO_AUTH_LOCAL=OFF`, or `build/windows-auth-local` with `ON` under
+  `--auth-local`, which it says. Either way the endpoint test is built twice, the second time with
+  `-DSBO_AUTH_LOCAL`;
 - `ue4ss_test.py`: the files under `ue4ss/`. Each build set is named after its executable. The set's signature scripts
   run under `lua5.4` on made-up matches and, when this PC has Ghidra's copy of build 26123051, on its executable. Its
   `VTableLayout.ini` gives the offsets read in Ghidra. Its `MemberVariableLayout.ini` holds only values read there.
@@ -2342,16 +2365,29 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   `UE4SS.dll` is not the release's. When this PC also has SBO's `UE4SS.dll` at the default output of
   `tools/ue4ss_build.py`, the package's DLL has the pinned SHA-256. Without it, a made-up DLL stands in and the output
   says the real check was skipped;
-- `ue4ss_build_test.py`: `tools/ue4ss_build.py` without network, Git or the toolchain. The one file in `ue4ss/patches/`
-  is `git format-patch` output of commit 9a61a393 with its subject, the issue link in the note below `---` and diffs of
-  `LuaMod.hpp`, `LuaMod.cpp` and `UE4SSProgram.cpp`. A tag that is not commit `30afe5ff` is refused. So is a patched
-  source that is not commit `4c8e4f4d`. `git am` keeps the author's date as commit date. It runs with the patch's author
+- `ue4ss_build_test.py`: `tools/ue4ss_build.py` without network, Git or the toolchain. The three files in
+  `ue4ss/patches/` are `git format-patch` output of commits 9a61a393, 20d323ee and 95e99202, each with its subject,
+  its note below `---` and the files it changes: `LuaMod.hpp` and `LuaMod.cpp` in each, `UE4SSProgram.cpp` in 0001 and
+  0002, Lua's `lua.h`, `lapi.c` and `lauxlib.c` in 0003. A tag that is not commit `30afe5ff` is refused. So is a patched source that is not
+  commit `95e99202`. `git am` keeps the author's date as commit date. It runs with the patch's author
   as committer and with no user or system Git config. It checks the clone, configure and build command lines (the
   `UE4SS` target only) and the variables that map local folders and pass `/Brepro` to the linker. The default output is
   the path `tools/ue4ss.py` reads. Over a fake `subprocess.run`: a used work folder, a path with a space, extra
   arguments, a missing tool and a missing xwin folder stop it before any command. A moved tag stops it after the clone.
   Another patched commit stops it after `git am`. A whole run calls clone, tag check, `git am`, patched-commit check,
   configure and build in that order and prints the DLL's hash against the pin;
+- `ue4ss_hook_thread_test.py`: the hook-thread fix of patch 0003 (issue 237). `is_off_game_thread`, `luaL_ref`,
+  `luaL_unref`, `lua_ref_ue4ss` and `lua_unref_ue4ss`, as the patch writes them, are built with the host's C++ compiler
+  over stand-ins for UE4SS and Lua's internals. Before the game thread is known, no thread is off it. After that, the
+  game thread is not off it. A `std::thread` is. Over 5,000 random calls, `luaL_ref` and `luaL_unref` give the refs and
+  the registry that Lua 5.4.7's own code gives. Each call takes the lock once. A `nil` value and `LUA_REFNIL` take none.
+  A memory error in `luaL_ref` under a stand-in for `lua_pcall` leaves the lock free. In the patch's text: the two new
+  API calls call no other API function under their lock. `lauxlib.c` takes no lock any more. The native pre- and
+  post-hooks, `script_hook` and `process_event_hook` check the thread before any Lua call. `script_hook` only tries the
+  lock off the game thread. 25 `lua_xmove` calls onto the hook thread are gone. The 2 left move a console command's
+  function into another mod's state. `ensure_hook_thread_exists` creates the thread under `m_thread_actions_mutex` and
+  hands out no anchor ref. `uninstall` holds that lock while it walks and erases the native hooks. UE4SS has no C++
+  unit tests of its own: the rest needs the Windows build and a game test;
 - `mxiii_rows_test.py`: `tools/mxiii_rows.py`'s two outputs match `data/mxiii-world.json`, its checks refuse bad rows,
   and the data holds the camps, bosses and mechanism rows the cooked map expects, with no warp switch left and the
   names of every new door, EnvC and ZoneEvent row chained. After a change to the data file, run
@@ -2417,6 +2453,8 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   `ROWS` in order (with the EffectTable row `P_Eve_Tachy_Skill_ChainSpin1_Use`),
   `world/maps/matrix13/level/boss_rows.lua`'s `ROWS` and `GARDENER` are `fight/bosses/lion_rows.lua`'s. The Night
   Operation shop's cut items are ItemTable rows of the lion batch, or of the bolt batch for the Shock Bolt;
+- `native_threads_test.py`: each function `native/src` gives to `CreateThread` calls one of its file that holds a
+  `__try`, so an access violation on that thread does not end the game;
 - `matchmaking_scan_test.py`: a scan that fails if any script or native source could reach the game's matchmaking (see
   [online/modes/nightop-previews.md](../online/modes/nightop-previews.md#how-the-original-matchmaking-is-blocked)).
   Score attack's `online/modes/scoreattack/run.lua` holds one guarded `CreateSBZoneEvent` (the heal row only), its
@@ -2513,10 +2551,10 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   files in a temporary folder. It also checks `float_repr.txt`, Python's `repr` of 2,331 doubles for the Lua side;
   `python3 tests/tools/story_lines_test.py --write` writes it again;
 - `windows_test.py`: `install_test.py`, `save_guard_test.py` and `story_lines_test.py` in a Python set up as on Windows:
-  text files and subprocess text in cp1252, `\n` written as CRLF and no `signal.alarm`. Symbolic links are first
-  refused with WinError 1314 (Windows without Developer Mode), then allowed where this machine can make links. Without
-  them, `install_test.py` and `save_guard_test.py` print a `not tested` line for each check they skip. Paths keep the
-  separators of the machine that runs it;
+  text files and subprocess text in cp1252, `\n` written as CRLF, no `signal.alarm` and no `prlimit`. Symbolic links
+  are first refused with WinError 1314 (Windows without Developer Mode), then allowed where this machine can make
+  links. Without them, `install_test.py` and `save_guard_test.py` print a `not tested` line for each check they skip.
+  `install_test.py` always prints one for the Lua memory cap. Paths keep the separators of the machine that runs it;
 - `closet_icons_test.py`: Stellar Closet's glyphs. Each SVG in `tools/closet_icons/svg/` has its PNG in
   `assets/sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/closet/ui/icons/` and each PNG has its SVG (63
   of them). A PNG is 8-bit RGBA at the size `render.py` gives it: 64 px for a small glyph, 256 px for a tile glyph. An
@@ -2531,14 +2569,24 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   exits with 2 and changes nothing. `--dry-run` changes nothing either. Then it makes a Lua module
   (`world/nm_lanterns`) and a native one in a nested category (`online/modes/nm_duel`) and checks every file and
   registration. The tool's own checks pass on the copy (`modules_test.py` and the module's Lua tests). Each file it
-  writes has LF ends. Part 11 of `install_test.py`, the shipped list, passes on the copy.
+  writes has LF ends. Part 11 of `install_test.py`, the shipped list, passes on the copy;
+- `contained_test.py`: `tools/contained.py` on a fake game folder in a temporary directory. The launch is a stand-in:
+  the test never opens `steam://`. It checks the dry run, the moves (SBO's and SP's shipped paks kept by exact name,
+  a third-party `SBOverhaul_P.pak` and `RoguelikeMode_P` moved, the built-ins left at 0 or 1) and a byte-for-byte
+  restore. Then the cases that must lose nothing: entries Vortex deployed again during the run, a second run after a
+  partial restore, a later `--restore` that finishes the job, a file of someone else in `SBO-contained`, a link whose
+  target is missing, a `mods.txt` deployed as a hard link or a symlink, an entry that cannot be moved back. A failed
+  move, an error from the launch and a failing `tasklist` roll back, or leave the setup with the restore command while
+  the game runs. It also checks the lock (also deleted during a run), a `state.json` that cannot be read, a read-only
+  `mods.txt`, the `fsync` of `state.json`, Ctrl+C, a game that never starts, the refusals outside Windows and the
+  `pythonw` log and message boxes.
 
 `tests/wine/smoke.cpp` is run by hand through `tools/wine_smoke.py` ([Building](building.md#toolswine_smokepy)). It is
 outside the gate: `tools/install.py` does not run it.
 
 ## Grouped game test: travel, camp rests and solo areas
 
-These rows need the game on two or more PCs. Every PC runs this build (protocol 36). A PC on a protocol-35 build is
+These rows need the game on two or more PCs. Every PC runs this build (protocol 37). A PC on a protocol-36 build is
 refused at the hello. Read `UE4SS.log` and `sbo-link.log` on every PC after each row. None of these rows has run yet.
 
 1. Same map, over 150 m apart: the offer shows. F7 puts the guest on the host's last ground point after the game's

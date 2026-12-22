@@ -377,15 +377,9 @@ private:
       region_ = m.region, channel_ = m.channel;
       lines_.push_back("channel: " + std::to_string(m.channel));
       break;
-    case kChatIn: {
-      std::string who = "#" + std::to_string(m.id % 10000); // relay.md's log rule: never a full SteamID.
-      for (auto &e : roster_)
-        if (e.second.id == m.id)
-          who = e.second.name;
-      lines_.push_back(std::string("chat ") + (m.scope ? "channel" : "say") + " " + who + ": " +
-                       clean(m.text, kMaxChat));
+    case kChatIn: // Its lines go to event() and the log: the scope only, never the sender or the text (chat.lua's rule).
+      lines_.push_back(std::string("chat ") + (m.scope ? "channel" : "say") + ": a line in");
       break;
-    }
     case kNotice:
       lines_.push_back(std::string("notice: ") + notice_word(m.code));
       break;

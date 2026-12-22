@@ -27,9 +27,12 @@ local function busy_of(M)
     if M.wear.worn() then return 'wear',"a sbo wear suit is on: sbo wear off suit gives the game's back" end
 end
 return {
-uses={'characters','eve','fight.gunmode','online.modes.race'},
+uses={'characters','eve','fight.gunmode','online.entry','online.mmo','online.modes.race'},
 exports={'closet','closet_thumbs','closet_colour','closet_shape','closet_packs','closet_options',
     'closet_presets','closet_open','closet_equip',
+    -- Each Online character's own look (closet/look.lua): the worn one, one kept by id, the studio dressed in one, the
+    -- played character's id.
+    'closet_online_look','closet_wear_look','closet_studio_look','closet_online_character',
     -- The closet's own DLL entry points (closet/native.lua).
     'pad_bits','pad_levels','held_keys','nav_held','nav_presses','nav_presses_drop','left_clicks',
     'pause_hold','pause_top','top_presses','page_presses','pause_sticks','pause_open_equip','closet_sb'},
@@ -69,6 +72,25 @@ local function per_while(s,read)
         return v
     end
 end
+-- In Online, by main/base.lua's M.online rule, over what main/pass.lua's 250 ms pass already read: the link's saves()
+-- (sbo-status.txt's slot line as of its last changes()), the title's Online flow and the realm. M.online itself opens
+-- and reads the whole file at each call. Game test of 4c8932d82: one such read held a frame for 49 ms. Only that pass
+-- moves the slot line, so every part of a closet pass has the same answer. A pass that could not read the file (refused
+-- for a while, or gone) keeps the last answer: no flip.
+-- A status with no slot line at all (glue/steam.cpp's "missing=" and "stopped=fault" texts: the native part is off for
+-- good) counts as offline only when this Lua load has read no slot line: a known Online answer stays. The file is
+-- replaced whole (steam.cpp's write_text), so half a status is never read. link.chatting() is nil while the last
+-- pass had no status text: no file is opened for it.
+local slot_online=nil -- The slot line's answer; nil until a pass of this Lua load has read it.
+local slotless=false -- A status was read before any slot line, with none in it.
+local function online()
+    local s=M.link and M.link.saves and M.link.saves() or {}
+    if s.slot then slot_online=s.slot=='online' or s.saves=='online'
+    elseif slot_online==nil and not slotless and M.link and M.link.chatting then slotless=M.link.chatting()~=nil end
+    if slot_online then return true end
+    if M.entry_flow and M.entry_flow.is_open()==true then return true end
+    return M.realm~=nil and (M.realm.state() or {}).joined==true
+end
 -- A game menu held while the world runs (no_pause, kit.menu_held) counts: the pause menu's closet stays.
 local game_paused=per_pass(function() return M.kit~=nil and (M.kit.paused(true) or M.kit.menu_held(true)) end)
 -- Measured in game (dress 0.4 KB a pass idle): the dress, its head part and thumbs ask paused several times a pass;
@@ -90,6 +112,33 @@ local frames=0
 -- A game world loaded (our HUD may show: never at the title screen). The restore and the world comrades'
 -- walks wait for one.
 local function in_world() return M.hud_shown==true end
+-- The dress's world: its restore puts the offline look back when not Online (closet/look.lua's Look.offline), so it
+-- waits until the slot line says which (a Lua reload while Online whose first read of the file is refused), or a status
+-- with none was read.
+local function dress_world()
+    return in_world() and (online() or slot_online~=nil or slotless or not (M.link and M.link.saves))
+end
+-- Lua keeps 200 locals a function at most and new is near it: state that serves one function sits in a do block with it.
+-- tests/lua/closet/wiring_test.lua keeps some free.
+-- Said once a Lua load: a world up for SLOT_WAIT s with no slot line read. Without it a kept look that waits says
+-- nothing. With the restore, the first of the frame's parts.
+local slot_tick
+do
+    local SLOT_WAIT=5
+    local slot_since,slot_said=nil,false
+    function slot_tick()
+        if slot_said or slot_online~=nil or not (M.link and M.link.saves) then return end
+        if not in_world() then slot_since=nil; return end
+        online()
+        if slot_online~=nil then return end
+        local now=os.clock()
+        slot_since=slot_since or now
+        if now-slot_since<SLOT_WAIT then return end
+        slot_said=true
+        log(slotless and 'sbo-status.txt has no slot line: the closet takes the game as offline'
+            or ('sbo-status.txt not read yet %d s after the world came: the kept look waits'):format(SLOT_WAIT))
+    end
+end
 local head=require('closet.head.wear').new({log=log,
     own_store=M.link and M.link.store('sbo-closet-own-hair.txt'), -- SB's own hair's cut, before the stock's read.
     preload=function(paths,what,again) if look_preload then return look_preload(paths,what,again) end end, -- .
@@ -97,11 +146,20 @@ local head=require('closet.head.wear').new({log=log,
     fits=require('closet.fits'),paused=paused,read_parts=read_parts,
     toggles=function() return M.closet_options.toggles() end,
     tell=function(build) if M.tell then M.tell(build) end end})
+-- EVE's offline look kept aside while Online (closet/look.lua's Look.offline): the dress's sbo-closet.txt store,
+-- which sets the line aside in sbo-closet-offline.txt at the first write Online and puts it back offline.
+local Look=require('closet.look')
+local closet_store=M.link and M.link.store('sbo-closet.txt')
+local closet_guard=M.link and M.link.store('sbo-closet-restoring.txt')
+local offline_look=closet_store and Look.offline({store=closet_store,guard=closet_guard,
+    aside=M.link.store(Look.ASIDE),online=online,
+    ready=function() return in_world() and M.closet_packs.once(true) end,
+    dress=function() return M.closet end,log=log})
 M.closet=require('closet.dress').new({
     preload=function(paths,what,again) if look_preload then return look_preload(paths,what,again) end end,
-    frame=function() return frames end,world=in_world,
+    frame=function() return frames end,world=dress_world,
     log=log,
-    store=M.link and M.link.store('sbo-closet.txt'),guard=M.link and M.link.store('sbo-closet-restoring.txt'),paused=paused,
+    store=offline_look and offline_look.store,guard=closet_guard,paused=paused,
     packs=function(wait,packs_only) return M.closet_packs.once(wait,packs_only) end,
     toggles=function() return M.closet_options.toggles() end,head=head,
     unread=function() return M.closet_packs.unread() end,busy=busy,
@@ -203,7 +261,11 @@ local studio=Studio.new({pass=closet_pass,stores=comrade_stores,log=log,
     sb_mesh=function(kind,mesh) local w=comrade_worlds[kind]; if w then w.learn(mesh) end end,
     -- characters' follower on SB's menu stage while a worn row shows there (its fit mode), else nil: an off
     -- characters module's stub answers nil, so the closet dresses Mesh_Body as before.
-    stage_body=function(a) return M.character_stage_body(a) end})
+    stage_body=function(a) return M.character_stage_body(a) end,
+    -- A look off that follower: characters shows SB's item on the row again in the same call.
+    stage_off=function(a,empty) return M.character_stage_off(a,empty) end,
+    -- What characters puts beside a look there (the worn row's neck band and skin): asked with the look's own assets.
+    stage_beside=function(a,mesh,mats) return M.character_stage_beside(a,mesh,mats) end})
 -- Lily, Adam and the Drone in the world (closet/comrade_world.lua): each one's closet choice and own palette on
 -- the world comrade's body, ticked after the world tint, stopped at sbo off. Never on EVE: the player is never a
 -- candidate. The comrades that search in one pass share one walk. Adam and the Drone keep the costumes learnt off the
@@ -232,8 +294,11 @@ end
 -- While a closet page hides SB's list (showing) the list keeps its state.
 local Rows=require('closet.equip.rows')
 local equip_fits=require('closet.fits')
+-- Its curated fits are listed by dress's cached answer (known); model.warm asks the unknown ones async (packs_tick).
 local model=require('closet.ui.model').new({slots=require('closet.slots'),fits=equip_fits,
-    installed=M.closet.installed,presets=M.closet_presets})
+    installed=M.closet.installed,known=M.closet.known,log=log,
+    preload=function(paths,what) if look_preload then return look_preload(paths,what) end end,
+    presets=M.closet_presets})
 local T=require('ui.text')
 -- A language change shows within a second.
 local all_words=per_while(1,function() return M.words and M.words() or T.en end)
@@ -258,23 +323,26 @@ local function rows_of(kind,owned,filter)
         is_fav=function(fit) return M.closet_presets.is_fav(fit) end,
         choices=choices,words=w.equip})
 end
--- Measured in game (a full name of the pause menu each closet pass, about 130 B): the menu the pause tab gave is kept
--- by its address while the game stays paused; the pause tab's own check (IsValid and full name) runs again at most once
--- a MASTER_NAMED s and at each pause (a menu opened again is read again at once).
-local MASTER_NAMED=0.25
-local kept_menu={m=nil,at=nil,till=-math.huge}
 -- One closure for every call (a new closure a call was garbage each pass).
 local function get_address(x) return x:GetAddress() end
 local function address_of(x) local ok,a=pcall(get_address,x); return ok and a or nil end
-local menu_up=per_pass(function()
-    local k=kept_menu
-    if not (M.pause_tab~=nil and game_paused()) then k.m=nil; return nil end
-    local now=os.clock()
-    if k.m and now<k.till and k.at~=nil and k.m:IsValid() and address_of(k.m)==k.at then return k.m end
-    local m=M.pause_tab.master() or nil
-    k.m,k.at,k.till=m,m and address_of(m),now+MASTER_NAMED
-    return m
-end)
+local menu_up
+do
+    -- Measured in game (a full name of the pause menu each closet pass, about 130 B): the menu the pause tab gave is
+    -- kept by its address while the game stays paused; the pause tab's own check (IsValid and full name) runs again at
+    -- most once a MASTER_NAMED s and at each pause (a menu opened again is read again at once).
+    local MASTER_NAMED=0.25
+    local kept_menu={m=nil,at=nil,till=-math.huge}
+    menu_up=per_pass(function()
+        local k=kept_menu
+        if not (M.pause_tab~=nil and game_paused()) then k.m=nil; return nil end
+        local now=os.clock()
+        if k.m and now<k.till and k.at~=nil and k.m:IsValid() and address_of(k.m)==k.at then return k.m end
+        local m=M.pause_tab.master() or nil
+        k.m,k.at,k.till=m,m and address_of(m),now+MASTER_NAMED
+        return m
+    end)
+end
 -- The closet pass's timer (M.closet.tick below): its 10 s summary while the pause menu or the Hair Salon shows (perf
 -- The salon had no summary, SB takes the pause menu out while it shows).
 local salon -- closet/equip/salon.lua's, made below.
@@ -285,7 +353,8 @@ local icons=require('closet.equip.icons').new({log=log,folder=M.folder})
 -- whose time so far (closet/timer.lua's so_far, the running part's included) is under ROOM s.
 local ROOM=0.004
 room=function() return timer.so_far()<ROOM end
-local list=require('closet.equip.list').new({log=log,master=menu_up,rows=rows_of,icon=icons.row,
+local list=require('closet.equip.list').new({log=log,master=menu_up,icon=icons.row,
+    rows=function(...) icons.page(); return rows_of(...) end, -- Its icons before those a page left still waits for.
     pass=function() return in_pass and pass_n or nil end, -- One read of SB's items a closet pass.
     lap=timer.lap,room=room,
     placeholder=icons.placeholder,
@@ -305,7 +374,7 @@ end
 local function none(why) note(why); grid=nil; return nil end
 -- No pause menu needed: SB takes WB_GameMenu_Master out while the Hair Salon shows (measured in game: no master,
 -- no LookButton, indicator HairSalon_Back).
-salon=Salon.new({log=log,rows=function(owned) return rows_of('hair',owned) end,icon=icons.row,
+salon=Salon.new({log=log,rows=function(owned) icons.page(); return rows_of('hair',owned) end,icon=icons.row,
     hiding=function() return M.closet_equip.showing()==true end,
     find=function()
         if listed then return none("no walk while SB's list shows") end
@@ -338,19 +407,31 @@ local ICON_ROOM=0.002
 local ICON_WAIT=30
 local icon_skips=0
 -- A region page shows (its list made below): its pieces' pack images are framed there too (Schizo 1 Dec 2026: every
--- Head row showed the face glyph). A framed icon goes on its shown region rows at once; once the last waiting icon is
+-- Head row showed the face glyph). A framed icon goes on its shown region rows; once the last waiting icon is
 -- done the page's rows read their icons again, so an image that did not load shows its slot's glyph.
+-- Task OL8k: a region page's pictures are all imported here, one a pass. The rows that show one take it at the next
+-- pass (placed): the import and the walk of the drawn entries never add up in one pass.
 local region_up=function() return false end
 local region_reicon=function() end
+local placed=nil -- {fit, texture} imported in the last pass, for the region page's rows ({}: its glyphs).
 local function frame_one()
-    if not (salon.shown() or listed or region_up()) then framing_up=false; return end
+    if not (salon.shown() or listed or region_up()) then framing_up,placed=false,nil; return end
     if not framing_up then framing_up=true; return end
+    if placed then
+        local p=placed
+        placed=nil
+        region_reicon(p[1],p[2])
+        if icons.waiting()==0 then region_reicon(nil) end
+        return
+    end
     if icons.waiting()==0 then return end
     if timer.spent()>=ICON_ROOM and icon_skips<ICON_WAIT then icon_skips=icon_skips+1; return end
     icon_skips=0
-    local fit,path,tex=icons.frame_next()
-    if fit then salon.reicon(fit,path,tex); region_reicon(fit); relist=relist or listed end
-    if icons.waiting()==0 then region_reicon(nil) end
+    local fit,path,tex,glyphs=icons.frame_next()
+    if fit then salon.reicon(fit,path,tex); relist=relist or listed end
+    -- The waiting glyphs are in: every row of the page reads its icon again at the next pass.
+    if (fit or glyphs) and region_up() then placed={fit,tex} end
+    if icons.waiting()==0 and not placed then region_reicon(nil) end
     if relist and icons.waiting()==0 then relist=false; list.refresh() end
 end
 -- Each frame ends the icons' frame (their PNG imports are capped a frame; a frame over 50 ms is said).
@@ -366,9 +447,13 @@ local Buttons=require('closet.equip.buttons')
 -- The key: the catalogue tables and the shape row count, compared one by one (no string built at each read).
 local shown_packs,shown_by,shown_n,shown_ids,shown_regions=nil,nil,nil,{},{}
 -- EVE is the one worn (Schizo 2026-12-16): characters' character_look() reads 0 for EVE; an off characters module's
--- stub reads nil: EVE. Another character keeps none of our tiles and SB's Nano Suit and Hair tiles locked
--- (Buttons.EVE_ONLY).
-local function eve() local n=M.character_look(); return n==nil or n==0 end
+-- stub reads nil: EVE. In Online another character keeps none of our tiles and SB's Nano Suit and Hair tiles locked
+-- (Buttons.EVE_ONLY). On a coop save every tile stays: Lily shows her cut of the suit picked on the Nano Suit tile, and
+-- a suit picked there takes a character's item off.
+local function eve()
+    local n=M.online()==true and M.character_look()
+    return not n or n==0
+end
 local NONE={} -- Never written: no tile of ours.
 local function shown_read()
     local r=shape.rows()
@@ -396,31 +481,41 @@ local buttons=Buttons.new({log=log,master=menu_up,eve=eve,
 -- class kept by the list, else the class of a row SB's list still holds on the grid), the icons of icons.lua. In SB's
 -- list frame its header reads the page's name (ui/text's closet.tabs).
 local function sb_list() return menu_up().WB_Equip_Set.WB_Equip_Inven end
+local sb_row_class=require('closet.equip.list').sb_row_class
+local row_class_said=false -- The region list's row class by name logged once a Lua load.
+local no_class_said=false -- A row class by name that is no class logged once a Lua load.
 local RegionList=require('closet.equip.region_list')
-local region_list=RegionList.new({log=log,master=menu_up,icon=icons.row,
+local region_list=RegionList.new({log=log,master=menu_up,icon=function(row) return icons.row(row,true) end,
     typing=function() return M.closet_equip~=nil and M.closet_equip.typing~=nil and M.closet_equip.typing() end,
-    placeholder=icons.placeholder,room=room,
+    placeholder=function(row) return icons.placeholder(row,true) end,page=icons.page,room=room,
     -- A page names its subcategory too (RegionList.title).
     title=function(id,sub) return RegionList.title(words(),id,sub) end,
-    -- A built page with no row (its Favorites sort with no favourite) says so.
+    -- A built page with no row (its Favorites sort with no favourite, the empty Custom sort) says so.
     message=function(id,rows)
-        local e=words().equip
-        if rows and #rows==0 then return e and e.no_favs end
+        if rows and #rows==0 then return RegionList.empty_line(words(),id) end
     end,
     make_row=require('closet.equip.list').make_row,
     class=function() local ok,c=pcall(function() return sb_list():GetClass() end); return ok and c or nil end,
+    -- No SB row kept: the class of a row SB's list holds, never its blanks, else SB's row class by name
+    -- (closet/equip/list.lua's List.sb_row_class); never an object that is no class.
     row_class=function()
         local c=list.row_class()
         if c then return c end
-        local ok,r=pcall(function()
-            local first=nil
-            require('core.unreal').each(sb_list().ListView_Inven:GetListItems(),function(_,x) first=first or x end)
-            return first and first:GetClass()
-        end)
-        return ok and r or nil
+        local ok,lv=pcall(function() return sb_list().ListView_Inven end)
+        local k,how,why=nil,nil,nil
+        if ok and lv then k,how,why=sb_row_class(lv) end
+        if why and not no_class_said then
+            no_class_said=true
+            log('region list: '..why..': no rows of it')
+        end
+        if how and how~='row' and not row_class_said then
+            row_class_said=true
+            log("region list: SB's list holds no SB row: our rows of "..how)
+        end
+        return k
     end})
 region_up=function() return region_list.shown() end
-region_reicon=function(fit) region_list.reicon(fit) end
+region_reicon=function(fit,tex) region_list.reicon(fit,tex) end
 -- The list the page ticks: read only on the Equipment page; its kind also tells the salon's walk to wait.
 local paced=setmetatable({tick=function(still)
     if not (menu_up() and equip_page()) then listed=false; return nil end
@@ -480,6 +575,8 @@ local thumbs=Thumbs.new({log=log,folder=M.folder,
     menu_open=function() return M.menu~=nil and M.menu.is_open() end,
     -- Thumbs ticks last; its canvas warm-up waits for a pass whose parts before it took under ICON_ROOM s.
     room=function() return timer.spent()<ICON_ROOM end,
+    -- The one status file read of the closet's passes, once a Thumbs.CHECK s in a picture run: online()'s answer does
+    -- not hold the cutscene state.
     status=function() return M.link and M.link.status() end})
 M.closet_thumbs=thumbs -- The Equipment page's Make preview pictures row starts it.
 -- The pack catalogue (closet/packs.lua): every installed *.dekcns.json pack from the DLL's list sbo-cns-packs.txt.
@@ -496,6 +593,7 @@ local Packs=require('closet.packs')
 M.closet_packs=Packs.new({paks=require('core.pak_gate').paks_of(M.folder),
     list=M.folder and M.folder..'\\sbo-cns-packs.txt',read=Link.files.read,
     compat=M.folder and M.folder..'\\Scripts\\closet\\compat',
+    curated=M.folder and M.folder..'\\Scripts\\closet\\curated', -- SBO's own catalogue, read first
     index=M.folder and Index.new({file=M.folder..'\\closet-index.txt',version='parser '..Packs.FORMAT,
         read=Link.files.read,write=Index.write_file,log=log}),
     size=function(path) -- Bytes by seek, no read; nil when it does not open (gone).
@@ -515,11 +613,14 @@ M.closet_packs=Packs.new({paks=require('core.pak_gate').paks_of(M.folder),
 local Fits=require('closet.fits')
 local Stock=require('closet.head.stock')
 local stock,stock_ok,last={},false,{}
+-- In Online only SBO's curated pack items are offered besides the stock suits (the spec's online rule).
+local online_was=false -- The online value the catalogue was last built with.
 local function merged_catalogue()
-    local merged={}
+    local merged,only_curated={},online()
+    online_was,Fits.only_curated=only_curated,only_curated -- Fits: no hand fits (the AiK suits) in Online.
     for id,item in pairs(last) do
         if tostring(id):sub(1,3)=='SB.' then log('pack item '..tostring(id)..' refused: SB. ids are the stock ids')
-        else merged[id]=item end
+        elseif not only_curated or item.Curated then merged[id]=item end
     end
     for id,item in pairs(stock) do merged[id]=item end
     return merged
@@ -533,6 +634,7 @@ local function merge() Fits.use(merged_catalogue()) end
 local STOCK_FILE=M.folder and M.folder..'\\closet-stock.txt'
 local STOCK_HEADER='sbo-closet-stock 1'
 local stock_cached=false -- The stock from closet-stock.txt merged; the live read not ended yet.
+local stock_failed=false -- The last live read ended with a why: the stock may hold only the cut hairs.
 local stock_body=nil -- The literal the file holds (as read or last written), or nil.
 local stock_save=nil -- Index.encode_steps of the live read's items, or nil.
 local function stock_cache_read()
@@ -560,6 +662,7 @@ local function stock_cache_read()
 end
 -- The live read ended: its items written to the file in steps (stock_save_tick) when they are good.
 local function stock_read_ended()
+    stock_failed=not stock_ok
     if stock_ok then stock_cached,stock_save=false,Index.encode_steps(stock) end
 end
 local function stock_save_tick()
@@ -799,16 +902,21 @@ local keys_left=true -- Key icons of the hints still to preload (closet/equip/hi
 -- LoadAsset on a miss): the key icons are asked async in a world as the look's paths (look_preload: EVE as world
 -- context and callback target, polled STOCK_BUDGET s a pass), then held one a pass, each found through object_at's
 -- soft path. No StaticFindObject, no LoadAsset on the game thread. No EVE yet: they wait. One the load did not bring
--- is left for the first show, which loads it as before.
+-- is left for the first show, which looks for it in memory and draws the key's text without it (Task OL8e: no load).
 -- Issue 161 (the pad glyphs' table and textures loaded at the first show): then SB's key image table, then the pad
 -- glyphs' PlayStation textures it names, each part asked and held the same way.
+local RowList=require('closet.equip.list') -- SB's row class (the last part below).
 local KEY_PARTS={
     {what='closet key icons',paths=function() return equip.hints.key_paths() end,
         hold=function(find) return equip.hints.preload_next(find) end},
     {what='closet pad glyph table',paths=function() return {require('closet.equip.hints').KEY_IMAGES} end,
         hold=function() return false end}, -- SB's own table: only read for the paths.
     {what='closet pad glyphs',paths=function() return equip.hints.pad_paths() end,
-        hold=function(find) return equip.hints.preload_pad(find) end}}
+        hold=function(find) return equip.hints.preload_pad(find) end},
+    -- Game test of 86a9b4bcb: SB's row class, which the Head page's rows need when SB's list holds no SB row (SB's
+    -- empty Earring tile): in memory before that open and kept there (closet/equip/list.lua's List.hold_row_class).
+    {what='closet row class',paths=function() return {RowList.ROW_CLASS} end,
+        hold=function(find) return RowList.hold_row_class(find) end}}
 local key_part=1
 local key_step,key_held=nil,false -- This world's async load of that part; true once it ended.
 local function key_find(p) return (stock_find(p,step_pc)) end
@@ -829,7 +937,7 @@ local function keys_tick()
     key_held=true
     return true
 end
-local icons_left=true -- Framed squares still to preload (closet/equip/icons.lua preload_next).
+local icons_left=true -- Framed squares still to preload (closet/equip/icons.lua preload_next); 'stock': SB's own.
 -- tests/lua/main/session_ui_test.lua (the boot read's 'no pack list' line in the first frame of a Lua load): the DLL
 -- lists the packs at its start, which may come after the closet's first pass ('no start yet'). The boot read is quiet:
 -- with no list it ends with an empty catalogue and no line. boot_why keeps why; the first page or wear that needs the
@@ -848,6 +956,10 @@ end
 -- The packs' step of a closet pass: the read at boot, the load check at each later load, then the stock and merge.
 local function packs_tick()
     local hud=M.hud_shown==true
+    -- An Online flip between ticks merges again once the packs are in, also at the title before the world's stock
+    -- merge (a restore waits on once(), which answers false while the value differs). A read or merge going on picks
+    -- the new value up at its next merge.
+    if packs_ready and (not phase or phase=='stock' or phase=='stock read') and online()~=online_was then merge() end
     if hud and not hud_was then
         loads=loads+1
         if loads>1 and ready and not phase then M.closet_packs.begin(true); phase='read' end
@@ -908,10 +1020,22 @@ local function packs_tick()
     -- unknown fit starts it again.
     elseif hud and not phase and M.closet_presets.warm and M.closet_presets.warm() then
         return
+    -- Then the curated meshes not known yet (closet/ui/model.lua's warm: async, then checked; game test of 86a9b4bcb:
+    -- their synchronous loads at the Equipment page's first pass took 1746 ms with no curated pak).
+    elseif hud and not phase and model.warm and model.warm() then
+        return
     -- Measured in game (icons 15-16 ms a frame on a menu): then the framed squares of the catalogue, one a frame, on
     -- the title screen only (an import in a world is a frame over 16 ms while the player is in control).
     elseif icons_left and not hud and M.at_title==true then
-        icons_left=icons.preload_next(last)
+        -- The merged catalogue: SB's own pieces too. At a first launch closet-stock.txt is not there yet: the stock is
+        -- read in the first world. The preload stays open until it ran over a catalogue that holds the stock.
+        local more=icons.preload_next(equip_fits.ITEMS)
+        if more or stock_ok or stock_cached then icons_left=more
+        elseif icons_left~='stock' then
+            icons_left='stock'
+            log("closet icons: the game's own pieces are not read yet: their pictures are preloaded at the next title "
+                ..'screen after a world')
+        end
     end
 end
 -- The catalogue for a caller: true once merged. wait (the dress's restore, the world Lily): false while the read in
@@ -919,6 +1043,7 @@ end
 -- once the packs alone are merged, before the stock. Else (a page, a wear) a read not ended is ended now, under a guard
 -- of its own, one line said. A stock read that failed is made again at the next call in a world (a map load).
 M.closet_packs.once=function(wait,packs_only)
+    if wait and packs_ready and online()~=online_was then return false end -- The Online flip's merge is due.
     if (ready or (packs_only or stock_cached) and packs_ready) and wait and in_pass and merged_at==pass_n then
         return false -- A pass after the merge.
     end
@@ -999,8 +1124,22 @@ local function weapon_loading(path)
     local fine,done=pcall(Studio.done_loading,x)
     return x~=nil and fine and done==false
 end
+-- The pack items the weapons offer: in Online the curated ones only (the catalogue itself is the raw packs').
+local offered_items
+do
+    local offered_from,offered_flag,offered=nil,nil,nil
+    function offered_items()
+        local items,flag=M.closet_packs.catalogue(),online()
+        if not flag then return items end
+        if offered_from~=items or offered_flag~=flag then
+            offered_from,offered_flag,offered=items,flag,{}
+            for id,item in pairs(items) do if item.Curated then offered[id]=item end end
+        end
+        return offered
+    end
+end
 local weapon=require('closet.weapon').new({
-    items=function() return M.closet_packs.catalogue() end,usable=Dress.usable,loading=weapon_loading,
+    items=offered_items,usable=Dress.usable,loading=weapon_loading,
     -- The catalogue read: a boot read with no pack list (boot_why) is not, so the kept line waits for the read again.
     ready=function() return (ready or packs_ready) and not boot_why end,
     unread=function() return M.closet_packs.unread() end,
@@ -1037,7 +1176,7 @@ equip.weapon=weapon -- The Equipment page's Weapons tile (closet/equip/page.lua'
 -- Mesh_Weapon holds said once a studio actor (a world makes its own), each read under a pcall (Task 4 diagnostics).
 local studio_told
 equip.studio_weapon=require('closet.weapon').new({
-    items=function() return M.closet_packs.catalogue() end,usable=Dress.usable,
+    items=offered_items,usable=Dress.usable,
     pawn=function() return equip.studio.actor() end,any=true,
     components=function(a)
         local read,c=pcall(function() return require('core.unreal').valid(a.Mesh_Weapon) end)
@@ -1068,9 +1207,70 @@ local paint_next,paint_said=nil,false
 local tint_said=false -- The world tint's wait for a world said once a Lua load.
 -- Each part of a closet pass under a guard of its own, timed (closet/timer.lua): main/frame.lua calls the restore,
 -- then the tick, each frame; the tick ends the pass, said when it took over closet/timer.lua's BUDGET.
+-- Each Online character's own look (closet/look.lua) in sbo-closet-online.txt, by the played slot's id: the server's
+-- look "character" (GET /v1/me/characters' id), which the select-screen branch's Play hands over through
+-- closet_online_character after its select. online.mmo's chr= line holds the model id instead, which two slots may
+-- share. The SBO server keeps the same looks (PUT /v1/me/look); the select-screen branch sends them and dresses its
+-- select screen through the exports. A
+-- switch wears the kept look once a world shows and the catalogue is merged, as the dress's restore waits. The id stays
+-- until the next Play.
+local played=nil
+M.closet_online_character=function(id)
+    if not Look.valid_id(id) then return false,'bad_request' end
+    played=id
+    return true
+end
+-- A look's items: the pack catalogue with the stock items (SB. ids: the stock's alone, as merged_catalogue), made
+-- again when either is read again. The stock counts as read once its live read is in, or closet-stock.txt merged
+-- with the packs while no live read failed.
+local look_items,look_of={},{}
+local function online_items()
+    local cat=M.closet_packs.catalogue()
+    if look_of[1]~=cat or look_of[2]~=stock then
+        look_items,look_of={},{cat,stock}
+        for id,item in pairs(cat) do if tostring(id):sub(1,3)~='SB.' then look_items[id]=item end end
+        for id,item in pairs(stock) do look_items[id]=item end
+    end
+    return look_items
+end
+local function stock_read() return stock_ok or stock_cached and packs_ready and not stock_failed end
+-- A stock suit's variant before an Online look wears it: held by closet/options.lua (hold_variant), never kept in
+-- sbo-closet-options.txt, so the offline variant stays there. Chosen only when it changes. Released off Online and at
+-- a switch to another Online character (Look.online's release).
+local function look_variant(fit,v)
+    if options.variant(fit)==v then return true end
+    return options.hold_variant(fit,v)
+end
+local online_looks=Look.online({dress=M.closet,items=online_items,stock=stock_read,variant=look_variant,online=online,
+    character=function() return played end,release=options.release,
+    ready=function() return in_world() and M.closet_packs.once(true) end,
+    read=function(name) return M.link and M.link.read_file(name) end,
+    write=function(name,text) return M.link~=nil and M.link.write_now(name,text) end,
+    log=log})
+M.closet_online_look=online_looks.worn
+M.closet_wear_look=online_looks.keep
+-- The studio actor (closet/equip/studio.lua) in a look, nil: SB's look back. It finds the studio wherever one stands
+-- (BP_Studio_GameMenu_C with StudioTag GameMenu) and ticks from the page's tick also while the page is shut. A stock
+-- suit's variant goes in its choice ({fit, variant}): the studio wears it alone, EVE's own variant never changes. A
+-- variant whose mesh does not load (the dress's loads) is refused as closet/options.lua's set_variant refuses it.
+M.closet_studio_look=function(look)
+    if look==nil then return studio.show(nil) end
+    local items=online_items()
+    local fine,why=Look.check(look,items,not stock_read())
+    if not fine then return false,why end
+    local choices=Look.choices(look,items)
+    for _,c in ipairs(choices) do
+        local variant=c.variant and items[c.fit] and items[c.fit].Variants[c.variant]
+        local mesh=variant and variant.Mesh
+        if mesh and mesh~='' and not M.closet.loads(mesh) then
+            return false,'closet: '..c.fit..' variant '..c.variant..': its mesh does not load'
+        end
+    end
+    return studio.show(choices)
+end
 local function run(part,name,f,...) return timer.part(part,M.guarded,name,f,...) end
 M.closet.restore=function()
-    if not in_pass then frames=frames+1 end
+    if not in_pass then frames=frames+1; run('restore','closet slot line',slot_tick) end
     run('restore','closet',dress_restore)
     if not weapon_restored then weapon_restored=true; run('restore','closet weapon',weapon.restore) end
 end
@@ -1079,6 +1279,10 @@ M.closet.tick=function()
     if open_asked then run('open','closet open',open_equip) end
     run('packs','closet packs',packs_tick)
     run('dress','closet',dress_tick)
+    -- Off Online the variants Online looks held go (the offline look wears its own), then the look ticks.
+    if not online() then run('online variants','closet online variants',options.release) end
+    run('online look','closet online look',online_looks.tick) -- After the dress: a look it just wore is kept.
+    if offline_look then run('offline look','closet offline look',offline_look.tick) end
     run('head','closet head',head.tick) -- Its own watchdog, also with no body mixed; before the options layer.
     run('head parts','closet head parts',head.parts_tick) -- SB's own hair's parts, with or without a closet look.
     -- In a frame a restore or mix again stage wore, the paint layers wait for the next. A dress with no

@@ -247,7 +247,9 @@ settings_text,in_world,kit_ready='',false,false
 -- panel (online/modes/fishing/ui/board.lua), then the photo hunt's card and result panel
 -- (online/modes/photohunt/ui/board.lua), after the HUDs, under the menu. Lily's objective line
 -- (online/tour/ui/objective_hud.lua) after them, then its markers and arrows on Aria and Adam
--- (online/tour/ui/marker.lua). The wheel, then the character creator's screen, its name box, the title's two boxes and
+-- (online/tour/ui/marker.lua). The wheel, then the class screens, Lieutenant Aria's talk and the hint on SB's Skills
+-- page (fight/classes/ui/), Adam's talk and missions screen (story/adam/ui/), the character creator's screen, its name
+-- box, the title's two boxes and
 -- their click zones (characters/ui/creator_view.lua), before the host's question, which draws over them. The NPC talk prompt
 -- (ui/kit/hub.lua) right after the line hint. The Online flow
 -- (online/entry/ui/screen.lua: its title shade first) after them, under the coop saves' question. The announcements
@@ -259,7 +261,10 @@ assert(table.concat(kit_order,' ')=='chat feed chat_quick chat_keys card status 
     ..'scoreattack scoreattack_board scoreattack_result fishing fishing_result photohunt photohunt_result tour_objective '
     ..'tour_mark_aria tour_arrow_aria tour_mark_adam tour_arrow_adam tour_mark_stop tour_arrow_stop '
     ..'code guide '
-    ..'sbo_menu_body wheel line_hint npc_hint sbo_menu character_creator character_creator_name character_creator_title_id '
+    ..'sbo_menu_body wheel line_hint npc_hint sbo_menu '
+    ..'class_pictures class_choice class_tree class_tree_lane1 class_tree_lane2 class_tree_lane3 class_tree_lane4 '
+    ..'aria_talk class_skills_hint adam_talk adam_missions '
+    ..'character_creator character_creator_name character_creator_title_id '
     ..'character_creator_title_name character_creator_title_zones ask ask_popup entry_shade entry entry_note entry_text '
     ..'badge saves notices_banner '
     ..'sanction sanction_popup',

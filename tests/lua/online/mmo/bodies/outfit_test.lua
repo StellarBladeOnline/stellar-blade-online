@@ -66,10 +66,14 @@ assert(outfit.parts(record({suit=101,hair=202})).body=='/Game/S/Suit1_Long.Suit1
 assert(outfit.parts(record({suit=101,hair=203})).body=='/Game/S/Suit1_Force.Suit1_Force') -- force body
 assert(outfit.parts(record({suit=102,hair=202})).body=='/Game/S/Suit2.Suit2') -- An enum by name; no long mesh.
 assert(piece(outfit.parts(record({suit=101,hair=201,pony=1})),'pony').path=='/Game/H/Pony_Short.Pony_Short') -- short ponytail
-do -- hidden ponytail: by option 2, by a worn row's bUseHidePonytail; that row's HideMeshSlot 8 hides the earring
-    assert(piece(outfit.parts(record({suit=101,hair=201,pony=2})),'pony')==nil)
+do -- hidden ponytail: by option 2, by a worn row's bUseHidePonytail; that row's HideMeshSlot 8 hides the earring. The
+    -- parts say it (hide_pony) for SB's NonPonyTail rule on the sword in her hair (#240).
+    local off=outfit.parts(record({suit=101,hair=201,pony=2}))
+    assert(piece(off,'pony')==nil and off.hide_pony==true)
     local p=outfit.parts(record({suit=103,hair=201,ear=301}))
-    assert(piece(p,'pony')==nil and piece(p,'ear')==nil and piece(p,'hair'))
+    assert(piece(p,'pony')==nil and piece(p,'ear')==nil and piece(p,'hair') and p.hide_pony==true)
+    assert(outfit.parts(record({suit=101,hair=201,pony=1})).hide_pony==false,'a short ponytail is shown')
+    assert(outfit.parts(record({suit=101,hair=201})).hide_pony==false)
 end
 do -- colour rows: group EM_A at colour 0 gives its two rows by MaterialIndex; the ponytail its own group's
     local p=outfit.parts(record({suit=101,hair=201,colours={255,0,255,255}}))

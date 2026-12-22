@@ -51,6 +51,29 @@ link.changes(); assert(files[REQUEST]=='saves main\n' and not removed,'Sent once
 fs.remove=remove
 files[REQUEST]=nil
 
+-- At the title nine batches of rows are asked in one pass, with the first request still on disk (22 Dec 2026: a queue
+-- of 8 lost the characters' rows): each one goes, in order. Past Link.QUEUE the oldest goes and the log says so once.
+do
+    local Link=require('core.link')
+    files[REQUEST]='first\n'
+    for i=1,Link.QUEUE do assert(link.request('batch '..i)) end
+    for i=1,Link.QUEUE do
+        files[REQUEST]=nil
+        link.changes()
+        assert(files[REQUEST]=='batch '..i..'\n','Request '..i..' of '..Link.QUEUE..': '..tostring(files[REQUEST]))
+    end
+    assert(Link.QUEUE>=32,'Room for every batch of the title')
+    for i=1,Link.QUEUE+2 do link.request('late '..i..' secret') end
+    local said=link.changes()
+    assert(#said==1 and said[1]=='request queue full: late dropped, the native part takes none',tostring(said[1]))
+    assert(#link.changes()==0,'Said once')
+    files[REQUEST]=nil
+    link.changes()
+    assert(files[REQUEST]=='late 3 secret\n','The newest kept: '..tostring(files[REQUEST]))
+    for _=1,Link.QUEUE do files[REQUEST]=nil; link.changes() end
+    files[REQUEST]=nil
+end
+
 assert(#link.changes()==0,'No status yet')
 assert(link.status()==nil)
 files[STATUS]='steamid=1 relay=100\nrole=none lobby=0\nlast=Steam ready\n'
@@ -749,14 +772,25 @@ assert(#notes==1 and notes[1]=="settings: line 1: 'maybe' is not allowed for rac
 assert(Link.parse_settings('').photohunt==true and Link.parse_settings('photohunt=OFF').photohunt==false
     and Link.DEFAULT:find('\nrace_match=on\n# Photo hunt: on or off, on by default.',1,true)
     and Link.DEFAULT:find('\nphotohunt=on\n# Keep the world running in menus: on or off, on by default.',1,true))
+-- Presence: three switches, on by default, last in a new file, their comment right after no_pause
+-- (online/presence/presence.lua reads them every 250 ms).
+s=Link.parse_settings('')
+assert(s.steam_presence==true and s.discord_presence==true and s.presence_join==true)
+s=Link.parse_settings('steam_presence=off\ndiscord_presence=OFF\npresence_join=off')
+assert(s.steam_presence==false and s.discord_presence==false and s.presence_join==false)
+assert(Link.DEFAULT:find('\nno_pause=on\n# Presence: ',1,true)
+    and Link.DEFAULT:find('\nsteam_presence=on\ndiscord_presence=on\npresence_join=on\n$'))
+s,notes=Link.parse_settings('presence_join=maybe')
+assert(#notes==1 and notes[1]=="settings: line 1: 'maybe' is not allowed for presence_join (use on or off); "
+    .."presence_join stays on" and s.presence_join==true,notes[1])
 s,notes=Link.parse_settings('photohunt=maybe')
 assert(#notes==1 and notes[1]=="settings: line 1: 'maybe' is not allowed for photohunt (use on or off); "
     .."photohunt stays on" and s.photohunt==true,notes[1])
--- No pause in menus: on by default, last in a new file, its comment right after photohunt (main/pass.lua asks the
--- native part nopause on or off). The comment says who decides it: the host of a Coop session, on in Online while
+-- No pause in menus: on by default, its comment right after photohunt (main/pass.lua asks the native part nopause on
+-- or off). The comment says who decides it: the host of a Coop session, on in Online while
 -- another player is linked. It says that it holds while another player linked with you stands on your map.
 assert(Link.parse_settings('').no_pause==true and Link.parse_settings('no_pause=OFF').no_pause==false
-    and Link.DEFAULT:find('\nno_pause=on\n$'))
+    and Link.DEFAULT:find('\nno_pause=on\n# Presence: ',1,true))
 assert(Link.DEFAULT:find('# of a Coop session decides it for every player. In Online it is on and acts only while '
     ..'another\n# player is linked with you.\nno_pause=on\n',1,true))
 assert(Link.DEFAULT:find('# another player linked with you stands on your map:',1,true))
@@ -1431,6 +1465,28 @@ do
     files[STATUS]=HEAD..'peer=2 name=x me=Eve uidev=5 owner=9 hello=1\nfriend=1 0 me=Eve uidev=5\n'
     link.changes()
     assert(link.uidev()==nil and link.me()==nil and link.owner()==nil,'Not from a name')
+end
+-- The type of our lobby (who= on the link line, online/presence/ reads it) and its random number (group=, last), as its
+-- host or a guest: nil without the field or from a name a player chooses.
+do
+    files[STATUS]='mod=v proto=4 steam=ready steamid=1\nlink=host lobby=7 who=public group=18446744073709551615\n'
+    link.changes()
+    assert(link.who()=='public' and link.group()=='18446744073709551615')
+    files[STATUS]='mod=v proto=4 steam=ready steamid=1\nlink=host lobby=7 who=closed\n'
+    link.changes()
+    assert(link.who()=='closed' and link.group()==nil and link.mode()=='host')
+    files[STATUS]='mod=v proto=4 steam=ready steamid=1\nlink=host lobby=7 pending=1 who=invitation\n'
+    link.changes()
+    assert(link.who()=='invitation')
+    files[STATUS]='mod=v proto=4 steam=ready steamid=1\nlink=guest lobby=7 owner=2 hour=60 who=invitation\n'
+    link.changes()
+    assert(link.who()=='invitation' and link.mode()=='guest')
+    files[STATUS]='mod=v proto=4 steam=ready steamid=1\nlink=guest lobby=7\n'
+    link.changes()
+    assert(link.who()==nil)
+    files[STATUS]=HEAD..'peer=2 name=x who=closed group=5 hello=1\n'
+    link.changes()
+    assert(link.who()==nil and link.group()==nil,'Not from a name')
 end
 -- parses_room_and_hall: a match lobby's map (room=) and lobby pak version (hall=) after owner= on the link line; each
 -- nil without its field, and never from a name a player chooses.
@@ -2121,14 +2177,19 @@ ghost.clear()
 -- never swaps a cut .tmp over the good file and its backup.
 local real=require('core.link').files
 local scratch=os.tmpname()
+-- /dev/full is a full disk only as a device: on Windows the path is a plain file that takes the write (issue #198).
+-- A device reads more bytes than its size. A plain file never does. Opened to read, so no plain file is made.
+local function device(path)
+    local f=io.open(path,'rb'); if not f then return false end
+    local got=f:read(16); local size=f:seek('end'); f:close()
+    return got~=nil and size~=nil and size<#got
+end
 assert(real.write(scratch,'menu_key=F5\n')==true and real.read(scratch)=='menu_key=F5\n','A plain write')
+assert(not device(scratch),'A plain file was taken for a device')
 assert(real.read(scratch,4)=='menu' and real.read(scratch,64)=='menu_key=F5\n','A read with a limit')
 assert(real.write(scratch,'') and real.read(scratch,4)=='' and real.read(scratch)=='','An empty file reads empty')
 os.remove(scratch)
--- On Windows /dev/full is a plain file, which takes every write: no full disk to test there.
-local full=package.config:sub(1,1)=='/' and io.open('/dev/full','wb')
-if full then
-    full:close()
+if device('/dev/full') then
     assert(real.write('/dev/full','menu_key=F5\n')==false,'A full disk was reported as written')
 end
 

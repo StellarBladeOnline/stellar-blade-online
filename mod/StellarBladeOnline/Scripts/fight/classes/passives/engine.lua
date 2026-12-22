@@ -30,8 +30,9 @@ local Engine={
 -- skill, nil while it is closed; paused() whether the game is paused or in photo mode; status() the native status
 -- text, '\n' first; target() her GUID and her controller, or nil while she is down or in a cutscene; controller() her
 -- controller alone, for stop; apply(pc, guid, row); cooldown one of its own (tools/cooldown.lua's); clock() in seconds;
--- linked() whether a friend is linked; sooner(ids, seconds) makes these actives ready sooner; ago and longer: those of
--- the actives' cooldown; say(word, ...) the notice of ui/text/'s classes word with its numbers; log(text).
+-- linked() whether the test words count for nothing (a friend linked, Online); sooner(ids, seconds) makes these actives
+-- ready sooner; ago and longer: those of the actives' cooldown; say(word, ...) the notice of ui/text/'s classes word
+-- with its numbers; log(text).
 function Engine.new(o)
     local self={}
     local HOLDERS={} -- Every row that a passive may keep on EVE.
@@ -318,7 +319,8 @@ function Engine.new(o)
     function self.power(name,fn) powers[name]=fn end
     -- Whether the triggers and the rows on EVE are needed: burst/watch.lua polls then.
     function self.reading() return class~=nil or holding end
-    -- sbo class events: the holder of every trigger with no passive that needs it. Never while a friend is linked.
+    -- sbo class events: the holder of every trigger with no passive that needs it. Never while a friend is linked
+    -- nor in Online.
     function self.events(on) all=on end
     -- For sbo class.
     function self.line()

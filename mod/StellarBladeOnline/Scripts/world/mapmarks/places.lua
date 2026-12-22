@@ -6,7 +6,7 @@
 -- nil for none: a module that is off or has nothing there gives no mark. Adam's is the missions' too: until a mission
 -- has an entrance of its own in the open world, it starts at his pod.
 local Places={}
--- from: the exports wiring.lua hands over ({adam,classes,tour_spot,sp_spots}, by their names).
+-- from: the exports wiring.lua hands over ({adam,classes,tour_spot,sp_spots,raid_kiosk}, by their names).
 -- What an export's at() or place(name) gives; nil from an off module's stub.
 local function read(e,f,name)
     local p=type(e)=='table' and type(e[f])=='function' and e[f](name) or nil
@@ -26,6 +26,7 @@ Places.LIST={
     {id='cabinet',picture='Icon_Pin_Monster',of=function(from) return spot(from,'cabinet') end},
     {id='vending',picture='Icon_Map_Shop',of=function(from) return spot(from,'vending') end},
     {id='salon',picture='Icon_Map_HairSalon',of=function() return SALON end},
+    {id='raids',picture='Icon_Map_RequestBoard',of=function(from) return read(from.raid_kiosk,'place') end},
 }
 -- The marks now, in LIST's order: {{id=, at={X,Y,Z}, followed=true or nil}}. A place whose read raises is left out.
 -- followed: {[id]=true}, the places the player follows.

@@ -48,10 +48,15 @@ M.tour.tick(); assert(M.tour_page.title(W)==W.tour.title)
 -- leads before Aria (17 Dec game test)
 assert(M.classes.state()==nil and select(2,M.classes.state())=='server',tostring(select(2,M.classes.state())))
 assert(M.tour.target()==nil,tostring(M.tour.target()))
--- an SBO server without the class routes (state() nil and 'online'): classes are off in Online, Adam
+-- an SBO server without the class routes (state() nil and 'online'): Aria is not there and Adam sends EVE to her first,
+-- so neither is a target, a marker or a quest of the list
 local state=M.classes.state
 M.classes.state=function() return nil,'online' end
-assert(M.tour.target()=='adam',tostring(M.tour.target()))
+assert(M.tour.target()==nil and M.tour.objective(W)==nil,tostring(M.tour.target()))
+bt.me={map='/game/sbo_world/xion_p',at={X=0,Y=0,Z=0}}
+assert(next(M.tour.marks())==nil,'no marker')
+bt.me=nil
+for _,r in ipairs(M.tour_page.rows(W)) do assert(r.id~='quest_adam','no quest that cannot end') end
 -- a save fight.classes reads: Aria without a class, then Adam, then nothing (below, once his framing line is heard)
 M.classes.state=function() return nil,nil,'k' end
 assert(M.tour.target()=='aria',tostring(M.tour.target()))
@@ -178,6 +183,9 @@ played='c3'; kit_ready=true
 bt.me={map='/game/sbo_world/xion_p',at={X=0,Y=0,Z=0}}
 for _=1,39 do M.tour.tick() end
 assert(not M.tour_intro.is_open(),'Lily has no body yet: it waits for her, up to 10 s')
+kit_paused=true; M.tour.tick(); assert(not M.tour_intro.is_open(),'never over the game\'s own menu')
+kit_paused,kit_held=false,true; M.tour.tick(); assert(not M.tour_intro.is_open(),'nor one that does not pause')
+kit_held=false
 M.tour.tick(); assert(M.tour_intro.is_open() and M.open_screen()==M.tour_intro,'the intro holds the keys')
 panning=true; M.tour_intro.nav('select'); assert(#looks==1,'a pan plays in full'); panning=false
 for _=1,5 do M.tour_intro.nav('select') end

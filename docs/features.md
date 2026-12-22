@@ -31,7 +31,7 @@ to 0.10.0, use protocol 19, for Matrix XIII's world rows, and do not link with 0
 PvP test and the match lobbies. It does not link with 0.10.0 or older. 0.12.0 and 0.12.1 use protocol 29, for the
 shared world, story together, sessions of up to 4 players, the score attack, the travel to the host, the fishing
 tournament, Doro races in matches, the ghost's drone, sounds, effects and faces, then spectate, the first-press
-finisher and the QTE owner in boss fights. They do not link with 0.11.0 or older. This version uses protocol 36, for
+finisher and the QTE owner in boss fights. They do not link with 0.11.0 or older. This version uses protocol 37, for
 the weather calendar and the hour a private match pins, then ghosts of up to 32 parts and the SBO sign-in's proofs in
 Public lobbies. It does not link with 0.12.1 or older: every player has to update.
 
@@ -177,8 +177,9 @@ taken back.
   base body, skin suit, underwear, stockings, top, pants, shoes, gloves, belt, coat, cape, jewellery and body
   hardware. A full-body outfit overrides the body slots. Its page records one check in game: the read of the stock hairs for the Head tab
   passed on 2026-11-27 with 25 hairs and 3 ponytails (see [closet/closet.md](closet/closet.md)).
-- Characters: `sbo character <id>` puts one of 12 SBO characters on EVE in place of her own look, display only. Lily
-  has 7 outfits, so the list holds 18 ids. The character creator opens at the first Online arrival while no
+- Characters: `sbo character <id>` puts one of 12 SBO characters on EVE in place of her own look. Lily has 7 outfits,
+  so the list holds 18 ids. On a coop save the character is an item that EVE wears. It stays in that save, which
+  `sbo saves export` then refuses. In Online the character is display only. Your own saves refuse it. The character creator opens at the first Online arrival while no
   character is stored, then from `sbo character pick` or the Character row of the pause menu's Online page. It shows
   the pick on SB's own menu stage. The pick is kept in `sbo-creator.txt` and on the SBO server when signed in. Players
   of the shared world receive it as a look number, which nothing draws yet. The characters' pak `zSBO_Characters_P`

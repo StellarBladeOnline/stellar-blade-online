@@ -48,6 +48,8 @@ local SF=require('core.settings_file')
 local T=require('ui.text')
 local clean=require('core.line').clean
 local Link={}
+-- Requests that wait for the native part at most. The title alone asks nine batches of rows in one pass.
+Link.QUEUE=32
 -- sbo-settings.txt is the user's (N5): written with these defaults when absent, changed by the SBO menu one line at a
 -- time (write_settings) and once for the old default send rate (Link.migrate_rate), never shipped (an update would
 -- replace it). F-key codes do not depend on the keyboard layout, and Stellar Blade binds none of them.
@@ -297,6 +299,15 @@ photohunt=on
 # of a Coop session decides it for every player. In Online it is on and acts only while another
 # player is linked with you.
 no_pause=on
+# Presence: what your Steam and Discord friends see while you play, each on or off, on by default. steam_presence: on,
+# your Steam friends see you grouped with the other players of your Coop session (Public or Friends only).
+# discord_presence: on, Discord shows the mode you play, the player count and the time played, when Discord runs on
+# this PC (on Linux through a Discord bridge, such as GE-Proton's PROTON_DISCORD_BRIDGE=1 launch option).
+# presence_join: on, your Steam friends get Join Game while you play Online, once the SBO server hands out follow
+# tokens (not built yet). These three also change in Online.
+steam_presence=on
+discord_presence=on
+presence_join=on
 ]]
 -- The looks are comments only in the file above: an old file and a new one both follow the code's default here. A file
 -- written before shared_enemies and fight_chars existed lacks them: on and auto, as here; one written before the photo
@@ -319,7 +330,8 @@ local DEFAULTS={menu_key='F5',host_key='none',status_key='F6',leave_key='F8',rac
     drone_light='on',weather='on',
     pause_tab='on',hide_popups='on',
     gun_mode='on',gun_key='F4',scoreattack='on',fishing='on',race_match='on',emote_key='F2',emote_pad='dpad_left',
-    photohunt='on',no_pause='on',closet_key='F1',scaling_sp='on',scaling_online='off'}
+    photohunt='on',no_pause='on',closet_key='F1',scaling_sp='on',scaling_online='off',steam_presence='on',
+    discord_presence='on',presence_join='on'}
 -- Gun mode's test lines (fight/gunmode/config.lua): no template line, no menu row. Kept as written, empty when absent;
 -- gun mode checks them and logs what it refuses.
 local GUN_TESTS={gun_aim_key=true,gun_zoom=true,gun_upper=true,gun_fire=true,gun_probe=true,gun_trace=true,
@@ -333,7 +345,8 @@ local SWITCHES={name_tag=true,shared_enemies=true,same_place=true,same_spawns=tr
     card_details=true,shared_quests=true,revive=true,cutscene_wait=true,collide=true,mod_names=true,shortcut_load=true,
     pvp_spike=true,sbo_lobby=true,shared_world=true,shared_story=true,friends_ask=true,bike=true,daynight=true,weather=true,drone_light=true,
     pause_tab=true,hide_popups=true,gun_mode=true,scoreattack=true,fishing=true,race_match=true,
-    photohunt=true,no_pause=true,spectate=true,scaling_sp=true,scaling_online=true}
+    photohunt=true,no_pause=true,spectate=true,scaling_sp=true,scaling_online=true,steam_presence=true,
+    discord_presence=true,presence_join=true}
 -- The play rules: what changes play for every player, decided by the SBO server (GET /v1/rules, main/rules.lua), never
 -- by sbo-settings.txt. Each one's fixed default above (DEFAULTS) holds while no server answered. scaling_sp and
 -- scaling_online: enemy scaling by the player count (fight/scaling/) in a Survival Protocol run and in the rest of
@@ -832,6 +845,8 @@ function Link.new(folder,fs)
     local uidev,my_name,owner=nil,nil,nil -- uidev(), me(), owner(): SB's input device, our name, the lobby's owner.
     local room,hall=nil,nil -- room(), hall(): the match lobby's map and lobby pak version words.
     local hour=nil -- hour(): a private match's pinned minute of the game day.
+    local who=nil -- who(): the type of our lobby, from the link line's who=.
+    local group=nil -- group(): the lobby's random number, from the link line's group=.
     -- list(): the session list's list= line and its session= rows; wait(): a joiner's wait= line; pals(): the friend
     -- picker's pal= rows after their pals= line (ui/kit/friend_picker.lua).
     local search,found,wait,pals=nil,{},nil,nil
@@ -862,8 +877,10 @@ function Link.new(folder,fs)
     -- in order, while one is on disk, and changes() writes the next once the native part took it. While the native
     -- part reads the last one, Lua cannot read it either: the rename fails and the request waits the same way. The
     -- file on disk is never removed, since it may be a request the native part has not read yet.
-    -- ponytail: 8 at most, the newest kept, for a native part that never takes them (a fault, another build).
+    -- shortcut: Link.QUEUE at most, the newest kept, for a native part that never takes them (a fault, another build).
+    -- The first one dropped is said once, by its word alone (changes()).
     local queue={}
+    local lost=nil -- The word of the first dropped request until changes() said it, then true.
     -- The status text changes() read, served by status() until settle() (main.lua, at the end of its 250 ms pass and
     -- at the top of each frame) or the next request(). nil: status() reads the file.
     local pass=nil
@@ -880,7 +897,10 @@ function Link.new(folder,fs)
             if ok then return true,'asked the native part: '..line end
             if not beside then return false,why end
         end
-        if #queue>=8 then table.remove(queue,1) end
+        if #queue>=Link.QUEUE then
+            local old=table.remove(queue,1)
+            lost=lost or old:match('^%S+') or '?'
+        end
         queue[#queue+1]=line
         return true,'asked the native part: '..line
     end
@@ -1097,11 +1117,15 @@ function Link.new(folder,fs)
         local text,why,errno=fs.read(status_path)
         if not text then text,why,errno=fs.read(status_path) end -- Once more at once, whatever the error.
         local now,new={},{}
+        if lost and lost~=true then
+            new[1]='request queue full: '..lost..' dropped, the native part takes none'
+            lost=true
+        end
         if not text and errno~=2 and read_once and missed<MISSED then
             missed=missed+1
             if said_refused==nil then -- Once a Lua load: the error a test needs to see.
                 said_refused=tostring(why)
-                new[1]='sbo-status.txt read refused for a moment ('..said_refused..', code '..tostring(errno)
+                new[#new+1]='sbo-status.txt read refused for a moment ('..said_refused..', code '..tostring(errno)
                     ..'): the last state stays'
             end
             return new
@@ -1118,7 +1142,7 @@ function Link.new(folder,fs)
         quests,noted,sbo,world,story=nil,nil,nil,nil,nil
         camps_asked,camps_answer,match,round=nil,nil,nil,nil
         spot_asked,spot_answer=nil,nil
-        uidev,my_name,owner,room,hall,hour=nil,nil,nil,nil,nil,nil
+        uidev,my_name,owner,room,hall,hour,who,group=nil,nil,nil,nil,nil,nil,nil,nil
         local waited=wait~=nil
         search,found,wait,pals=nil,{},nil,nil
         -- The engine off on another game build (check_build's reasons): a game update, said at the title
@@ -1181,6 +1205,7 @@ function Link.new(folder,fs)
                 lobby,owner=line:match(' lobby=(%d+)'),line:match(' owner=(%d+)')
                 room,hall=line:match(' room=([%w_]+)'),line:match(' hall=([%w_]+)')
                 hour=tonumber(line:match(' hour=(%d+)'))
+                who,group=line:match(' who=(%a+)'),line:match(' group=(%d+)')
             end
             uidev=tonumber(line:match('^uidev=(%d+)$')) or uidev
             local named=line:match('^me=(.*)$')
@@ -1527,6 +1552,14 @@ function Link.new(folder,fs)
     end
     -- The link line's lobby id (digits, '0' outside a lobby), nil when the status was not read.
     function self.lobby() return lobby end
+    -- The type our lobby was made with, as its host or a guest: 'friends', 'public', 'invitation' or 'closed' for a
+    -- Coop session, 'public' or 'invitation' (joined with its code) for a match lobby; nil outside a lobby or with an
+    -- older DLL.
+    function self.who() return who end
+    -- The random number (digits) the host of a Public or Friends only Coop session made for its lobby, which shows on
+    -- Steam as the players' group (online/presence/); nil in any other lobby, outside one, as a guest who waits to be
+    -- let in or with an older DLL.
+    function self.group() return group end
     -- Our join code ('XXX-XXXX', nil when we host without one or do not host) and the players refused in this lobby
     -- (nil when we do not host).
     function self.code() return code,refused end

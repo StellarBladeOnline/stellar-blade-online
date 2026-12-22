@@ -24,5 +24,5 @@ SBO_Lily_reminder_social_VO=3.424,
 SBO_Lily_skip_line_VO=3.034,
 SBO_Lily_stop_cabinet_VO=6.365,
 SBO_Lily_stop_finished_VO=3.840,
-SBO_Lily_stop_vending_VO=5.492,
+SBO_Lily_stop_vending_VO=6.421,
 }

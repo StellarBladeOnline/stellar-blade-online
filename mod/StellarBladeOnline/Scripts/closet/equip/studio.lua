@@ -82,6 +82,13 @@ Studio.ASYNC_WAIT=1.0
 -- memory either, or whose package is in with no object after SLOW_WAIT s, goes to Dress.LATE. A later find brings it
 -- back (Dress.resolve, the route's find); nothing loads it on the game thread.
 Studio.SLOW_WAIT=5.0
+-- Review of OL7i (Ghidra 26123051): the zen loader takes the queued requests in ask order (FUN_1429b7670, the +0x48
+-- array of SBO_Zen_LoadPackage under its lock). It makes no package object then: FUN_1429b72b0 makes an async package
+-- (FUN_1429bea70, no package object). FUN_1429b9560 puts it in a heap at +0x5b0 ordered by a value of its store entry
+-- (+0x1d4), not by the ask. So a named package the store has may have no object when a mesh asked after it is in.
+-- true: such a named physics path goes to Dress.LATE once its mesh is in (needless below), with the risk that a real
+-- one is worn without it that wear. false (until a controller ruling accepts that risk): it waits ASYNC_WAIT as before.
+Studio.NAMED_NO_WAIT=false
 -- Whether p, asked async took s ago, is not in after its wait (find: a lookup with no load). Kept in Dress.LATE then.
 -- A path already there and not in memory answers true at once: asked again, it is not waited for.
 function Studio.late(p,took,find)
@@ -151,7 +158,10 @@ end
 -- hair's parts turned off hidden on the studio's hair too), stores={[kind]=its closet choice's store}
 -- (lily_store stands for stores.lily), parts=bool (the PARTS pick, default false), find=fn -> actor|nil (default:
 -- FindAllOf above), sb_mesh=fn(kind, mesh path) (SB's own costume seen on a comrade's body when its stock parts are
--- read again), stage_body=fn(studio) -> component|false|nil (characters' M.character_stage_body: the follower that
+-- read again), stage_beside=fn(studio, mesh path, material paths) -> paths|nil (characters' M.character_stage_beside:
+-- what it puts beside a look on its follower), stage_off=fn(studio, empty) -> true|false|nil (characters'
+-- M.character_stage_off: closet/dress.lua's look_gone on that follower), stage_body=fn(studio) -> component|false|nil
+-- (characters' M.character_stage_body: the follower that
 -- shows the worn row's outfit while its fit mode holds on the studio; false under a row whose head is in her body,
 -- where the closet dresses nothing), eve=fn -> the player pawn or nil (closet/equip/mirror.lua's; default: UEHelpers'
 -- player), clock}. A comrade with no colour given is left out.
@@ -172,6 +182,22 @@ function Studio.new(o)
     local actor,named=nil,nil -- The studio found and its full name.
     local find_at=-math.huge -- No walk before this clock (the last one found none).
     local choices=nil -- What show put on, or nil: SB's own look.
+    -- EVE's fits on the studio: o.fits's. A suit whose choice in the look shown names a variant ({fit, variant}:
+    -- closet_studio_look's Online look) wears that one here alone. It is never chosen in Fits, so world EVE's own
+    -- variant and sbo-closet-options.txt stay. own: fit -> v; made: fit -> {item, v, fit}, one table per pick.
+    local base_fits=o.fits or Fits
+    local own,made={},{}
+    local eve_fits=setmetatable({get=function(id)
+        local f,v=base_fits.get(id),own[id]
+        if not (f and v) or f.Variant==v then return f end
+        local item=(base_fits.ITEMS or {})[id]
+        local m=made[id]
+        if not (m and m.item==item and m.v==v) then
+            m={item=item,v=v,fit=item and (base_fits.pack or Fits.pack)(item,v) or f}
+            made[id]=m
+        end
+        return m.fit
+    end},{__index=base_fits})
     -- World EVE's look on each studio part no look covers while the page asks for it (self.mirror): on, the page or
     -- the salon is up; slots, the closet slots of the SB row SB previews (nil: none); at, no step before this clock;
     -- due, a step at the next tick (the covered set changed).
@@ -191,6 +217,7 @@ function Studio.new(o)
     local look_sig=nil -- Mesh_Body's and the comrades' bodies' meshes at the last component dump.
     local stock_painted=nil -- What EVE's stock paint last covered (parts_key).
     local sb_suit=nil -- The last mesh path SB put on Mesh_Body that is no fit's mesh (S4).
+    local put,put_at=nil,nil -- The last body mesh our dress wore on Mesh_Body and its studio's address (sb_body).
     local colour_reach=nil -- self.colour_roles's set.
     local sb_said={} -- 'SB's own suit back' said once a mesh.
     -- The stock tint reader: stock_n[side] keeps the slots with a tint parameter in the last stock read ('eve' or a
@@ -288,9 +315,9 @@ function Studio.new(o)
     local function make()
         head=Head.new({log=log,fits=o.fits,her=live,body=body_of,names=Studio.NAMES,paused=never,clock=clock,
             toggles=o.toggles,read_parts=o.read_parts})
-        dress=Dress.new({log=log,her=live,body=body_of,watch=false,parts=o.parts==true,head=head,fits=o.fits,
+        dress=Dress.new({log=log,her=live,body=body_of,watch=false,parts=o.parts==true,head=head,fits=eve_fits,
             packs=o.packs,toggles=o.toggles,clock=clock,paused=never,busy=function() return nil end,
-            leave_others=fitted})
+            leave_others=fitted,look_gone=o.stage_off})
         for _,c in ipairs(comrades) do c.reset() end
         painted,stock_painted,look_sig,job.on,pend=nil,nil,nil,false,false
         headed,wear_at=nil,-math.huge
@@ -512,7 +539,10 @@ function Studio.new(o)
             -- SB's own suits (Origin 'original') are left out: they are SB's, so sb_suit follows SB's preview. With
             -- them in, a mesh SB previews that no stock row names (Stargazer Suit's, Nexus report 8 Dec 2026) latched
             -- as sb_suit and was put back over every later stock row until a restart.
-            for _,f in pairs(fits.all and fits.all() or fits.BY_ID or {}) do if f.Origin~='original' then
+            local stock={}
+            for _,f in pairs(fits.all and fits.all() or fits.BY_ID or {}) do if f.Origin=='original' then
+                if f.Mesh then stock[f.Mesh]=true end
+            else
                 if f.Mesh then meshes[f.Mesh]=true end
                 -- Every variant's too: a base body is worn in its sidecar's pinned variant (Fits.pinned), not the
                 -- chosen one; in game on 7 Dec 2026 PsylockeSwimsuit_P's pinned mesh came back as SB's own suit.
@@ -520,14 +550,31 @@ function Studio.new(o)
                     if type(v)=='table' and v.Mesh then meshes[v.Mesh]=true end
                 end
             end end
+            -- A pack outfit made on one of SB's own meshes: the mesh stays SB's (game test of 5f30b9edc: Planet
+            -- Diving's counted as ours, so another suit was put over it on SB's row). put tells ours apart.
+            for m in pairs(stock) do meshes[m]=nil end
         end
         return meshes[path]==true
+    end
+    -- x's address (false: no x; x itself with none), to compare objects with no GetFullName.
+    local function addr(x)
+        if x==nil then return false end
+        local ok,at=pcall(U.address,x)
+        if ok then return at end
+        return x
     end
     -- S4 (sweep of c972e17c): after a custom outfit came off (closet body none) Mesh_Body kept drawing it while SB's
     -- rows were hovered. A dress made again over a studio that still wore our mesh reads that mesh as SB's own, and SB
     -- dresses the studio again only on its own moves. SB's suit is kept as SB puts it (a mesh that is no fit's); with
     -- no body of ours a fit's mesh on Mesh_Body gives way to it, its overrides off. A is the studio, ours our plan's
     -- body (nil: none).
+    -- Game test of 5f30b9edc: a stock suit our dress wore (Black Kunoichi, no pack fit's mesh) was read as SB's own
+    -- while it was on her and put back on SB's row later. The mesh our plan wears is never SB's (put). It stays ours
+    -- after a menu close, whose forget leaves it on the studio, until SB or this step dresses Mesh_Body again. Only on
+    -- that studio (put_at): on a new one SB put it on itself, so it is SB's own.
+    -- shortcut: SB putting on that very suit over ours on the same studio reads as ours, tell them apart if seen. A new
+    -- studio made at the old one's address (the engine reuses it) reads as the same studio: SB's own suit on it then
+    -- reads as ours if it is the mesh our plan wore. Compare the name too if a game check shows that.
     local sb_wait=false -- SB's suit asked async: the full tick runs again until it is on.
     local function sb_body(a,ours)
         sb_wait=false
@@ -537,8 +584,12 @@ function Studio.new(o)
         local body=U.valid(body_of(a))
         local m=body and mesh_of(body)
         if not m then return end
-        if not fit_mesh(m) then sb_suit=m; return end
+        local plan=dress.plan()
+        local at=addr(a)
+        if plan and plan.body and plan.body.mesh==m then put,put_at=m,at; return end
+        if (m~=put or at~=put_at) and not fit_mesh(m) then sb_suit,put=m,nil; return end
         if ours or not sb_suit then return end
+        if m==sb_suit then put=nil; return end
         -- Measured in game (the full tick 92 and 142 ms on the new studio after the Hair Salon, one synchronous
         -- LoadAsset of SB's suit unloaded meanwhile): a suit not loaded through is asked async and our mesh stays on
         -- until it is in. review: past ASYNC_WAIT it is asked again (route.ask), never loaded here. With no
@@ -548,6 +599,7 @@ function Studio.new(o)
         if not mesh then return end
         body:SetSkeletalMesh(mesh,true)
         Dress.clear(body)
+        put=nil
         if not sb_said[sb_suit] then sb_said[sb_suit]=true; log("studio: SB's own suit back on Mesh_Body: "..sb_suit) end
     end
     -- What a tick reads, as one string with no GetFullName: the studio, each watched component's mesh object (Mesh_Body,
@@ -555,12 +607,6 @@ function Studio.new(o)
     -- generations, the catalogue and the layers' values (options changes, each palette's and the shape's words).
     -- (per-frame garbage: about 25 strings and 20 closures a pass): the values go into a kept array, each
     -- object by its address, compared value by value with the one kept after the last quiet full tick.
-    local function addr(x)
-        if x==nil then return false end
-        local ok,at=pcall(U.address,x)
-        if ok then return at end
-        return x
-    end
     -- The studio's components by field, kept for the studio object they were read on (each read of a
     -- component field was a new UE4SS object a frame, nine a tick); its meshes are read each tick.
     local comps,comps_of={},nil
@@ -653,7 +699,7 @@ function Studio.new(o)
     -- painters repaint).
     local worn_look=nil
     local function worn_of(c,words)
-        local f=o.fits or Fits
+        local f=eve_fits
         local out={words=words,fits={},toggles={}}
         for _,x in ipairs(c) do out.fits[x.fit],out.toggles[x.fit]=f.get(x.fit),Dress.copy_toggles(toggles_of(x.fit)) end
         return out
@@ -692,7 +738,7 @@ function Studio.new(o)
     local moved_said=false
     local function look_moved()
         if not (worn_look and choices and dress.plan()) then return end
-        local f=o.fits or Fits
+        local f=eve_fits
         local moved=false
         for _,x in ipairs(choices) do
             moved=moved or f.get(x.fit)~=worn_look.fits[x.fit]
@@ -722,7 +768,7 @@ function Studio.new(o)
             if s=='Hair' or s=='Ponytail' or s=='PonytailShort' then out.Mesh_Ponytail=true end
         end
         if not c then return out end
-        local f=o.fits or Fits
+        local f=eve_fits
         local plan=c==choices and dress.plan()
         if not plan then
             if c~=planned_c then planned_c,planned=c,Dress.plan(c,f,'auto',o.toggles and o.toggles()) end
@@ -773,7 +819,7 @@ function Studio.new(o)
     -- true at once: it goes on in the ticks (headed above), a failed wear tried again there.
     function self.show(c)
         if c==nil then
-            worn_look=nil
+            worn_look,own=nil,{}
             -- Review of b7c0530e: the head pieces of a first look whose body is not on yet have no dress state, so
             -- dress.off() gives nothing back. They come off here (closet/dress.lua's restore guards the same case).
             local loose=headed~=nil and not dress.plan()
@@ -789,6 +835,8 @@ function Studio.new(o)
             return false,'no studio'
         end
         said=false
+        own={}
+        for _,x in ipairs(c) do if x.variant then own[x.fit]=x.variant end end
         -- The parts this look takes given back before it goes on (the dress then reads the studio's own state).
         if mirror_on then mirror_step(actor,c,true) end
         pcall(sb_body,actor,true) -- SB's suit read before ours goes on.
@@ -875,6 +923,49 @@ function Studio.new(o)
         return true
     end
     local async_off=nil -- Why async loads do not go this Lua load (a call raised, no flag table), or nil.
+    -- Game test of 86a9b4bcb (wear 100 ms, 'Asset loaded' twice, after 'studio: warm async done' for SB.Earring_001):
+    -- the head wear resolves a rigged slot's physics asset by the game's name when its mesh has none
+    -- (closet/head/wear.lua's assets_of). The warm asks that path too. It is waited for only until the mesh is loaded
+    -- through with a physics asset of its own (then the wear never resolves it).
+    local warm_named={} -- The named physics asset's path -> its mesh's.
+    local warm_asked={} -- The paths this warm asked async (ask below).
+    -- Game test of c41225318 (three stock earrings wore 1.0 s after the click: 'ACC_EAR_02M_TypeB_PhysicsAsset',
+    -- 'ACC_EAR_14M_PhysicsAsset' and 'ACC_EAR_17M_PhysicsAsset' not in after 1.0 s, the other paths in 31-42 ms):
+    -- the game takes the named one only when it loads (FUN_14213a310 calls the object load FUN_142b97b30 with no
+    -- outer), else none. SBO_Zen_LoadPackage 0x1429bfbd0 queues a request at the ask (the +0x48 array) for a package
+    -- its store (+0x270, FUN_1429b5830) or its table at +0xf0 has, none for one both lack [V Ghidra 26123051]. The
+    -- named path is asked
+    -- before its mesh (warm below). Once the mesh this warm asked is loaded through with no physics asset of its own
+    -- and the named path's package is not in memory, the named path goes to Dress.LATE: no wait, found once it is in,
+    -- never loaded on the game thread. A later warm answers it at once (Studio.late).
+    -- Only with Studio.NAMED_NO_WAIT (the loader's order does not prove a missing path, see there). Each such path is
+    -- logged by name, so a game test tells a real asset skipped from a missing one.
+    local missing_said={}
+    -- True: p is a named physics asset whose mesh is in with a physics asset of its own (the wear never resolves p);
+    -- false: not; nil: its mesh not in, or its physics asset not read.
+    local function own_physics(p)
+        local mesh=warm_named[p]
+        if not (mesh and loaded(mesh)) then return nil end
+        local ok,own=pcall(function() return U.valid(object(mesh).PhysicsAsset) end)
+        if not ok then return nil end
+        return own~=nil
+    end
+    local function needless(p,took)
+        local own=own_physics(p)
+        if own==nil then return false end
+        if own then return true end
+        local mesh=warm_named[p]
+        if not Studio.NAMED_NO_WAIT or not warm_asked[mesh] or object(p) or object(p:match('^[^.]+')) then
+            return false
+        end
+        Dress.late(p,took)
+        if not missing_said[p] then
+            missing_said[p]=true
+            log(("studio: the named physics asset %s has no package once its mesh is in: Dress.LATE, no wait, "
+                ..'never loaded on the game thread'):format(p))
+        end
+        return true
+    end
     local uuid=0
     -- Each path of warm_paths not loaded through asked once; the count asked, or nil and why.
     local function ask(a)
@@ -886,10 +977,38 @@ function Studio.new(o)
                 uuid=uuid+1
                 local ok,e=pcall(Studio.load_async,p,a,uuid)
                 if not ok then return nil,'LoadAsset raised: '..tostring(e) end
-                n=n+1
+                n,warm_asked[p]=n+1,true
             end
         end
         return n
+    end
+    -- The paths of warm_paths not in memory asked async on studio a, the wait started and said.
+    local function ask_warm(a)
+        local n,why=ask(a)
+        if n==nil then
+            async_off=why
+            log('studio: warm fallback: '..why..' (async loads off this Lua load)')
+        elseif n>0 then
+            async={t0=clock(),n=n}
+            log(('studio: warm async: %d of %d paths asked for %s'):format(n,#warm_paths,tostring(warm_fit)))
+        end
+    end
+    -- Measured in game (10 frames of 104 to 290 ms, each the first rest on a preview only row as Lily): what characters
+    -- puts beside the look on its follower (o.stage_beside: the worn row's neck band and skin materials) was loaded in
+    -- the frame after the wear. It names them by the look's mesh, so they are asked once that mesh is in. A mesh that
+    -- is late or not in this game is worn by nobody: nothing is asked. True when they joined warm_paths: the warm goes
+    -- on.
+    local warm_look,warm_add=nil,nil -- What the warm fit names until characters is asked (or nil) and its warm's add.
+    local function beside()
+        local f,a=warm_look,live()
+        warm_look=nil
+        if not (f and f.Mesh and o.stage_beside and a and Studio.object(f.Mesh)) then return false end
+        local ok,list=pcall(o.stage_beside,a,f.Mesh,f.Materials)
+        local n=#warm_paths
+        for _,p in ipairs(ok and list or {}) do warm_add(p) end
+        if #warm_paths==n then return false end
+        if Studio.ASYNC and not async_off then ask_warm(a) end
+        return true
     end
     -- The options painter's route: a finish in memory and loaded through, else asked async once (with the studio as
     -- context) and waited for; no studio, async off or a raise: not waited for (loaded in the paint).
@@ -932,7 +1051,7 @@ function Studio.new(o)
     -- record: what fit names when it is no fit of Fits (a Weapons row: {Mesh=}).
     function self.warm(fit,record)
         if fit~=warm_fit then
-            warm_fit,warm_paths,warm_i,async=fit,{},1,nil
+            warm_fit,warm_paths,warm_i,async,warm_named,warm_asked=fit,{},1,nil,{},{}
             local f=record or (o.fits or Fits).get(fit)
             local added={}
             -- A path in Dress.GONE is never asked again. One in Dress.LATE is (a slow one, or one freed since)
@@ -954,6 +1073,16 @@ function Studio.new(o)
                 for _,m in ipairs(type(f.Materials)=='table' and f.Materials or {}) do add(m) end
                 add(f.PhysicsAsset)
                 add(f.PonyPhysics) -- A pack hair's collision (Fits.pack: the variant's), resolved by the head wear.
+                local named=not (type(f.PhysicsAsset)=='string' and f.PhysicsAsset~='') and Head.rigged(f.Slot)
+                    and Head.named_physics(f.Mesh)
+                if named then add(named); warm_named[named]=f.Mesh end
+                -- Game test of 1c86d0cc4 (Face Decorations' open 55 ms: CH_P_EVE_35_PonytailPhysicsAsset loaded on
+                -- the game thread in 48 ms): a ponytail the head wear puts on takes the body's collision when no fit
+                -- names one (closet/head/wear.lua's plan): a ponytail fit, a stock hair that brings its own.
+                local pony=f.Slot=='Ponytail' and (f.Mesh or '')~='' or f.Slot=='Hair' and f.Origin=='original'
+                    and f.Ponytail and not f.HidePonytail
+                local s=pony and not f.PonyPhysics and Head.body_collision and live()
+                if s then add(Head.body_collision(body_of(s))) end
                 -- Measured in game (every BG3Hair warm waited ASYNC_WAIT s, then a 49 ms sync load): a cooked
                 -- package keeps the AnimBP's generated class '<path>_C', never an object at the Blueprint's own path,
                 -- so the poll never saw that one. The class path is asked and polled (closet/head/wear.lua's class_of
@@ -963,31 +1092,25 @@ function Studio.new(o)
                 add(Dress.SKELETONS[f.Mesh]) -- A pack mesh's skeleton put on by Dress.usable, in before the wear.
                 add(f.Mesh)
             end
+            warm_look,warm_add=f,add
             local a=Studio.ASYNC and not async_off and #warm_paths>0 and live()
             if Studio.ASYNC and not async_off and #warm_paths>0 and not a then
                 log('studio: warm fallback: no studio for an async load')
-            elseif a then
-                local n,why=ask(a)
-                if n==nil then
-                    async_off=why
-                    log('studio: warm fallback: '..why..' (async loads off this Lua load)')
-                elseif n>0 then
-                    async={t0=clock(),n=n}
-                    log(('studio: warm async: %d of %d paths asked for %s'):format(n,#warm_paths,tostring(fit)))
-                end
-            end
+            elseif a then ask_warm(a) end
         end
         if async then
             -- No load on the game thread after the asks. Each path waits until it is loaded through or is not
             -- in after its wait (late above); a path still loading waits on, never loaded here.
             local took,all=clock()-async.t0,true
             for _,p in ipairs(warm_paths) do
-                if all and not Dress.GONE[gone_key(p)] and not loaded(p) and not late(p,took) then all=false end
+                if all and not Dress.GONE[gone_key(p)] and not loaded(p) and not needless(p,took) and not late(p,took) then
+                    all=false
+                end
             end
             if not all then return false end
             log(('studio: warm async done in %.0f ms (%d paths)'):format(took*1000,async.n))
             async,warm_i=nil,#warm_paths+1
-            return true
+            return not beside()
         end
         while warm_i<=#warm_paths do
             local p=warm_paths[warm_i]
@@ -999,10 +1122,26 @@ function Studio.new(o)
                 return false
             end
         end
+        return not beside()
+    end
+    -- Whether warm(fit) ended with every asset of fit in memory. now: each path the warm took as in is in memory now
+    -- too. Game test of 8d4f40acc (19:50:46-48, SB.Earring_010): the rested row's warm found every path in memory
+    -- (nothing asked, no line), the collector freed them before Enter. The head wear loaded them on the game thread
+    -- (mesh ACC_EAR_10M 42 ms, assets 171 ms). The closet holds no warmed asset: a path freed since its warm drops
+    -- the warm, so the next warm(fit) asks it async again. Paths in Dress.GONE or Dress.LATE and a named physics
+    -- asset its mesh does not need are not asked for. One line each such drop.
+    function self.warmed(fit,now)
+        if not (fit==warm_fit and warm_i>#warm_paths) then return false end
+        if not now then return true end
+        for _,p in ipairs(warm_paths) do
+            if not (Dress.GONE[gone_key(p)] or Dress.LATE[p]) and loaded(p)==false and not own_physics(p) then
+                log(('studio: %s of %s was freed since its warm: asked again before the wear'):format(p,tostring(fit)))
+                warm_fit=nil
+                return false
+            end
+        end
         return true
     end
-    -- Whether warm(fit) ended with every asset of fit in memory.
-    function self.warmed(fit) return fit==warm_fit and warm_i>#warm_paths end
     -- The studio actor (the kept one, else a walk at most once a FIND s), or nil: closet/equip/camera.lua's.
     function self.actor() return studio() end
     -- Each tick: the shown look's components dumped once per mesh when it changes, each comrade's look (its own dress
@@ -1172,7 +1311,7 @@ function Studio.new(o)
             if wait_pass~=nil and wait_pass==pass() then wore,what=true,'eve waits'; return false end
             if Studio.SPLIT and headed~=choices then -- The head pieces first, in a tick of their own.
                 headed=choices
-                local f=o.fits or Fits
+                local f=eve_fits
                 -- 'auto': the studio dress's body rule (nothing sets another on it).
                 local plan=Dress.plan(choices,f,'auto',o.toggles and o.toggles())
                 if plan and #plan.head>0 then
@@ -1345,6 +1484,8 @@ function Studio.new(o)
         local a=live()
         if a then pcall(mirror.give_back,a) end
         mirror_on,mirror_slots,mirror_due=false,nil,false
+        local plan=dress.plan()
+        if a and plan and plan.body then put,put_at=plan.body.mesh,addr(a) end -- Left on the studio (sb_body).
         actor,named,choices,live_at,worn_look=nil,nil,nil,nil,nil
         full_n=0
         make()

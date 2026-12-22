@@ -32,9 +32,16 @@ end
 -- reason), unreachable, expired, integrity and update (with their version) show when they differ from the outcome last
 -- shown; a rise of the refused asks shows a closed outcome again; a rise of the bad hosts shows host_bad, of the
 -- players refused player_refused.
+-- info.held: a full screen of the Online entry is up. signing and ok then wait: the first step after it says the state
+-- of then. The other notices are never held. An ok that waited still ends the outcome shown before it, so the same
+-- problem after it is said again.
 function Auth.tracker()
     local last,shown -- The info of the previous step; the outcome last shown, as key and reason.
     return function(info)
+        if last and info.held and (info.state=='signing' or info.state=='ok') then
+            if info.state=='ok' and shown~='ok:' then shown=nil end
+            return {}
+        end
         local out={}
         local outcome=info.state~='off' and info.state~='signing'
             and info.state..(info.owner and '/owner' or '')..':'..(info.reason or '') or nil

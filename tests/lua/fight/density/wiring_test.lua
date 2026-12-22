@@ -60,4 +60,12 @@ M.off_modules['fight.density']=nil
 assert(n==0,'ticked while off')
 tick()
 assert(n==1,'ticks again')
+-- A spawn point its level took away since the scan listed it: no call on it.
+local g
+M.density.tick=function(x) g=x end
+tick()
+local called=false
+local gone={type=function() return 'AActor' end,IsValid=function() return false end,
+    K2_GetActorLocation=function() called=true return {X=0,Y=0,Z=0} end,SpawnPointName='P1'}
+assert(g.point(gone,{X=0,Y=0,Z=0})==nil and not called,'a call on an object that went')
 io.stdout:write('fight.density wiring_test ok\n')

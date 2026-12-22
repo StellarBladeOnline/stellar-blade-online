@@ -48,6 +48,19 @@ int main() {
     assert(sum == 48 && std::strcmp(kRegionTable[i].name, names[i]) == 0);
   }
 
+  // 2b. Regions by place: on Outlands (place map 1) the Great Desert from X 2900 m north, else the map's own region,
+  //     the Wasteland, whatever the fallback; place 0 and an unknown map give the fallback.
+  assert(place_region(1, 290000.f, 0.f, 0) == 1 && place_region(1, 592100.f, -50400.f, 0) == 1);
+  assert(place_region(1, 289999.f, 0.f, 1) == 0 && place_region(1, 15398.f, 31942.f, 1) == 0);
+  assert(place_region(1, 300000.f, 1048576.f, 7) == 0 && place_region(1, 1048576.f, 0.f, 7) == 0);
+  assert(place_region(0, 592100.f, 0.f, 4) == 4 && place_region(2, 592100.f, 0.f, 4) == 4);
+  for (int m = 0; m < kPlaceMaps; ++m) {
+    assert(kPlaces[m].region < kRegions && kPlaces[m].n <= kMaxPlaceRows);
+    for (int i = 0; i < kPlaces[m].n; ++i)
+      assert(kPlaces[m].rows[i].region < kRegions && kPlaces[m].rows[i].x0 < kPlaces[m].rows[i].x1 &&
+             kPlaces[m].rows[i].y0 < kPlaces[m].rows[i].y1);
+  }
+
   // 3. Determinism: the same (region, t) twice gives the same weather.
   for (uint64_t i = 0; i < 1000; ++i) {
     const uint64_t h = splitmix64(i);

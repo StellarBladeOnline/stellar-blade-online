@@ -24,13 +24,23 @@ local XION_LAMPS={night={BG..'E04/E04_Area02_Light_Night',BG..'E04/E04_Area04_Li
 -- night dome) or engine (SBO's own maps: no SB env settings, Lua drives the Sun and SkyLight actors). stars: layer
 -- (SBO's star layer on the first hidden dome), creator, night_dome or none. levels: streamed sublevels with a
 -- SkyCreator and no dome, watched as the domes' are (Spire 4's _05). lamps: the lamp levels (XION_LAMPS above).
--- twins: the world's env volumes are searched for night twins (Rule.twins).
+-- twins: the world's env volumes are searched for night twins (Rule.twins). star_scale: the star layer's scale on its
+-- dome (1 when absent).
 Rule.MAPS={
     ['/game/art/bg/worldmap/e03_wasteland_p/e03_wasteland_p']={cycle='on',hz=8,heading=0,sky='real',
         domes={'/Game/Art/BG/WorldMap/E03_WasteLand_P/E03_SubLevel_ENV/E03_ENV.E03_ENV:PersistentLevel.Sky_Sphere'},
         stars='layer'},
     ['/game/art/bg/worldmap/e05_greatdesert_p/e05_greatdesert_p']={cycle='on',hz=2,heading=200,sky='creator',
         stars='creator'},
+    -- Outlands (world/maps/outlands): SB's Wasteland sky set E03_ENV streams in it as its own tile, so the
+    -- Wasteland's values and dome. Its Desert clouds (E05_ENV_Clouds_SBO's SkyCreator_BP: VolumetricCloud from 1.5 to
+    -- 5.5 km, TracingStartMaxDistance 100 km) reach past that dome: Sky_Sphere is a StaticMeshActor whose root mesh
+    -- 001_A_SM (radius 4096 cm) has scale 350, a 14.3 km sphere around (0, 0, -700 m). The opaque star layer on it cut
+    -- the cloud layer there. At 8.4 the layer's radius is 120 km: more than 100 km away from any place within 20 km of
+    -- its centre (the farthest staff point, north, lies 8.3 km from it). Pak values read with CUE4Parse and UAssetAPI.
+    ['/game/sbo_world/outlands_p']={cycle='on',hz=8,heading=0,sky='real',
+        domes={'/Game/Art/BG/WorldMap/E03_WasteLand_P/E03_SubLevel_ENV/E03_ENV.E03_ENV:PersistentLevel.Sky_Sphere'},
+        stars='layer',star_scale=8.4},
     ['/game/art/bg/worldmap/level_p/f02']={cycle='on',hz=8,heading=88,sky='real',
         domes={BG..'F02/F02_ENV.F02_ENV:PersistentLevel.SM_SkySphere'},stars='creator'},
     ['/game/art/bg/worldmap/level_p/f01']={cycle='on',hz=8,heading=88,sky='real',

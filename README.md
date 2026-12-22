@@ -79,7 +79,7 @@ Stellar Blade Online is an experimental beta.
 | Game build | This version runs on Stellar Blade's Steam build 26123051 only, which Steam installed on 2026-11-05. Versions up to 0.8.0 run on build 24463856 only, which Steam no longer serves. |
 | Other builds | `sbo status` shows `engine=off reason=build stamp ...` (or `reason=code bytes differ`). Your friend's EVE, the coop saves and every other feature that reads the game's memory stay off until a release supports the build. |
 | Game updates | Setting Steam's automatic updates to Wait until I launch the game stops background updates. Steam still installs a waiting update when the game starts ([INSTALL.md: Update](INSTALL.md#update)). |
-| Link protocol | 36. This version does not link with 0.12.1 or older: every player has to update. |
+| Link protocol | 37. This version does not link with 0.12.1 or older: every player has to update. |
 | Two-PC tests | Two-PC Coop was first played on 2026-10-17, between a Linux PC with Proton and a Windows PC. [Features and test status](docs/features.md#status) lists every later test and what has not been tested between two PCs yet. |
 | SBO lobby | It has run on one PC only. No match lobby has held two players in game yet. The Leave entry and the return to Xion have not run in game, nor has the restore at the title after a failed return. In the lobby EVE wears Stellar Blade's `Preset_Eve_Max` build. Only that return or the restore gives the coop save its own skills and equipment back ([SBO lobby: Leaving](docs/online/lobby.md#leaving)). |
 | Settings | Every on/off setting is on by default, the experimental ones included. Most of them have not been tested in game ([Settings](docs/players/settings.md#sbo-settingstxt)). |
@@ -282,7 +282,7 @@ Operation and cut-content features. Matrix XIII and Lily's signal keep their tes
 | UE4SS | UE4SS 4.0 from SBO's package on [Nexus Mods](https://www.nexusmods.com/stellarblade/mods/4200) (Stellar Blade mod 4200). |
 | System | Windows, or Linux with Proton (Steam Deck included). |
 | Console | Optional: ConsoleEnablerMod (in that UE4SS package) for the `sbo` console commands. The keys work without it. |
-| Playing together | The same game build and the same link protocol: 36 in this version, which does not link with 0.12.1 (protocol 29) or older versions. |
+| Playing together | The same game build and the same link protocol: 37 in this version, which does not link with 0.12.1 (protocol 29) or older versions. |
 
 <a name="documentation"></a>
 <h2><img src="docs/images/readme/h-docs.png" width="100%" alt="Documentation"></h2>
@@ -319,6 +319,12 @@ Nothing of its Batcycle model ships.
 The bike's riding rig (`bike_pose=rig`) adapts the puppet ride of Eve Hoverbike by kwisatz (GitHub sarojratul). With
 his written permission, the code is distributed here under the SBO License (see [NOTICE](NOTICE)). No file of Eve
 Hoverbike ships with the mod.
+
+Adam's voice in SBO Xion (`zSBO_AdamVoice_P`) is AI-generated with [Chatterbox](https://github.com/resemble-ai/chatterbox)
+by Resemble AI. The game's actor did not record these lines.
+
+Lily's voice on her SBO lines (`zSBO_LilyVoice_P`) is AI-generated with ElevenLabs and
+[Applio](https://github.com/IAHispano/Applio). The game's actor did not record these lines.
 
 Mother Sphere illustration by timediffer24 (https://x.com/timediffer24), given to this project; not covered by the SBO
 License. It is `mod/StellarBladeOnline/Assets/MotherSphere.png`, shown in the guide the mod opens at its first run. The

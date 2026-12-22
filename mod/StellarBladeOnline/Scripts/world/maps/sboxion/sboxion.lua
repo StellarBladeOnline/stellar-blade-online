@@ -67,6 +67,7 @@ local Recover=require('world.maps.sboxion.recover')
 local Rooms=require('world.maps.sboxion.rooms.rooms')
 local Tetrapod=require('world.maps.sboxion.tetrapod')
 local Npcs=require('world.maps.sboxion.npcs.npcs')
+local Leftover=require('world.maps.sboxion.leftover')
 local Xion={}
 Xion.ROWS=Enemy.rows(D.ROWS)
 -- rows/rows.h's refusals of a gate that stayed shut (busy, net, unread): the title asks again, so nothing is decided.
@@ -124,6 +125,7 @@ function Xion.new(o)
         return nil,roomy[umap]
     end
     local rooms=Rooms.new({log=function(m) log('sboxion: '..m) end,world=world,store=o.rooms_store,gate=room_gate})
+    local leftover=Leftover.new({log=function(m) log('sboxion: '..m) end,world=world})
     local npcs=Npcs.new({log=function(m) log('sboxion: '..m) end,world=world,say=o.say,store=o.npcs_store,
         gate=room_gate,weather=o.weather})
     local function refused(why)
@@ -331,6 +333,7 @@ function Xion.new(o)
         guarded('characters',characters,me,true)
         zone_and_life(me,true)
         rooms.arrive()
+        leftover.arrive()
         tetrapod.arrive()
         npcs.arrive()
     end
@@ -543,10 +546,12 @@ function Xion.new(o)
             guarded('recovery',recover.tick)
             tetrapod.tick(recover.busy())
             rooms.tick()
+            leftover.tick()
             npcs.tick(me.at)
         elseif stay then
             stay=nil
             npcs.stop() -- First: it cannot raise, so a stop that raises below leaves no body.
+            leftover.stop()
             recover.stop('a map change')
             rooms.close('a map change')
             log('sboxion: left, map '..(me and me.map or 'none'))
@@ -558,6 +563,7 @@ function Xion.new(o)
     function self.stop()
         off,stay,awaited=true,nil,nil
         npcs.stop()
+        leftover.stop()
         recover.stop('sbo off')
         tetrapod.stop()
         title_stop()

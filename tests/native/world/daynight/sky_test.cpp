@@ -132,7 +132,8 @@ int main() {
   put<uint8_t>(ws, kGated, 1);
   assert(sky.pass(0xBBBB, ws, cyc, noon) == State::gated);
   put<uint8_t>(ws, kGated, 0);
-  put<int32_t>(ws, kNum, 257);
+  static_assert(kMaxElements >= 339, "The continent's 339 SB env volumes before F01 and SBO's bases");
+  put<int32_t>(ws, kNum, kMaxElements + 1);
   assert(sky.pass(0xBBBB, ws, cyc, noon) == State::full);
   put<int32_t>(ws, kNum, 3);
   assert(sky.pass(0, 0, cyc, noon) == State::waiting && !sky.holding());
@@ -326,16 +327,18 @@ int main() {
   put<uint64_t>(ws, kArray, e0);
   sky.pass(0xF300, ws, noon_pin, t0 + 70000);
   assert(sky.gliding() && near(get<float>(e0, kSun), 9));
-  // 26. The ask's packed word: every field comes back, each at its largest too.
+  // 26. The ask's packed word: every field comes back, each at its largest too (the heading in 9 bits, as the ask
+  //     carries 0 to 359, the place map in 7).
   const Want wants[] = {Want{},
                         Want{Mode::cycle, 0, 8, 205, 50, false, 127},
                         Want{Mode::pinned, 1439, 30, 359, 100, true, 4},
                         Want{Mode::held, 720, 0, 0, 0, true, 0},
-                        Want{Mode::cycle, 1, 2, 3, 80, true, 9},
-                        Want{Mode::held, 65535, 255, 65535, 255, true, 127}};
+                        Want{Mode::cycle, 1, 2, 3, 80, true, 9, 1},
+                        Want{Mode::held, 65535, 255, 511, 255, true, 127, 127}};
   for (const Want &w : wants)
     assert(unpack(pack(w)) == w);
   assert(!(unpack(pack(wants[1])) == wants[2]));
+  assert(!(unpack(pack(Want{Mode::cycle, 1, 2, 3, 80, true, 9, 1})) == Want{Mode::cycle, 1, 2, 3, 80, true, 9}));
   // 27. A pass with the weather asked under a clear sky writes what a pass without it writes.
   {
     std::vector<uint8_t> set_a(0x2100), set_b(0x2100), arr_a(kStride), arr_b(kStride);
@@ -435,6 +438,52 @@ int main() {
     assert(rain.pass(0xE000, ws2, Want{}, noon, &ov) == State::off);
     assert(get<float>(sl, kSun) == 10 && get<float>(sl, kFogDensity) == 0.02f);
     assert(get<float>(sl, kFogMaxOpacity) == 0.6f);
+  }
+  // 29b. Weather by place (the Online continent, game/worldclock.h's kPlaces): with place 1 each element draws the
+  //      weather of the region at its own position (+0x4, +0x8), the ask's region standing for EVE's; place 0 draws
+  //      the ask's region everywhere. Rain over the Wasteland, sand over the Great Desert.
+  {
+    std::vector<uint8_t> set(0x2100), arr(2 * kStride), one(0x2100), arr1(kStride);
+    const uintptr_t ws = reinterpret_cast<uintptr_t>(set.data()), wl = reinterpret_cast<uintptr_t>(arr.data());
+    const uintptr_t gd = wl + kStride;
+    for (uintptr_t e : {wl, gd}) {
+      put<uint64_t>(e, kVolume, 0x1000 + (e == gd)), put<uint64_t>(e, kData, 0x2000 + (e == gd));
+      put<float>(e, kSun, 10), put<float>(e, kSky, 2), put<float>(e, kFogDensity, 0.02f);
+      put<float>(e, kFogMaxOpacity, 0.6f), put<float>(e, kAerialScale, 1), put<float>(e, kHazeFog, 1);
+    }
+    put<float>(wl, kOrigin, 15398.25f), put<float>(wl, kOrigin + 4, 31942.324f); // The Wasteland's base.
+    put<float>(gd, kOrigin, 592100.f), put<float>(gd, kOrigin + 4, -50400.f);    // The Desert's, X 5921 m.
+    put<uint64_t>(ws, kArray, wl), put<int32_t>(ws, kNum, 2);
+    sbo::worldclock::Overrides ov;
+    sbo::worldclock::Override o;
+    o.region = 0, o.from_ms = 0, o.to_ms = kBase + 10 * 3600000ULL, o.kind = sbo::worldclock::Kind::rain, o.peak = 1;
+    ov.put(o);
+    o.region = 1, o.kind = sbo::worldclock::Kind::sand;
+    ov.put(o);
+    const uint64_t noon = kBase + 1920000;
+    // The reference: one Desert element drawn with the Desert's own region.
+    const uintptr_t w1 = reinterpret_cast<uintptr_t>(one.data()), r1 = reinterpret_cast<uintptr_t>(arr1.data());
+    std::memcpy(arr1.data(), arr.data() + kStride, kStride);
+    put<uint64_t>(w1, kArray, r1), put<int32_t>(w1, kNum, 1);
+    static Sky ref;
+    ref.pass(0xE100, w1, Want{Mode::cycle, 0, 8, 0, 50, true, 1}, noon, &ov);
+    const float sand_density = get<float>(r1, kFogDensity);
+    assert(!near(sand_density, 0.05) && !near(sand_density, 0.02));
+    static Sky placed;
+    assert(placed.pass(0xE200, ws, Want{Mode::cycle, 0, 8, 0, 50, true, 0, 1}, noon, &ov) == State::cycle);
+    assert(near(get<float>(wl, kFogDensity), 0.05) && get<float>(gd, kFogDensity) == sand_density);
+    assert(placed.placed() == 1);
+    // EVE on the Desert side: the ask's region is the Desert's, the Wasteland's element still draws rain.
+    placed.pass(0xE200, ws, Want{Mode::cycle, 0, 8, 0, 50, true, 1, 1}, noon + 100, &ov);
+    assert(near(get<float>(wl, kFogDensity), 0.05) && get<float>(gd, kFogDensity) == sand_density);
+    assert(placed.placed() == 1);
+    // Place 0: the ask's region everywhere.
+    placed.pass(0xE200, ws, Want{Mode::cycle, 0, 8, 0, 50, true, 0}, noon + 200, &ov);
+    assert(near(get<float>(wl, kFogDensity), 0.05) && near(get<float>(gd, kFogDensity), 0.05));
+    assert(placed.placed() == 0);
+    // An off gives both their originals back.
+    assert(placed.pass(0xE200, ws, Want{}, noon + 300, &ov) == State::off);
+    assert(get<float>(wl, kFogDensity) == 0.02f && get<float>(gd, kFogDensity) == 0.02f);
   }
   // 30. Lightning (DESIGN-A 4.2): a storm draws rain's light at its amount; a bolt's flash is two 40 ms pulses, at 0
   //     and at 80 ms after it, that raise sun and sky light by 1 + 3f. One bolt never gives more than 2 flashes.

@@ -19,8 +19,8 @@ end of SB's story.
   place EVE arrives at. Nothing starts at the pod itself: his talk opens the missions screen.
 - He does not wait for the materials and the pod. SB's own load of the city can hold them back for more than 10 s. One
   log line names a part that is late. It is asked for again after 2 s, then every 30 s.
-- His mouth and his hands move while a line shows (`talk/mouth.lua`, `body/gestures.lua`). He has no voice yet, so the
-  mouth follows the letters of the line. The gestures are SB's own clips of him, blended over his idle.
+- His mouth and his hands move while a line shows (`talk/mouth.lua`, `body/gestures.lua`). The mouth follows his
+  voice, or the letters of the line when its wave does not play. The gestures are SB's own clips of him, blended over his idle.
   `sbo adam gesture <name>` plays one.
 - `sbo adam here` and `sbo adam pod` place the body and the pod where EVE stands, for a look in the game. The log gives
   the numbers to write into `stand.lua`.
@@ -74,7 +74,15 @@ The mission record is Difficulty's (`story.escalation`, exports `open`, `done_at
 
 ## His talk
 
-Subtitles only: Adam has no voice yet. The lines are the approved ones of `first_hour_lines_draft`.
+Each line is voiced and shows its subtitle while it plays: the waves of `zSBO_AdamVoice_P`
+(`/Game/Sound/SBO/Adam/SBO_Adam_<set>_<line>_VO`, English for every language). `tools/adam/adam_voice/build.py` builds
+the pak: the hologram sound on each line, -22 LUFS, mono 24 kHz. The pak has its own folder, `SBOAdamVoice`. It can be
+swapped or left out there. Without it the text shows alone.
+
+His voice is AI-generated. Chatterbox made it after a short sample of the game's Adam. No recording of the game's actor
+is in the pak.
+
+The lines are the approved ones of `first_hour_lines_draft`.
 
 - Without a class (fight.classes' `classes.state()`, nil off a coop save): "Not yet. See Lieutenant Aria first...",
   then the list holds End Conversation alone.
@@ -84,7 +92,7 @@ Subtitles only: Adam has no voice yet. The lines are the approved ones of `first
 - A later talk opens the list at once. Its repeat lines wait for approved lines.
 - The list: Missions (opens the missions screen), Squad (refuses: the Online party is not on the server yet), End Conversation.
 
-A line shows for its text's time. Select or Back skips it. The talk closes in a fight, in a cutscene, with EVE down and
+A line shows while its wave plays, or for its text's time without one. Select or Back skips it and cuts the voice. The talk closes in a fight, in a cutscene, with EVE down and
 on `sbo off`.
 
 ## Exports

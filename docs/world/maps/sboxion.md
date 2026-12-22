@@ -1400,6 +1400,9 @@ Lua, in `mod/StellarBladeOnline/Scripts/world/maps/sboxion/`:
 - `rooms/list.lua`: the fifteen rooms and their 62 rows, one block a room, with `beside` at `D111`, `D109` and
   `D029`, then G18 and its six rows. `rooms/rooms.lua`: the pak gate asked for each room, the pass that opens a room once its levels are there,
   the put-back, `sbo xion rooms` and the sweep after a Lua reload.
+- `leftover.lua`: hides one leftover of SB's Xion, the engine's plain grey cube `Cube2_2` of
+  `E04_Area04_Architecture_B_01`. It is 8 m wide and hangs in the canyon behind the Tetrapod's deck. `sbo off` puts it
+  back. When it cannot be hidden, one log line says why.
 - `engine.lua`: the UE4SS calls. Its black call is the module's copy of the lobby's. It also finds, hides and puts
   back a piece of a room's doorway.
   `commands.lua`: `sbo xion`. `wiring.lua`: the manifest, export `sboxion`.
@@ -1480,6 +1483,7 @@ underground and 47 of the 50 level-design sublevels.
 ## Tests
 
 - `tests/lua/world/maps/sboxion/off_test.lua`: a failure of this module at load turns this module off alone.
+- `leftover_test.lua`: the wait for the cube's level, the hide, the put-back, the give-up.
 - `sboxion_test.lua`: the words of `sbo xion`, `recover` with its three modes, `rooms` with `on` and `off`,
   `tetrapod` with `in`, `out` and `probe` with the words after it and `npc` with its two words included, `walls`
   refused, then the wiring's two stores (`sbo-xion-rooms.txt`, `sbo-xion-npcs.txt`) and an NPC's line in the

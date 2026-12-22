@@ -21,10 +21,13 @@
 -- 30 m from her camera (frame.lua's Frame.near) gets its tag at the pass, loses it when that no longer holds;
 -- tagged() lists them for frame.lua's turn each frame. Gear (DESIGN 10.2): the file's gear bits per body give the
 -- sword, the rifle or the bike (build.lua's gear); each mesh loads the first time a body wants it, one a pass. A mesh
--- that does not load is said once and never drawn. Sounds and effects (DESIGN 10.10): at the first body of a Lua load
--- the display file gets the five UFunctions the native part spawns with, the two default objects the static ones run
--- on and every socket name of shows.lua as an FName; each show asset the native part asks (rb_fx) loads, one a pass,
--- and gets an asset line; a body's sword, while shown, a weapon line (trails and keys aimed at the weapon go on it).
+-- that does not load is said once and never drawn. The sword in hand (bit 1) or folded in her hair (bit 8, #240): its
+-- mesh, then its fold and unfold clips (paths.lua) load for either bit; a clip the engine collected loads again; a body
+-- mesh without the hair socket is said once a look; her outfit's hide_pony goes with the body's spec. Sounds and
+-- effects (DESIGN 10.10): at the first body of a Lua load the display file gets the five UFunctions the native part
+-- spawns with, the two default objects the static ones run on and every socket name of shows.lua as an FName; each show
+-- asset the native part asks (rb_fx) loads, one a pass, and gets an asset line; a body's sword, while shown, a weapon
+-- line (trails and keys aimed at the weapon go on it).
 -- pass(text) takes the status text the realm tick read (online/mmo/mmo.lua). A status() after the tick's realm at read
 -- sbo-status.txt from disk a second time (core/link.lua's request drops the pass's copy). Without text, status().
 -- The body bench (DESIGN 13): bench(switches) takes sbo realm benchset's post, hair, springs and cold
@@ -67,12 +70,13 @@ Bodies.FX_A_PASS=1 -- Show assets loaded a pass (each 0.25 s).
 -- An FName's text as the engine splits it: a trailing _<digits> (no leading 0 unless the digit is alone, at most 9
 -- digits) leaves the base name with number digits + 1; else the whole text with number 0.
 -- The realm view bits the native part takes (bodies_game.inc): 1 her photo mode, 2 an SB solo area (every body
--- hides). photo: main's photo_state() ('0' off); zone_type, area: core/link.lua's zone(). SBO Xion's zone row has
--- type 5 for SB's arrival rules (world/maps/sboxion), so Link.solo counts it. It is the realm's own map: no solo area.
-Bodies.XION_AREA='Zone_SBO_Xion'
+-- hides). photo: main's photo_state() ('0' off); zone_type, area: core/link.lua's zone(). SBO Xion's zone row and
+-- Outlands' two have type 5 for SB's arrival rules (world/maps/sboxion, world/maps/outlands), so Link.solo counts
+-- them. They are the realm's own maps: no solo area.
+Bodies.REALM_AREAS={Zone_SBO_Xion=true,Zone_SBO_Outlands_WL=true,Zone_SBO_Outlands_GD=true}
 function Bodies.view_bits(photo,zone_type,area)
     local bits=photo~='0' and 1 or 0
-    if Link.solo(zone_type) and area~=Bodies.XION_AREA then bits=bits|2 end
+    if Link.solo(zone_type) and not Bodies.REALM_AREAS[area] then bits=bits|2 end
     return bits
 end
 function Bodies.split_name(text)
@@ -107,8 +111,11 @@ function Bodies.new(o)
     local written=Display.text(0,{},{}) -- Nothing drawn: no file, no ask.
     local said={} -- Looks said once.
     local gear={} -- [key]=mesh, or false when it does not load (the gear meshes of paths.lua).
-    local GEAR_PATHS={sword=Paths.SWORD,rifle=Paths.RIFLE,bike=Paths.BIKE}
-    local GEAR_BITS={sword=1,rifle=2,bike=4} -- build.lua's Build.SWORD, RIFLE, BIKE.
+    local GEAR_PATHS={sword=Paths.SWORD,fold=Paths.SWORD_FOLD,draw=Paths.SWORD_DRAW,rifle=Paths.RIFLE,bike=Paths.BIKE}
+    -- build.lua's Build.SWORD|Build.HAIR, RIFLE, BIKE: the sword and its two clips for either of its places.
+    local GEAR_BITS={sword=1|8,fold=1|8,draw=1|8,rifle=2,bike=4}
+    local GEAR_KEYS={'sword','fold','draw','rifle','bike'} -- The order they load in, one a pass.
+    local CLIP={fold=true,draw=true} -- Animation clips, not meshes.
     local realm -- nil: not looked up yet; false: missing; else the display file's lines (Display.text's realm).
     local fx -- nil: not looked up yet; else {fn=, cdo=, socks=} (Display.text's fx, without its assets).
     local fx_assets,fx_queue,fx_queued,fx_failed={},{},{},{} -- [index]=object; the asks waiting; the ones that failed.
@@ -245,7 +252,8 @@ function Bodies.new(o)
     local function spec_of(b)
         local g=b.got
         local r=realm_of()
-        local s={body=g.body,face=g.face,loco=g.loco,materials={},pieces={},anim_class=r and r.class,pony=not b.row}
+        local s={body=g.body,face=g.face,loco=g.loco,materials={},pieces={},anim_class=r and r.class,pony=not b.row,
+            hide_pony=b.parts and b.parts.hide_pony or nil}
         if b.row then
             local r=b.row
             s.physics=g.physics
@@ -474,17 +482,22 @@ function Bodies.new(o)
             end
         end
         took.mark('fx')
-        for _,key in ipairs({'sword','rifle','bike'}) do -- The gear a body wants: one mesh loaded a pass.
+        -- A gear mesh the engine collected (a map change) is dropped, as clips and fx assets are, and loaded again when
+        -- a body wants it: SetSkeletalMesh on a freed mesh is an access violation no pcall catches (#239). The sword's
+        -- two clips are gear entries too (#240): PlayAnimation must never get a freed clip.
+        for key,m in pairs(gear) do if m and not o.valid(m) then gear[key]=nil end end
+        for _,key in ipairs(GEAR_KEYS) do -- The gear a body wants: one asset loaded a pass.
             local wanted=false
             for _,b in pairs(bodies) do if b.handle and (b.gear or 0)&GEAR_BITS[key]~=0 then wanted=true end end
             if wanted and gear[key]==nil then
-                gear[key]=took.timed(o.load.mesh,GEAR_PATHS[key]) or false
+                gear[key]=took.timed(CLIP[key] and o.load.asset or o.load.mesh,GEAR_PATHS[key]) or false
                 if not gear[key] then log(key..': '..GEAR_PATHS[key]..' does not load') end
                 break
             end
         end
         took.mark('gear')
-        local meshes={sword=gear.sword or nil,rifle=gear.rifle or nil,bike=gear.bike or nil}
+        local meshes={}
+        for _,key in ipairs(GEAR_KEYS) do meshes[key]=gear[key] or nil end
         local listed={}
         tags={}
         local cam=next(bodies) and o.camera()
@@ -492,10 +505,15 @@ function Bodies.new(o)
             if b.handle then
                 retier(slot,b)
                 retag(b,cam)
-                local ok,why=pcall(o.build.gear,b.handle,b.gear,meshes,Paths.HAND_SOCKET)
+                local ok,why=pcall(o.build.gear,b.handle,b.gear,meshes,Paths.HAND_SOCKET,Paths.HAIR_SOCKET)
                 if not ok and not said.gear then
                     said.gear=true
                     log('slot '..slot..': gear: '..tostring(why))
+                end
+                if b.handle.hair_socket==false and not said['hair '..tostring(b.look)] then
+                    said['hair '..tostring(b.look)]=true
+                    log('look '..tostring(b.look)..': the body mesh has no '..Paths.HAIR_SOCKET..
+                        ': no sword in the hair')
                 end
                 local sword=b.handle.gear and b.handle.gear.sword
                 listed[#listed+1]={slot=slot,who=b.who,actor=o.address(b.handle.actor),mesh=o.address(b.handle.body),

@@ -17,8 +17,8 @@
 -- and opens it, Back (Esc, pad Circle, a right click) opens the menu again on that page; sbo class screen opens it at
 -- once, its Back opens no menu. The class screen (ui/choice/) is part of the same export: its Class tree button opens
 -- the tree over it, Back returns to it. SB's art (ui/art.lua) is wanted from the keep when the module is made, SBO's
--- drawings are read one a tick (ui/pictures.lua), the kit groups added at the first classes tick with the kit. The
--- classes tick and frame drive both; class_rows.tick stops them after sbo off.
+-- drawings are read one a tick (ui/pictures.lua), the kit groups added by the build step screens, under the host's
+-- question and the sanction card. The classes tick and frame drive both; class_rows.tick stops them after sbo off.
 -- The page also buys a skill's variant (progress/skill_variants.lua) with world.raids' grade points (export
 -- raid_grades) and switches it out of a fight.
 -- The skills have their data (classes.lua, progress/skill_nodes.lua) and their table rows (rows/rows.lua, export
@@ -54,17 +54,19 @@
 -- sp_class) and gives its XP back (progress/respec.lua). Lieutenant Aria offers it; SP off refuses it as seeds_off.
 -- Lieutenant Aria (trainer/aria.lua) stands in SBO Xion on a coop save and in Online with its record: a display body
 -- painted navy and teal (trainer/paint.lua). Her spot (export class_spot: hint and press, for main/input.lua's
--- M.SPOTS) starts her talk, whose first row opens the class screen, as sbo class trainer does. classes.tick ticks her; class_rows.tick ticks her after sbo off, so the body leaves.
--- class_rows is there with the native link only: without it the body is swept at the next Lua load or map change.
--- Her place is Aria.AT (Schizo's, 15 December): sbo class trainer here moves her until the mod reloads.
--- The pause menu's Online page lists Classes in its left list (export class_block, main/input.lua): its row opens the
--- class tree screen once SB closed the pause menu, on any map, so steps and variants are bought anywhere; the class
--- still changes only at Aria. Back on a screen opened there asks the closet's pause_open_equip for the pause menu
--- again, then enters the Online page on Classes (ui/kit/pause_tab.lua's enter_online) once SB shows a tab.
--- SB's own Skills page (the pause menu's tab 5) shows a 'Class Tree' key hint beside SB's hints while a class is
--- played (ui/skills_entry.lua, built with the screen): C (main/keys.lua through the export class_skills_key) or R3 (the
--- closet's pad_bits) closes the pause menu and opens the screen. Back on a screen opened there opens the pause menu on
--- the Skills page again through the native part's sbo_class_open_skills (native/src/fight/classes/skills_open.h).
+-- M.SPOTS) starts her talk, whose first row opens the class screen, as sbo class trainer does. classes.tick ticks her;
+-- class_rows.tick ticks her after sbo off, so the body leaves. class_rows is there with the native link only: without
+-- it the body is swept at the next Lua load or map change. Her place is Aria.AT (Schizo's, 15 December): sbo class
+-- trainer here moves her until the mod reloads. The pause menu's Online page lists Classes in its left list (export
+-- class_block, main/input.lua): its row opens the class tree screen once SB closed the pause menu, on any map, so steps
+-- and variants are bought anywhere; the class still changes only at Aria. Back on a screen opened there asks the
+-- closet's pause_open_equip for the pause menu again, then enters the Online page on Classes (ui/kit/pause_tab.lua's
+-- enter_online) once SB shows a tab. SB's own Skills page (the pause menu's tab 5) shows a 'Class Tree' key hint beside
+-- SB's hints while a class is played (ui/skills_entry.lua, built with the screen): C (main/keys.lua through the export
+-- class_skills_key) or R3 (the closet's pad_bits) closes the pause menu and opens the screen. Back on a screen opened
+-- there opens the pause menu on the Skills page again through the native part's sbo_class_open_skills
+-- (native/src/fight/classes/skills_open.h).
+local screens -- new's: makes the screens and their kit groups, for the build step.
 return {
 uses={'characters','closet','fight.gunmode','fight.tiers','online.entry','online.lobby','online.modes.race',
     'online.modes.sp','story.escalation','story.replay','world.raids'},
@@ -299,9 +301,9 @@ local function target()
     return Effect.target(text)
 end
 local function linked() return M.link~=nil and M.link.others()>0 end
--- The class tree screen: closed until the first classes tick with the kit (main/ui.lua makes it after every module's
--- new) adds its groups. The kit's root is first built some passes after the Lua load, once its classes are warm, so
--- they are in that first build. Added later (said in the log), the root is built again once.
+-- Whether the test words count for nothing: a friend is linked, or Online, where the SBO server decides.
+local function no_tests() return linked() or M.online() end
+-- The class tree screen: closed until the build step screens adds its groups (none without the kit).
 local function noop() end
 M.class_tree_screen={is_open=function() return false end,open=function() return false,'off' end,
     choice=function() return false,'off' end,page_open=function() return false end,close=noop,stop=noop,nav=noop,
@@ -309,13 +311,15 @@ M.class_tree_screen={is_open=function() return false end,open=function() return 
 local talk -- trainer/talk.lua's, made below beside Aria: the tree screen's tick comes later.
 -- SBO's drawings of the mod folder (Scripts\fight\classes\<folder>\<name>.png, ui/art.lua's pictures()), drawn with
 -- Gemini for SBO, white on alpha. Each is imported with the engine's ImportFileAsTexture2D as ui/kit/guide.lua imports
--- its art, once (again once the engine freed it). nil without a controller yet, false when it did not load, which is
--- logged once a picture; its place stays empty then.
-local pictures,picture_told={},{}
+-- its art, once (again once the engine freed it: another object can then sit at its address, so the name is compared
+-- too). nil without a controller yet, false when it did not load, which is logged once a picture; its place stays empty
+-- then.
+local pictures,picture_told={},{} -- pictures: {t= the texture, full= its full name} by key.
 local function picture(folder,name)
     local key=folder..'\\'..name
-    local t=pictures[key] and U.valid(pictures[key])
-    if t then return t end
+    local had=pictures[key]
+    local t=had and U.valid(had.t)
+    if t and U.text(t:GetFullName())==had.full then return t end
     if picture_told[key] then return false end
     local ok,got=pcall(function()
         local pc=U.controller()
@@ -323,7 +327,7 @@ local function picture(folder,name)
         return U.valid(U.find('/Script/Engine.Default__KismetRenderingLibrary'):ImportFileAsTexture2D(pc,
             M.folder..'\\Scripts\\fight\\classes\\'..key..'.png'))
     end)
-    if ok and got then pictures[key]=got; return got end
+    if ok and got then pictures[key]={t=got,full=U.text(got:GetFullName())}; return got end
     if ok and not got and not U.controller() then return nil end -- No controller yet: tried again on a later frame.
     picture_told[key]=true
     log('class tree: '..key..'.png did not load ('..tostring(ok and 'no texture' or got)..')')
@@ -335,8 +339,7 @@ local game -- trainer/body.lua's loader, below beside Aria.
 local entry=nil -- The hint on SB's Skills page (ui/skills_entry.lua), made with the screen.
 -- C on the keyboard (main/keys.lua): true when it opened the screen from SB's Skills page.
 function M.class_skills_key() return entry~=nil and entry.key() end
-local function screen()
-    if M.kit.ready() then log('class tree: its groups came after the UI root was built: it is built again') end
+function screens()
     drawings=require('fight.classes.ui.pictures').new({kit=M.kit,list=Art.pictures(),import=picture})
     local function shared(o) -- What ui/shell.lua asks of both screens.
         o.kit,o.keep,o.pictures,o.words,o.log,o.now,o.say=M.kit,require('core.keep'),drawings,M.words,log,os.clock,M.tell
@@ -383,13 +386,12 @@ local function screen()
             if not ok then M.tell(function(x) return StepsPage.screen_why(x.classes,no) end) end
         end})
 end
-local screen_made=false
 -- By skill: the steps sbo class try gave its nodes, {[node]=steps}, until the mod reloads. Never while a friend is
--- linked.
+-- linked nor in Online.
 local tried_steps={}
 -- The steps of a skill as it works now, nil while it is closed.
 local function bought(id)
-    local own,tried=store.bought(id),not linked() and tried_steps[id]
+    local own,tried=store.bought(id),not no_tests() and tried_steps[id]
     if not tried then return own end
     local out={variant=own and own.variant}
     for i in ipairs(Nodes[id].nodes) do out[i]=tried[i] or own and own[i] or 0 end
@@ -448,7 +450,7 @@ use=require('fight.classes.tools.use').new({state=M.classes.state,cooldown=coold
         if M.sp_party.in_run()==true then tier=math.max(tier,M.sp_party.tier() or 6) end -- Unread: the shortest.
         return tier
     end,
-    linked=linked,
+    linked=no_tests,
     drone=function() return not drone_off end,soon=function(id) return passives.soon(id) end,
     apply=Effect.apply,started=started,back=function(n) passives.burst(n) end,
     harms=function() return passives.harms() end,
@@ -509,7 +511,7 @@ local function wanted()
     chosen()
     local off,id=use.off()
     if off or not watch.ready() then return {} end
-    local own,list=linked() and {} or tried,{}
+    local own,list=no_tests() and {} or tried,{}
     for i in ipairs(Skills.BUTTONS) do
         local skill=Skills.OF[id][i]
         list[i]=own[i] or skill and bought(skill) and skill
@@ -524,7 +526,7 @@ local function write_steps()
     if not id then return end
     local list={}
     for _,skill in ipairs(Skills.list(id)) do list[#list+1]={skill,bought(skill) or {}} end
-    if not linked() then
+    if not no_tests() then
         for i in ipairs(Skills.BUTTONS) do
             if tried[i] then list[#list+1]={tried[i],bought(tried[i]) or {}} end
         end
@@ -551,7 +553,7 @@ end
 -- The passives and Field dressing run where a tool may be used. Their clocks outlive a change of the class or the save.
 local rests=require('fight.classes.tools.cooldown').new({clock=os.clock,paused=M.logic_paused})
 passives=require('fight.classes.passives.engine').new({off=use.off,bought=bought,paused=M.logic_paused,status=status,
-    target=target,controller=Player.controller,apply=Effect.apply,cooldown=rests,clock=os.clock,linked=linked,log=log,
+    target=target,controller=Player.controller,apply=Effect.apply,cooldown=rests,clock=os.clock,linked=no_tests,log=log,
     sooner=function(ids,seconds)
         for _,id in ipairs(ids) do cooldown.sooner(id,seconds) end
         point(wanted()) -- A button that is ready again opens now, not with the next pass.
@@ -631,6 +633,15 @@ aria=Aria.new({me=me,skel=require('core.skeleton_size'),
     store=M.link and M.link.store('sbo-class-trainer-body.txt') or {load=function() end,save=function() end},
     log=log,off=function() return M.off end,
     paint=function(d) return paint.apply(d.mesh) end})
+-- Her training ground (trainer/ground/ground.lua).
+local yard=nil -- trainer/ground/game.lua, loaded at its first prop: it reads the engine (UEHelpers).
+local function ground_game() yard=yard or require('fight.classes.trainer.ground.game') return yard end
+local ground=require('fight.classes.trainer.ground.ground').new({at=function() return aria.place() end,
+    game={load=function(p) return ground_game().load(p) end,start=function(...) return ground_game().start(...) end,
+        add=function(...) return ground_game().add(...) end,same=function(d) return ground_game().same(d) end,
+        remove=function(d) return ground_game().remove(d) end,sweep=function(...) return ground_game().sweep(...) end},
+    store=M.link and M.link.store('sbo-class-trainer-ground.txt') or {load=function() end,save=function() end},
+    log=log})
 M.class_spot={hint=aria.hint,press=aria.press}
 M.classes.at=aria.at -- Her place, for online.tour's marker and its intro's camera.
 if M.class_rows then
@@ -647,6 +658,7 @@ if M.class_rows then
             lights.stop()
             shows.stop()
             aria.tick() -- After sbo off main/pass.lua runs no classes.tick: her body goes here.
+            ground.tick()
         end
         tick(off)
     end
@@ -654,7 +666,6 @@ end
 function M.classes.tick()
     if M.online() then record.tick() end
     if talk.waiting() and not screen_until and not M.class_tree_screen.page_open() then talk.back() end
-    if not screen_made and M.kit then screen_made=true; screen() end
     if drawings and not M.kit.off() and save() then drawings.step() end -- No class on this save: no drawing read.
     if screen_until then
         if M.menu.is_open() then M.menu.close() end
@@ -670,6 +681,7 @@ function M.classes.tick()
     M.class_tree_screen.tick()
     if going_back then go_back() end
     aria.tick()
+    ground.tick()
     use.tick()
     if M.link then passives.tick() end
     write_steps()
@@ -796,4 +808,7 @@ return require('fight.classes.commands').new({state=M.classes.state,pick=M.class
         return aria.here(place)
     end})
 end,
+build={
+screens=function(M,Ui) screens() end,
+},
 }

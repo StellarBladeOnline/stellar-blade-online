@@ -68,7 +68,8 @@ function Rows.new(o)
         local sets=o.slots=='rows' and {'rows','list','side'} or {o.slots}
         for i=1,layout.count do
             for _,name in ipairs(shown[i] and v and sets or {}) do
-                if v[name] and v[name][i].hovered() then return i end
+                local slot=v[name] and v[name][i] -- A screen's list can hold fewer rows than its wide rows.
+                if slot and slot.hovered() then return i end
             end
         end
     end

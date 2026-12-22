@@ -92,11 +92,11 @@ with tempfile.TemporaryDirectory() as tmp:
     # 1. A day's tags: the plain one, then -2 and up.
     assert tool.next_tag('2026-12-12', []) == TAG and tool.next_tag('2026-12-12', [TAG, f'{TAG}-2']) == f'{TAG}-3'
 
-    # 2. A dirty tree or a HEAD that is not origin/test-all stops the cut before the tests.
+    # 2. A dirty tree or a HEAD that is not origin/test-prs stops the cut before the tests.
     fake(status=' M x')
     assert run('cut')[0].startswith('A test release needs a clean tree')
     fake(remote='b' * 40)
-    assert run('cut')[0].startswith('HEAD is not origin/test-all') and ran == []
+    assert run('cut')[0].startswith('HEAD is not origin/test-prs') and ran == []
 
     # 3. A dry run builds the zip. It makes no tag, pushes nothing and makes no release.
     commands = fake(remote='b' * 40)

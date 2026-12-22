@@ -165,7 +165,8 @@ void linked_guest(World &w) {
   F.inbox.push_back({kFriend, hello(kProtocol, "v1.2-dev", kBuild)});
   F.inbox.push_back({kFriend, accept()});
   w.tick();
-  assert(w.link.linked() && w.status().find("\nlink=guest lobby=7000\n") != std::string::npos && joins() == 1);
+  assert(w.link.linked() && w.status().find("\nlink=guest lobby=7000 who=invitation\n") != std::string::npos &&
+         joins() == 1);
 }
 } // namespace
 
@@ -187,6 +188,20 @@ int main() {
     assert(missing.empty() && api.server_time == nullptr);
     missing = load(api, [](const char *) -> void * { return reinterpret_cast<void *>(&dummy); });
     assert(missing.empty() && api.server_time != nullptr);
+  }
+  // Presence's three exports are optional too: without them the load goes on and their fields stay null.
+  {
+    Api api{};
+    std::string missing = load(api, [](const char *name) -> void * {
+      for (const char *p : {"SteamAPI_ISteamFriends_SetRichPresence", "SteamAPI_ISteamFriends_GetFriendRichPresence",
+                            "SteamAPI_ISteamApps_GetLaunchCommandLine"})
+        if (!std::strcmp(name, p))
+          return nullptr;
+      return reinterpret_cast<void *>(&dummy);
+    });
+    assert(missing.empty() && !api.set_rich_presence && !api.friend_rich_presence && !api.launch_command_line);
+    missing = load(api, [](const char *) -> void * { return reinterpret_cast<void *>(&dummy); });
+    assert(missing.empty() && api.set_rich_presence && api.friend_rich_presence && api.launch_command_line);
   }
 
   // Not ready until the game started Steam; ready once; relay unknown until measured.
@@ -446,7 +461,7 @@ int main() {
     assert(joins() == 4 && saw("joining lobby 7000 (rejoin, try 3/3)") &&
            count("joined lobby 7000 hosted by Kaanta") == 2);
     assert(noticed(w.status(), "Rejoined Kaanta's game.") &&
-           w.status().find("\nlink=guest lobby=7000\n") != std::string::npos);
+           w.status().find("\nlink=guest lobby=7000 who=invitation\n") != std::string::npos);
     assert(sent_to(kFriend, "SBC hello ") == 3);
     F.inbox.push_back({kFriend, hello(kProtocol, "v1.2-dev", kBuild)});
     F.inbox.push_back({kFriend, accept()});
@@ -607,7 +622,7 @@ int main() {
     assert(saw("Kaanta silent for 10 s: lost") && noticed(w.status(), "Kaanta: connection lost."));
     F.inbox.push_back({kFriend, ping(5, 5)});
     w.tick();
-    assert(saw("Kaanta is back") && w.status().find("\nlink=guest lobby=7000\n") != std::string::npos);
+    assert(saw("Kaanta is back") && w.status().find("\nlink=guest lobby=7000 who=invitation\n") != std::string::npos);
     assert(joins() == 1 && !saw("rejoin"));
   }
 
@@ -769,7 +784,7 @@ int main() {
     w.link.world(false); // To the title screen, and a save loaded again.
     for (int i = 0; i < 4; ++i)
       w.tick("", 0, 0, 600);
-    assert(w.status().find("\nlink=guest lobby=7000\n") != std::string::npos && F.left.empty());
+    assert(w.status().find("\nlink=guest lobby=7000 who=invitation\n") != std::string::npos && F.left.empty());
   }
   // An invite while a lobby is being created waits for the call's result, then is joined.
   reset();
@@ -2924,7 +2939,8 @@ int main() {
     w.tick();
     std::string s = w.status();
     assert(F.invites == 0 && saw("hosting lobby 109775241346428561, join code CCS-CBMH"));
-    assert(s.find("\nlink=host lobby=109775241346428561\ncode=CCS-CBMH refused=0\n") != std::string::npos);
+    assert(s.find("\nlink=host lobby=109775241346428561 who=invitation\ncode=CCS-CBMH refused=0\n") !=
+           std::string::npos);
     assert(noticed(s, "Hosting. Your join code is CCS-CBMH.") && F.data[kCodeLobby][kLobbyKey] == lobby_tag(kBuild));
     w.tick("copy");
     assert(w.link.take_copy() == "CCS-CBMH" && w.link.take_copy().empty());
