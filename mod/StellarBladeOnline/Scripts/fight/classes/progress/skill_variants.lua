@@ -14,6 +14,7 @@ return {
     heal_pulse={{'heal',times=1.6},{'cooldown',plus=8}},                       -- Slow pulse
     vital_strike={{'rate',times=1.4},{'heal',times=0}},                        -- Blood price
     purge={{'cooldown',plus=-3},{'less',times=0.5}},                           -- Quick purge
+    revive={{'cost',plus=-300},{{'heal','now'},times=0.6}},                    -- Cheap breath
     second_wind={{'cooldown',times=0.5},{'heal',times=0.5}},                   -- Last breath
     mending_field={{'size',times=1.5},{'heal',times=0.7}},                     -- Wide field
     sentry={{'hit',times=2},{'every',times=2},{'cost',plus=-100}},             -- Heavy sentry

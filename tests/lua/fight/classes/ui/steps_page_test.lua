@@ -53,7 +53,7 @@ local function rows()
 end
 -- a new file: the first two skills are open, the others have their price
 local FOLDED='Class XP|0 / 25000\nHeal pulse|0 / 60\nVital strike|0 / 60\nPurge|Open: 1000 XP\n'
-    ..'Second wind|Open: 1000 XP'
+    ..'Revive|Open: 1000 XP\nSecond wind|Open: 1000 XP'
 assert(rows()==FOLDED,rows())
 -- in the tab
 local drawn,hovered={},nil
@@ -207,6 +207,13 @@ for _,c in ipairs({
     {'purge','10.10.10.10.0.0',5,
         'Purge: for 5 s no hit can stun you, throw you or knock you down. Now 0 s, next step 0.5 s.'},
     {'purge','10.10.10.10.10.0',6,'Purge gives back 200 Burst. Now 0, next step 20. 3000 XP.'},
+    {'revive','0.0.0.0.0.0',1,'Revive is ready 10 s sooner. Now 60 s, next step 59 s.'},
+    {'revive','10.0.0.0.0.0',2,'Revive heals in 4 s, not in 6 s. Now 6 s, next step 5.8 s.'},
+    {'revive','10.10.0.0.0.0',3,'Revive heals 100% of max HP, not 80%. Now 80%, next step 82%.'},
+    {'revive','10.10.10.0.0.0',4,
+        'Revive also cuts the damage you take by 35% for 6 s. Now 0%, next step 3.5%.'},
+    {'revive','10.10.10.10.0.0',5,'Revive costs 900 Burst, not 1200. Now 1200, next step 1170.'},
+    {'revive','10.10.10.10.10.0',6,'Revive also heals 100% of max HP at once. Now 0%, next step 10%. 3000 XP.'},
     {'mending_field','10.10.0.0.0.0',3,'Mending field reaches 6 m, not 4 m. Now 4 m, next step 4.2 m.'},
     {'mending_field','10.10.10.0.0.0',4,
         'Mending field also cuts the damage you take inside by 10%. Now 0%, next step 1%.'},
@@ -300,10 +307,11 @@ click(0.2); assert(writes==0 and file==FILE,'the second click of a double click'
 points,spent=60,{}
 click(0.6); assert(writes==1 and file:find('vital_strike=10.10.10.10.10.0:on',1,true),'a later click buys')
 -- every slot, wherever the list stands and whether the hover scrolled it first: the second click buys a step of the
--- node that the first one bought, or nothing. No grade points: a variant row buys nothing
+-- node that the first one bought, or nothing. No grade points: a variant row buys nothing. A page has 16 rows at most:
+-- the XP, eight skills, six nodes and a variant. 11 are shown at once
 local steps=0
 points,spent=0,{}
-for _,skill in ipairs({'heal_pulse','vital_strike','second_wind'}) do for start=1,11 do
+for _,skill in ipairs({'heal_pulse','vital_strike','second_wind'}) do for start=1,16 do
     for _,hover in ipairs({false,true}) do for slot=1,11 do
         new(skill=='second_wind' and FILE:gsub('\n$',' second_wind=0.0.0\n') or FILE)
         p=page()

@@ -2,14 +2,14 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/burst/skills.lua: the class skills on the Burst buttons with their cost and cooldown, each one a tool
--- of its own class, Vital Strike or Purge, none twice; the buttons' command rows in the order the native part reports
+-- of its own class, Vital Strike, Purge or Revive, none twice; the buttons' command rows in the order the native part reports
 -- them; those rows' names as SB makes them.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Skills=require('fight.classes.burst.skills')
 local Classes=require('fight.classes.classes')
 local Nodes=require('fight.classes.progress.skill_nodes')
 local WANT={
-    vitalist='heal_pulse 500 12, vital_strike 600 8, purge 400 10',
+    vitalist='heal_pulse 500 12, vital_strike 600 8, purge 400 10, revive 1200 60',
     overseer='mending_field 600 15, sentry 500 12',
     exoguard='shield_boost 500 18, brace 400 15',
     mechanist='barrier 500 15, beta_battery 500 20',
@@ -21,7 +21,7 @@ local WANT={
 local seen={}
 for _,c in ipairs(Classes.LIST) do
     local vitalist=c.id=='vitalist'
-    local tools,got={vital_strike=vitalist,purge=vitalist},{} -- No wheel has these two.
+    local tools,got={vital_strike=vitalist,purge=vitalist,revive=vitalist},{} -- No wheel has these.
     for _,t in ipairs(c.tools) do tools[t.id]=true end
     for _,id in ipairs(Skills.OF[c.id]) do
         assert(tools[id] and not seen[id],c.id..' '..id)

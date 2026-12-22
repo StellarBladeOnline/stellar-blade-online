@@ -818,7 +818,7 @@ files['sbo-class-7656-2.txt']='v1 class=lancer\n'
 -- The Burst buttons (burst/) over the fake tables: the class's skills on them, their start, the gauge, EVE's own four
 -- back. The rows line of the native part says that ours are in the tables.
 local BURST='burst=%d/1600 open=%d cool=0.0,0.0,0.0,0.0\n'
-local IN='classes=rows added=134/134 asks=1 spawns=0\n'
+local IN='classes=rows added=139/139 asks=1 spawns=0\n'
 local function points(want) -- The four buttons, - for EVE's own as shipped.
     local out={}
     for i,b in ipairs(Skills.BUTTONS) do
@@ -936,7 +936,7 @@ for _,c in ipairs(require('fight.classes.classes').LIST) do
     local opened,told=M.run('class','take','second_wind')
     assert(opened==(c.id=='vitalist') and (opened or told=='class '..c.id..' has no skill second_wind'),told)
     local own=Skills.OF[c.id]
-    if own[3] then assert(M.run('class','take',own[3])) end -- The first two are open from the start.
+    for i=3,#own do assert(M.run('class','take',own[i])) end -- The first two are open from the start.
     quarter()
     local line=select(2,M.run('class'))
     for i in ipairs(Skills.BUTTONS) do assert(line:find(' '..i..' '..(own[i] or 'own'),1,true),line) end

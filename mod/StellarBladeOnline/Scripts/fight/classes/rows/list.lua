@@ -253,5 +253,11 @@ L.ROWS={
         {'bStatRestore','b',1},{'Overlap','e',1}}),
     step('PurgeCast',9102111,{{'StartSelfEffect','s',PURGE_START}}),
     effect('PurgePrice',9101327,{{'CalculationValue','f',-400}}),
+    -- Revive: its six heals, the heal at once and the cover of its nodes, then its cast.
+    effect('Revive',9101328,{{'LoopTargetEffectAliasArray','N','SBOClass_ReviveHeal'}}),
+    effect('ReviveHeal',9101329,{}),
+    effect('ReviveNow',9101330,{}),
+    effect('ReviveCover',9101331,{{'Flag','n','SBOClass_ReviveCover'},{'LifeTime','f',6}}),
+    step('ReviveCast',9102112,{}),
 }
 return L

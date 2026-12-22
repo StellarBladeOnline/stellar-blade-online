@@ -65,7 +65,11 @@ List.LOOKS={
             SBOClass_Purge={show='glow',fields={ActiveShowPath={''}}},
         }},
     revive={move={clip=clip('P_Eve_Sword_StanceSB_S'),seconds=1.6},glow={at=0.4,seconds=0.5},
-        lights={light(0.4,CLOTH,BODY,CLOTH_GREEN,1.5),light(0.45,BOLTS,BODY,CLOTH_GREEN,1.2)}},
+        lights={light(0.4,CLOTH,BODY,CLOTH_GREEN,1.5),light(0.45,BOLTS,BODY,CLOTH_GREEN,1.2)},
+        rows={
+            SBOClass_ReviveCast={show='move',fields={ShowPath={'CH_P_EVE_01/Basic/P_Eve_Sword_Use_HealGrenade'}}},
+            SBOClass_Revive={show='glow',fields={ActiveShowPath={''}}},
+        }},
     second_wind={lights={light(0,CLOTH,BODY,CLOTH_GREEN,1.5)}},
     -- Exoguard
     shield_boost={move={clip=clip('Eve_Sword_DoubleParry_Start'),seconds=1},glow={at=0.2},

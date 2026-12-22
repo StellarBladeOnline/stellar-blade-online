@@ -36,7 +36,7 @@ local function walk(id,see)
 end
 
 -- The skills of a class: the actives as on the buttons, then the passives. Each has an entry and no entry is spare.
-assert(table.concat(Skills.list('vitalist'),' ')=='heal_pulse vital_strike purge second_wind')
+assert(table.concat(Skills.list('vitalist'),' ')=='heal_pulse vital_strike purge revive second_wind')
 assert(table.concat(Skills.list('splicer'),' ')=='stasis shield_breaker slow_field')
 local IDS,left={},{}
 for id in pairs(Nodes) do left[id]=true end
@@ -47,7 +47,7 @@ for _,c in ipairs(Classes.LIST) do
         IDS[#IDS+1]=id
     end
 end
-assert(next(left)==nil and #IDS==19)
+assert(next(left)==nil and #IDS==20)
 
 -- No step, then every sold step: cost, cooldown, reach, charges, then the skill's numbers.
 local WANT={
@@ -55,6 +55,7 @@ local WANT={
     vital_strike={'600 8 nil 1 rate=6 heal=15 shield=0','450 6 nil 1 rate=7.5 heal=40 shield=15 over=true'},
     purge={'400 10 nil 1 less=25 time=6 heal=0 safe=0 burst=0',
         '400 8 nil 1 less=35 time=9 heal=10 safe=5 burst=200'},
+    revive={'1200 60 nil 1 heal=80 time=6 beat=6 cover=0 now=0','900 50 nil 1 heal=100 time=4 beat=4 cover=35 now=100'},
     mending_field={'600 15 nil 1 heal=2.5 shield=0 size=4 cover=0',
         '600 12 nil 2 heal=3.95125 shield=40 size=6 cover=10'},
     sentry={'500 12 15 1 time=12 hit=0.5 every=1','500 10 15 1 time=16 hit=0.826 every=0.7'},
@@ -115,6 +116,13 @@ assert(field('sentry',list('10.10'),'SentryTwo','LifeTime')==16)
 assert(field('long_shot',list('10.10.10.10'),'One4000','FarDistance')==6000)
 assert(field('long_shot',list('10.10.10.10'),'Lock4000','FarDistance')==6000)
 assert(field('vital_strike',nil,'VitalStrike','AttackDamageRate')==6)
+-- Revive: six heals of a sixth, spread over its time, and a row that ends between the sixth and a seventh.
+for text,want in pairs({['']={80,6},['10.10.10.0.0.0']={100,4},['0.5.0.0.0.0']={80,5}}) do
+    local b=list(text)
+    local beat=field('revive',b,'Revive','LoopIntervalTime')
+    assert(near(field('revive',b,'ReviveHeal','CalculationValue')*6,want[1]) and near(beat*6,want[2]),text)
+    assert(near(field('revive',b,'Revive','LifeTime'),beat*6.9),text)
+end
 assert(field('vital_strike',nil,'VitalStrike','ShieldAttackDamageRate')==6)
 local named={}
 for _,id in ipairs(IDS) do
@@ -144,10 +152,13 @@ local t,also=tool('vital_strike','10.10.10.10.10.9')
 assert(t.id=='vital_strike' and t.row==nil and t.active==0 and t.charges==1 and also=='')
 t=tool('purge')
 assert(t.id=='purge' and t.row==nil and t.active==0 and t.charges==1)
+t=tool('revive')
+assert(t.id=='revive' and t.row==9101328 and t.active==0 and t.charges==1)
 for _,c in ipairs({{'heal_pulse','10.10.0.0.0.0',''},{'heal_pulse','10.10.1.0.0.0','9101201'},
         {'heal_pulse','10.10.10.1.0.0','9101201 9101112'},{'heal_pulse','10.10.10.10.10.9','9101201 9101112'},
         {'heal_pulse','10.10.10.10.10.10','9101201 9101112 9101320'},{'purge','10.10.0.0.0.0',''},
         {'purge','10.10.1.0.0.0','9101325'},{'purge','10.10.10.10.1.0','9101325 9101326'},
+        {'revive','10.10.10.0.0.0',''},{'revive','10.10.10.1.0.0','9101331'},{'revive','0.0.0.0.0.1','9101330'},
         {'sentry','10.10.10.10.9.0',''},
         {'sentry','10.10.10.10.10.0','9101209'},{'stasis','10.10.10.10.0.0','9101224 9101225/9101226/9101227'},
         {'shield_breaker','10.10.10.10.10.10','9101229 9101228'},
@@ -181,7 +192,8 @@ assert(field('made',{10},'Made','ConditionActive_ActorStatCheckValue1')==2)
 Nodes.made=nil
 
 -- Every sold step changes a number, the tool or what it asks. No cooldown under 3 s. At every step the healing over
--- time and from hits is 8 % of her HP a second at most: the field heals twice a second, a hit once in 0.4 s.
+-- time and from hits is 8 % of her HP a second at most: the field heals twice a second, a hit once in 0.4 s. Revive is
+-- no such heal. It is one heal in six parts: all of her HP at most, twice that with its mastery, once in 50 s.
 local steps,sum=0,0
 for _,id in ipairs(IDS) do
     local function all(bought)
@@ -202,6 +214,7 @@ for _,id in ipairs(IDS) do
         for row,by in pairs({FieldHeal=2,SurgeHeal=1/0.4,RicochetHeal=1/0.4}) do
             assert((field(id,with,row,'CalculationValue') or 0)*by<=8,id..' '..row)
         end
+        assert(id~='revive' or v.heal<=100 and v.now<=100 and v.cooldown>=50,id)
         steps,sum=steps+1,sum+Steps.price(id,n,s)
     end)
     -- Fillers: at most two, so 18 % at most, and only with a number to raise.
@@ -209,19 +222,21 @@ for _,id in ipairs(IDS) do
     for _,n in ipairs(Nodes[id].nodes) do if not n.to and n.sold~=0 then fillers=fillers+1 end end
     assert(fillers<=2 and (fillers==0)==(Nodes[id].more==nil),id)
 end
-assert(steps==1039 and sum==1781200,steps..' steps, '..sum..' XP')
--- The less damage of one class's skills together, at their highest. passives/list.lua's CUTS has each of them
+assert(steps==1099 and sum==1900200,steps..' steps, '..sum..' XP')
+-- The less damage of one class's skills together, at their highest. passives/list.lua's CUTS has each of them. Purge and
+-- Revive cut 70 % together: passives/engine.lua takes back what is over 60 (its test).
+local MOST={vitalist=70}
 local counted={}
 for _,c in pairs(require('fight.classes.passives.list').CUTS) do counted[c[1]]=true end
 for _,c in ipairs(Classes.LIST) do
     local less=0
     for _,id in ipairs(Skills.list(c.id)) do
-        for _,row in ipairs({'Brace','Cover','FieldCover','Purge'}) do
+        for _,row in ipairs({'Brace','Cover','FieldCover','Purge','ReviveCover'}) do
             local cut=field(id,walk(id,function() end),row,'CalculationValue')
             assert(not cut or counted[id],id); less=less+(cut or 0)
         end
     end
-    assert(less<=60,c.id..' '..less)
+    assert(less<=(MOST[c.id] or 60),c.id..' '..less)
 end
 
 -- The variants (skill_variants.lua): one a skill, each change on a number the skill has. On, it changes the numbers
@@ -269,11 +284,11 @@ for _,c in ipairs(Classes.LIST) do
     for _,id in ipairs(Skills.list(c.id)) do
         local all=walk(id,function() end)
         all.variant=true
-        for _,row in ipairs({'Brace','Cover','FieldCover','Purge'}) do
+        for _,row in ipairs({'Brace','Cover','FieldCover','Purge','ReviveCover'}) do
             less=less+(field(id,all,row,'CalculationValue') or 0)
         end
     end
-    assert(less<=60,c.id..' '..less)
+    assert(less<=(MOST[c.id] or 60),c.id..' '..less)
 end
 -- The numbers: what the steps gave, then the variant's change. Its limits: Iron stance cuts 60 % at most, Trickle cell
 -- is never ready earlier than 3 s.
@@ -283,6 +298,8 @@ for _,c in ipairs({
     {'vital_strike','10.10.10.10.10.9','rate',10.5},{'vital_strike','10.10.10.10.10.9','heal',0},
     {'purge','0.0.0.0.0.0','cooldown',7},{'purge','10.10.10.10.0.0','cooldown',5},
     {'purge','10.10.10.10.0.0','less',17.5},
+    {'revive','0.0.0.0.0.0','cost',900},{'revive','0.0.0.0.0.0','heal',48},{'revive','10.10.10.10.10.10','cost',600},
+    {'revive','10.10.10.10.10.10','now',60},{'revive','10.10.10.10.10.10','cover',35},
     {'second_wind','0.0.0','cooldown',120},{'second_wind','10.10.9','cooldown',63},{'second_wind','10.0.0','heal',30},
     {'mending_field','10.10.10.0.0.0','size',9},{'mending_field','0.0.0.0.0.0','heal',1.75},
     {'sentry','0.0.0.0.0.0','hit',1},{'sentry','0.0.0.0.0.0','every',2},{'sentry','0.0.0.0.0.0','cost',400},
@@ -329,7 +346,7 @@ assert(Steps.values('beta_battery',on('10.10.0.0.0.0')).cooldown==3)
 assert(near(Steps.values('second_wind',on('10.10.9')).cooldown,1.26))
 Variants.beta_battery,Variants.second_wind=trickle,last
 -- The numbers its words show, in order.
-for id,want in pairs({heal_pulse='60 8',vital_strike='40',purge='3 50',brace='50 60 50',sentry='100 100 100',
+for id,want in pairs({heal_pulse='60 8',vital_strike='40',purge='3 50',revive='300 40',brace='50 60 50',sentry='100 100 100',
         beta_battery='50 50 50',shield_breaker='50 33',stasis='200 30',scanner='10 45 50',long_shot='35',
         barrier='60 200',slow_field='25 40'}) do
     assert(table.concat(Steps.says(id),' ')==want,id..': '..table.concat(Steps.says(id),' '))

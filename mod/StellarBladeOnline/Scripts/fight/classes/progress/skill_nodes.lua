@@ -39,6 +39,13 @@ return {
             safe={0,'PurgeGuard.LifeTime'},burst={0}},
         nodes={{to={cooldown=8}},{to={time=9}},{to={heal=10},also=9101325},{to={less=35}},{to={safe=5},also=9101326},
             {to={burst=200}}}},
+    -- Six heals of a sixth each. beat: the seconds in which all six come. Its row ends shortly before a seventh.
+    revive={row=9101328,cost=1200,cooldown=60,
+        numbers={heal={80,'ReviveHeal.CalculationValue',factor=1/6},time={6,'Revive.LifeTime',factor=6.9/6},
+            beat={6,'Revive.LoopIntervalTime',factor=1/6},cover={0,'ReviveCover.CalculationValue'},
+            now={0,'ReviveNow.CalculationValue'}},
+        nodes={{to={cooldown=50}},{to={time=4,beat=4}},{to={heal=100}},{to={cover=35},also=9101331},{to={cost=900}},
+            {to={now=100},also=9101330}}},
     mending_field={cost=600,cooldown=15,more='heal',
         numbers={heal={2.5,'FieldHeal.CalculationValue'},shield={0,'FieldShield.CalculationValue'},
             size={4,'FieldTarget.FarDistance',factor=100},cover={0,'FieldCover.CalculationValue'}},

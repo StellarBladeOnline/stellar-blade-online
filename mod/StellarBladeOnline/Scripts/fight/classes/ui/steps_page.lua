@@ -36,6 +36,7 @@ local SAYS={
 local OWN={
     heal_pulse={last={'time','lifeline'}},vital_strike={last={'shield','overflow'}},
     purge={heal={'healing','heal','percent'},safe={'time','steady','seconds'},burst={'cost','gives_burst'}},
+    revive={time={'time','heals_in','seconds'},cover={'less','cover_for','percent'},now={'healing','at_once','percent'}},
     mending_field={heal={'healing','heals_second','percent',2}}, -- It heals every 0.5 s.
     sentry={last={'damage','two'}},
     shield_boost={again={'shield','refill','percent'}},

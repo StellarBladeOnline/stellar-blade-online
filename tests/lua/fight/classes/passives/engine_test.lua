@@ -342,6 +342,11 @@ g.rows[9101024]=nil; pass(0.25,'9101310'); assert(holds('Guard',0)); pass(3)
 g.steps={}; pass(0.25,'9101316')
 List.CUTS[9101024]=nil; require('fight.classes.progress.steps').values=real
 
+-- Purge and Revive's cover cut 70 % together: 10 % are given back while both run
+start('vitalist',{purge={0,0,0,10,0,0},revive={0,0,0,10,0,0}}); g.rows={[9101324]=true,[9101331]=true}
+pass(0.25,'9101310'); assert(holds('Guard',-10)); pass(3)
+g.rows[9101324]=nil; pass(0.25,'9101310'); assert(holds('Guard',0))
+
 -- a sum of a name of its own is one more entry of SUMS. heal is the one that makes the 8 % smaller
 List.SUMS.heal={rows={9101311},one=0.01}
 Skills.PASSIVE.exoguard={'t_heal'}

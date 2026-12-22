@@ -12,7 +12,7 @@ local Skills={BUTTONS={
     {command='P_Eve_Sword_Burst_MeleeCombatBuff1_1',skill='P_Eve_Sword_Burst_MeleeCombatBuff1_1',priority='None'},
     {command='P_Eve_Sword_Burst_MassiveAttack1_1',skill='None',priority='P_Eve_Sword_Burst_MassiveAttack1_1'},
 },OF={
-    vitalist={'heal_pulse','vital_strike','purge'},
+    vitalist={'heal_pulse','vital_strike','purge','revive'},
     overseer={'mending_field','sentry'},
     exoguard={'shield_boost','brace'},
     mechanist={'barrier','beta_battery'},
@@ -25,7 +25,7 @@ local Skills={BUTTONS={
 -- SBOClass_Burst1 to 4. slots.lua writes the skill's first step into that row. CAST names it. A skill that is not there
 -- has SBOClass_BurstCast.
 Skills.ROW={vital_strike='SBOClass_VitalStrike'}
-Skills.CAST={heal_pulse='SBOClass_PulseCast',purge='SBOClass_PurgeCast'}
+Skills.CAST={heal_pulse='SBOClass_PulseCast',purge='SBOClass_PurgeCast',revive='SBOClass_ReviveCast'}
 -- The skills with no button. passives/list.lua says what each does.
 Skills.PASSIVE={vitalist={'second_wind'}}
 -- Every skill of a class: those of the buttons, then the passives.

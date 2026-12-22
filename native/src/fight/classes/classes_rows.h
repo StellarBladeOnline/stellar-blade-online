@@ -94,6 +94,12 @@
 // (ImmuneEffectGroupArray, tested at 0x141bc6af0). PurgePrice takes the Burst of a Purge that the button let start for
 // nothing (fight/classes/tools/use.lua). 0x141a64f60 adds a gauge's change as it is, a minus too, and stops at 0.
 //
+// Revive's rows. Revive is a loop on EVE like Dressing: six heals of ReviveHeal, each a sixth of the whole. Lua writes
+// a sixth of its time into LoopIntervalTime. Its life ends shortly before a seventh, so the sixth heal comes in slow
+// frames too and no seventh. It ends when EVE goes down, as Dressing does. ReviveCover and ReviveNow come with a node.
+// ReviveCover has a flag of its own, so Purge's and Brace's cuts run beside it: passives/engine.lua holds all of them
+// to 60 %. Its 6 s are fixed. ReviveCast is the cast of Revive.
+//
 // The looks. fight/classes/looks/shows.lua writes the show of a move into ShowPath (+0x160) of a cast and the show of a
 // glow into ActiveShowPath (+0x250) of an effect (fight/classes/looks/list.lua). Here such a field has the show of the
 // game that stands there until ours is made. rows/list.lua does not check it.
@@ -670,6 +676,20 @@ constexpr Patch kClassesPatches[] = {
     {0x160, Kind::name, 0, "CH_P_EVE_01/Basic/P_EVE_SWORD_USE_Buff"}, // ShowPath
     // SBOClass_PurgePrice
     {0x174, Kind::f32, -400.0f, nullptr}, // CalculationValue
+    // Revive's rows.
+    // SBOClass_Revive
+    {0x19c, Kind::f32, 6.9f, nullptr},              // LifeTime
+    {0x1a4, Kind::f32, 1.0f, nullptr},              // LoopIntervalTime
+    {0x1f0, Kind::names, 0, "SBOClass_ReviveHeal"}, // LoopTargetEffectAliasArray
+    // SBOClass_ReviveHeal
+    {0x174, Kind::f32, 13.333333f, nullptr}, // CalculationValue
+    // SBOClass_ReviveNow
+    {0x174, Kind::f32, 0.0f, nullptr}, // CalculationValue
+    // SBOClass_ReviveCover
+    {0x014, Kind::name, 0, "SBOClass_ReviveCover"}, // Flag
+    {0x19c, Kind::f32, 6.0f, nullptr},              // LifeTime
+    // SBOClass_ReviveCast
+    {0x160, Kind::name, 0, "CH_P_EVE_01/Basic/P_Eve_Sword_Use_HealGrenade"}, // ShowPath
 };
 constexpr Row kClassesRecipe[] = {
     {Table::filter, "SBOClass_Area600", "Item_P_GrenadeArea_Target", 9101901u, 0, 1},
@@ -806,6 +826,11 @@ constexpr Row kClassesRecipe[] = {
     {Table::effect, "SBOClass_PurgeGuard", "ImmuneAbnormal", 9101326u, 304, 6},
     {Table::step, "SBOClass_PurgeCast", "SBOClass_BurstCast", 9102111u, 310, 2},
     {Table::effect, "SBOClass_PurgePrice", "Item_HP2Burst_Potion_GainBurstGauge", 9101327u, 312, 1},
+    {Table::effect, "SBOClass_Revive", "SBOClass_Dressing", 9101328u, 313, 3},
+    {Table::effect, "SBOClass_ReviveHeal", "SBOClass_PurgeHeal", 9101329u, 316, 1},
+    {Table::effect, "SBOClass_ReviveNow", "SBOClass_PurgeHeal", 9101330u, 317, 1},
+    {Table::effect, "SBOClass_ReviveCover", "SBOClass_Cover", 9101331u, 318, 2},
+    {Table::step, "SBOClass_ReviveCast", "SBOClass_BurstCast", 9102112u, 320, 1},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

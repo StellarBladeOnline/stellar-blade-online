@@ -47,7 +47,7 @@ local List={
     MOST=60, -- Percent less damage at most from every skill of the class together.
     -- The actives' rows that cut damage or heal while they run: {the skill, its number}. seconds: one heal in so many.
     CUTS={[9101023]={'brace','less'},[9101143]={'barrier','less'},[9101207]={'mending_field','cover'},
-        [9101324]={'purge','less'}},
+        [9101324]={'purge','less'},[9101331]={'revive','cover'}},
     HEALS={[9101062]={'surge','heal',seconds=0.4},[9101041]={'ricochet','heal',seconds=0.4}},
 }
 List.PASSIVES={

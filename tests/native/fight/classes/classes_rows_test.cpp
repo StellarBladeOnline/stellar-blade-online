@@ -186,7 +186,7 @@ const std::map<std::string, Fields> kShipped = {
 const std::set<std::pair<std::string, uint16_t>> kLive = {
     {"SBOClass_FieldTarget", far},  {"SBOClass_SlowArea", far},         {"SBOClass_FieldHeal", value},
     {"SBOClass_BreakerStun", life}, {"SBOClass_BreakerStunElite", life}, {"SBOClass_SentryTwo", life},
-    {"SBOClass_SentryTwo", loop}};
+    {"SBOClass_SentryTwo", loop},   {"SBOClass_Revive", loop},         {"SBOClass_ReviveNow", value}};
 
 std::map<std::string, Fields> build() {
   std::map<std::string, Fields> rows;
@@ -244,7 +244,7 @@ int main() {
   // IDs and names: 11 filters, then the 80 effects of the skills and the node steps in ID order, then the Burst skills'
   // 11 rows, then the only CharacterTable row, then Field dressing's two effects, then Long Shot's drone shot, then the
   // passives' 17 effects, then the rows of the starter classes' skills. Every one unique and every patch of one row.
-  assert(kClassesRows == 134 && !std::strcmp(kClasses.word, "classes"));
+  assert(kClassesRows == 139 && !std::strcmp(kClasses.word, "classes"));
   const struct {
     Table table;
     const char *name;
@@ -270,7 +270,9 @@ int main() {
                {Table::effect, "LifelineRest", 9101321}, {Table::step, "PulseCast", 9102110},
                {Table::effect, "Purge", 9101324},      {Table::effect, "PurgeHeal", 9101325},
                {Table::effect, "PurgeGuard", 9101326}, {Table::step, "PurgeCast", 9102111},
-               {Table::effect, "PurgePrice", 9101327}};
+               {Table::effect, "PurgePrice", 9101327}, {Table::effect, "Revive", 9101328},
+               {Table::effect, "ReviveHeal", 9101329}, {Table::effect, "ReviveNow", 9101330},
+               {Table::effect, "ReviveCover", 9101331}, {Table::step, "ReviveCast", 9102112}};
   constexpr size_t kTools = 91; // The rows before them.
   assert(sizeof rest / sizeof rest[0] == kClassesRows - kTools);
   size_t filters = 0, patches = 0;
@@ -319,9 +321,10 @@ int main() {
                {"OnKill", "SBOClass_Passive"}, {"OnHit", "SBOClass_Passive"}, {"OnHurt", "SBOClass_Passive"},
                {"Guard", "SBOClass_Guard"}, {"Power", "SBOClass_Power"}, {"PowerGun", "SBOClass_PowerGun"},
                {"Speed", "SBOClass_Speed"}, {"Lifeline", "SBOClass_Lifeline"}, {"Purge", "SBOClass_Purge"},
-               {"PurgeGuard", "SBOClass_PurgeGuard"}},
+               {"PurgeGuard", "SBOClass_PurgeGuard"}, {"ReviveCover", "SBOClass_ReviveCover"}},
       shows = {{"FieldSetup", "Item/P_Item_Heal_Setup"}, {"FieldArea", "Item/P_Item_Heal_Idle"},
-               {"FieldHeal", "Item/P_Item_Heal_Effect"}, {"PurgeHeal", "Item/P_Item_Heal_Effect"}};
+               {"FieldHeal", "Item/P_Item_Heal_Effect"}, {"PurgeHeal", "Item/P_Item_Heal_Effect"},
+               {"ReviveHeal", "Item/P_Item_Heal_Effect"}, {"ReviveNow", "Item/P_Item_Heal_Effect"}};
   const std::map<std::string, float> actions = {{"Field", 8}, {"BreakerStun", 1}, {"BreakerStunElite", 1}};
   // The passives' rows that stay on EVE without an end (LifeType Infinite), all others end by themselves.
   const std::set<std::string> stays = {"SecondWind", "OnKill", "OnHit",    "OnHurt",
@@ -347,7 +350,7 @@ int main() {
     // Nothing else left of a template's own job.
     assert(text(f, chain) == kept(chains) && text(f, dispel) == kept(dispels) && text(f, upgrade).empty() &&
            text(f, upgrade_value).empty() && num(f, upgrade_type) == 0 && text(f, dead_type).empty());
-    assert(num(f, keep_show) == (bare == "FieldHeal" || bare == "PurgeHeal") && num(f, save) == 0);
+    assert(num(f, keep_show) == (kept(shows) == "Item/P_Item_Heal_Effect") && num(f, save) == 0);
     const std::string own = text(f, flag), effect = text(f, show);
     if (flags.count(bare))
       assert(own == kept(flags));
@@ -719,7 +722,8 @@ int main() {
   } casts[] = {{"PulseCast", "Test/T_Eve_Sword_Normal_TestBuff"},
                {"PurgeCast", "CH_P_EVE_01/Basic/P_EVE_SWORD_USE_Buff",
                 ", {\"Alias\":\"FastGetup\", \"Time\":0.7}, {\"Alias\":\"P_Eve_FastGetup_Dispel\"}, "
-                "{\"Alias\":\"SBOClass_Purge\"}"}};
+                "{\"Alias\":\"SBOClass_Purge\"}"},
+               {"ReviveCast", "CH_P_EVE_01/Basic/P_Eve_Sword_Use_HealGrenade"}};
   for (const auto &c : casts) {
     Fields want = row("BurstCast");
     want[step_show] = c.show;
@@ -769,6 +773,25 @@ int main() {
         ++heals, since = 0;
     assert(heals * num(drip, value) == 30);
   }
+  // Revive: such a loop of six heals in 6 s, a sixth of 80 % each. With all its steps it is a loop of 4 s. Its cover
+  // has none of Brace's or Purge's flags, so it runs beside them. It cuts nothing before its node.
+  const Fields &revive = row("Revive"), &sixth = row("ReviveHeal"), &revive_cover = row("ReviveCover");
+  assert(text(revive, loop_filter) == "Self" && text(revive, loop_children) == "SBOClass_ReviveHeal" &&
+         text(revive, flag).empty() && num(revive, stat_type) == 0 && num(revive, overlap) == 1);
+  for (const char *name : {"ReviveHeal", "ReviveNow"})
+    assert(num(row(name), stat_type) == 1 && num(row(name), calc) == 12 && text(row(name), filter) == "Self");
+  assert(near(num(sixth, value) * 6, 80) && num(row("ReviveNow"), value) == 0);
+  assert(num(revive_cover, stat_type) == 71 && num(revive_cover, calc) == 7 && num(revive_cover, value) == 0 &&
+         num(revive_cover, life) == 6 && num(revive_cover, overlap) == 1 && text(revive_cover, filter) == "Self");
+  for (const float seconds : {6.0f, 4.0f})
+    for (const float frame : {1 / 240.0f, 1 / 60.0f, 1 / 30.0f, 1 / 8.0f}) {
+      const float slower = seconds / 6; // Lua writes both numbers with this factor.
+      int heals = 0;
+      for (float at = 0, since = 0; (at += frame) < num(revive, life) * slower;)
+        if ((since += frame) >= num(revive, loop) * slower)
+          ++heals, since = 0;
+      assert(heals == 6);
+    }
   const Fields &heal = row("VitalHeal");
   assert(num(heal, stat_type) == 1 && num(heal, calc) == 12 && num(heal, value) == 15 && num(heal, overlap) == 2 &&
          text(heal, filter) == "Self" && text(heal, show).empty());

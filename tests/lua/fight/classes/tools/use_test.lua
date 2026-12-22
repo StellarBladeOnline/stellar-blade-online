@@ -188,6 +188,12 @@ g.steps.purge[6]=10; g.back=nil; u.ready(); burst('purge','9101325'); assert(g.b
 g.back,g.guid=nil,nil; u.ready(); assert(u.burst('purge')==false and g.back==nil); g.guid=228
 local Nodes,from=require('fight.classes.progress.skill_nodes'),nil
 Nodes.purge.cost=300; u.ready(); burst('purge','9101325'); assert(g.back=='150 ',g.back); Nodes.purge.cost=400
+-- Revive: its row, then those of its nodes. The heal at once comes before the first of the six
+local kept=g.steps
+g.steps=nil; u.ready(); burst('revive','9101328'); button('revive','1200 60 0/1 held'); assert(u.cooling()==60)
+wait(59); button('revive','1200 60 0/1 held'); wait(1); button('revive','1200 60 1/1')
+g.steps={revive={10,10,10,1,10,1}}; burst('revive','9101328 9101331 9101330'); button('revive','900 50 0/1 held')
+g.steps=kept
 -- It may start through a stun, but not out of a grab. In a block of her Burst skills its button costs nothing while she
 -- has the Burst for it. No other skill does either. A start that cost nothing takes its price, one that failed does not
 local function lets(id,want)
