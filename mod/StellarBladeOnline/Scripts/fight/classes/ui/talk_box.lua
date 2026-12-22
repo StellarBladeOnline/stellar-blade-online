@@ -21,7 +21,7 @@ function Box.new(o)
     local kit,talk=o.kit,o.talk
     local now,log=o.now or os.clock,o.log or function() end
     local self={}
-    local held,back_at,hover_at=false,nil,0
+    local back_at,hover_at=nil,0
     local hover=false -- The row under the mouse at the last look; false: not looked yet since the box showed.
     local P,hint_parts=Parts.new(kit,log,'aria talk'),{} -- SB's key hints, by slot.
     kit.warm_part(Parts.ASSET.hint)
@@ -62,8 +62,7 @@ function Box.new(o)
     talk.on_leave(function()
         if shown then shown=false; kit.show(Box.GROUP,false); drop_hints() end
         back_at=nil
-        if held then kit.input(false,Box.GROUP) end
-        held=false
+        kit.input(false,Box.GROUP)
     end)
     -- The talk's state onto the screen: shown and the input held while it is open, hidden and given back otherwise.
     local function sync()
@@ -72,8 +71,7 @@ function Box.new(o)
             if kit.off() or not kit.view(Box.GROUP) then talk.stop() return log('aria talk: no view') end
             shown,back_at,hover=true,nil,false
             kit.show(Box.GROUP,true)
-            if not held then kit.input(true,Box.GROUP,true,true) end
-            held=true
+            kit.input(true,Box.GROUP,true,true)
             kit.sound('open')
         elseif not on and shown then
             shown=false
@@ -89,8 +87,7 @@ function Box.new(o)
     function self.stop()
         talk.stop(); sync()
         back_at=nil
-        if held then kit.input(false,Box.GROUP) end
-        held=false
+        kit.input(false,Box.GROUP)
     end
     -- up, down, left, right, select, back or click (a left click: the row under the mouse, then Select).
     function self.nav(word)
@@ -109,10 +106,10 @@ function Box.new(o)
     end
     -- The classes tick (250 ms): the input back once due; the guards; the line's time; the screen drawn.
     function self.tick()
-        if back_at and now()>=back_at then
-            back_at=nil
-            if held and not talk.is_open() then kit.input(false,Box.GROUP) held=false end
-        end
+        if back_at and now()>=back_at then back_at=nil end
+        -- Asked at each tick, as ui/kit/hub.lua does: with no player controller (a map change) the kit gives nothing
+        -- back.
+        if not (talk.is_open() or shown or back_at) then kit.input(false,Box.GROUP) end
         if talk.is_open() then
             if kit.off() or (shown and not kit.view(Box.GROUP)) then talk.stop() log('aria talk: closed: its view went')
             elseif o.fighting() then talk.stop() log('aria talk: closed: a fight')

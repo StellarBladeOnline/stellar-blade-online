@@ -117,6 +117,8 @@ for i,a in ipairs(zones) do
     assert(a.x>=0 and a.x+a.w<=Shell.RIGHT and a.y>=232 and a.y+a.h<=1950,i)
     for j=i+1,#zones do local b=zones[j]; assert(a.x+a.w<=b.x or b.x+b.w<=a.x or a.y+a.h<=b.y or b.y+b.h<=a.y,i..' '..j) end
 end
+-- the input back when a map change took the controller, taken again after the host's join question
+F.hands_back(screen,'class_choice')
 -- the widths in every language
 local mid=2*(1970-Shell.LEFT-930-40) -- Between the list and the right column.
 for lang,w in pairs(F.languages()) do

@@ -156,6 +156,8 @@ for i,a in pairs(lanes[1].rows) do
         assert(i==j or z.x+z.w<=b.zone.x or b.zone.x+b.zone.w<=z.x,i..' '..j)
     end
 end
+-- the input back when a map change took the controller, taken again after the host's join question
+F.hands_back(screen,'class_tree')
 -- the widths in every language
 for lang,w in pairs(F.languages()) do
     local c=w.classes

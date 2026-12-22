@@ -68,10 +68,23 @@ function kit.move(name,x,y) F.places[name].x,F.places[name].y=x,y end
 function kit.fade(name,a) F.alpha[name]=a end
 function kit.sound(n) kit.sounds[#kit.sounds+1]=n end
 function kit.pointer() return kit.x,kit.y end
--- As the kit's: only the group that holds the input gives it back.
+-- As the kit's: only the group that holds the input gives it back, none with no player controller (kit.gone).
 function kit.input(on,who,mouse,again)
     if on then assert(mouse and again) kit.holder=who
-    elseif kit.holder==who then kit.holder=nil end
+    elseif kit.holder==who and not kit.gone then kit.holder=nil end
+end
+function kit.holding() return kit.holder~=nil end
+-- What a screen of group name must do with the input. Closed with no player controller there (a map change) or stopped
+-- then: it asks again until it is given. The host's join question over it: left alone, taken again once it is over.
+function F.hands_back(screen,name)
+    for _,ends in ipairs({screen.tick,screen.stop}) do
+        F.clock=F.clock+1; assert(screen.open() and kit.holder==name); kit.gone=true; screen.nav('back')
+        F.clock=F.clock+1; ends(); assert(kit.holder==name,'no controller')
+        kit.gone=nil; ends(); assert(not kit.holder,'the controller is there: the input back')
+    end
+    F.clock=F.clock+1; assert(screen.open()); kit.holder='question'; screen.tick(); assert(kit.holder=='question')
+    kit.holder=nil; screen.tick(); assert(kit.holder==name and screen.is_open(),'the input the screen\'s again')
+    screen.nav('back'); F.clock=F.clock+1; screen.tick(); assert(not kit.holder)
 end
 function kit.part(_,_,x,y,_,_,fill)
     local w={actions={}}

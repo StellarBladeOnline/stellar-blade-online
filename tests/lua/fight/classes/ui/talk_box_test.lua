@@ -29,8 +29,9 @@ end
 function kit.view() return view end
 function kit.off() return false end
 function kit.show(_,on) kit.shown=on end
-function kit.input(on) kit.inputs[#kit.inputs+1]=on end
 local function holds() return kit.inputs[#kit.inputs]==true end
+-- As the kit: a change only, none with no player controller (kit.gone).
+function kit.input(on) if on~=holds() and not kit.gone then kit.inputs[#kit.inputs+1]=on end end
 function kit.sound(n) kit.sounds[#kit.sounds+1]=n end
 -- SB's hint parts (ui/kit/parts.lua), as fight/classes/ui/tree/view_test.lua fakes them.
 _G.FText=function(x) return x end
@@ -103,6 +104,12 @@ fight=false
 -- stop: the input back at once
 talk.start(); box.tick(); local n=#kit.inputs
 box.stop(); assert(not box.is_open() and kit.inputs[n+1]==false,'stop: the input back at once')
+-- no player controller when the input is due back (a map change), or at stop(): asked again until it is given
+for _,ends in ipairs({box.tick,box.stop}) do
+    t=t+Box.BACK; box.tick(); talk.start(); box.tick(); assert(holds()); kit.gone=true; fight=true; box.tick()
+    fight=false; t=t+Box.BACK; ends(); assert(holds() and not box.is_open(),'no controller')
+    kit.gone=nil; ends(); assert(not holds(),'the controller is there: the input back')
+end
 -- Class tree: the input given back before the tree screen opens
 t=t+Box.BACK; box.tick()
 talk.start(); box.tick()

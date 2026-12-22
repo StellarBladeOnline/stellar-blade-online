@@ -62,7 +62,7 @@ end
 function Shell.new(o,def)
     local kit,keep,now,log=o.kit,o.keep,o.now,o.log
     local self={}
-    local open,held,back_at=false,false,nil
+    local open,back_at=false,nil
     local anim=nil -- The open or close under way: {at, open}, or {at, under}: shown below the other screen's fade.
     local told={}
     local P,hint_parts=Parts.new(kit,log,def.name),{}
@@ -191,7 +191,7 @@ function Shell.new(o,def)
     end
     -- under: whole at once, below the other screen, which fades out over it.
     function self.show(under)
-        open,back_at,held=true,nil,true
+        open,back_at=true,nil
         fade(under and 1 or 0)
         anim=not under and {at=now(),open=true} or nil
         kit.show(def.group,true)
@@ -215,16 +215,14 @@ function Shell.new(o,def)
         self.close('stopped',true)
         if anim then hide() end
         back_at=nil
-        if held then kit.input(false,def.group) end
-        held=false
+        kit.input(false,def.group)
     end
     -- Every 250 ms: the input back once due; while open, the guards. True when the screen draws.
     function self.tick()
-        if back_at and now()>=back_at then
-            back_at=nil
-            if held then kit.input(false,def.group) end
-            held=false
-        end
+        if back_at and now()>=back_at then back_at=nil end
+        -- Asked at each tick, as ui/kit/hub.lua does: with no player controller (a map change) the kit gives nothing
+        -- back.
+        if not (open or back_at) then kit.input(false,def.group) end
         if not open then return false end
         if kit.off() or not kit.view(def.group) then self.close('its view went',true) return false end
         local fight=o.fighting()
@@ -233,6 +231,8 @@ function Shell.new(o,def)
             o.say(function(w) return def.why(w,fight) end)
             return false
         end
+        -- The host's join question (online/session/join.lua) took the input over this screen, then gave it to the game.
+        if not kit.holding() then kit.input(true,def.group,true,true) end
         return true
     end
     -- Each frame: the fade and the painting. The view every HOVER s once the mouse moved, for what the mouse is over.
