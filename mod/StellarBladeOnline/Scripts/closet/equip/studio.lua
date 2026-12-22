@@ -151,7 +151,10 @@ end
 -- hair's parts turned off hidden on the studio's hair too), stores={[kind]=its closet choice's store}
 -- (lily_store stands for stores.lily), parts=bool (the PARTS pick, default false), find=fn -> actor|nil (default:
 -- FindAllOf above), sb_mesh=fn(kind, mesh path) (SB's own costume seen on a comrade's body when its stock parts are
--- read again), stage_body=fn(studio) -> component|false|nil (characters' M.character_stage_body: the follower that
+-- read again), stage_beside=fn(studio, mesh path, material paths) -> paths|nil (characters' M.character_stage_beside:
+-- what it puts beside a look on its follower), stage_off=fn(studio, empty) -> true|false|nil (characters'
+-- M.character_stage_off: closet/dress.lua's look_gone on that follower), stage_body=fn(studio) -> component|false|nil
+-- (characters' M.character_stage_body: the follower that
 -- shows the worn row's outfit while its fit mode holds on the studio; false under a row whose head is in her body,
 -- where the closet dresses nothing), eve=fn -> the player pawn or nil (closet/equip/mirror.lua's; default: UEHelpers'
 -- player), clock}. A comrade with no colour given is left out.
@@ -290,7 +293,7 @@ function Studio.new(o)
             toggles=o.toggles,read_parts=o.read_parts})
         dress=Dress.new({log=log,her=live,body=body_of,watch=false,parts=o.parts==true,head=head,fits=o.fits,
             packs=o.packs,toggles=o.toggles,clock=clock,paused=never,busy=function() return nil end,
-            leave_others=fitted})
+            leave_others=fitted,look_gone=o.stage_off})
         for _,c in ipairs(comrades) do c.reset() end
         painted,stock_painted,look_sig,job.on,pend=nil,nil,nil,false,false
         headed,wear_at=nil,-math.huge
@@ -891,6 +894,34 @@ function Studio.new(o)
         end
         return n
     end
+    -- The paths of warm_paths not in memory asked async on studio a, the wait started and said.
+    local function ask_warm(a)
+        local n,why=ask(a)
+        if n==nil then
+            async_off=why
+            log('studio: warm fallback: '..why..' (async loads off this Lua load)')
+        elseif n>0 then
+            async={t0=clock(),n=n}
+            log(('studio: warm async: %d of %d paths asked for %s'):format(n,#warm_paths,tostring(warm_fit)))
+        end
+    end
+    -- Measured in game (10 frames of 104 to 290 ms, each the first rest on a preview only row as Lily): what characters
+    -- puts beside the look on its follower (o.stage_beside: the worn row's neck band and skin materials) was loaded in
+    -- the frame after the wear. It names them by the look's mesh, so they are asked once that mesh is in. A mesh that
+    -- is late or not in this game is worn by nobody: nothing is asked. True when they joined warm_paths: the warm goes
+    -- on.
+    local warm_look,warm_add=nil,nil -- What the warm fit names until characters is asked (or nil) and its warm's add.
+    local function beside()
+        local f,a=warm_look,live()
+        warm_look=nil
+        if not (f and f.Mesh and o.stage_beside and a and Studio.object(f.Mesh)) then return false end
+        local ok,list=pcall(o.stage_beside,a,f.Mesh,f.Materials)
+        local n=#warm_paths
+        for _,p in ipairs(ok and list or {}) do warm_add(p) end
+        if #warm_paths==n then return false end
+        if Studio.ASYNC and not async_off then ask_warm(a) end
+        return true
+    end
     -- The options painter's route: a finish in memory and loaded through, else asked async once (with the studio as
     -- context) and waited for; no studio, async off or a raise: not waited for (loaded in the paint).
     -- Review of 1cd3c7b4: an ask is dropped once its path is found or its wait is out, so a later unload (a second
@@ -963,19 +994,11 @@ function Studio.new(o)
                 add(Dress.SKELETONS[f.Mesh]) -- A pack mesh's skeleton put on by Dress.usable, in before the wear.
                 add(f.Mesh)
             end
+            warm_look,warm_add=f,add
             local a=Studio.ASYNC and not async_off and #warm_paths>0 and live()
             if Studio.ASYNC and not async_off and #warm_paths>0 and not a then
                 log('studio: warm fallback: no studio for an async load')
-            elseif a then
-                local n,why=ask(a)
-                if n==nil then
-                    async_off=why
-                    log('studio: warm fallback: '..why..' (async loads off this Lua load)')
-                elseif n>0 then
-                    async={t0=clock(),n=n}
-                    log(('studio: warm async: %d of %d paths asked for %s'):format(n,#warm_paths,tostring(fit)))
-                end
-            end
+            elseif a then ask_warm(a) end
         end
         if async then
             -- No load on the game thread after the asks. Each path waits until it is loaded through or is not
@@ -987,7 +1010,7 @@ function Studio.new(o)
             if not all then return false end
             log(('studio: warm async done in %.0f ms (%d paths)'):format(took*1000,async.n))
             async,warm_i=nil,#warm_paths+1
-            return true
+            return not beside()
         end
         while warm_i<=#warm_paths do
             local p=warm_paths[warm_i]
@@ -999,7 +1022,7 @@ function Studio.new(o)
                 return false
             end
         end
-        return true
+        return not beside()
     end
     -- Whether warm(fit) ended with every asset of fit in memory.
     function self.warmed(fit) return fit==warm_fit and warm_i>#warm_paths end

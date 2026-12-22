@@ -96,7 +96,7 @@ assert(table.concat(W.uses,',')=='closet,eve,fight.gunmode,online.modes.race,onl
     table.concat(W.uses,','))
 assert(table.concat(W.exports,',')
     =='characters,character_creator,character_look,character_block,character_roster,character_take,character_title,'
-    ..'character_frame,character_stage_body',
+    ..'character_frame,character_stage_body,character_stage_off,character_stage_beside',
     table.concat(W.exports,','))
 -- character_take: the title's Online flow hands over the slot's character to the arrival (characters/arrival.lua's
 -- take): a roster id or eve is taken, any other id refused.
@@ -259,6 +259,8 @@ do
         local st=stage_frame(o)
         st.frame=function() frames[#frames+1]='stage' end
         st.body=function(studio) return studio=='studio' and 'follower' or nil end
+        st.look_gone=function(studio,empty) return studio..' '..tostring(empty) end
+        st.beside=function(studio,mesh,mats) return {studio..' '..mesh..' '..mats[1]} end
         return st
     end
     errors={}
@@ -268,6 +270,10 @@ do
     assert(table.concat(frames,',')=='wear,stage' and errors[1]=='characters frame',table.concat(frames,','))
     -- character_stage_body: the stage's body, the follower the closet's studio dresses in fit mode.
     assert(F.character_stage_body('studio')=='follower' and F.character_stage_body('other')==nil)
+    -- character_stage_off: the stage's look_gone, asked by the closet's off.
+    assert(F.character_stage_off('studio',true)=='studio true')
+    -- character_stage_beside: the stage's beside, what the closet's warm asks async with a look's own assets.
+    assert(F.character_stage_beside('studio','mesh',{'mat'})[1]=='studio mesh mat')
     -- The stage's menu(): SB's menu pauses the game (the kit's paused(true)); false with no kit.
     assert(given.menu()==false,'No kit: no menu')
     F.kit={paused=function(always) return always==true end,menu_held=function() return false end}

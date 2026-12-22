@@ -650,6 +650,8 @@ end
 -- A mesh another writer put on since stays, every section of it shown (the look's hidden ones may outlast a mesh
 -- change). A body that wore nothing before the look, or that the other writer emptied under it, is emptied again: on
 -- characters' follower an off never puts an older mesh over what shows there now. Otherwise the look's own give-back.
+-- o.look_gone(eve, empty) (optional, asked then first; empty: the body goes empty otherwise): true when the other
+-- writer put on what shows without the look itself.
 function Dress.new(o)
     local log=o.log
     local character=o.character or 'EVE'
@@ -868,6 +870,7 @@ function Dress.new(o)
                 for lod=0,lods(body)-1 do pcall(show_all,body,lod) end
                 return removed
             end
+            if o.look_gone and o.look_gone(eve,own=='') then return removed end
             if own=='' then
                 clear(body)
                 body:SetSkeletalMesh(nil,true)

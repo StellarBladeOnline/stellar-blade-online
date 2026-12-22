@@ -580,6 +580,51 @@ run('studio_test', {
         loading['/Game/W/X.X'] = nil
         eq(w.studio.warm('weapon:x:1', {Mesh = '/Game/W/X.X'}), true) eq(w.studio.warmed('weapon:x:1'), true)
     end),
+    -- Measured in game (10 frames of 104 to 290 ms, each the first rest on a preview only row as Lily): characters put
+    -- her neck band and her skin materials on the look in the frame after its wear, loaded there. The warm asks
+    -- characters for them once the mesh is in (o.stage_beside), then asks them async too. The look waits for them.
+    warm_waits_for_what_characters_put_beside_the_look = done(function()
+        local SKIN, BAND, given = '/Game/S/Skin.Skin', '/Game/S/Band.Band', {}
+        local w = world({stage_beside = function(a, m, mats)
+            given[#given + 1] = {a = a, mesh = m, mats = mats}
+            return {BAND, SKIN}
+        end})
+        local Studio = require('closet.equip.studio')
+        local f = require('closet.fits').get('h.hair')
+        f.Materials = {'/Game/P/Hair_M0.Hair_M0'}
+        local kept = w.assets[HAIR]
+        w.assets[HAIR] = nil
+        local sync, asked, loading = {}, {}, {}
+        LoadAsset = function(p) sync[#sync + 1] = p end
+        Studio.load_async = function(p)
+            asked[#asked + 1] = p
+            w.assets[p] = p == HAIR and kept or mesh(p, 1)
+            loading[p] = true
+        end
+        Studio.done_loading = function(obj) return not loading[obj.path] end
+        w.studio.actor()
+        eq(w.studio.warm('h.hair'), false) eq(#given, 0, 'not before the mesh is in')
+        loading = {}
+        eq(w.studio.warm('h.hair'), false, 'its own assets in: the others asked') eq(w.studio.warmed('h.hair'), false)
+        eq(#given, 1) eq(given[1].a, w.s1) eq(given[1].mesh, HAIR) eq(given[1].mats, f.Materials)
+        same(asked, {'/Game/P/Hair_M0.Hair_M0', HAIR, BAND, SKIN})
+        eq(w.studio.warm('h.hair'), false, 'still loading')
+        loading = {}
+        eq(w.studio.warm('h.hair'), true) eq(w.studio.warmed('h.hair'), true) eq(w.studio.warm('h.hair'), true)
+        eq(#given, 1, 'asked once a fit') eq(#sync, 0, 'never a synchronous load')
+        -- A fit already in memory waits for them too.
+        w.assets[SKIN] = nil
+        eq(w.studio.warm('p.suit'), false) eq(#given, 2) eq(asked[#asked], SKIN)
+        loading = {}
+        eq(w.studio.warm('p.suit'), true)
+        -- characters off (its stub answers nil), a raise: the closet's own assets alone.
+        for _, answer in ipairs({function() return nil end, function() error('off') end}) do
+            w = world({stage_beside = answer})
+            w.studio.actor()
+            eq(w.studio.warm('p.suit'), true)
+        end
+        f.Materials = nil
+    end),
     warm_falls_back_when_the_async_load_raises = done(function()
         local w = world()
         local Studio = require('closet.equip.studio')
@@ -599,8 +644,14 @@ run('studio_test', {
     -- 54 ms): a path not in memory after ASYNC_WAIT s with no package in memory goes to Dress.LATE with no load on the
     -- game thread; the warm ends. review: that is no proof the game lacks it (a package still queued looks
     -- the same). A later warm asks it again with no wait for it; once it is in, Dress.resolve finds it with no load.
+    -- characters is not asked what it puts beside a mesh that is not in (her Ocean Maid row, CH27_NRS): its answer
+    -- reads the mesh, which loaded it on the game thread at each rest on the row.
     warm_keeps_a_path_not_in_after_its_wait_in_late = done(function()
-        local w = world()
+        local beside = 0
+        local w = world({stage_beside = function(_, m)
+            beside = beside + 1
+            if not StaticFindObject(m) then LoadAsset(m) end
+        end})
         local Studio = require('closet.equip.studio')
         local Dress = require('closet.dress')
         local kept = w.assets[HAIR]
@@ -622,8 +673,10 @@ run('studio_test', {
         ok(w.gone_said:find(HAIR .. ' not in after 1.5 s: found once it is in, never loaded on the game thread', 1,
             true), 'its line')
         eq(Dress.resolve(HAIR), nil, 'not in: no load') eq(#sync, 0)
-        eq(w.studio.warm('p.suit'), true) eq(w.studio.warm('h.hair'), true, 'asked again, not waited for')
-        eq(asked, 2, 'asked again') eq(#sync, 0)
+        eq(beside, 0, 'nothing beside a mesh that is not in')
+        eq(w.studio.warm('p.suit'), true) eq(beside, 1, 'a mesh in memory')
+        eq(w.studio.warm('h.hair'), true, 'asked again, not waited for')
+        eq(asked, 2, 'asked again') eq(#sync, 0) eq(beside, 1)
         w.assets[HAIR] = kept -- The slow load comes in.
         eq(Dress.resolve(HAIR), kept, 'a later find brings it back') eq(Dress.LATE[HAIR], nil, 'out of Dress.LATE')
         eq(#sync, 0, 'never a load')
@@ -1887,6 +1940,27 @@ run('studio_test', {
         fol.SkeletalMesh = w.assets[SB_SUIT] -- characters puts SB's previewed suit on the follower.
         ok(w.studio.show(nil))
         eq(path(fol), SB_SUIT, "off leaves the suit characters put since")
+    end),
+    -- The look off a follower: characters (o.stage_off) puts on what shows without it inside that call, so no frame
+    -- draws the head alone. The closet gives its own value back only when characters answers false or nothing (off).
+    characters_show_what_a_look_leaves = done(function()
+        for _, answer in ipairs({true, false, 'none'}) do
+            local fol, asked
+            local w = world({stage_body = function(a) return a == fol.owner and fol or nil end,
+                stage_off = function(a, empty)
+                    asked = a
+                    eq(empty, false, 'the follower wore a mesh before')
+                    if answer == true then fol:SetSkeletalMesh(nil) end
+                    if answer ~= 'none' then return answer end
+                end})
+            fol = component(w, w.s1.path .. '.SBOFit_1', w.s1)
+            fol.SkeletalMesh = w.assets[LILY_OWN]
+            ok(w.studio.show(SUIT_LOOK))
+            eq(path(fol), SUIT, 'the look on the follower') ok(asked == nil)
+            ok(w.studio.show(nil))
+            ok(asked == w.s1, 'asked with the studio')
+            eq(path(fol), answer ~= true and LILY_OWN or nil, 'the off, characters answer ' .. tostring(answer))
+        end
     end),
     -- No worn row (the export answers nil): off after SB's write on Mesh_Body gives her own mesh back, as before.
     no_worn_row_off_gives_her_own_back = done(function()
