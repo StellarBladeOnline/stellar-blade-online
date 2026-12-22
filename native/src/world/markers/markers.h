@@ -14,9 +14,9 @@
 // Ghidra, build 26123051, 2026-12-21. Nothing of this list is saved: SB writes only its custom targets (+0x160).
 #pragma once
 
+#include <charconv>
 #include <cstddef>
 #include <cstdint>
-#include <cstdio>
 #include <cstring>
 #include <string>
 #include <string_view>
@@ -72,19 +72,25 @@ using Marks = std::vector<Mark>;
 // "<type 0-2>:<x>:<y>:<z>" words with one space between, 1 to kMaxMarks of them, in whole cm.
 inline bool parse(std::string_view text, Marks &out) {
   Marks marks;
-  const std::string all(text);
-  const char *p = all.c_str();
-  while (*p) {
-    int type = 0, x = 0, y = 0, z = 0, n = 0;
-    if (marks.size() == kMaxMarks || *p < '0' || *p > '2' ||
-        std::sscanf(p, "%1d:%8d:%8d:%8d%n", &type, &x, &y, &z, &n) != 4 || (p[n] != ' ' && p[n] != 0) ||
-        (p[n] == ' ' && !p[n + 1]))
+  const char *p = text.data(), *const end = p + text.size();
+  for (;;) {
+    int32_t v[4] = {};
+    for (size_t i = 0; i < 4; ++i) {
+      if (i && (p == end || *p++ != ':'))
+        return false;
+      const auto [next, error] = std::from_chars(p, end, v[i]);
+      if (error != std::errc())
+        return false;
+      p = next;
+    }
+    if (marks.size() == kMaxMarks || v[0] < 0 || v[0] > 2)
       return false;
-    marks.push_back({type, {float(x), float(y), float(z)}});
-    p += n + (p[n] == ' ');
+    marks.push_back({v[0], {float(v[1]), float(v[2]), float(v[3])}});
+    if (p == end)
+      break;
+    if (*p++ != ' ')
+      return false;
   }
-  if (marks.empty())
-    return false;
   out = std::move(marks);
   return true;
 }
