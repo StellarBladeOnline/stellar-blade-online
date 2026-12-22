@@ -90,11 +90,11 @@ private:
   int source_ = -1; // With marked_ only.
 };
 
-// A mission's start on the Online save (replay eidos7 online <zone> <mission>): glue/steam.cpp writes the Online save
-// again through online.saves' play, with shape() between the shell and its write, then SB reloads it. Shaped, the save
-// is a replay save's: build() leaves its story state out and puts EVE at the mission's start (starts.h), so quest.h's
-// ask runs on it. Its achievement list also opens the hair salon (replay.h's kOnlineOpen). The Online save keeps no
-// mark beside it: written() remembers which mission was written last in this game run.
+// A mission's start on the Online save (replay eidos7 online <zone> <number> <mission>): glue/steam.cpp writes the
+// Online save again through online.saves' play, with shape() between the shell and its write, then SB reloads it.
+// Shaped, the save is a replay save's: build() leaves its story state out and puts EVE at the mission's start
+// (starts.h), so quest.h's ask runs on it. Its achievement list also opens the hair salon (replay.h's kOnlineOpen). The
+// Online save keeps no mark beside it: written() remembers which mission was written last in this game run.
 class OnlineStart {
 public:
   // The shell made into the mission's start in out: empty, or why not. A mission without a row leaves out empty.

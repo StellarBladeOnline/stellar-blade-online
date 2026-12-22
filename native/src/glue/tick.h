@@ -316,6 +316,9 @@ std::string ask_outlands(const sbo::Request &request);
 // asked zone (its FName: index | number << 32), at the game thread's next frame. Refused off the pinned build, after
 // sbo off and after its latch's fault. Returns the line for the log; online_play_pass logs the game thread's answer.
 std::string ask_online_play(uint64_t zone);
+// Worker thread, the same part: why that reload would be refused now (the guard's word), empty when it would run. Asked
+// before the save file is written.
+std::string online_play_check(uint64_t zone);
 // Worker thread, the same part: SB's return to the title from the asked zone (the Online map's), refused like the reload.
 std::string ask_online_back(uint64_t zone);
 // Worker thread, the same part: the title's slot list read again (SB's 0x141cd7310) at the title, after sbo off too.

@@ -8,14 +8,14 @@
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local W=require('ui.text').en
 local asked,told,now,online,session,coop,state,answer={},{},100,false,false,true,nil,true
-local zone=nil
+local zone,zone_number=nil,0
 local saved=nil -- The status line's mission_save= line.
 local starts=nil -- The digits of its mission_starts= line.
 local R=require('story.replay.commands').new({saved=function() return saved end,starts=function() return starts end,
     ask=function(line) return function() asked[#asked+1]=line; return answer,'said' end end,
     tell=function(build) told[#told+1]=build(W) end,clock=function() return now end,online=function() return online end,
     session=function() return session end,coop=function() return coop end,state=function() return state end,
-    zone=function() return zone end})
+    zone=function() return zone,zone_number end})
 local function says(want,ok,why) assert(ok==false and why:find(want,1,true),tostring(why)) end
 -- Twice, then asked once; a third starts again.
 local ok,why=R.eidos7('2')
@@ -50,7 +50,8 @@ ok,why=R.eidos7('3'); assert(ok==false and why=='said' and #told==n and #asked==
 assert(select(2,R.eidos7()):find('no status line yet',1,true))
 state='replay=ready quest=off asks=0'
 assert(select(2,R.eidos7())=='replay save: '..state and #asked==3)
--- A mission's start on the Online save: only there, only with the zone EVE stands in; asked at once, no second word.
+-- A mission's start on the Online save: only there, only with the zone EVE stands in, its whole FName; asked at once, no
+-- second word.
 local n=#asked
 zone=70123
 says('not on the Online save',R.online(1))
@@ -67,8 +68,9 @@ says('the zone EVE stands in is not known',R.online(1))
 assert(#asked==n)
 zone=70123; answer=true
 ok,why=R.online(1)
-assert(ok==true and why=='said' and #asked==n+1 and asked[n+1]=='replay eidos7 online 70123 1',tostring(why))
-assert(R.online(11) and #asked==n+2 and asked[n+2]=='replay eidos7 online 70123 11')
+assert(ok==true and why=='said' and #asked==n+1 and asked[n+1]=='replay eidos7 online 70123 0 1',tostring(why))
+zone_number=11
+assert(R.online(11) and #asked==n+2 and asked[n+2]=='replay eidos7 online 70123 11 11')
 answer=false
 ok,why=R.online(1); assert(ok==false and why=='said' and #asked==n+3)
 -- The mission save of an Online run: armed with the SBO server's step, off, resumed from the zone EVE stands in.
@@ -81,7 +83,7 @@ says('not 16 hex digits',R.keep('E1','5be07a91c3d2f460',4,1))
 says('not 16 hex digits',R.keep('00000000000000e1','5be07a91c3d2f460',-1,1))
 zone=nil; says('the zone EVE stands in is not known',R.resume(11))
 zone=70123
-assert(R.resume(11)==true and asked[n+3]=='replay eidos7 resume 70123 11')
+assert(R.resume(11)==true and asked[n+3]=='replay eidos7 resume 70123 11 11')
 online=false; says('not on the Online save',R.resume(11)); online=true
 assert(#asked==n+3)
 -- The mission_save= line read: nil before one, the run, its step, whether its copy resumes and whether its mission

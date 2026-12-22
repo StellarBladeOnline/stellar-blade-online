@@ -17,14 +17,17 @@ new=function(M)
 local function state() return ('\n'..(M.link and M.link.status() or '')):match('\n(replay=[^\r\n]*)') end
 local function saved() return ('\n'..(M.link and M.link.status() or '')):match('\n(mission_save=[^\r\n]*)') end
 local function starts() return ('\n'..(M.link and M.link.status() or '')):match('\nmission_starts=([01]+)') end
--- story.replay's copy of world/maps/sboxion/engine.lua's zone_index: an FName's index, or nil when this game run has
--- not made the name.
+-- story.replay's copy of online/entry/engine.lua's zone_index: an FName's index, or nil when this game run has not made
+-- the name. Then the FName's number: 1 more than the last _<digits> of the text, which SB keeps out of the name
+-- (0x142953420: at most 10 digits, no leading 0). 0 without one. The native guard compares both with the client's zone.
 local function zone_index(alias)
     local U=require('core.unreal')
     local n=U.value_of(FName(alias,EFindName.FNAME_Find))
     local index=n:GetComparisonIndex()
     if not index or index==0 or U.text(n):lower()~=alias:lower() then return nil end
-    return index
+    local digits=alias:match('^.+_(%d+)$')
+    if not digits or #digits>10 or #digits>1 and digits:sub(1,1)=='0' then return index,0 end
+    return index,math.tointeger(tonumber(digits))+1
 end
 M.story_replay=require('story.replay.commands').new({ask=M.ask,tell=M.tell,clock=os.clock,saved=saved,starts=starts,
     online=function() return M.online() end,state=state,
@@ -37,8 +40,8 @@ M.story_replay=require('story.replay.commands').new({ask=M.ask,tell=M.tell,clock
     zone=function()
         if not M.link then return nil end
         local _,area=M.link.zone()
-        local ok,index=pcall(zone_index,area)
-        return area and ok and index or nil
+        local ok,index,number=pcall(zone_index,area)
+        if ok then return index,number end
     end})
 function M.story_replay.source()
     local from=(state() or ''):match(' from=([0-3?])$')

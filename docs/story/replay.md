@@ -82,19 +82,22 @@ Each request ends with the mission's number, 1 to 15:
 
 | Request | What it writes |
 |---|---|
-| `replay eidos7 online <zone> <mission>` | The character's shell made into that mission's start |
-| `replay eidos7 resume <zone> <mission>` | The mission save of her open run (below) |
+| `replay eidos7 online <index> <number> <mission>` | The character's shell made into that mission's start |
+| `replay eidos7 resume <index> <number> <mission>` | The mission save of her open run (below) |
 | `replay eidos7 keep <character> <run> <step> <mission>` | Nothing yet: it arms the copies of that run (below) |
 
-`zone` is the FName index of the zone EVE stands in. The game reloads the save only from there. A number without a row
-in `starts.h` is refused and nothing is written.
+`index` and `number` are the FName of the zone EVE stands in. Most of the game's zone names end in a number
+(`Zone_SE_10`). The game keeps it apart from the name's index, 1 higher. `number` is 0 for a name without one. The game
+reloads the save only from that zone. The DLL checks this before it writes the save: a start or a Resume that the game
+would refuse now leaves the Online save as it is. `sbo-link.log` then says `online play refused: SB's reload would be
+refused <reason>, nothing was written`. A mission without a row in `starts.h` is refused and nothing is written.
 
 The status line `mission_starts=<15 digits>` tells Lua which missions have a row: `1` with one, `0` without. The
 export's `has_start(mission)` reads it. Adam refuses a mission without a start before the SBO server opens a run.
 
 The Lua part and the DLL of two different versions do not start a mission together. A DLL without the status line has no
-start for Lua. A request without the number, as an older Lua sends it, is no request for the DLL. Nothing is written in
-both cases.
+start for Lua. A request without the mission or without the zone's number, as an older Lua sends it, is no request for
+the DLL. Nothing is written in these cases.
 
 ## The quest
 
@@ -153,10 +156,10 @@ never copied for that run. A write is finished once its size and time held for o
 `sbo-mission-<character>.txt` beside it is the mark: `sbo-mission 1 <character> <run> <step> <size>`. The step goes on
 from the server's. The copy is written beside itself and renamed. The mod folder keeps it out of SB's slot list.
 
-`replay eidos7 resume <zone> <mission>` writes that copy over the Online save in place of the shell, then SB reloads
-from the zone. It refuses when the armed run is of another mission. It also refuses when the mark names another run, an
-older step than the server's or another size. `replay eidos7 keep off` ends the copies (a new run, a join of a host's
-run).
+`replay eidos7 resume <index> <number> <mission>` writes that copy over the Online save in place of the shell, then SB
+reloads from the zone. It refuses when the armed run is of another mission. It also refuses when the mark names another
+run, an older step than the server's or another size. `replay eidos7 keep off` ends the copies (a new run, a join of a
+host's run).
 
 The status line: `mission_save=<run|-> <step> <0|1> <0|1>`. The first digit is 1 when the copy resumes. The second is 1
 while the start of the run's mission played at the last pass. The host invites members only then. The export's `saved()`

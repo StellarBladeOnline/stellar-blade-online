@@ -38,8 +38,8 @@ end
 status='slot=none index=- marker=none saves=coop\n'; assert(M.story_replay.source()==nil)
 M.run('replay','off'); assert(asked[3]=='replay off')
 M.off=true; assert(twice('1')==false and #asked==3); M.off=false
--- A mission's start in Online: only one of the status line's mission_starts=, with the FName index of the zone the
--- link's engine line names, asked at once.
+-- A mission's start in Online: only one of the status line's mission_starts=, with the FName index and number of the
+-- zone the link's engine line names, asked at once.
 local area=nil
 M.link.zone=function() return 5,area end
 M.online=function() return true end
@@ -53,6 +53,15 @@ assert(M.story_replay.online(1)==false and #asked==3) -- No FName in this Lua: n
 EFindName={FNAME_Find=0}
 FName=function(alias) return {ToString=function() return alias end,GetComparisonIndex=function() return 4242 end} end
 assert(M.story_replay.online(9)==false and #asked==3)
-assert(M.story_replay.online(1)==true and asked[4]=='replay eidos7 online 4242 1',tostring(asked[4]))
+assert(M.story_replay.online(1)==true and asked[4]=='replay eidos7 online 4242 0 1',tostring(asked[4]))
+-- SB keeps the last _<digits> of a zone's name in the FName's number, 1 more than them (0x142953420).
+for _,z in ipairs({{'Zone_SE_10',11},{'Zone_WLA_10',11},{'Zone_SE_1',2},{'Zone_X_0',1},{'Zone_SE_01',0},{'Zone_DED20',0},
+    {'Zone_X_12345678901',0}}) do
+    area=z[1]
+    for _,word in ipairs({'online','resume'}) do
+        assert(M.story_replay[word](1)==true)
+        assert(asked[#asked]=='replay eidos7 '..word..' 4242 '..z[2]..' 1',z[1]..': '..asked[#asked])
+    end
+end
 FName,EFindName=nil,nil
 io.stdout:write('story.replay_wiring_test ok\n')

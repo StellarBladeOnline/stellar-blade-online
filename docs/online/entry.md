@@ -84,6 +84,7 @@ the FName of the zone EVE stands in, behind SB's loading screen, and goes on as 
 end in a number (`Zone_WLA_10`), which SB keeps apart from the name's index. SB's reload shows the title's map for some
 seconds. Until that shows, the flow waits 10 s. Without it the screen goes, she
 plays on where she is and story.escalation asks again later. The native guard refuses the reload while a cutscene plays.
+The same guard runs before the save is written, so a refused trip leaves the Online save as it is.
 The log lines start with `entry: flow: home:`. Not tested in the game yet.
 
 A reload SB never starts in 60 s (its guard refused it: sbo-link.log has the `online play` line), a missing

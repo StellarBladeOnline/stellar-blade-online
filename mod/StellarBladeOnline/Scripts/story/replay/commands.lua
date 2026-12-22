@@ -21,8 +21,9 @@ local Replay={}
 local USE='Use: sbo replay eidos7 <0-3> (the coop save it starts from, counted from 0)'
 local WINDOW=10 -- Seconds between the two.
 -- o: ask(line) a request as a function, state() the status line's text or nil, online(), session() a session is open,
--- coop() the game uses the coop saves, tell(build) a notice, clock(), zone() the FName index of the zone EVE stands in
--- or nil, saved() the status line's mission_save= line or nil, starts() the digits of its mission_starts= line or nil.
+-- coop() the game uses the coop saves, tell(build) a notice, clock(), zone() the FName index and number of the zone EVE
+-- stands in or nil, saved() the status line's mission_save= line or nil, starts() the digits of its mission_starts=
+-- line or nil.
 function Replay.new(o)
     local self={}
     local first,at=nil,nil -- The first of the two: its slot and when it came.
@@ -54,9 +55,9 @@ function Replay.new(o)
         local what='mission '..mission..' in Online: '
         if not o.online() then return false,what..'not on the Online save' end
         if not self.has_start(mission) then return false,what..'the native part has no start for it' end
-        local zone=o.zone()
+        local zone,number=o.zone()
         if not zone then return false,what..'the zone EVE stands in is not known' end
-        return o.ask('replay eidos7 '..word..' '..zone..' '..mission)()
+        return o.ask(('replay eidos7 %s %d %d %d'):format(word,zone,number,mission))()
     end
     function self.online(mission) return from_zone('online',mission) end
     function self.resume(mission) return from_zone('resume',mission) end

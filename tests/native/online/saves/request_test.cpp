@@ -5,7 +5,8 @@
 // asked, then the shell written, put, the name switched and the pick held in that order; a refusal at each later step
 // stops the ones after it; "saves online off" drops a write not done yet. "saves online play": refused with the name
 // not on Onln, with no template read this game run, without sbo-online.txt or with a refused file; else the file
-// written into the kept template, put, then the reload asked for the zone, in that order. "saves online back": on Onln
+// written into the kept template, the reload's guard asked, put, then the reload asked for the zone, in that order. A
+// guard that says no puts nothing. "saves online back": on Onln
 // only. The title pass: the name back to the one before the switch, the pick released and the slot list asked, once a
 // title visit, never while a connect runs (from the switch until a save is loaded or "saves online off"): Continue
 // chosen and the title seen again with load mode 0 (SB's fade, a slot popup) keeps the connect.
@@ -93,6 +94,11 @@ struct G {
     return on ? "online pick held" : "online pick released";
   }
   std::string shell; // The last put.
+  std::string check_why;
+  std::string check(uint64_t zone) {
+    calls.push_back("check " + std::to_string(zone));
+    return check_why;
+  }
   std::string reload(uint64_t zone) {
     calls.push_back("reload " + std::to_string(zone));
     return "online play: SB's reload asked";
@@ -186,7 +192,7 @@ int main() {
     const std::vector<std::string> out = q.play(g, 77);
     assert(out.size() == 1 && out[0].rfind("online play refused: ", 0) == 0 && out[0].find(words) != std::string::npos);
     for (const std::string &c : g.calls)
-      assert(c == "read" || c == "put"); // Never the reload.
+      assert(c == "read" || c == "put" || c.rfind("check ", 0) == 0); // Never the reload.
   };
   {
     sh::Request q;
@@ -210,7 +216,7 @@ int main() {
   lines = r.play(g, 77);
   assert(lines.size() == 2 && lines[0].rfind("online shell written: 1 items", 0) == 0 &&
          lines[0].find("place E04 Xion_10_EnvS_060") != std::string::npos && lines[1] == "online play: SB's reload asked");
-  assert((g.calls == std::vector<std::string>{"read", "put", "reload 77"}));
+  assert((g.calls == std::vector<std::string>{"read", "check 77", "put", "reload 77"}));
   // The file written into the kept template: its MapName is the file's.
   assert(g.shell.find(fs("E04")) != std::string::npos && g.shell.find(fs("B07")) == std::string::npos);
   // A put that fails asks no reload.
@@ -218,6 +224,13 @@ int main() {
   g.name = sbo::slot::Saves::online;
   g.put_why = "the shell could not be written";
   play_refused(r, g, "the shell could not be written");
+  // A reload SB would refuse: the file stays as it was, so nothing takes it for the mission asked.
+  g = G();
+  g.name = sbo::slot::Saves::online;
+  g.check_why = "zone";
+  lines = r.play(g, 77 | uint64_t(11) << 32);
+  assert(lines.size() == 1 && lines[0].find("refused: SB's reload would be refused zone") != std::string::npos);
+  assert((g.calls == std::vector<std::string>{"read", "check 47244640333"}) && g.shell.empty());
 
   // "saves online off": a write not done yet is dropped, the pick asked to release.
   sh::Request off;

@@ -912,6 +912,7 @@ struct OnlineView {
   }
   std::string swap() { return game.swap_online(); }
   std::string hold(bool on) { return sbo::pose::online_pick(on); }
+  std::string check(uint64_t zone) { return sbo::pose::online_play_check(zone); }
   std::string reload(uint64_t zone) { return sbo::pose::ask_online_play(zone); }
   std::string leave(uint64_t zone) { return sbo::pose::ask_online_back(zone); }
   std::string swap_back(bool coop) {
@@ -921,8 +922,8 @@ struct OnlineView {
   }
   std::string list() { return sbo::pose::ask_online_list(); }
 };
-// replay eidos7 online <zone> <mission>: online_request's play with the shell made into the mission's start before its
-// write. A mission without a start writes nothing.
+// replay eidos7 online <zone> <number> <mission>: online_request's play with the shell made into the mission's start
+// before its write. A mission without a start writes nothing.
 struct OnlineStartView : OnlineView {
   int mission = 0;
   std::string put(const std::string &shell) {
@@ -935,9 +936,9 @@ struct OnlineStartView : OnlineView {
     return why;
   }
 };
-// replay eidos7 resume <zone> <mission>: online_request's play with the run's mission save written over the Online save
-// in place of the shell (story/replay/keep.h). Without a copy of this run of that mission at the SBO server's step it
-// writes nothing.
+// replay eidos7 resume <zone> <number> <mission>: online_request's play with the run's mission save written over the
+// Online save in place of the shell (story/replay/keep.h). Without a copy of this run of that mission at the SBO
+// server's step it writes nothing.
 struct OnlineResumeView : OnlineView {
   int mission = 0;
   std::string put(const std::string &) {
@@ -1536,12 +1537,12 @@ bool step() {
       } else if (ask.index && ask.keep == 1) { // The mission save written over the Online save, then SB's reload.
         OnlineResumeView view;
         view.mission = ask.mission;
-        for (const std::string &line : online_request.play(view, ask.index))
+        for (const std::string &line : online_request.play(view, ask.fname()))
           event("mission " + std::to_string(ask.mission) + " resumed in Online: " + line);
       } else if (ask.index) { // The Online save written again as the mission's start, then SB's reload from that zone.
         OnlineStartView view;
         view.mission = ask.mission;
-        for (const std::string &line : online_request.play(view, ask.index))
+        for (const std::string &line : online_request.play(view, ask.fname()))
           event("mission " + std::to_string(ask.mission) + " in Online: " + line);
       } else {
         GameView game;
@@ -1690,7 +1691,7 @@ bool step() {
         event(online_request.ask(view, ask.slot));
       } else if (ask.saves == sbo::SavesAsk::online_play) { // The character's shell, then the reload from that zone.
         OnlineView view;
-        for (const std::string &line : online_request.play(view, ask.index | uint64_t(ask.number) << 32))
+        for (const std::string &line : online_request.play(view, ask.fname()))
           event(line);
       } else if (ask.saves == sbo::SavesAsk::online_back) { // On the Online map: SB's return to the title.
         OnlineView view;

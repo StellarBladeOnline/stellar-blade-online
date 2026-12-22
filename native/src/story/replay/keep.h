@@ -8,9 +8,9 @@
 // copied into the mod folder as sbo-mission-<character>.sav, with its mark sbo-mission-<character>.txt: "sbo-mission 1
 // <character> <run> <step> <size>". step counts those copies and goes on from the SBO server's step, so a copy made on
 // another PC never reads as newer. A write counts as finished when the save's size and write time held for one whole
-// pass (5 s). Adam's Resume ("replay eidos7 resume <zone> <mission>") writes the copy over the Online save instead of
-// the shell: only a copy of this run and mission whose step is at least the server's (resumable()). Nothing of the game
-// is read: the save files only.
+// pass (5 s). Adam's Resume ("replay eidos7 resume <zone> <number> <mission>") writes the copy over the Online save
+// instead of the shell: only a copy of this run and mission whose step is at least the server's (resumable()). Nothing
+// of the game is read: the save files only.
 // tests/native/story/replay/keep_test.cpp checks this file on the build machine.
 // Shell: the account folder's stat(name) and read(name, out, max) (game/twins.h's). Mod: the mod folder's read(name,
 // out, max), write(name, bytes), rename(from, to) and remove(name).
