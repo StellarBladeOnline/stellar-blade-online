@@ -31,7 +31,11 @@ function Density.new(o)
     local made,made_n,alive,tried={},0,{},{} -- This zone reset's extras by point name, anchors seen alive, tried.
     local n=o.first or 1 -- The next key's number.
     local said={state='off',why='start',tier=0}
-    local function hold(state,why,tier) said={state=state,why=why,tier=tier or said.tier} end
+    local function hold(state,why,tier)
+        said={state=state,why=why,tier=tier or said.tier}
+        -- The world may go meanwhile: a scan half read names its objects, so a new one starts after it.
+        if state~='on' or why=='zone' then scan=nil end
+    end
     function self.set(v) on=v==true end
     function self.on() return on end
     -- Index rows until the budget is gone: true once every row is in.

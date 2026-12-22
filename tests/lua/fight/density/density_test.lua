@@ -166,4 +166,28 @@ d,g=new(),world(1,6)
 g.row=function() error('no row') end
 ticks(d,g,4)
 assert(#g.created==0 and d.line():find('anchors=0/0 '),d.line())
+-- A scan half read when the world goes (a hold, no EVE, no zone, the switch off): its objects are never read again, in
+-- the same area with the same reset count too. The scan starts over.
+for _,how in ipairs({'hold','load','zone','off'}) do
+    local t,now_world,old=0,1,0
+    local slow=Density.new({clock=function() t=t+0.0015; return t end,budget=0.002,first=1})
+    local w=world(1,2)
+    w.spawn_points=function()
+        local list={}
+        for i=1,40 do list[i]={world=now_world} end
+        return list
+    end
+    w.point=function(obj) if obj.world~=now_world then old=old+1 end return 'P1',w.spots.P1 end
+    for _=1,5 do slow.tick(w); t=t+0.25 end
+    assert(select(2,slow.state())=='scan',how..' starts in a half read scan: '..slow.line())
+    local eve=w.eve_
+    if how=='hold' then w.why='cutscene' elseif how=='load' then w.eve_=nil elseif how=='zone' then w.epoch_=nil
+    else slow.set(false) end
+    slow.tick(w)
+    now_world,w.why,w.eve_,w.epoch_=2,nil,eve,'Zone_A:0'
+    slow.set(true)
+    for _=1,60 do slow.tick(w); t=t+0.25 end
+    assert(old==0,how..': '..old..' reads of a world that went')
+    assert(#w.created==1,how..': the new scan makes the extra: '..slow.line())
+end
 print('fight.density density_test ok')
