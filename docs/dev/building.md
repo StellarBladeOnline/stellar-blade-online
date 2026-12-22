@@ -6,7 +6,8 @@ clang-cl. For the design, see [README.md](../README.md#how-stellar-blade-online-
 
 ## Toolchain
 
-- Python 3 and Git.
+- Python 3 with numpy. Git. The tests of the character tools also need Pillow. Without it they print a `not tested`
+  line.
 - Lua 5.4 (`lua5.4`), the version the game's UE4SS embeds, for the Lua tests.
 - `prlimit` (util-linux), which caps each Lua test's memory in `tools/install.py`. Without it, as on Windows, the Lua
   tests run with no cap.
