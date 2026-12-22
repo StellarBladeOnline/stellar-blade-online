@@ -111,7 +111,7 @@ end
 return {
 uses={'closet','eve','fight.gunmode','online.modes.race','online.mmo','online.lobby'},
 exports={'characters','character_creator','character_look','character_block','character_roster','character_take',
-    'character_title','character_frame','character_stage_body'},
+    'character_title','character_frame','character_stage_body','character_stage_beside'},
 new=function(M)
 -- Plan C's switch (S19, one commit: its revert brings the old Coop path back). On: in Coop the character goes on
 -- through SB's own equipment (the rows, the pick, the cut swap in SB's dress, the face hook's rule, the size claim at
@@ -160,6 +160,10 @@ local stage=Stage.new({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') 
 -- hide_face row, else nil (characters/stage.lua's body): the closet's studio (closet/equip/studio.lua) dresses it in
 -- place of MeshBody, nothing on false.
 function M.character_stage_body(studio) return stage.body(studio) end
+-- The object paths the stage puts beside a closet look of mesh (a path, loaded) with the material paths mats on that
+-- follower: the worn row's neck band and skin materials (characters/stage.lua's beside). The closet asks them async
+-- before it wears the look.
+function M.character_stage_beside(studio,mesh,mats) return stage.beside(studio,mesh,mats) end
 -- main/frame.lua's each frame: EVE's sword hidden in her hair under a row (characters/wear.lua's frame, with the Steam
 -- link only), then the stage's fit mode and fit probe reads (characters/stage.lua's frame), each in its own M.guarded.
 -- The probe needs no Steam link.
