@@ -17,6 +17,8 @@ has too, a ramp or EVE's paint are not. A suit with such a step shows it on its 
 the object paths are checked too. A suit draws and keeps cached the normal map its MIC sets under its master's name. A patch of 1 cm2 fails a suit and main then exits 1, one of 0.99 cm2 exits 0. Bad
 input exits 2, a plan, manifest or suit that lacks a key too, a plan or manifest that is no JSON object too, a source map of another size than its slot's maps too.
 With --necks each suit wears the band its mesh's suit_bands entry names, its frames in int8; a band the manifest lacks is an input error.
+With --cuts a suit is its group's cut as suitfit.py baked it: positions and int8 frames as stored, glb vertices matched to the game suit's
+render vertices in order; a missing cut and a glb vertex the suit lacks are input errors.
 Run: python3 -I tests/tools/skincheck_test.py"""
 import importlib.util
 import os
@@ -257,6 +259,30 @@ with tempfile.TemporaryDirectory() as d:
         try: sc.Check(plan6, man6c, d, 'lily', necks=dict(parts={'lily': parts7['lily']}, suit_bands={sc.game_path(glb): '07'})); raise AssertionError('a missing band passed')
         except sc.InputError as x: assert 'b_07' in str(x), x
         c8 = sc.Check(plan6, man6c, d, 'lily'); assert np.array_equal(c8.landed([], c8.rows[0], glb)[0]['N'], S.unit(N)), 'without --necks the band file is not read as written'
+        # 6e. --cuts: a suit is its group's cut read as suitfit.py baked it, no landing: positions and int8 frames as
+        # stored, each glb vertex the next render vertex of the game suit at its place (the glb leaves one out, slots come
+        # in any order). A missing cut and a glb vertex the suit lacks are input errors.
+        root, legacy = os.path.join(d, 'cuts'), os.path.join(d, 'legacy')
+        cutf, suitf = os.path.join(root, 'SB/Content/Art/Character/SBO/LilyCuts/lily/CH_47.uasset'), os.path.join(legacy, 'SB/Content/C/CH_47.uasset')
+        for f in (cutf, suitf): os.makedirs(os.path.dirname(f), exist_ok=True); open(f, 'w').close()
+        game = np.insert(P, 2, [50.0, 50.0, 50.0], axis=0)   # the game suit: its render vertex 2 is not in the glb
+        tz8 = np.round(S.unit(np.insert(N, 2, [0, 0, 1.0], axis=0) + [0.2, 0, 0]) * 127) / 127; tx8 = np.round(S.unit(np.insert(T, 2, [1, 0, 0.0], axis=0)) * 127) / 127
+        real_sf = sc.SF.Package, sc.SF.layout, sc.SF.vertices
+        sc.SF.Package = lambda f: f; sc.SF.layout = lambda pkg: {'lods': [None]}
+        sc.SF.vertices = lambda pkg, lod: (game, None, None, None, None) if pkg == suitf else (game + 3.0, tx8, tz8, None, None)
+        try:
+            h = len(P) // 2
+            slots9 = [dict(name='b', m=dict(P=P[h:], k=np.arange(h, len(P)), F=F[:1], uv=uv[h:])), dict(name='a', m=dict(P=P[:h], k=np.arange(h), F=F[:1], uv=uv[:h]))]
+            c9 = sc.Check(plan6, man6c, d, 'lily', cuts=(root, legacy)); got = c9.landed(slots9, c9.rows[0], glb); want = np.delete(np.arange(len(game)), 2)
+            assert np.array_equal(got[1]['P'], game[want][h:] + 3.0) and np.array_equal(got[2]['P'], game[want][:h] + 3.0), 'the positions are not the cut as baked'
+            assert np.array_equal(got[2]['N'], tz8[want][:h]) and np.array_equal(got[1]['T'], tx8[want][h:]), 'the frames are not the int8 frames as stored'
+            assert np.array_equal(got[1]['P_eve'], P[h:]) and c9.baked(slots9, glb)['path'] == cutf, 'P_eve or the cut path'
+            try: sc.Check(plan6, man6c, d, 'lily', cuts=(os.path.join(d, 'none'), legacy)).landed(slots9, c9.rows[0], glb); raise AssertionError('a missing cut passed')
+            except sc.InputError as x: assert 'no cut of CH_47' in str(x), x
+            sc.SF.vertices = lambda pkg, lod: (game + 0.01, None, None, None, None) if pkg == suitf else (game + 3.0, tx8, tz8, None, None)
+            try: sc.Check(plan6, man6c, d, 'lily', cuts=(root, legacy)).landed(slots9, c9.rows[0], glb); raise AssertionError('a glb vertex off the suit passed')
+            except sc.InputError as x: assert 'is not in' in str(x), x
+        finally: sc.SF.Package, sc.SF.layout, sc.SF.vertices = real_sf
     finally:
         for k, v in real.items(): setattr(sc.K, k, v)
         sc.S.fbx_mesh, sc.views_of, sc.NF.read_glb = real_fbx, real_views, real_read
@@ -266,7 +292,7 @@ assert sc.patch_fails(dict(evetone=1.0, painted=0.99, streaks=0.0)) == ['EVE ton
 assert sc.patch_fails(dict(evetone=0.0, painted=0.99, streaks=0.99)) == []
 class Stub:   # a Check whose suit has one EVE-tone patch of Stub.cm2
     cm2 = 0.0
-    def __init__(s, plan, man, tri, group, control=False, necks=None): s.control, s.rows = control, []
+    def __init__(s, plan, man, tri, group, control=False, necks=None, cuts=None): s.control, s.rows, s.cuts = control, [], cuts
     def texset(s, glb): return set()
     def keep(s, files): pass
     def run(s, glb, size, png):
@@ -280,6 +306,8 @@ with tempfile.TemporaryDirectory() as d:
         Stub.cm2 = 1.0; assert sc.main(args) == 1, 'a patch of 1 cm2 does not exit 1'
         tsv = open(os.path.join(d, 'out', 'check__lily.tsv')).read().splitlines(); assert tsv[1].split('\t')[:3] == ['a', 'flagged', '1.0'], tsv
         Stub.cm2 = 0.99; assert sc.main(args) == 0, 'a patch of 0.99 cm2 does not exit 0'
+        os.makedirs(os.path.join(d, 'c')); assert sc.main(args + ['--cuts', os.path.join(d, 'c'), '--legacy', d]) == 0, '--cuts with --legacy is no input error'
+        assert sc.main(args + ['--cuts', os.path.join(d, 'c')]) == 2 and sc.main(args + ['--cuts', os.path.join(d, 'none'), '--legacy', d]) == 2, '--cuts needs --legacy and folders'
     finally: sc.Check = real
 
 # 8. input errors exit 2

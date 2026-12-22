@@ -8,7 +8,17 @@
 #   blender -b --factory-startup --python-exit-code 1 -P posetest.py -- --build <rebind.py out folder>
 #     --eve-skeleton <CH_P_EVE_01_Skeleton.json> --eve-body <CH_P_EVE_08.glb> --eve-face <CH_P_EVE_Face_Jali3.glb>
 #     --out <table.txt> [--face <glb>]
+#   python3 -I posetest.py -- --cut <cut .uasset> --suit <suit .uasset> --eve-skeleton <json> --eve-body <CH_P_EVE_08.glb>
+#     --out <table.txt>
 #
+# --cut: a Lily cut of suitfit.py against the game suit it was cut from, both cooked packages (retoc to-legacy) read by
+# suitfit.py, LOD 0. Plain Python, no Blender. The cut is the character's side, the suit worn on EVE's lengths the other
+# side: the same poses, regions, rings and limits, with the suit in EVE's place. Bones whose names hold Hair, Skirt, Cape
+# or Tail and bones the skeleton lacks keep the mesh's ref translation (no track in EVE's clips). Vertices on a bone
+# EVE's worn body (--eve-body) lacks, a suit's frills and accessories, are left out of every measure: physics or no track
+# moves them, which this model does not draw (it puts CH_P_EVE_50's shoulder frill 10.8 cm off at rest on SB's own
+# suit). A suit has joint errors and split-vertex gaps of its own: the cut fails a body bone or a pair only by 0.1 cm
+# or 0.05 cm over the suit's own. There is no face and no neck seam: skincheck.py measures the band.
 # --face <glb>: a game face worn as it is on Mesh_Face, for a build without a face of its own (EVE's CH_P_EVE_Face_Jali3
 # on Olivia). Mesh_Face is master-posed to the body (DESIGN.md: SetMasterPoseComponent). UE 4.26 gives each of its
 # bones the body's transform of the same name and a bone the body lacks its own ref local under its parent
@@ -38,7 +48,7 @@
 # volume loss within EVE's plus 5 points, joint errors below 0.1 cm, neck seam and split-vertex gap below 0.05 cm.
 # The max column is printed for the record only. Exit 1 on a fail. A build with no face (rebind.py without --face) has
 # no neck seam: the line says so and passes.
-import bpy, sys, os, json, struct, collections
+import sys, os, json, struct, collections
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bonetree
@@ -107,34 +117,54 @@ def glb_mesh(path):
     slot = np.repeat(np.arange(len(prims)), [j['accessors'][pr['attributes']['POSITION']]['count'] for pr in prims])
     return {'name': 'EVE CH_P_EVE_08', 'loc': loc, 'co': co, 'idx': np.vectorize(lambda a: bi[names[a]])(jo), 'w': w,
             'bones': bones, 'edges': ed, 'border': np.unique(eds[cnt == 1].ravel()), 'acc': np.array(['_Acc' in mats[k] for k in slot])}
-E08 = glb_mesh(arg('--eve-body')); EFACE = glb_mesh(arg('--eve-face'))
+CUT = '--cut' in A   # a cut against its suit: no Blender, no face
+E08 = glb_mesh(arg('--eve-body')); EFACE = None if CUT else glb_mesh(arg('--eve-face'))
 def base_rot(n):
     """The ref rotation the pose turns: CH_P_EVE_08's mesh ref when it has the bone under the same parent, else the skeleton's."""
     if n in E08['loc'] and E08['loc'][n][0] == PAR[n]: return E08['loc'][n][1][1], E08['loc'][n][1][2]
     _, q, s = sk_local(n); return q, s
 
-# ---- the rebuilt character, from rebind.py's blend and manifest ----
-build = arg('--build'); man = json.load(open(os.path.join(build, 'manifest.json')))
-bpy.ops.wm.open_mainfile(filepath=os.path.join(build, 'rebind.blend'))
-C3 = np.diag([1.0, -1.0, 1.0])
-kloc = {b['name']: (b['parent'], (np.array(b['t']), tuple(b['q']), np.array(b['s']))) for b in man['bones']}
-CHAIN = {b['name'] for b in man['bones'] if b.get('chain')}   # rebind.py 'chains' (skirts): no track in EVE's clips
-def blend_mesh(part):
-    ob = bpy.data.objects[man['parts'][part]['asset']]; me = ob.data; nv = len(me.vertices)
-    co = np.zeros(nv * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3) @ C3 * 100.0
-    gn = [g.name for g in ob.vertex_groups]; idx = np.zeros((nv, MAXINF), int); w = np.zeros((nv, MAXINF))
-    for v in me.vertices:
-        for s, g in enumerate(sorted(v.groups, key=lambda g: -g.weight)[:MAXINF]): idx[v.index, s] = g.group; w[v.index, s] = g.weight
-    ed = np.zeros(len(me.edges) * 2, int); me.edges.foreach_get('vertices', ed); ed = ed.reshape(-1, 2)
-    le = np.zeros(len(me.loops), int); me.loops.foreach_get('edge_index', le); uses = np.bincount(le, minlength=len(me.edges))
-    border = np.unique(ed[uses == 1].ravel())
-    bones = list(kloc); bi = {n: i for i, n in enumerate(bones)}
-    return {'name': f'{man["character"]} {part}', 'loc': kloc, 'co': co, 'idx': np.vectorize(lambda a: bi[gn[a]])(idx), 'w': w,
-            'bones': bones, 'edges': ed, 'border': border}
-KBODY, KFACE = blend_mesh('body'), blend_mesh('face') if 'face' in man['parts'] else None
-if '--face' in A:
-    if KFACE: sys.exit('--face is for a build without a face')
-    KFACE = dict(glb_mesh(arg('--face')), name=f'{man["character"]} face (as it is)', master=True)
+def cooked_mesh(path, name):
+    """LOD 0 of a cooked skeletal mesh read by suitfit.py: ref locals, vertices (UE cm), weights (12 slots), edges."""
+    pkg = sf.Package(path); lay = sf.layout(pkg); lod = lay['lods'][0]; co, _, _, idx, w = sf.vertices(pkg, lod)
+    names = [b[0] for b in lay['bones']]
+    loc = {n: (names[p] if p >= 0 else None, (np.array(t, float), tuple(q), np.array(s, float))) for n, p, q, t, s in lay['bones']}
+    at, es, cnt = lod['index']; tris = np.frombuffer(pkg.uexp, '<u2' if es == 2 else '<u4', cnt, at).reshape(-1, 3).astype(int)
+    eds, c = np.unique(np.sort(np.concatenate([tris[:, [0, 1]], tris[:, [1, 2]], tris[:, [2, 0]]]), axis=1), axis=0, return_counts=True)
+    return {'name': name, 'loc': loc, 'co': co, 'idx': idx, 'w': w, 'bones': names, 'edges': eds, 'border': np.unique(eds[c == 1].ravel())}
+if CUT:   # ---- the cut and its suit, from their cooked packages ----
+    import suitfit as sf
+    build = arg('--cut'); man = {'character': 'cut'}; REFN = 'suit'
+    KBODY, REF, KFACE = cooked_mesh(build, 'cut'), cooked_mesh(arg('--suit'), 'suit'), None
+    if KBODY['bones'] != REF['bones'] or len(KBODY['co']) != len(REF['co']): sys.exit('the cut has other bones or vertices than its suit')
+    CHAIN = {n for n in KBODY['bones'] if sf.chain(n) or n not in EI}
+    off = sum(~(np.isin(np.array(m['bones'])[m['idx']], list(E08['loc'])) | (m['w'] == 0)).all(1) for m in (KBODY, REF)) > 0
+    for m in (KBODY, REF):   # a vertex on a bone EVE's worn body lacks (frill, accessory) on either side is left out of every measure
+        m['acc'] = off; e = m['edges']; m['edges'] = e[~off[e[:, 0]] & ~off[e[:, 1]]]
+else:
+    # ---- the rebuilt character, from rebind.py's blend and manifest ----
+    import bpy
+    build = arg('--build'); man = json.load(open(os.path.join(build, 'manifest.json'))); REF, REFN = E08, 'EVE'
+    bpy.ops.wm.open_mainfile(filepath=os.path.join(build, 'rebind.blend'))
+    C3 = np.diag([1.0, -1.0, 1.0])
+    kloc = {b['name']: (b['parent'], (np.array(b['t']), tuple(b['q']), np.array(b['s']))) for b in man['bones']}
+    CHAIN = {b['name'] for b in man['bones'] if b.get('chain')}   # rebind.py 'chains' (skirts): no track in EVE's clips
+    def blend_mesh(part):
+        ob = bpy.data.objects[man['parts'][part]['asset']]; me = ob.data; nv = len(me.vertices)
+        co = np.zeros(nv * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3) @ C3 * 100.0
+        gn = [g.name for g in ob.vertex_groups]; idx = np.zeros((nv, MAXINF), int); w = np.zeros((nv, MAXINF))
+        for v in me.vertices:
+            for s, g in enumerate(sorted(v.groups, key=lambda g: -g.weight)[:MAXINF]): idx[v.index, s] = g.group; w[v.index, s] = g.weight
+        ed = np.zeros(len(me.edges) * 2, int); me.edges.foreach_get('vertices', ed); ed = ed.reshape(-1, 2)
+        le = np.zeros(len(me.loops), int); me.loops.foreach_get('edge_index', le); uses = np.bincount(le, minlength=len(me.edges))
+        border = np.unique(ed[uses == 1].ravel())
+        bones = list(kloc); bi = {n: i for i, n in enumerate(bones)}
+        return {'name': f'{man["character"]} {part}', 'loc': kloc, 'co': co, 'idx': np.vectorize(lambda a: bi[gn[a]])(idx), 'w': w,
+                'bones': bones, 'edges': ed, 'border': border}
+    KBODY, KFACE = blend_mesh('body'), blend_mesh('face') if 'face' in man['parts'] else None
+    if '--face' in A:
+        if KFACE: sys.exit('--face is for a build without a face')
+        KFACE = dict(glb_mesh(arg('--face')), name=f'{man["character"]} face (as it is)', master=True)
 
 # ---- poses: local turns computed on EVE's ref, the same for both meshes ----
 def world(loc, local_fn):
@@ -152,6 +182,7 @@ def ref_local(m):
 def anim_local(m, D):
     """Unreal's local transform of bone n on mesh m, with the pose turns D."""
     def fn(n):
+        if n not in EI: return ref_local(m)(n)   # a bone the skeleton lacks: the mesh's ref local, no track
         t_m = m['loc'][n][1][0]; tS = sk_local(n)[0]; q, s = base_rot(n)
         if n in SCALED and np.linalg.norm(tS) > 1e-4: t = tS * np.linalg.norm(t_m) / np.linalg.norm(tS)
         elif n in RELMODE or n in SKMODE: t = t_m   # Relative: clip + mesh - skeleton; Skeleton: the mesh's (RetargetBoneTransform)
@@ -255,6 +286,7 @@ def spots(m):
     for i, k in enumerate(map(tuple, np.round(m['co'] / 0.001).astype(np.int64))): g[k].append(i)
     return np.array([(v[0], j) for v in g.values() for j in v[1:]], int).reshape(-1, 2)
 SPOTS = {'body': spots(KBODY), 'face': spots(KFACE) if KFACE else None}
+if CUT: SPOTS['body'] = SPOTS['body'][~KBODY['acc'][SPOTS['body']].any(1)]
 JOINTS = {f'{x} {j}': (S(x, a), S(x, b), S(x, c), f'{x} {r}') for x in 'LR'
           for j, a, b, c, r in (('knee', 'Thigh', 'Calf', 'Foot', 'leg'), ('elbow', 'UpperArm', 'Forearm', 'Hand', 'arm'))}
 def to_bones(co, W, joint):
@@ -280,61 +312,79 @@ def volume_loss(m, co, W, ring, r0, joint):
     """% of the limb's cross-section area lost at the joint: 1 - (mean distance of the ring to the posed bones over the
     same at rest) squared. Flesh that the bend pushes into the bone pulls the mean down."""
     r, _ = to_bones(co[ring], W, joint); return float((1 - (r.mean() / r0) ** 2) * 100)
-REG = {'E': regions(E08), 'EF': regions(EFACE), 'B': regions(KBODY), 'F': regions(KFACE) if KFACE else None}
+REG = {'E': regions(REF), 'EF': regions(EFACE) if EFACE else None, 'B': regions(KBODY), 'F': regions(KFACE) if KFACE else None}
 lines, fails = [], []
 REST_SEC = {}
 def out(s=''): print(s); lines.append(s)
-out(f'posetest {man["character"]} rest={man.get("rest", "kaya")} build={build}')
-out(f'pass: {man["character"]} p99 stretch <= EVE + {LIMIT_PTS:g} points per region, joint volume loss <= EVE + {VOLUME_PTS:g} points, '
-    f'joint error < {JOINT_CM} cm, neck seam and split-vertex gap < {SEAM_CM} cm')
-out(f'neck seam pairs: {len(SEAM[0])} face border vertices within 2 cm of the body' if KFACE else 'neck seam: no face in this build')
+if CUT:
+    out(f'posetest cut {build} suit={arg("--suit")}')
+    out(f'left out: {int(KBODY["acc"].sum())} of {len(KBODY["co"])} vertices on bones EVE\'s worn body lacks')
+    out(f'pass: cut p99 stretch <= suit + {LIMIT_PTS:g} points per region, joint volume loss <= suit + {VOLUME_PTS:g} points, '
+        f'joint error < suit + {JOINT_CM} cm, split-vertex gap < suit + {SEAM_CM} cm')
+else:
+    out(f'posetest {man["character"]} rest={man.get("rest", "kaya")} build={build}')
+    out(f'pass: {man["character"]} p99 stretch <= EVE + {LIMIT_PTS:g} points per region, joint volume loss <= EVE + {VOLUME_PTS:g} points, '
+        f'joint error < {JOINT_CM} cm, neck seam and split-vertex gap < {SEAM_CM} cm')
+if not CUT: out(f'neck seam pairs: {len(SEAM[0])} face border vertices within 2 cm of the body' if KFACE else 'neck seam: no face in this build')
 for s_ in WORN: out(s_)
 for pose, ops in POSES.items():
     D = build_pose(ops)
-    ep, eWp, eWr = skin(E08, D); bp, bWp, bWr = skin(KBODY, D); fp, fWp, fWr = skin(KFACE, D, bWp) if KFACE else (None, None, None)
-    efp, _, _ = skin(EFACE, D)
-    er1, es1 = stretch(E08, E08['co'], ep, REG['E']); er2, es2 = stretch(EFACE, EFACE['co'], efp, REG['EF'])
+    ep, eWp, eWr = skin(REF, D); bp, bWp, bWr = skin(KBODY, D); fp, fWp, fWr = skin(KFACE, D, bWp) if KFACE else (None, None, None)
+    er1, es1 = stretch(REF, REF['co'], ep, REG['E'])
+    er2, es2 = stretch(EFACE, EFACE['co'], skin(EFACE, D)[0], REG['EF']) if EFACE else (er1[:0], es1[:0])
     er, es = np.concatenate([er1, er2]), np.concatenate([es1, es2])
     kr1, ks1 = stretch(KBODY, KBODY['co'], bp, REG['B'])
     kr2, ks2 = stretch(KFACE, KFACE['co'], fp, REG['F']) if KFACE else (kr1[:0], ks1[:0])
     kr, ks = np.concatenate([kr1, kr2]), np.concatenate([ks1, ks2])
     out(f'\n== {pose}')
-    out(f'  {"region":8s} {"char max":>9s} {"char p99":>9s} {"EVE max":>9s} {"EVE p99":>9s}  verdict')
+    out(f'  {"region":8s} {"char max":>9s} {"char p99":>9s} {REFN + " max":>9s} {REFN + " p99":>9s}  verdict')
     for r in sorted(set(kr) | set(er)):
         k, e = ks[kr == r], es[er == r]
         if len(k) == 0: continue
         if len(e) < 50:
-            out(f'  {r:8s} {k.max():9.2f} {np.percentile(k, 99):9.2f} {"-":>9s} {"-":>9s}  info (EVE body has {len(e)} edges here)'); continue
+            out(f'  {r:8s} {k.max():9.2f} {np.percentile(k, 99):9.2f} {"-":>9s} {"-":>9s}  info ({REFN} body has {len(e)} edges here)'); continue
         bad = np.percentile(k, 99) > np.percentile(e, 99) + LIMIT_PTS
         out(f'  {r:8s} {k.max():9.2f} {np.percentile(k, 99):9.2f} {e.max():9.2f} {np.percentile(e, 99):9.2f}  {"FAIL" if bad else "ok"}')
         if bad: fails.append(f'{pose}: {r} stretch')
-    je = joint_errors(KBODY, bWp, bWr); je.update({f'face {n}': e for n, e in (joint_errors(KFACE, fWp, fWr) if KFACE else {}).items()}); ee = joint_errors(E08, eWp, eWr)
+    je = joint_errors(KBODY, bWp, bWr); je.update({f'face {n}': e for n, e in (joint_errors(KFACE, fWp, fWr) if KFACE else {}).items()}); ee = joint_errors(REF, eWp, eWr)
     jw = max(je, key=je.get); ew = max(ee, key=ee.get)
-    out(f'  joint error: {man["character"]} max {je[jw]:.4f} cm on {jw}; EVE max {ee[ew]:.4f} cm on {ew}  {"FAIL" if je[jw] >= JOINT_CM else "ok"}')
-    if je[jw] >= JOINT_CM: fails.append(f'{pose}: joint error {jw}')
+    if CUT:   # the suit's own joint errors are SB's: the cut fails a bone by JOINT_CM over the suit's on that bone
+        jx = {n: e - ee.get(n, 0.0) for n, e in je.items() if n in E08['loc']} or {'-': 0.0}; jw = max(jx, key=jx.get); bad = jx[jw] >= JOINT_CM
+        out(f'  joint error: cut max {max(je.values()):.4f} cm; suit max {ee[ew]:.4f} cm on {ew}; cut over suit max {jx[jw]:.4f} cm on {jw}  '
+            f'{"FAIL" if bad else "ok"}')
+    else:
+        bad = je[jw] >= JOINT_CM
+        out(f'  joint error: {man["character"]} max {je[jw]:.4f} cm on {jw}; EVE max {ee[ew]:.4f} cm on {ew}  {"FAIL" if bad else "ok"}')
+    if bad: fails.append(f'{pose}: joint error {jw}')
     gap = np.abs(np.linalg.norm(fp[SEAM[0]] - bp[SEAM[1]], axis=1) - np.linalg.norm(KFACE['co'][SEAM[0]] - bco[SEAM[1]], axis=1)) if KFACE else []
     g = float(gap.max()) if len(gap) else 0.0
-    out(f'  neck seam: max change {g:.4f} cm  {"FAIL" if g >= SEAM_CM else "ok"}')
+    if not CUT: out(f'  neck seam: max change {g:.4f} cm  {"FAIL" if g >= SEAM_CM else "ok"}')
     if g >= SEAM_CM: fails.append(f'{pose}: neck seam')
     for jn, jt in JOINTS.items():
         if pose == 'rest':
-            for key, m, W in (('B', KBODY, bWr), ('E', E08, eWr)):
+            for key, m, W in (('B', KBODY, bWr), ('E', REF, eWr)):
                 ring = joint_ring(m, W, REG[key], jt); REST_SEC[jn, key] = (ring, to_bones(m['co'][ring], W, jt)[0].mean())
             continue
-        sk_, se_ = joint_stretch(KBODY, bp, REST_SEC[jn, 'B'][0]), joint_stretch(E08, ep, REST_SEC[jn, 'E'][0])
+        sk_, se_ = joint_stretch(KBODY, bp, REST_SEC[jn, 'B'][0]), joint_stretch(REF, ep, REST_SEC[jn, 'E'][0])
         bad = np.percentile(sk_, 99) > np.percentile(se_, 99) + LIMIT_PTS
         out(f'  stretch {jn:8s}: {man["character"]} p99 {np.percentile(sk_, 99):7.2f} max {sk_.max():8.2f} ({len(sk_)} edges), '
-            f'EVE p99 {np.percentile(se_, 99):7.2f} max {se_.max():8.2f} ({len(se_)} edges)  {"FAIL" if bad else "ok"}')
+            f'{REFN} p99 {np.percentile(se_, 99):7.2f} max {se_.max():8.2f} ({len(se_)} edges)  {"FAIL" if bad else "ok"}')
         if bad: fails.append(f'{pose}: {jn} stretch')
-        lk = volume_loss(KBODY, bp, bWp, *REST_SEC[jn, 'B'], jt); le = volume_loss(E08, ep, eWp, *REST_SEC[jn, 'E'], jt)
-        ra = joint_ring(dict(E08, acc=np.zeros(len(E08['co']), bool)), eWr, REG['E'], jt)
-        la = volume_loss(E08, ep, eWp, ra, to_bones(E08['co'][ra], eWr, jt)[0].mean(), jt)
+        lk = volume_loss(KBODY, bp, bWp, *REST_SEC[jn, 'B'], jt); le = volume_loss(REF, ep, eWp, *REST_SEC[jn, 'E'], jt)
+        ra = joint_ring(dict(REF, acc=np.zeros(len(REF['co']), bool)), eWr, REG['E'], jt)
+        la = volume_loss(REF, ep, eWp, ra, to_bones(REF['co'][ra], eWr, jt)[0].mean(), jt)
         bad = lk > le + VOLUME_PTS
         out(f'  volume {jn:8s}: {man["character"]} loss {lk:6.2f} % ({len(REST_SEC[jn, "B"][0])} vertices), '
-            f'EVE loss {le:6.2f} % ({len(REST_SEC[jn, "E"][0])} vertices; {la:.2f} % with her pads)  {"FAIL" if bad else "ok"}')
+            f'{REFN} loss {le:6.2f} % ({len(REST_SEC[jn, "E"][0])} vertices{"" if CUT else f"; {la:.2f} % with her pads"})  {"FAIL" if bad else "ok"}')
         if bad: fails.append(f'{pose}: {jn} volume')
     for part, m, pp in (('body', KBODY, bp), ('face', KFACE, fp))[:2 if KFACE else 1]:
         sp = SPOTS[part]; gp = np.linalg.norm(pp[sp[:, 0]] - pp[sp[:, 1]], axis=1) if len(sp) else np.zeros(1)
+        if CUT:   # the suit's own gap on the same pairs is SB's: the cut fails a pair by SEAM_CM over it
+            gx = gp - (np.linalg.norm(ep[sp[:, 0]] - ep[sp[:, 1]], axis=1) if len(sp) else np.zeros(1))
+            out(f'  split-vertex gap body: cut max {gp.max():.4f} cm, cut over suit max {gx.max():.4f} cm, {int((gx >= SEAM_CM).sum())} of '
+                f'{len(sp)} pairs over  {"FAIL" if gx.max() >= SEAM_CM else "ok"}')
+            if gx.max() >= SEAM_CM: fails.append(f'{pose}: body split-vertex gap')
+            continue
         out(f'  split-vertex gap {part}: max {gp.max():.4f} cm, {int((gp >= SEAM_CM).sum())} of {len(sp)} pairs open  '
             f'{"FAIL" if gp.max() >= SEAM_CM else "ok"}')
         if gp.max() >= SEAM_CM: fails.append(f'{pose}: {part} split-vertex gap')
