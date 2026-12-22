@@ -94,6 +94,13 @@ env.music.wave.path='/Game/Map/WB_Other.WB_Other'
 env.title=false look.tick()
 env.title=true look.tick()
 assert(env.assets==2 and env.music.wave.path==Look.WAVE,env.music.wave.path)
+-- The mute that could not be lifted (no player controller while the map loads) is lifted at a later tick.
+env.title,env.raise=false,'mute'
+look.tick()
+assert(env.muted)
+env.raise=nil
+look.tick()
+assert(not env.muted,'SB\'s music stays muted')
 -- No pak: SB's music stays, the wave is never looked for.
 look,env=setup({pak=false})
 env.title=true

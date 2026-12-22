@@ -74,7 +74,7 @@ function Look.new(o)
     end
     local function quiet(fade)
         if music then call('fade',g.fade,music,fade) music=nil log('look: music off') end
-        if muted then call('mute',g.mute,false) muted=false end
+        if muted then muted=call('mute',g.mute,false)~=true end -- Asked again at the next tick with no controller yet.
     end
     function self.tick()
         if not o.title() then
