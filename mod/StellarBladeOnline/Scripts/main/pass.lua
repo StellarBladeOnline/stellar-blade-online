@@ -221,12 +221,15 @@ if M.link then
             -- SB's camp phone screen at a booth (online/session/phone.lua): read near one, its hint over the screen.
             local where=require('core.where').me()
             M.guarded('phone',M.phone.pass,os.clock(),M.guarded('booth',M.booth.near,where)~=nil)
-            M.guarded('menu',M.menu.slow,shown,M.guarded('phone',M.phone.hint) or not (M.guarded('chat',M.box.is_open)
+            -- SB's loading screen covers the world until its warp ends: no hint over it.
+            local loading=(M.link.status() or ''):find(' warp=busy',1,true)
+            M.guarded('menu',M.menu.slow,shown,not loading and (M.guarded('phone',M.phone.hint)
+                or not (M.guarded('chat',M.box.is_open)
                 or M.guarded('join',M.code_box.is_open) or M.guarded('join',M.approval.is_open)
                 or M.guarded('saves',M.saves_ui.is_open) or M.open_screen())
                 and (M.guarded('booth',M.booth.near,where) or M.guarded('sbo',M.seat_hint)
                     or M.lift and M.guarded('lift',M.lift.hint)
-                    or M.spot_hint()) -- The modules' spots (main/input.lua).
+                    or M.spot_hint())) -- The modules' spots (main/input.lua).
                 or nil)
             M.guarded('wheel',M.wheel.slow,shown)
             M.guarded('lobby',M.lobby.slow)

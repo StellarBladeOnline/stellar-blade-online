@@ -210,8 +210,10 @@ s.tick() -- Play's load under the black on the map: the input goes back to the g
 assert(not inputting and calls[#calls]=='input false entry',calls[#calls])
 s.nav('back')
 assert(not s.is_open() and not black and calls[#calls]=='sound close')
+assert(s.loading(),'SB is on its way back to the title')
 now=Screen.BACK
 s.tick()
+assert(not s.loading())
 assert(not inputting and calls[#calls]=='sound close','Nothing left to give back')
 
 -- Delete on slot 1: the text box in the pane has the keys; a wrong name says so under it.

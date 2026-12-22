@@ -260,6 +260,8 @@ function Screen.new(o)
     function self.played() return flow.played() end
     function self.typing() return flow.is_open() and flow.view().field==true end
     function self.open() local ok=flow.open(); sync(); return ok end
+    -- A load of the flow runs, under SB's loading screen: Play's, or Back's way to the title.
+    function self.loading() return flow.loading() end
     -- A key or pad word: up, down, select, back, delete; or 'click' (the slot under the mouse). Until the screen shows
     -- (the UI look still warming) only Back reaches the flow: the other keys would drive a list nobody sees.
     function self.nav(what)

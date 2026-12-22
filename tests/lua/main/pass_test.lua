@@ -45,6 +45,16 @@ assert(menus==1,"The menu's slow pass runs")
 link_notices=nil
 quarter()
 assert(errors('fight','fight_asks boom')==1 and menus==2,'Logged once a Lua load; the next pass runs whole too')
+-- The hint of a spot she stands on, but none while SB's loading screen covers the world (warp=busy).
+do
+    local spot,status,slow,at={},M.link.status,M.menu.slow,nil
+    local hint=M.spot_hint
+    M.spot_hint=function() return spot end
+    M.menu.slow=function(shown,a) at=a return slow(shown,nil) end
+    M.link.status=function() return 'engine=on fight=waiting warp=idle me=7' end quarter() assert(at==spot)
+    M.link.status=function() return 'engine=on fight=waiting warp=busy me=7' end quarter() assert(at==nil,'loading')
+    M.link.status,M.menu.slow,M.spot_hint=status,slow,hint
+end
 -- Each other export raises in two runs of its loop (the pass unless the case names the frame). No error leaves the
 -- loop. One line is logged under the module's name. A case's before() sets up the call: a session that starts (the
 -- ghost), a new shared mods list (its rebuild), a solid ghost wanted (sbo.active).

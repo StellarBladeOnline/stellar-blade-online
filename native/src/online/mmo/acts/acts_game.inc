@@ -554,9 +554,10 @@ std::string realm_game_status() {
   }
   if (realm_want) {
     char line[200];
-    std::snprintf(line, sizeof line, "realm_outfit_watch frames=%u seconds=%u fsb=%u walks=%u ok=%u why=%u faulted=%d",
-                  unsigned(realm_watch_frames), unsigned(realm_watch_seconds), unsigned(realm_watch_fsb),
-                  unsigned(realm_watch_walks), unsigned(realm_watch_ok), unsigned(realm_watch_why),
+    // How far the watch came, 0 or 1 each: Lua logs a status line at each change, a count here changed it every pass.
+    std::snprintf(line, sizeof line, "realm_outfit_watch her=%d read=%d fsb=%d walked=%d ok=%d why=%u faulted=%d",
+                  int(realm_watch_frames > 0), int(realm_watch_seconds > 0), int(realm_watch_fsb > 0),
+                  int(realm_watch_walks > 0), int(realm_watch_ok > 0), unsigned(realm_watch_why),
                   int(bool(realm_faulted)));
     out += (out.empty() ? "" : "\n") + std::string(line);
   }
