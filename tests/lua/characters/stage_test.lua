@@ -1291,12 +1291,32 @@ do
     shows_cut(CUT,'The same SB row after a look')
     f.tick()
     shows_cut(CUT,'Still at the tick')
-    -- A closet's off that puts an older body back (hers, from before the cut): the cut too.
-    closet(LOOK)
-    f.frame()
-    closet(LILYR.body)
-    f.frame()
-    shows_cut(CUT,'An older body given back')
+    -- The closet row of her own item (SB.SBOChar_lily: the row's own body) is a look like another. An empty follower is
+    -- the only sign of the closet's off here (closet/dress.lua). It shows straight over the cut and after another look,
+    -- with no band (her body draws her neck). It stays: a follower emptied at each read made the closet dress it again
+    -- without end. Its off shows the cut at the next frame.
+    local function shows_her_own(why)
+        shows_follower(LILYR.body,why)
+        assert(not band_on(),why..': no band')
+        w.calls={}
+        for _=1,3 do f.frame() end
+        f.tick()
+        assert(not touched(w,'SBOFit_1') and not touched(w,'MeshBody') and not touched(w,'Mesh_Face_Jali'),
+            why..' at rest: no write')
+    end
+    for _,first in ipairs({LILYR.body,LOOK}) do
+        closet(first)
+        f.frame()
+        closet(LILYR.body)
+        f.frame()
+        shows_her_own('Her own item as a look after '..first)
+        assert(path(s.MeshBody)==CUT,'The cut leads under it')
+        w.Stage.READ=1000
+        closet(nil)
+        f.frame()
+        w.Stage.READ=0
+        shows_cut(CUT,'Her own item as a look, taken off')
+    end
     -- SB's colour on the cut stays under a look and comes back with it.
     s.MeshBody:SetMaterial(0,PAINT)
     closet(LOOK)
@@ -1389,6 +1409,28 @@ do
     f.frame()
     shows_follower(LILYR.body,"Lily's own item after that character and a look")
     assert(path(s.Mesh_Face_Jali)==LILYR.face,'Her head')
+    -- The closet row of Lily's own item over that character, straight and after another look: Lily whole, at rest. The
+    -- look off: that character whole again. SB's dress of her own item under it ends that character for good.
+    for _,first in ipairs({LILYR.body,LOOK}) do
+        lily_in_coop(FT.body)
+        closet(first)
+        f.frame()
+        closet(LILYR.body)
+        f.frame()
+        shows_her_own('Her own item as a look over another character')
+        assert(path(s.Mesh_Face_Jali)==LILYR.face,'Her head with it')
+        closet(nil)
+        f.frame()
+        assert(path(s.MeshBody)==FT.body and s.MeshBody.bHiddenInGame==false and path(s.Mesh_Face_Jali)==FT.face
+            and path(c)==nil,'That character whole after it')
+    end
+    closet(LILYR.body)
+    f.frame()
+    w.dress(s,'EVE',s.MeshBody,0)
+    f.frame()
+    closet(nil)
+    f.frame()
+    shows_her_own("SB's own item of hers under the same closet row")
     -- off with that character previewed: EVE gets SB's item, not Lily's body.
     lily_in_coop(FT.body)
     w.worn=nil
