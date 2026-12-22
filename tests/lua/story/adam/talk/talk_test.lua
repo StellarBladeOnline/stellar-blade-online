@@ -41,4 +41,13 @@ talk.nav('up'); missions_ok=false; talk.nav('select')
 assert(left==1 and said[2]=='no page' and talk.view().rows,'Missions refused: said, the list stays')
 missions_ok=true; talk.nav('select'); assert(left==2 and not talk.is_open(),'Missions: the talk leaves for the page')
 talk.start(); talk.nav('point',3); talk.nav('select'); assert(not talk.is_open(),'the mouse points at End')
+-- speak: each line's key, text and seconds, nil once the list shows and when the talk stops
+local spoke={}
+local loud=Talk.new({words=function() return W end,class=function() return 'x' end,seen=function() return false end,
+    mark=function() end,now=function() return 0 end,speak=function(k,text,secs)
+        spoke[#spoke+1]=k or 'none'
+        if k then assert(text==T.first[tonumber(k:sub(-2))] and secs>=Talk.MIN) end
+    end})
+loud.start() loud.nav('select') loud.nav('select') loud.stop()
+assert(table.concat(spoke,' ')=='first_01 first_02 none none',table.concat(spoke,' '))
 print('adam_talk_test ok')

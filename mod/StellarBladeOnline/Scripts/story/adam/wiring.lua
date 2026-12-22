@@ -58,7 +58,26 @@ local function away()
     local read,held=pcall(function() return Player.her():IsAttachedToLevelSequenceWithoutPlayable()==true end)
     return read and held
 end
-local talk=require('story.adam.talk.talk').new({words=M.words,class=function() return M.classes.state() end,
+-- His mouth and his gestures while a line of his shows (talk/mouth.lua, body/gestures.lua), on his body.
+local stand -- body/stand.lua's, made below.
+local U,Keep=require('core.unreal'),require('core.keep')
+local Mouth,Gestures=require('story.adam.talk.mouth'),require('story.adam.body.gestures')
+Keep.want(Gestures.paths())
+local names={} -- The engine's name of each text used here, made once.
+local function fname(s)
+    names[s]=names[s] or FName(s)
+    return names[s]
+end
+local mouth=Mouth.new({log=log,now=os.clock,face=function() return U.valid(stand.part('face')) end,
+    set=function(face,name,v) face:SetMorphTarget(fname(name),v,true) end,
+    loop=function(f) LoopInGameThreadWithDelay(1,f) end})
+local gestures=Gestures.new({fname=fname,now=os.clock,clip=Keep.get,
+    anim=function() return U.valid(stand.part('anim')) end})
+local function speak(line,text,secs)
+    mouth.say(line and Mouth.of(text) or nil)
+    gestures.line(line,secs)
+end
+local talk=require('story.adam.talk.talk').new({speak=speak,words=M.words,class=function() return M.classes.state() end,
     seen=function() return seen()==true end,mark=mark,
     missions=function()
         local ok,why,shown=M.menu.toggle('modes',M.adam_page)
@@ -82,7 +101,6 @@ M.adam_talk={is_open=function() return box~=nil and box.is_open() end,
         if box then box.tick() end
     end,
     frame=noop}
-local stand -- body/stand.lua's, made below.
 M.adam={
     -- Starts his talk: true, or false and why. His spot (adam_spot) and the page's Talk to Adam row call it.
     talk=function()
@@ -92,6 +110,7 @@ M.adam={
         return false,'his talk is open already'
     end,
     seen=seen,
+    greet=function() return gestures.show('notice') end, -- For the camera of Lily's intro (online.tour).
     -- His place for the guide's world marker and its intro's camera (online.tour): his spot's at() with the way his body
     -- faces (yaw, nil without one). nil off the Online save.
     at=function()
@@ -122,6 +141,7 @@ local talk_tick=M.adam_talk.tick
 M.adam_talk.tick=function()
     stand.tick()
     talk_tick()
+    gestures.tick()
 end
 -- His missions page. The mission record is story.escalation's (open, done_at, top and name: nil in Online and off a
 -- coop save, so in Online the page says the record is not there yet; ESC-4 moves it to the Online save). shortcut: the
@@ -185,7 +205,6 @@ M.adam_page=require('story.adam.ui.page').new({
         return false,why=='wait' and p.server.wait or p.server.refused:format(p.mid.words.no_invite)
     end,
 })
-local U=require('core.unreal')
 return require('story.adam.commands').new({
     here=function()
         local m=require('core.where').me()
@@ -197,6 +216,7 @@ return require('story.adam.commands').new({
         if not m then return nil,'adam pod: EVE is not in the world' end
         return stand.pod_here(m.at,U.value_of(Player.her():K2_GetActorRotation()).Yaw)
     end,
+    gesture=gestures.show,
     probe=function()
     return require('story.adam.probe').run({find_all=function(n) return FindAllOf and FindAllOf(n) end,
         each=U.each,text=U.text,

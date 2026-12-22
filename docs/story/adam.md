@@ -19,6 +19,9 @@ end of SB's story.
   place EVE arrives at. Nothing starts at the pod itself: his talk opens the missions page.
 - He does not wait for the materials and the pod. SB's own load of the city can hold them back for more than 10 s. One
   log line names a part that is late. It is asked for again after 2 s, then every 30 s.
+- His mouth and his hands move while a line shows (`talk/mouth.lua`, `body/gestures.lua`). He has no voice yet, so the
+  mouth follows the letters of the line. The gestures are SB's own clips of him, blended over his idle.
+  `sbo adam gesture <name>` plays one.
 - `sbo adam here` and `sbo adam pod` place the body and the pod where EVE stands, for a look in the game. The log gives
   the numbers to write into `stand.lua`.
 
