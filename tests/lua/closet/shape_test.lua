@@ -213,6 +213,21 @@ local tests = {
         same(r.s.rows(), {}, 'one mesh, the name twice: no row')
     end,
 
+    -- Measured in game (22 Dec 2026: 'the morph names of  not read: ... UObject instance is nullptr'): the studio's
+    -- body holds no mesh while the stage shows her on another component. No names and no line. Read once a mesh is on.
+    a_part_with_no_mesh_has_no_names = function()
+        local r = rig()
+        r.s.set('Butt', 50)
+        local bare = component('Body', nil)
+        r.parts, r.log = {{c = bare, mesh = '', slots = {}}}, {}
+        r.s.tick()
+        same(r.log, {}, 'no line') same(bare.calls, {}, 'nothing set')
+        bare.SkeletalMesh = r.body_mesh
+        r.gen = 2
+        r.s.tick()
+        same(bare.curves, {Butt = 0.5}, 'the names are read once a mesh is on')
+    end,
+
     values_step_and_clamp = function()
         local r = rig()
         eq(r.s.get('Butt'), 0, '0 at first')
