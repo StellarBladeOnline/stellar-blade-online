@@ -286,6 +286,51 @@ run('studio_test', {
         eq(count(w, 'studio: warm async done in'), 1) eq(#sync, 0, 'never a synchronous load')
         f.Materials = nil
     end),
+    -- Measured in game (10 frames of 104 to 290 ms, each the first rest on a preview only row as Lily): characters put
+    -- her neck band and her skin materials on the look in the frame after its wear, loaded there. The warm asks
+    -- characters for them once the mesh is in (o.stage_beside), then asks them async too. The look waits for them.
+    warm_waits_for_what_characters_put_beside_the_look = done(function()
+        local SKIN, BAND, given = '/Game/S/Skin.Skin', '/Game/S/Band.Band', {}
+        local w = world({stage_beside = function(a, m, mats)
+            given[#given + 1] = {a = a, mesh = m, mats = mats}
+            return {BAND, SKIN}
+        end})
+        local Studio = require('closet.equip.studio')
+        local f = require('closet.fits').get('h.hair')
+        f.Materials = {'/Game/P/Hair_M0.Hair_M0'}
+        local kept = w.assets[HAIR]
+        w.assets[HAIR] = nil
+        local sync, asked, loading = {}, {}, {}
+        LoadAsset = function(p) sync[#sync + 1] = p end
+        Studio.load_async = function(p)
+            asked[#asked + 1] = p
+            w.assets[p] = p == HAIR and kept or mesh(p, 1)
+            loading[p] = true
+        end
+        Studio.done_loading = function(obj) return not loading[obj.path] end
+        w.studio.actor()
+        eq(w.studio.warm('h.hair'), false) eq(#given, 0, 'not before the mesh is in')
+        loading = {}
+        eq(w.studio.warm('h.hair'), false, 'its own assets in: the others asked') eq(w.studio.warmed('h.hair'), false)
+        eq(#given, 1) eq(given[1].a, w.s1) eq(given[1].mesh, HAIR) eq(given[1].mats, f.Materials)
+        same(asked, {'/Game/P/Hair_M0.Hair_M0', HAIR, BAND, SKIN})
+        eq(w.studio.warm('h.hair'), false, 'still loading')
+        loading = {}
+        eq(w.studio.warm('h.hair'), true) eq(w.studio.warmed('h.hair'), true) eq(w.studio.warm('h.hair'), true)
+        eq(#given, 1, 'asked once a fit') eq(#sync, 0, 'never a synchronous load')
+        -- A fit already in memory waits for them too.
+        w.assets[SKIN] = nil
+        eq(w.studio.warm('p.suit'), false) eq(#given, 2) eq(asked[#asked], SKIN)
+        loading = {}
+        eq(w.studio.warm('p.suit'), true)
+        -- characters off (its stub answers nil), a raise: the closet's own assets alone.
+        for _, answer in ipairs({function() return nil end, function() error('off') end}) do
+            w = world({stage_beside = answer})
+            w.studio.actor()
+            eq(w.studio.warm('p.suit'), true)
+        end
+        f.Materials = nil
+    end),
     warm_falls_back_when_the_async_load_raises = done(function()
         local w = world()
         local Studio = require('closet.equip.studio')
