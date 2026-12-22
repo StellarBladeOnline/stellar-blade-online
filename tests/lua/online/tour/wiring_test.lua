@@ -183,6 +183,9 @@ played='c3'; kit_ready=true
 bt.me={map='/game/sbo_world/xion_p',at={X=0,Y=0,Z=0}}
 for _=1,39 do M.tour.tick() end
 assert(not M.tour_intro.is_open(),'Lily has no body yet: it waits for her, up to 10 s')
+kit_paused=true; M.tour.tick(); assert(not M.tour_intro.is_open(),'never over the game\'s own menu')
+kit_paused,kit_held=false,true; M.tour.tick(); assert(not M.tour_intro.is_open(),'nor one that does not pause')
+kit_held=false
 M.tour.tick(); assert(M.tour_intro.is_open() and M.open_screen()==M.tour_intro,'the intro holds the keys')
 panning=true; M.tour_intro.nav('select'); assert(#looks==1,'a pan plays in full'); panning=false
 for _=1,5 do M.tour_intro.nav('select') end

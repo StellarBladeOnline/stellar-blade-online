@@ -217,8 +217,8 @@ local function lifted() return engine_line():find(' warp=idle',1,true)~=nil end
 local here=0 -- Passes EVE has stood on SBO Xion's map since she came.
 local came=false -- This arrival had its intro or its reminder.
 -- Each tick: the box. Once an arrival is ARRIVE passes old and the loading screen lifted: the intro when this slot's is
--- not seen, once Lily stands and no screen of ours is open, else Lily's one reminder line for the first hour's next
--- target (Aria, Adam or the social quest) when there is one.
+-- not seen, once Lily stands and neither a screen of ours nor a menu of the game is open, else Lily's one reminder line
+-- for the first hour's next target (Aria, Adam or the social quest) when there is one.
 local function intro_tick()
     if not box and M.kit then
         box=require('online.tour.ui.intro_box').new({kit=M.kit,intro=talk,words=M.words,log=log,now=os.clock,
@@ -232,7 +232,8 @@ local function intro_tick()
     local late=here>=LATE
     if here>=ARRIVE and not came and (late or lifted()) then
         local seen=intro.seen()
-        came=seen~=false or box~=nil and M.open_screen()==nil and (late or lily.at()~=nil)
+        came=seen~=false or box~=nil and M.open_screen()==nil and not (M.kit.paused() or M.kit.menu_held())
+            and (late or lily.at()~=nil)
         arrival=true
         local plays=came and seen==false and talk.start()
         arrival=false
