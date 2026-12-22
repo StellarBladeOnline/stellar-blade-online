@@ -50,4 +50,11 @@ local loud=Talk.new({words=function() return W end,class=function() return 'x' e
     end})
 loud.start() loud.nav('select') loud.nav('select') loud.stop()
 assert(table.concat(spoke,' ')=='first_01 first_02 none none',table.concat(spoke,' '))
+-- a voiced line shows for its wave's length and a little more, then the next one
+t=0
+local voiced=Talk.new({words=function() return W end,class=function() return 'x' end,seen=function() return false end,
+    mark=function() end,now=function() return t end,speak=function(k) return k=='first_01' and 9 or nil end})
+voiced.start() t=9 voiced.tick() assert(voiced.view().text==T.first[1],'the wave still plays')
+t=9+Talk.GAP voiced.tick() assert(voiced.view().text==T.first[2],'the next line')
+t=t+Talk.LINE+#T.first[2]*Talk.PER voiced.tick() assert(voiced.view().rows,'no wave: the time of its text')
 print('adam_talk_test ok')
