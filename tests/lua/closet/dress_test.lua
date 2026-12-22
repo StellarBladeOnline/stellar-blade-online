@@ -1405,6 +1405,39 @@ local tests = {
         d2.restore()
         ok(asked > 0, 'the catalogue asked in a world') eq(w.eve.Mesh.SkeletalMesh.path, KS, 'the kept look worn')
     end,
+    -- Measured in game (a click that wore SBO_Hazel_Body: 'loads 87.0'; a click that took a suit off: 111 ms, no lap
+    -- in it): an asset of a mod pak that is not in memory was looked for by the walk of the object array before and
+    -- after LoadAsset (25 to 35 ms each). Both looks go by the engine's name hash once core/unreal.lua's object_at can
+    -- tell, and the asset still loads through the registry's GetAsset. A slow take-off names its parts.
+    a_pack_asset_not_in_memory_is_never_walked_for = function()
+        local w = world()
+        local U = require('core.unreal')
+        local walks, find, now = 0, StaticFindObject, w.Dress.now
+        local memory = {} -- What is loaded: her own suit and the pack's mesh are not.
+        U.controller = function() return 'pc' end
+        U.object_at = function(p, pc) eq(pc, 'pc') return memory[p], true end
+        StaticFindObject = function(p)
+            if p == '/Script/AssetRegistry.Default__AssetRegistryHelpers' then
+                return {GetAsset = function(_, d) memory[d.ObjectPath] = w.assets[d.ObjectPath]; return memory[d.ObjectPath] end}
+            end
+            if p:find('^/Game/') then walks = walks + 1 end
+            return find(p)
+        end
+        local good, why = pcall(function()
+            eq(w.Dress.resolve(KS), w.assets[KS], 'loaded through GetAsset') eq(walks, 0, 'no walk')
+            eq(w.Dress.resolve(KS), w.assets[KS], 'then in memory') eq(walks, 0)
+            assert(w.d.wear({{fit = 'AiK_CH46_xSH_14462'}}))
+            memory[OWN] = nil -- Her own suit went while the closet's was on.
+            local t = 0
+            w.Dress.now = function() t = t + 0.02; return t end
+            assert(w.d.off())
+            eq(w.eve.Mesh.SkeletalMesh.path, OWN, 'her own suit back') eq(walks, 0, 'no walk for it')
+            ok(table.concat(w.log, '\n'):find('dress: her own look back took %d+%.%d ms: loads %d+%.%d, set %d+%.%d, materials'),
+                table.concat(w.log, '\n'))
+        end)
+        StaticFindObject, w.Dress.now = find, now
+        if not good then error(why, 0) end
+    end,
     -- (review of a restore pass): a path the game does not have is kept as gone for the Lua load.
     -- No synchronous load asks it again (each ask was a walk, a LoadAsset and a walk again), one line says it. A class
     -- path (_C) is asked each time: its Blueprint may load since.

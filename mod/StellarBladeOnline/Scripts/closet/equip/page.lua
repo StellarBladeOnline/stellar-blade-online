@@ -185,6 +185,7 @@ local Comrades=require('closet.equip.comrades')
 local SbTile=require('closet.equip.sb_tile')
 local Debug=require('closet.debug')
 local Hints=require('closet.equip.hints')
+local Widget=require('closet.equip.widget')
 local U=require('core.unreal')
 local NONE={} -- A stand-in for o.buttons, o.region_list or o.cam when the wiring gives none.
 for _,k in ipairs({'tick','forget','stop','close','focus','word','toggle','reset','shot','show','frame'}) do
@@ -963,8 +964,22 @@ function EquipPage.new(o)
     -- labels are read again each frame until one changed, at most FAV_TRIES frames a row, none once it is found.
     pace.FAV_TRIES=30
     -- The label of a hint of SB's bar (its first TextBlock), or nil.
+    -- Measured in game (f_line 53 to 66 ms each time the cursor came onto a custom outfit row, two reads of the bar's
+    -- labels at 26 to 30 ms): the walk runs once a hint class, then the label is read at its place (Widget.at). A place
+    -- that reads no text is walked again and kept anew. pace.label_at: [class full name] = place; data only.
+    pace.label_at={}
     function pace.label(b)
         local cls=U.find(TEXT)
+        local known,c=pcall(function() return full(b:GetClass()) end)
+        local at=known and pace.label_at[c]
+        if at then
+            local ok,t=pcall(function()
+                local v=Widget.at(b,at)
+                return v and v:IsA(cls) and U.text(v:GetText()) or nil
+            end)
+            if ok and t then return t end
+        end
+        local place={-1}
         local function go(v)
             v=U.valid(v)
             if not v then return nil end
@@ -972,11 +987,14 @@ function EquipPage.new(o)
             local n=0
             pcall(function() n=tonumber(v:GetChildrenCount()) or 0 end)
             for i=0,n-1 do
+                place[#place+1]=i
                 local t=go(v:GetChildAt(i))
-                if t then return t end
+                if t then return t end -- place leads to it.
+                place[#place]=nil
             end
         end
         local ok,t=pcall(function() return go(U.valid(b.WidgetTree).RootWidget) end)
+        if ok and t and known then pace.label_at[c]=place end
         return ok and t or nil
     end
     -- Each hint of SB's bar w in order: its label, false while it is not shown.
@@ -3456,8 +3474,10 @@ function EquipPage.new(o)
             -- A custom outfit row of SB's list: its favourite mark (G, R3, a click on this hint).
             local fr=#stack==0 and not cam_on and cur and cur.target==list and cur.row
             local fav_id=fr and fr.fit and fr.id:find('^custom:') and fr.id or nil
+            lap('f_line')
             local fine_fav,e_fav=pcall(pace.sb_fav,fav_id,cur and cur.target==list and cur.row==nil)
             if not fine_fav then why('fav',"SB's Favorite hint: "..tostring(e_fav)) end
+            lap('f_fav')
             if fav_id and not pace.sb_fav_shown() then -- Favorite once (SB's own while it shows).
                 local eq=((o.words and o.words() or {}).closet or {}).equip
                 if eq and eq.hints then

@@ -70,8 +70,10 @@ end
 local function her() return U.her(valid(UE.GetPlayer())) end
 -- An asset by object path: in memory, else LoadAsset (the cooked registry), else the asset registry helpers' GetAsset
 -- (a mod pack's asset that the cooked registry does not list). Copy of online/partner/puppet.lua's resolve.
--- cold: the caller just found it not in memory (closet/equip/studio.lua's warm): no first find (a find of a path not
--- in memory walks the object array, 4 to 35 ms in game).
+-- cold: the caller just found it not in memory (closet/equip/studio.lua's warm): no first find.
+-- Measured in game (a click that wore a body of SBO's own pak: 'loads 87.0'): a pack asset was looked for by
+-- StaticFindObject before and after LoadAsset, each a walk of the object array (25 to 35 ms for a path not in
+-- memory). Dress.found looks by the engine's name hash.
 -- (review of a restore pass): a path the game does not have costs each call a walk of the object
 -- array, a LoadAsset that finds nothing, a walk again and the registry's GetAsset. Such a path is kept for the Lua load
 -- (Dress.GONE): no synchronous load asks it again, one line says it. A class path (_C) is not kept: closet/head/wear.lua's
@@ -114,11 +116,11 @@ end
 local function resolve(path,cold)
     if gone[path] then return nil end
     if late[path] then return Dress.found(path) end
-    local o=not cold and valid(StaticFindObject(path))
+    local o=not cold and Dress.found(path)
     if o then return o end
     if type(LoadAsset)=='function' then
         pcall(LoadAsset,path)
-        o=valid(StaticFindObject(path))
+        o=Dress.found(path)
         if o then return o end
     end
     local ok,got=pcall(function()
@@ -735,10 +737,14 @@ function Dress.new(o)
             end
         end
         if body and own and own~='' then
+            -- Measured in game (111 ms in a click that took a suit off, not split): a slow one names its parts.
+            local t0=Dress.now()
             local mesh=usable(own)
+            local t1=Dress.now()
             if mesh then
                 body:SetSkeletalMesh(mesh,true)
                 clear(body)
+                local t2=Dress.now()
                 local mats=own_materials(mesh)
                 for slot,p in (materials or ''):gmatch('(%d+)=([^,]*)') do
                     slot=tonumber(slot)
@@ -755,6 +761,11 @@ function Dress.new(o)
                         end)
                         if not done then log('her dynamic material on slot '..slot..' not made again: '..tostring(why)) end
                     elseif m then pcall(function() body:SetMaterial(slot,m) end) end
+                end
+                local t3=Dress.now()
+                if t3-t0>Dress.SLOW then
+                    log(('dress: her own look back took %.1f ms: loads %.1f, set %.1f, materials %.1f'):format(
+                        (t3-t0)*1000,(t1-t0)*1000,(t2-t1)*1000,(t3-t2)*1000))
                 end
                 for lod=0,lods(body)-1 do pcall(function() body:ShowAllMaterialSections(lod) end) end
                 pinned(pin.give_back,body,eve)
