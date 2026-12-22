@@ -46,13 +46,15 @@ assert(n==4)
 n=0
 for _ in pairs(tools) do n=n+1 end
 assert(n==17)
--- the named tools: those and each class's skills (burst/skills.lua), vital_strike is no tool
+-- the named tools: those and all 8 skills of each class (burst/skills.lua), each skill with its line
 local named={}
 for id in pairs(tools) do named[id]=true end
 for class in pairs(ids) do
-    for _,id in ipairs(require('fight.classes.burst.skills').list(class)) do named[id]=true end
+    for _,id in ipairs(require('fight.classes.burst.skills').ALL[class]) do named[id]=true end
 end
-for group,known in pairs({pairs=pairs_of,names=ids,notes=ids,tools=named}) do
+local lines={field_dressing=true}
+for id in pairs(named) do lines[id]=true end
+for group,known in pairs({pairs=pairs_of,names=ids,notes=ids,tools=named,about=lines}) do
     for id in pairs(w[group]) do assert(known[id],group..'.'..id..': no such one') end
     for id in pairs(known) do assert(w[group][id],group..'.'..id..': missing') end
 end

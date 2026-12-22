@@ -294,9 +294,10 @@ sb.sat=nil; quarter()
 local down=false
 FName=function(text) return text end -- The engine's (this test's own FName is gone by now).
 cv.PC.IsInputKeyDown=function(_,k) return down and k.KeyName=='F' end
+cv.PC.WasInputKeyJustPressed=function() return false end
 loops[1].f(); down=true; loops[1].f(); down=false; loops[1].f()
 assert(sb.sat==SEAT and lb.screen==nil,'F, SB\'s interact key: she sits')
-cv.PC.IsInputKeyDown,FName=nil,nil
+cv.PC.IsInputKeyDown,cv.PC.WasInputKeyJustPressed,FName=nil,nil,nil
 sb.seat=nil
 local feeds=#chat_calls
 pad(7); assert(lb.screen==nil and sb.to_menus==to_menus and #chat_calls==feeds and sb.stands==2,

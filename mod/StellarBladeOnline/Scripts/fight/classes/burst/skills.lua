@@ -29,4 +29,21 @@ function Skills.list(class)
     for _,id in ipairs(Skills.PASSIVE[class] or {}) do out[#out+1]=id end
     return out
 end
+-- What the class screen and the class tree show: the SIDE active skills of a class, then its SIDE passive ones. One that
+-- stands neither in OF nor in PASSIVE is not in the game yet: Skills.built says so.
+Skills.SIDE=4
+Skills.ALL={
+    vitalist={'heal_pulse','vital_strike','purge','revive','second_wind','triage','good_timing','field_medic'},
+    overseer={'mending_field','sentry','mending_drone','drone_strike',
+        'remote_link','long_circuits','safe_distance','backup_drone'},
+    exoguard={'shield_boost','brace','challenge','guard_slam','counter_plate','stand_together','last_plate','surrounded'},
+    mechanist={'barrier','beta_battery','shock_mine','decoy','recycler','self_repair','spare_mine','live_wire'},
+    descender={'shockwave','ricochet','drop_strike','frenzy','chain_reaction','executioner','momentum','blood_rush'},
+    lancer={'scanner','long_shot','piercing_beam','disengage','far_sight','bounty','steady_hands','reload'},
+    tachyon={'counter_window','surge','blink_strike','afterimage','rhythm','quick_hands','flow','even_keel'},
+    splicer={'stasis','shield_breaker','slow_field','splice','weak_code','beta_blood','siphon','contagion'},
+}
+local built={}
+for class in pairs(Skills.OF) do for _,id in ipairs(Skills.list(class)) do built[id]=true end end
+function Skills.built(id) return built[id]==true end
 return Skills

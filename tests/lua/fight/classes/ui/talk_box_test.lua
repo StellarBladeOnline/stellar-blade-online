@@ -108,6 +108,12 @@ box.stop(); assert(not box.is_open() and kit.inputs[n+1]==false,'stop: the input
 talk.start(); box.tick(); assert(holds())
 kit.gone=true; talk.stop(); box.tick(); t=t+Box.BACK; box.tick(); assert(holds(),'no controller: still held')
 kit.gone=nil; box.tick(); assert(not holds(),'the controller is there: the input back')
+-- no player controller when the input is due back (a map change), or at stop(): asked again until it is given
+for _,ends in ipairs({box.tick,box.stop}) do
+    t=t+Box.BACK; box.tick(); talk.start(); box.tick(); assert(holds()); kit.gone=true; fight=true; box.tick()
+    fight=false; t=t+Box.BACK; ends(); assert(holds() and not box.is_open(),'no controller')
+    kit.gone=nil; ends(); assert(not holds(),'the controller is there: the input back')
+end
 -- Class tree: the input given back before the tree screen opens
 t=t+Box.BACK; box.tick()
 talk.start(); box.tick()

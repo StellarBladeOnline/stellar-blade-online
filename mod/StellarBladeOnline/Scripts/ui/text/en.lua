@@ -997,7 +997,19 @@ return {
             shield_boost='Shield boost',brace='Brace',beta_battery='Beta battery',barrier='Barrier',
             ricochet='Ricochet',shockwave='Shockwave',scanner='Scanner',long_shot='Long shot',
             counter_window='Counter window',surge='Surge',stasis='Stasis',shield_breaker='Shield breaker',
-            slow_field='Slow field'},
+            slow_field='Slow field',
+            purge='Purge',revive='Revive',triage='Triage',good_timing='Good timing',field_medic='Field medic',
+            mending_drone='Mending drone',drone_strike='Drone strike',remote_link='Remote link',
+            long_circuits='Long circuits',safe_distance='Safe distance',backup_drone='Backup drone',
+            challenge='Challenge',guard_slam='Guard slam',counter_plate='Counter plate',
+            stand_together='Stand together',last_plate='Last plate',surrounded='Surrounded',shock_mine='Shock mine',
+            decoy='Decoy',recycler='Recycler',self_repair='Self repair',spare_mine='Spare mine',live_wire='Live wire',
+            drop_strike='Drop strike',frenzy='Frenzy',chain_reaction='Chain reaction',executioner='Executioner',
+            momentum='Momentum',blood_rush='Blood rush',piercing_beam='Piercing beam',disengage='Disengage',
+            far_sight='Far sight',bounty='Bounty',steady_hands='Steady hands',reload='Reload',
+            blink_strike='Blink strike',afterimage='Afterimage',rhythm='Rhythm',quick_hands='Quick hands',flow='Flow',
+            even_keel='Even keel',splice='Splice',weak_code='Weak code',beta_blood='Beta blood',siphon='Siphon',
+            contagion='Contagion'},
         notes={
             vitalist='Heal pulse heals at once. Vital strike is a heavy blow that heals you.',
             overseer='A healing field where you stand. A sentry that hits the nearest enemy.',
@@ -1007,6 +1019,68 @@ return {
             lancer='Marks an enemy to take more damage. One long shot from afar.',
             tachyon='Easier perfect parry and dodge. Surge: more attack, melee hits heal you.',
             splicer='Slows one enemy to a tenth of its speed. Breaks the shields around you.'},
+        -- What each of the 64 skills does, in one line, without its numbers: the class tree's panel. field_dressing: the
+        -- self-heal's line on the class screen.
+        about={
+            heal_pulse='Heals you and nearby allies at once.',
+            vital_strike='A heavy blow that heals you when it hits.',
+            purge='Ends stuns, knockdowns and blocks on your skills. You take less damage for a while.',
+            revive='Gets a downed ally back up. With nobody down, it heals you over time.',
+            second_wind='A hit that would kill you heals you instead.',
+            triage='Your heals are stronger on anyone low on health.',
+            good_timing='A perfect parry or dodge heals you.',
+            field_medic='Potions heal you more. Nearby allies get a share.',
+            mending_field='A healing field on the ground where you stand.',
+            sentry='A sentry that keeps hitting the nearest enemy.',
+            mending_drone='A drone follows you or an ally and heals over time.',
+            drone_strike='A drone dives on the locked enemy.',
+            remote_link='Each hit of your drones and sentries gives Burst.',
+            long_circuits='Your field, sentries and drones last longer.',
+            safe_distance='You take less damage while no enemy is close.',
+            backup_drone='A mending drone comes by itself when your health is low.',
+            shield_boost='A bigger shield for a while, filled at once.',
+            brace='Cuts the damage you take for a few seconds.',
+            challenge='Nearby enemies turn on you and deal less damage to you.',
+            guard_slam='A heavy blow that knocks enemies down and fills your shield.',
+            counter_plate='A perfect parry fills part of your shield.',
+            stand_together='You and nearby allies take less damage.',
+            last_plate='When your shield breaks, a blast throws enemies back.',
+            surrounded='You take less damage for each enemy close to you.',
+            barrier='Cuts the damage of shots for a while.',beta_battery='Gives you Beta energy at once.',
+            shock_mine='A mine that goes off under an enemy and stuns it.',
+            decoy='A dummy that enemies attack in your place.',recycler='A used-up gadget gives back Burst.',
+            self_repair='Your shield refills once you are not hit for a while.',
+            spare_mine='More of your mines can lie on the ground at once.',
+            live_wire='Enemies stunned by a gadget take more damage.',
+            shockwave='A blast around you that hits and stuns enemies.',
+            ricochet='For a while, your hits also strike nearby enemies.',
+            drop_strike='A leap onto the locked enemy. The slam breaks shields.',
+            frenzy='For a while, each hit raises your attack.',
+            chain_reaction='A kill makes your active skills ready sooner.',
+            executioner='You deal more damage to enemies low on health.',
+            momentum='After a perfect dodge or parry, your next hit is stronger.',blood_rush='A kill heals you.',
+            scanner='Marks an enemy to take more damage.',long_shot='One strong shot from far away.',
+            piercing_beam='A beam that hits every enemy in a line.',
+            disengage='A leap back that stuns the nearest enemy.',
+            far_sight='The farther away an enemy is, the more damage you deal.',
+            bounty='Hits on a marked enemy give Burst.',
+            steady_hands='With no hit taken for a while, your next long shot is stronger.',
+            reload='The death of a marked enemy gives back gun ammo.',
+            counter_window='Perfect parries and dodges are easier for a while.',
+            surge='More attack for a while. Each hit heals you.',
+            blink_strike='A dash to the locked enemy with a strike.',
+            afterimage='The next hit on you does nothing and stuns the attacker.',
+            rhythm='A perfect dodge or parry gives Burst.',
+            quick_hands='A perfect dodge or parry makes your active skills ready sooner.',
+            flow='Hits in a row with none taken raise your damage.',
+            even_keel='More damage at high health. Less damage taken at low health.',
+            stasis='Slows one enemy almost to a stop.',shield_breaker='Breaks the shields of the enemies around you.',
+            slow_field='Enemies inside the field move slowly.',
+            splice='Links you to the locked enemy. It takes damage and you gain Beta energy.',
+            weak_code='Slowed enemies take more damage.',beta_blood='Using a Beta skill heals you.',
+            siphon="Hits on an enemy's shield fill yours.",
+            contagion='When a slowed or linked enemy dies, the effect jumps to another.',
+            field_dressing='Heals you by itself when your health is low.'},
         -- The self-heal that every class but the Vitalist has (fight/classes/tools/dressing.lua). dressed: the notice
         -- when it starts, the seconds it heals and those until it is ready again.
         field_dressing='Field dressing',
@@ -1072,23 +1146,22 @@ return {
         why_write='The class was not saved. Try again.',
         why_cooling='Not now: the tools of your class are ready again in %d s.',
         why_fight='Not during a fight.',
-        -- Lieutenant Aria's page (fight/classes/ui/trainer_page.lua): her name and the hint at her place, its two
-        -- headings, the respec row (the class's name), its price, the wallet, the confirm (the class, the price, the
+        -- Lieutenant Aria: her name and the hint at her place. The respec on her class screen
+        -- (fight/classes/ui/choice/): its button, the price (the wallet too), the confirm (the class, the price, the
         -- XP back), the note when done (the XP back, the price); free, confirm_free (the class, the XP back) and
         -- done_free (the XP back) for a free respec in Online. why_nothing, why_seeds (the count missing),
         -- why_seeds_off, why_seeds_busy and why_none are the respec's refusals.
         trainer={name='Lieutenant Aria',hint='Lieutenant Aria: pick, change or respec your class',
-            class_head='Class',respec_head='Respec',respec='Respec %s',
-            price='%d Beta Seeds',wallet='You have %d Beta Seeds',
+            respec_head='Respec',price='%d Beta Seeds',
             confirm='Press again to respec %s for %d Beta Seeds. %d XP comes back. Its bought steps and opened skills are cleared.',
-            done='%d XP is back for %d Beta Seeds.',nothing='Nothing to respec',respec_none='Pick a class first',
+            done='%d XP is back for %d Beta Seeds.',nothing='Nothing to respec',
             free='Free',done_free='%d XP is back. The respec was free.',
             confirm_free='Press again to respec %s for free. %d XP comes back. Its bought steps and opened skills are cleared.',
             -- talk: her talk (fight/classes/trainer/talk.lua). who: the speakers' names. rows: the choice list (pick
             -- in place of class while no class is chosen). Each other key a list of sets, a set a list of lines {who,
             -- text}, who 'aria' or 'eve' (keep it as is):
             -- first (the first talk), none (no class yet), changed (the class changed since the last talk), common,
-            -- changed_ok (a class picked on her page), kept (her page closed with no change, or the skill tree
+            -- changed_ok (a class picked with her), kept (her class screen closed with no change, or the skill tree
             -- closed), respec_ask, respec_nothing, respec_done, end (the closing back and forth), end_none (with no
             -- class).
             talk={who={aria='Aria',eve='EVE'},
@@ -1160,8 +1233,22 @@ return {
         -- screen: the class tree screen (fight/classes/ui/tree/view.lua) and its row on the class tree page:
         -- skills: its key hint on SB's Skills page (fight/classes/ui/skills_entry.lua, C or R3), as SB's hints
         -- there read ('Enter Training'); the row and its note, the key hints, why it does not open or closes.
-        screen={skills='Class Tree',row='Skill tree',row_note='Opens the skill tree of your class.',move='Move',buy='Buy a step',
-            close='Close',why_busy='Another SBO screen is open.',why_fight='The skill tree closes in a fight.',
+        -- Lieutenant Aria's class screen (fight/classes/ui/choice/) and what the class tree screen adds (ui/tree/). yours:
+        -- the heading over the class played. choose: the button that picks. keys: the hints (role: LB and RB, E and Q, go
+        -- to the next pair of classes). foot and tiers: the line at the bottom of each screen. closed: a fight or a
+        -- cutscene closed it. now and next: over what an upgrade gives before and after its next step. buy, open,
+        -- turn_on, turn_off: the button for a variant or a closed skill. variant: over a variant's name, %s its skill.
+        -- keys.switch: LB and RB, E and Q, go to the tree's other page. active and passive: those pages and the headings
+        -- on the class screen. unbuilt: a skill that is not in the game yet.
+        choice={yours='Your class',choose='Choose',keys={select='Select',role='Role',back='Back',switch='Switch'},
+            active='Active skills',passive='Passive skills',unbuilt='Not in the game yet',
+            foot='Lieutenant Aria, Starfall Squad',closed='The class screen closed.',
+            tiers='The difficulty tier sets how many steps each upgrade can take.',
+            now='Now',next='Next step',buy='Buy',open='Open',turn_on='Turn on',turn_off='Turn off',
+            variant='Variant: %s'},
+        screen={skills='Class Tree',row='Skill tree',row_note='Opens the skill tree of your class.',
+            buy='Buy a step',
+            why_busy='Another SBO screen is open.',why_fight='The skill tree closes in a fight.',
             why_away='The skill tree closes in a cutscene.',why_off='The SBO screens are off. UE4SS.log says why.'},
         steps={
             why_points='Grade points missing: %d.',
@@ -1171,9 +1258,9 @@ return {
             daily='At most %d XP a day, missions not counted.',
             full='This class holds %d XP, the most it can until %s, tier 6. What is over it is lost.',
             open='Open: %d XP',opened='%s is open.',steps='%d / %d, %d XP',tier='Needs %s',
-            node='Tier %d: %s',mastery='Mastery: %s',
-            kinds={healing='healing',shield='shield',damage='damage',time='time',range='range',cooldown='cooldown',
-                cost='cost',charges='charges',less='less damage',beta='Beta',targets='targets'},
+            node='Upgrade %d: %s',mastery='Mastery: %s',
+            kinds={healing='Healing',shield='Shield',damage='Damage',time='Time',range='Range',cooldown='Cooldown',
+                cost='Cost',charges='Charges',less='Less damage',beta='Beta',targets='Targets'},
             percent='%s%%',seconds='%s s',metres='%s m',now='Now %s, next step %s.',price='%d XP.',
             all='All steps are bought.',later='Later',why_later='This node comes with a later version of SBO.',
             last_later='Its last step comes later.',filler='Each step makes %s 1%% stronger.',last='The last one: %s',
@@ -1182,7 +1269,7 @@ return {
             slows='%s also slows enemies around it by %d%%.',
             inside='%s also cuts the damage you take inside by %d%%.',
             heals_second='%s heals %s%% of max HP each second, not %s%%.',why_xp='XP missing: %d.',
-            why_before='Buy all steps of the node before it first.',why_tier='It needs the difficulty tier %s or higher.',
+            why_tier='It needs the difficulty tier %s or higher.',
             why_closed='This skill is still closed. Open it on the Class tree page.',
             why_unread='The difficulty tier cannot be read right now.',
             why_write='Nothing changed: the progress file could not be written.',

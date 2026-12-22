@@ -18,8 +18,8 @@
 -- off turns the skills off while SBO's rifle is out, rifle on (the default) lets them run with it. drone off makes Long
 -- Shot hit with nothing seen, drone on (the default) fires it as the missile of EVE's drone. The console speaks
 -- English: the words of en. respec: the class being played, the XP spent in its tree and the Beta Seeds a respec costs;
--- respec yes runs it as Lieutenant Aria's page does (ui/trainer_page.lua). Not a test word: it changes only this
--- player's own save and wallet. trainer opens Aria's page; trainer here sets her place where EVE stands, for this
+-- respec yes runs it as Lieutenant Aria's class screen does (ui/choice/). Not a test word: it changes only this
+-- player's own save and wallet. trainer opens that screen; trainer here sets her place where EVE stands, for this
 -- session, and gives the line to paste into trainer/aria.lua, trainer gesture plays one of trainer/gestures.lua's
 -- CLIPS on her. aria cape sets the UOffset of her cape, or the cape
 -- scalar named (one of trainer/paint.lua's CAPE_TUNE), aria grey the Desaturation of her body slots and aria skin
@@ -34,7 +34,7 @@
 -- again and those it still runs (tools/dressing.lua's left); variant(id, want) store.lua's variant for the class of
 -- this save, false with no why while a friend is linked; rifle(on) whether the skills run with SBO's rifle out;
 -- drone(on) whether Long Shot fires the drone's missile. respec() and respec_price() (wiring.lua's classes.respec and
--- classes.respec_price); trainer() opens Aria's page; here() her place's line, or nil and why. look: cape(u, name),
+-- classes.respec_price); trainer() opens Aria's class screen; here() her place's line, or nil and why. look: cape(u, name),
 -- grey(v) and skin(on) (trainer/paint.lua's), true when set on her body now. screen() (optional) opens
 -- the class tree screen: true, or false and why. Without it sbo class screen answers the use line.
 local Classes=require('fight.classes.classes')
@@ -192,7 +192,7 @@ function Commands.new(o)
             if name==nil then
                 local ok,why=o.trainer()
                 if not ok then return false,why end
-                return true,"class trainer: Lieutenant Aria's page is open"
+                return true,"class trainer: Lieutenant Aria's class screen is open"
             end
             local at,why=o.here()
             if not at then return false,why end

@@ -19,7 +19,7 @@ function M.open_screen() return M.sessions.is_open() and M.sessions or M.create.
     or M.tour_intro.is_open() and M.tour_intro -- online/tour/ui/intro_box.lua
     or M.nova_talk.is_open() and M.nova_talk -- Nova's talk, world/raids/nova/ui/talk_box.lua
     or M.character_creator.is_open() and M.character_creator
-    or M.class_tree_screen.is_open() and M.class_tree_screen -- fight/classes/ui/tree/view.lua
+    or M.class_tree_screen.is_open() and M.class_tree_screen -- fight/classes/ui/choice/, tree/ and talk_box.lua
     or M.sp_menu.is_open() and M.sp_menu
     or M.entry_flow.is_open() and M.entry_flow or nil end
 -- The context the SBO menu's Online and Settings tabs and the pause menu's Online page read at each call (the fields

@@ -139,8 +139,8 @@ add('wt-1',1); pass(); assert(xp()==500 and told==1); pass(); pass(); assert(tol
 g.class='tachyon'; pass(); add('wt-2',1); g.class='lancer'; pass(); assert(told==1)
 -- A step bought, then enough again
 assert(p.buy('lancer','scanner',1)); pass(); add('wt-3',50); pass(); assert(told==2)
--- Through the tier alone: every step of the open nodes bought
-files.f=V2:format(0,0,'1.0','-')..'lancer earned=15000 xp=5000 scanner=10.0.0.0.0.0 long_shot=10.0.0.0.0.0\n'
+-- Through the tier alone: every step that tier 1 sells bought
+files.f=V2:format(0,0,'1.0','-')..'lancer earned=15000 xp=5000 scanner=2.2.2.2.2.2 long_shot=2.2.2.2.2.0\n'
 g.key='f'; pass(); pass(); assert(told==2)
 g.tier=false; pass(); g.tier=1; pass(); assert(told==2,'a tier that cannot be told changes nothing')
 g.tier=2; pass(); pass(); assert(told==3)

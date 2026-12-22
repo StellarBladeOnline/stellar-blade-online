@@ -6,24 +6,24 @@
 -- answer to the pick, then a short back and forth at the end (an end set) before the talk closes. The words are
 -- ui/text's classes.trainer.talk: each set a list of lines {who, text}, who 'aria' or 'eve'. One set of a kind is
 -- picked at random. The start set: first (no talk saved yet), none (no class), changed (the class is not the one of
--- the last talk) or common. Change class opens her page, Class tree the class tree screen: the talk waits hidden
+-- the last talk) or common. Change class opens her class screen, Class tree the tree: the talk waits hidden
 -- (waiting()) until wiring.lua calls back() once that page or screen closed, then plays changed_ok (the class changed
 -- meanwhile; its first line is changed_to's line of the class picked, wave SBO_Aria_changed_to_<class>_<who>_VO) or
 -- kept, then the end set. Respec asks in the list (Yes, No); Yes runs the respec, then done and the end
 -- set. A line plays its voice (o.voice: trainer/voice.lua, the wave SBO_Aria_<kind>_<set>_<line>_<who>_VO of
 -- zSBO_AriaVoice_P) and shows for the wave's length plus GAP s. Without its wave it shows LINE s plus PER s a
 -- character, at least MIN s. Select or Back skips it and cuts its voice. Back on the list is End Conversation.
--- Online (Schizo, 17 December): the first talk is first_online. The first class picked on her page (none before) plays
+-- Online (Schizo, 17 December): the first talk is first_online. The first class picked with her (none before) plays
 -- changed_ok, then handoff in place of the end set, and calls o.handoff() once. EVE's lines play only when the
 -- character is EVE. In Online another character gets the <kind>_solo sets where they exist, Aria alone; the new sets
 -- are Online only (decision 1), so coop keeps its sets without EVE's lines. ui/talk_box.lua draws view().
 local Talk={MIN=2.0,PER=0.055,LINE=0.6,GAP=0.35}
 -- o: words() (ui/text's table), state() the class played or nil, price() the respec's price or nil, respec() (ok,
--- why), page() opens her page (ok, why), tree() opens the class tree screen (ok, why), store {load(), save(text)}
+-- why), page() opens the class screen (ok, why), tree() opens the class tree screen (ok, why), store {load(), save(text)}
 -- (the class of the last talk, 'none' for none; nothing saved before the first talk), say(f) a notice, now() in s,
 -- rand(n) 1..n, voice (optional) {play(name) the wave's seconds or nil, stop()}; online() (optional) true on the Online
 -- save; gesture(wave,secs) (optional: trainer/gestures.lua's line) at each line, gesture(nil) once none shows;
--- eve() (optional, absent: true) whether the character played is EVE; handoff() (optional) called once at the
+-- eve() (optional, absent: true) whether the player is EVE: never in Online; handoff() (optional) called once at the
 -- first pick in Online.
 function Talk.new(o)
     local self={}
@@ -110,7 +110,7 @@ function Talk.new(o)
         local t=T().talk
         return {{id='yes',text=t.rows.yes},{id='no',text=t.rows.no}}
     end
-    local leave=nil -- Called before her page or the tree screen opens: the box gives the input back first.
+    local leave=nil -- Called before her class screen or the tree opens: the box gives the input back first.
     function self.on_leave(f) leave=f end
     local function away(kind,fn)
         if leave then leave() end

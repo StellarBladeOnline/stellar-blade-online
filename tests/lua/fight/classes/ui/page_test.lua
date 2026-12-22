@@ -2,20 +2,16 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/ui/page.lua in the SBO menu's tab (ui/kit/hub_help.lua): no title while classes are off here; a row a
--- class under its pair's heading, then No class; Select and a click choose and say what the skills do or why not; left
--- and right name its skills and choose nothing. Each refusal of choice.lua, tools/use.lua and wiring.lua has its words.
+-- class under its pair's heading, then No class; Select and a click pick nothing and say where the class changes; left
+-- and right name its skills. Each refusal of choice.lua, tools/use.lua and wiring.lua has its words.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Page=require('fight.classes.ui.page')
 local W=require('ui.text').en
 local t=W.classes
-local now,off,refuse,picks=nil,nil,nil,{}
+local now,off,online=nil,nil,false
 local p=Page.new({
     state=function() if off then return nil,off end return now end,
-    pick=function(id)
-        if refuse then return false,refuse[1],refuse[2] end
-        picks[#picks+1]=id or 'none'; now=id
-        return true
-    end,
+    online=function() return online end,
 })
 assert(p.title(W)=='Class')
 now='lancer'; assert(p.title(W)=='Class')
@@ -40,34 +36,23 @@ assert(lit().label=='Class')
 nav('select')
 assert(lit().label=='Vitalist' and drawn.specs[1].kind=='header' and drawn.status=='Class','headings are skipped')
 nav('right')
-assert(drawn.detail=='Heal pulse, Vital strike, Second wind' and #picks==0,drawn.detail)
+assert(drawn.detail=='Heal pulse, Vital strike, Second wind',drawn.detail)
 -- every other class has Field dressing after its skills
 for _,c in ipairs(require('fight.classes.classes').LIST) do
     assert((Page.tools(t,c):find(', Field dressing$')~=nil)==(c.id~='vitalist'),Page.tools(t,c))
 end
 nav('select')
-assert(picks[1]=='vitalist' and drawn.detail==t.notes.vitalist and lit().value=='Chosen')
+assert(drawn.detail==t.why_trainer and now==nil and lit().value=='')
 nav('down'); nav('down')
 assert(lit().label=='Exoguard','the heading between is skipped')
 hovered=3 -- Overseer
 nav('click')
-assert(picks[2]=='overseer' and lit().label=='Overseer' and lit().value=='Chosen' and drawn.specs[2].value=='')
+assert(now==nil and lit().label=='Overseer' and drawn.detail==t.why_trainer)
 nav('up'); nav('up')
 assert(lit().label=='No class','up wraps to the last row')
-refuse={'cooling',12}
-nav('select')
-assert(drawn.detail=='Not now: the tools of your class are ready again in 12 s.' and now=='overseer',drawn.detail)
--- Online, a pick asked of the SBO server: no line on the page, whose line stays until the next key (17 Dec game test:
--- "Asked..." stayed after the answer); fight/classes/online/record.lua says it as a notice, then the answer.
-refuse={'asked'}
-nav('select')
-assert(drawn.detail=='' and now=='overseer',drawn.detail)
-refuse={'sbo off is active'} -- A reason with no words shows as it is.
-nav('select')
-assert(drawn.detail=='sbo off is active')
-refuse=nil
-nav('select')
-assert(picks[3]=='none' and now==nil and drawn.detail==t.note_none and lit().value=='Chosen')
+now='lancer'; for _,r in ipairs(p.rows(W)) do assert(r.head or r.value==(r.id=='lancer' and t.chosen or '')) end
+-- Online there is no way back to No class
+online=true; local rows=p.rows(W); assert(rows[#rows].id=='splicer'); online=false
 -- every reason that the module gives has its words, and no word is left over
 local function source(path)
     local h=assert(io.open('mod/StellarBladeOnline/Scripts/fight/classes/'..path,'rb'))
@@ -92,20 +77,11 @@ given.asked,given.calling=true,true
 -- The respec's refusal from progress/store.lua (its other reasons are the steps page's) and seeds_off from wiring.lua.
 assert(source('progress/store.lua'):find("return false,'nothing'",1,true) and t.why_nothing)
 given.nothing=true
-given.trainer=true -- view's refusal, below
+given.trainer=true -- The class page's own.
 assert(source('wiring.lua'):find("return false,'seeds_off'",1,true) and t.why_seeds_off)
 for key in pairs(t) do
     local why=key:match('^why_(%a+)$')
     if why then n=n+1; assert(given[why],key..': nobody gives it') end
 end
 assert(n==23 and given.closed and given.server and given.asked and given.calling and given.variants,n..' reasons')
--- view (Modes > Class, Schizo 15 December): the same rows, Select picks nothing and says where the class changes
-local seen=Page.new({view=true,state=function() return 'lancer' end,pick=function() error('picked') end})
-for _,r in ipairs(seen.rows(W)) do
-    if not r.head then
-        local ok,said=r.select()
-        assert(ok==false and said==t.why_trainer,tostring(said))
-        assert(r.value==(r.id=='lancer' and t.chosen or ''))
-    end
-end
 print('classes page_test ok')

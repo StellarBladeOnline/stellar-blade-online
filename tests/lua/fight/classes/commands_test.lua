@@ -147,16 +147,17 @@ ok,said=c.class('tree')
 assert(ok and said=='class tree: vitalist, XP 0; Heal pulse 0.0.0.0.0.0; Vital strike 0.0.0.0.0.0; '
     ..'Second wind: Open: 1000 XP',said)
 local function save(k,text) key,file=k,text end -- Another save: the file is read again.
-save('b',HEAD..'vitalist earned=2000 xp=2000\n'); tier=1
+save('b',HEAD..'vitalist earned=2500 xp=2500\n'); tier=1
 ok,said=c.class('take','heal_pulse','1')
-assert(ok and said:find('vitalist, XP 1500; Heal pulse 1.0.0.0.0.0; ',1,true)
+assert(ok and said:find('vitalist, XP 2000; Heal pulse 1.0.0.0.0.0; ',1,true)
     and file:find(' heal_pulse=1.0.0.0.0.0\n',1,true),said)
 ok,said=c.class('take','second_wind')
 assert(ok and said:find('; Second wind 0.0.0',1,true),said)
+assert(c.class('take','heal_pulse','1'))
 local kept=file
-for _,w in ipairs({{'heal_pulse','2','Buy all steps of the node before it first.'},
+for _,w in ipairs({{'heal_pulse','1','It needs the difficulty tier Dusk or higher.'},
         {'heal_pulse',nil,'Heal pulse is open.'},
-        {'second_wind','1','It needs the difficulty tier Dusk or higher.'},{'second_wind','4','Second wind has 3 nodes'},
+        {'second_wind','4','Second wind has 3 nodes'},
         {'scanner','1','class vitalist has no skill scanner'},{'scanner',nil,'class vitalist has no skill scanner'}}) do
     ok,said=c.class('take',w[1],w[2])
     assert(ok==false and said==w[3] and file==kept,said)
