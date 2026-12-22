@@ -1050,6 +1050,21 @@ do
     assert(ran==false and answer==W.classes.why_save and not M.class_tree_screen.is_open(),tostring(answer))
     status=COOP..READY
 end
+-- her talk has EVE's lines on a coop save with EVE's look alone: in Online the player is a new squad member
+do
+    local given
+    local Talk=require('fight.classes.trainer.talk')
+    local new=Talk.new
+    Talk.new=function(o) given=o return new(o) end
+    begin(); Talk.new=new
+    local real,look=M.character_look,0
+    M.character_look=function() return look end
+    assert(given.eve()==true and given.online()~=true)
+    look=1; assert(given.eve()==false,'another character')
+    look=0; status='mod=x steamid=7656\nslot=online index=0 marker=none saves=online\n'..READY
+    assert(given.online()==true and given.eve()==false,'Online: not EVE')
+    status=COOP..READY; M.character_look=real
+end
 -- after sbo off nothing is asked and the cooldowns stand still
 load(true)
 M.class_rows.ready=function() return true end

@@ -562,7 +562,9 @@ talk=require('fight.classes.trainer.talk').new({words=M.words,state=M.classes.st
         local ok,why=pcall(gestures.line,wave,secs)
         if not ok then log('gesture: '..tostring(why)) end
     end,
-    online=M.online,eve=function() return (M.character_look() or 0)==0 end}) -- An off characters module: EVE.
+    -- The player of the Online save is a new squad member, whatever the look: EVE's lines are for a coop save.
+    -- An off characters module: EVE.
+    online=M.online,eve=function() return not M.online() and (M.character_look() or 0)==0 end})
 -- Lieutenant Aria's body and spot.
 local Aria=require('fight.classes.trainer.aria')
 local me=require('core.where').me

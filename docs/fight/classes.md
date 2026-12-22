@@ -192,16 +192,13 @@ longer for a long line. A fight, a cutscene or EVE down closes the talk. The wor
 changed since the last talk, or one of three common sets. The class of the last talk is kept in
 `sbo-class-trainer-talk.txt`. `sbo class trainer` opens her class screen without the talk.
 
-EVE's lines play only when the character played is EVE (`character_look` 0, or the characters module off). In Online
-another character hears Aria alone: the `<kind>_solo` sets (`none_solo`, `common_solo`, `changed_solo`,
-`respec_ask_solo`, `end_solo`, `end_none_solo`), and the other sets without EVE's lines. On a coop save the new sets
-never play: another character hears the coop sets without EVE's lines. In Online the first talk is `first_online`. The
-first class picked there (none before) plays `handoff` in place of the closing talk. The Coop `first` set stays as it
-is. These new lines have no wave yet: each shows its text for its text time until the next voice batch. Aria stands
-in SBO Xion on a coop save only, so the Online sets play once she stands in Online. `sbo-class-trainer-talk.txt` is
-one file for every save. Before she stands in Online, her talk there needs its own memory per character: the server's
-`sbo_quest` step `met` and the last class from the class record (Schizo, 17 December). Until then a player who talked
-to her on a coop save would never hear `first_online`.
+EVE's lines play on a coop save only, when the character played is EVE (`character_look` 0, or the characters module
+off). On the Online save the player is a new squad member who relives EVE's memories. So Aria speaks alone there, with
+any character: the `<kind>_solo` sets (`none_solo`, `common_solo`, `changed_solo`, `respec_ask_solo`, `end_solo`,
+`end_none_solo`), and the other sets without EVE's lines. On a coop save the new sets never play: another character hears
+the coop sets without EVE's lines. In Online the first talk is `first_online`. The first class picked there (none
+before) plays `handoff` in place of the closing talk. The Coop `first` set stays as it is. The SBO
+server's class record says whether she was met there. `sbo-class-trainer-talk.txt` is one file for every save.
 
 In Online a respec is free while the XP spent in the class's tree is under 5,000 (Schizo, 17 December). Her class screen
 shows Free then. In Online, once a class is picked, the class page has no No class row.

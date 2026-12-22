@@ -23,7 +23,7 @@ local Talk={MIN=2.0,PER=0.055,LINE=0.6,GAP=0.35}
 -- (the class of the last talk, 'none' for none; nothing saved before the first talk), say(f) a notice, now() in s,
 -- rand(n) 1..n, voice (optional) {play(name) the wave's seconds or nil, stop()}; online() (optional) true on the Online
 -- save; gesture(wave,secs) (optional: trainer/gestures.lua's line) at each line, gesture(nil) once none shows;
--- eve() (optional, absent: true) whether the character played is EVE; handoff() (optional) called once at the
+-- eve() (optional, absent: true) whether the player is EVE: never in Online; handoff() (optional) called once at the
 -- first pick in Online.
 function Talk.new(o)
     local self={}
