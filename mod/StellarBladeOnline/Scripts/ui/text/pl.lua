@@ -589,6 +589,7 @@ return {
         closet_lost='Wygląd ze Stellar Closet nie mógł teraz wrócić. sbo character off spróbuje ponownie.',
         closet_stuck='Nie udało się odłożyć wyglądu ze Stellar Closet. Najpierw użyj sbo closet off.',said='%s',
         own_save='Postacie działają tylko na zapisie coop. Wczytaj zapis coop i wybierz ponownie.',
+        mix='%s mix działa tylko w Online. Wybierz postać bez mix.',
         dlc='%s wymaga DLC %s.',
         creator={
             dlc='Wymaga DLC %s.',

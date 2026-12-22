@@ -525,6 +525,7 @@ return {
         closet_lost='Stellar Closetの見た目を今は戻せませんでした。sbo character off でもう一度試します。',
         closet_stuck='Stellar Closetの見た目を外せませんでした。先に sbo closet off を使ってください。',said='%s',
         own_save='キャラクターは協力プレイ用セーブでのみ使えます。協力プレイ用セーブをロードしてから選び直してください。',
+        mix='%s mix はOnlineでのみ使えます。mix なしで選んでください。',
         dlc='%sには%s DLCが必要です。',
         creator={
             dlc='%s DLCが必要です。',

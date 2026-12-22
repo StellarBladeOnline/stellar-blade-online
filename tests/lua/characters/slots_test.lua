@@ -6,8 +6,8 @@
 -- kept apart; a line the store cannot read keeps the others; SB's slot 5 noted per slot (an SBOChar_ item, a Lily row,
 -- SB's suit, SB's load fallback), with no write when nothing changes; the one-time read of an older
 -- sbo-character.txt: one store line, one give and one equip at the first coop load, nothing at the next load, nothing
--- on SB's own saves, in Online or before the rows; a held item only equipped; a slot with its own line, or a DLC
--- condition that fails, gives nothing.
+-- on SB's own saves, in Online or before the rows; a held item only equipped; a slot with its own line, a DLC
+-- condition that fails, or meshes missing on this PC, gives nothing.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Slots=require('characters.slots')
 local function store(text)
@@ -15,7 +15,7 @@ local function store(text)
     w.s=Slots.new({read=function() return w.text end,
         write=function(x) w.text=x; w.writes=w.writes+1; return true end,
         log=function(m) w.logs[#w.logs+1]=m end,old=function() return w.old end,
-        sb=function() return {slot5=w.slot5,items=w.items} end,
+        sb=function() return {slot5=w.slot5,items=w.items} end,missing=function() return w.missing end,
         give=function(a) w.gives[#w.gives+1]=a; return true end,
         equip=function(a) w.equips[#w.equips+1]=a; return true end})
     return w
@@ -106,6 +106,11 @@ w=store(nil)
 w.old,w.items.scarlet='scarlet',{held=false,pass=false}
 w.s.first('coop',0,true)
 assert(#w.gives==0 and #w.equips==0 and w.s.get(0)==nil,'A DLC condition that fails gives nothing')
+w=store(nil)
+w.missing='SBO_Lily_Stargazer_Body is missing on this PC'
+w.s.first('coop',0,true)
+assert(#w.gives==0 and #w.equips==0 and w.s.get(0)==nil and select(2,Slots.parse(w.text)),
+    'Her meshes not on this PC: nothing given')
 w=store(nil)
 w.old='eve'
 w.s.first('coop',0,true)

@@ -1,8 +1,9 @@
 # Characters
 
-`sbo character` puts one of SBO's characters on EVE in place of her own look. It is display only: EVE keeps her
-moves, her equipment and her save. The character creator picks the character other players see. Its first open comes
-at the first Online arrival.
+`sbo character` puts one of SBO's characters on EVE in place of her own look. EVE keeps her moves. On a coop save the
+character is an item that EVE wears, so the pick [changes that save](#on-a-coop-save). Your own saves refuse a pick. In
+Online it is display only: EVE's equipment and her save stay as they are. The character creator picks the character
+other players see. Its first open comes at the first Online arrival.
 
 The characters' meshes are in SBO's pak `zSBO_Characters_P`. That pak is not published yet. It ships with the next
 release. Without it `sbo character <name>` answers that the character is missing on this PC.
@@ -36,13 +37,51 @@ has no row: her look is 0.
 | `lily_yorha` | Lily (YoRHa No.9 Type S) | 17 |
 | `iberis` | Iberis | 18 |
 
+## On a coop save
+
+A pick puts the body suit `SBOChar_<id>` in EVE's inventory, unless she holds it already. The game then equips it as her
+Nano Suit and dresses her in it at each load. SBO adds the character's face and hair.
+
+The item stays in that coop save. `sbo character off` equips the suit EVE wore before. It does not take the item out of
+the inventory. SBO has no command that does. While EVE holds a character's item, `sbo saves export` refuses the save
+(see [Coop saves](../players/saves.md#coop-saves)). If you want to export a save later, play the character on another
+coop slot.
+
+Lily has a second way. When EVE wears one of the game's suits, a pick of a Lily row gives no item. EVE keeps her suit
+equipped and Lily shows her own cut of it. A suit with no cut shows Lily in her own outfit. So does a cut that is not on
+this PC.
+
+A pick is refused, with a notice, in these cases:
+
+- The game runs on your own saves. Characters play on a coop save and in Online only.
+- The character needs a DLC that you do not have: Scarlet needs NIKKE, `lily_yorha` needs NieR:Automata.
+  `sbo character list` names the DLC too.
+- One of the character's meshes is missing on this PC. Nothing is given then.
+- The word is `sbo character <id> mix`. It works in Online only.
+
+A body that is not the character's gives EVE her own face and hair back. The character's return with the character's
+body. This covers:
+
+- a suit equipped from the game's menu. Under a Lily row she shows her cut of that suit instead.
+- Tachy Mode. Lily shows her cut of the Tachy suit when that cut is on this PC.
+- a Stellar Closet look or a `sbo wear` suit put on over the character.
+
+Three files beside `sbo-settings.txt` belong to this:
+
+- `sbo-character-slots.txt` holds one line per coop slot: the character picked there, its Lily row, the character's item
+  worn last and the suit `sbo character off` equips. The line `old=read` says that the character of an older build
+  (`sbo-character.txt`) was taken over. That happens once, at the first coop save loaded.
+- `sbo-character-face.txt` holds what SBO changed on EVE while a character is worn: her hair as the game dressed it, the
+  parts hidden. The next Lua load (Ctrl+R) can then still give them back.
+- `sbo-character.txt` holds the character worn in Online.
+
 ## Console words
 
 | Word | Does |
 | --- | --- |
 | `sbo character <id>` | Puts that character on EVE. A Stellar Closet look is set aside first. It comes back at `sbo character off` |
-| `sbo character <id> mix` | The same, with EVE's suit materials kept on the character's body |
-| `sbo character off` | Gives EVE her own look back |
+| `sbo character <id> mix` | In Online only: the same, with EVE's suit materials kept on the character's body |
+| `sbo character off` | Gives EVE her own look back. On a coop save the game equips the suit she wore before |
 | `sbo character list` | Names the 18 ids with their names |
 | `sbo character` or `sbo character status` | Prints the wear's status line |
 | `sbo character pick` | Opens the [character creator](#the-character-creator) on its Character tab |
@@ -55,11 +94,12 @@ Each answer shows as a notice on screen. `sbo character <id>`, `off`, `status` a
 `sbo character stage on` needs the native part. Without it `sbo character stage off` only gives the stage EVE her
 look back.
 
-The worn character is kept in `sbo-character.txt`. It goes on again at the next game start, once EVE is in the
-world. A cutscene gives EVE's look back while it plays. A body the game puts on (a suit from SB's menu, `sbo wear`)
-sets the character aside until the next `sbo character <id>`. EVE's own body back, at the end of Tachy Mode, brings
-the character back. A row that keeps the character's own size changes how EVE's clips scale her bones while it is
-worn.
+In Online the worn character is kept in `sbo-character.txt`. It goes on again at the next arrival, once EVE is in the
+world. It stays on in cutscenes. A body the game puts on (a suit from SB's menu, `sbo wear`) sets the character aside
+until the next `sbo character <id>`. EVE's own body back, at the end of Tachy Mode, brings the character back. The rules
+of a coop save are [above](#on-a-coop-save).
+
+A row that keeps the character's own size changes how EVE's clips scale her bones while it is worn.
 
 SB's Esc menu shows the worn character on its stage too. Each time SB dresses the stage EVE (the menu opens, a piece
 of equipment changes), the worn character goes on her. EVE comes back on the stage once no character is worn. Under
@@ -111,9 +151,9 @@ A colour from the Colour & options page shows on the previewed suit only when th
 the character's body. Otherwise the suit keeps the colour it had. Hazel's head is part of her body mesh, so she keeps
 her own outfit while the list previews a suit or a Stellar Closet row. A colour picked then is taken off her.
 
-An equipped suit stays on the character on the menu stage. In the world it still sets the character aside, as
-described above. The next time the game dresses the stage after that, EVE shows in the equipped suit. Only the menu
-stage is covered so far. These reads run only while the game's menu is open.
+An equipped suit stays on the character on the menu stage. In the world EVE shows in that suit. A Lily row on a coop
+save shows her cut of it there too. The next time the game dresses the stage, it shows the same as the world. These
+reads run only while the game's menu is open.
 
 `sbo character probe fit` helps check this. For 60 s it writes the stage body's mesh each time it changes. It also
 writes each call SB makes to the stage's `ApplyMeshInfo` and `NotifyBP_SetMesh` events with their arguments.
@@ -256,9 +296,14 @@ The pick reaches other players in two ways:
 | --- | --- |
 | `mod/StellarBladeOnline/Scripts/characters/roster.lua` | The 18 rows: meshes, face, hair, size, look number, Lily's group |
 | `mod/StellarBladeOnline/Scripts/characters/skins.lua` | Lily's skin maps: per group of her rows, each EVE skin material with its MIC (written by `tools/characters/skinbake.py`) |
-| `mod/StellarBladeOnline/Scripts/characters/wear.lua` | A row on EVE's own components, kept in `sbo-character.txt` |
+| `mod/StellarBladeOnline/Scripts/characters/cuts.lua` | Lily's cut of each of EVE's suits, per skin group (written by `tools/characters/cuts_table.py`) |
+| `mod/StellarBladeOnline/Scripts/characters/wear.lua` | A row on EVE's own components in Online, kept in `sbo-character.txt` |
+| `mod/StellarBladeOnline/Scripts/characters/face.lua` | On a coop save: the character's face, hair and neck band once the game dressed her body, EVE's own given back after it, kept in `sbo-character-face.txt` |
+| `mod/StellarBladeOnline/Scripts/characters/rows/` | The characters' items: their rows asked at the title on the coop save files (`rows.lua`), the list (`list.lua`, written by `tools/characters/rows/gen.py`) |
+| `mod/StellarBladeOnline/Scripts/characters/sb.lua` | What the game says of the items: her Nano Suit, the items she holds, the DLC condition of each |
+| `mod/StellarBladeOnline/Scripts/characters/slots.lua` | `sbo-character-slots.txt`, one line per coop slot |
 | `mod/StellarBladeOnline/Scripts/characters/size.lua` | The character's own size while a row with it is worn: a claim on the shared `core/skeleton_size.lua` |
-| `mod/StellarBladeOnline/Scripts/characters/front.lua` | `sbo character`'s notices, the Stellar Closet look set aside first |
+| `mod/StellarBladeOnline/Scripts/characters/front.lua` | `sbo character`'s notices, the pick and `off` on a coop save, the refusals, the Stellar Closet look set aside first |
 | `mod/StellarBladeOnline/Scripts/characters/aside.lua` | The Stellar Closet look set aside, kept in `sbo-character-closet.txt` |
 | `mod/StellarBladeOnline/Scripts/characters/commands.lua` | The console words |
 | `mod/StellarBladeOnline/Scripts/characters/stage.lua` | A row on the stage EVE's components, the post-hook on SB's rebuild of her (`NotifyBP_SetupTarget`), the hook on SB's dress of her (`ApplyMeshInfo`), the fit mode that moves SB's suits from the stage body onto the follower with the neck band and the row's skin, the fit probe, the menu shows, the native part's calls |
@@ -271,10 +316,12 @@ The pick reaches other players in two ways:
 | `native/src/characters/stage_game.inc` | The game calls behind the stage's fault guard |
 | `native/src/characters/stage_worker.inc` | The stage's log lines |
 
-The characters tick runs every 250 ms: the wear first, then the stage, then the creator, then the arrival. Each part
+The characters tick runs every 250 ms: the wear first (in Online), then the stage, then the items' rows, the coop
+slot's line and the face on a coop save, then the creator, then the arrival. Each part
 runs in its own guard, so an error in one stops none of the others. It gives the shared world the worn row's look at
 its first tick, then at each change (`realm look <n>`). `sbo off` closes the creator, gives the
-stage EVE her look back, leaves the stage, then stops the wear.
+stage EVE her look back, leaves the stage, then stops the wear. On a coop save it also asks the game for EVE's own
+suit in place of a character's item.
 
 The native part exports `sbo_stage_enter`, `sbo_stage_leave`, `sbo_stage_state` and `sbo_stage_dress`. Lua loads
 them from `StellarBladeOnline.dll`. Each answers one word: `on`, `entering`, `busy`, `missing`, `off`, `leaving`, `wait`

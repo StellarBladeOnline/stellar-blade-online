@@ -11,7 +11,8 @@
 -- then equipped (SB's suit equip request, characters/wiring.lua's). SB's own saves and Online refuse it with one line and one
 -- notice: in Online the server gives every item (D8), so the pick goes on through today's path there. A character
 -- whose DLC condition fails for her (SB's own test, characters/sb.lua) is refused, with its notice. An unknown answer
--- lets the pick go on with one line: SB's own gate then hides the item. A Lily row picked while slot 5 holds one of
+-- lets the pick go on with one line: SB's own gate then hides the item. A character with a mesh missing on this PC (no
+-- zSBO_Characters_P) is refused before anything is given: the item would stay in the coop save. A Lily row picked while slot 5 holds one of
 -- SB's suits gives and equips nothing: the row goes to o.row(id) (the per-slot store and the cut swap), then SB's equip
 -- of that suit is asked again so SB may dress her anew (G-6 is unread). That equip waits in self.tick until the DLL's
 -- count of its store reads (o.reads) passed the count at the pick by two: one read then began after the write, so the
@@ -25,7 +26,8 @@
 -- and why); give(alias) and equip(alias), true once sent; row(id) the Lily row for the coop slot (nil: no store yet);
 -- suit() (optional) the last of SB's suits the store keeps for the coop slot, before self.seen's; chosen() (optional)
 -- the Lily row the store keeps for the coop slot, nil for none; reads() (optional)
--- the DLL's store reads modulo Front.READS, nil without them (no wait then); log(line).
+-- the DLL's store reads modulo Front.READS, nil without them (no wait then); missing(row) (optional) which asset of
+-- the row is not on this PC (characters/wear.lua's Wear.missing), nil for none; log(line).
 local Roster=require('characters.roster')
 local List=require('characters.rows.list')
 local Front={}
@@ -121,8 +123,9 @@ function Front.new(o)
         o.tell(key,...)
         return false,line
     end
-    -- row on her through SB's equipment, or false and why; nil when today's path takes it (Online).
-    local function pick(row)
+    -- row on her through SB's equipment, or false and why; nil when today's path takes it (Online). mix (EVE's suit
+    -- materials kept) is today's wear, which sbo character off and sbo off take back in Online only: refused elsewhere.
+    local function pick(row,mix)
         local where=o.where()
         if where=='online' then
             log('pick '..row.id..': Online, no give or equip (the server gives, D8): today\'s path')
@@ -131,6 +134,7 @@ function Front.new(o)
         if where~='coop' then
             return refuse('own_save','pick '..row.id..' refused: characters play on the coop save only')
         end
+        if mix then return refuse('mix','pick '..row.id..' mix refused: mix plays in Online only',row.name) end
         local t=read()
         local it=t and t.items[row.id]
         if it and it.pass==false then
@@ -138,6 +142,12 @@ function Front.new(o)
         end
         if Front.dlc(row.id) and not (it and it.pass) then
             log('pick '..row.id..': the DLC answer is unknown, SB\'s own gate decides')
+        end
+        local gone=o.missing and o.missing(row)
+        if gone then
+            log('pick '..row.id..' refused: '..gone)
+            told(gone)
+            return false,gone
         end
         if t and t.slot5 then self.seen(t.slot5) end
         if row.of=='lily' and t and t.slot5 and not own(t.slot5) then
@@ -200,7 +210,7 @@ function Front.new(o)
     end
     function self.character(sub,extra)
         local row=(extra==nil or extra=='mix') and sub~=nil and Roster.get(sub)
-        local plan=native() and extra==nil
+        local plan=native() and (extra==nil or row~=nil)
         if plan and sub=='off' and o.where()=='coop' then
             local ok,line=off()
             if ok and o.aside and o.aside.kept() then give_back() end
@@ -213,7 +223,7 @@ function Front.new(o)
             return false,'Stellar Closet look not set aside: '..tostring(why)
         end
         local ok,line
-        if plan and row then ok,line=pick(row) end -- nil: today's path (Online).
+        if plan and row then ok,line=pick(row,extra=='mix') end -- nil: today's path (Online).
         local today=ok==nil
         if today then ok,line=o.commands.character(sub,extra) end
         if row then

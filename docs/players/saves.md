@@ -204,6 +204,10 @@ copies, and switches neither. As with a refresh, the first time it only says wha
   that starts with `SBOTeam_`. The inventory and a pickup left in the world hold such names. The game's record of
   limited buys (`SBShopHistory`) keeps a bought item's name for good: a sell does not take it out. That record is left
   out, so the save stops being a coop save once EVE no longer holds the item. The refusal names each one;
+- refuses it, before it writes anything, while it names a character's item (`sbo character`, see
+  [characters/characters.md](../characters/characters.md#on-a-coop-save)): an item name or a quick slot name that starts
+  with `SBOChar_`. A pick puts that item in EVE's inventory. `sbo character off` leaves it there, so the save stays a
+  coop save. The refusal names each one;
 - refuses it, before it writes anything, when any other name in the save starts with `DLC02_` (names that start with
   `Zone_DLC02_` excepted): the rows of the area's zones the save keeps once it has played there, such as an enemy's
   saved death, an opened box, a door's state or a pickup. None of the user's 15 released-game saves holds such a name.
@@ -233,7 +237,7 @@ old details. The export has not been tested in game yet.
 
 A save that went through New Game+ also holds a second copy of the inventory and the camps for New Game+
 (`NewGamePlusBaseData`), which playing on does not change. If a coop save started New Game+ while it held the mod's
-items, a team shop item, Shock Bolts as the selected ammo or the area's camp, that copy keeps them, and the export
+items, a team shop item, a character's item, Shock Bolts as the selected ammo or the area's camp, that copy keeps them, and the export
 keeps refusing the save; the refusal says so. Only the copy by hand (see [Recovery](#recovery)) takes such a save out,
 and nothing then checks it.
 

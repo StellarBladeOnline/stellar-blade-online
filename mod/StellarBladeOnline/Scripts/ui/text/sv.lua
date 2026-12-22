@@ -580,6 +580,7 @@ return {
         closet_lost='Stellar Closet-utseendet kunde inte komma tillbaka nu. sbo character off försöker igen.',
         closet_stuck='Stellar Closet-utseendet kunde inte läggas undan. Använd sbo closet off först.',said='%s',
         own_save='Figurer spelas bara på en sparfil för coop. Ladda en sparfil för coop och välj igen.',
+        mix='%s mix fungerar bara i Online. Välj figuren utan mix.',
         dlc='%s kräver DLC:n %s.',
         creator={
             dlc='Kräver DLC:n %s.',

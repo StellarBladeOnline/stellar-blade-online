@@ -134,6 +134,25 @@ local function class_of(path)
     load(path:sub(1,-3))
     return find(path) or load(path)
 end
+-- row's assets, loaded: {body=, face=, physics=, hair=, anim=, hair_physics=, mats={<one per row.materials>}}, or nil
+-- and which one is not on this PC.
+local function assets(row)
+    local h=row.hair or {}
+    local a={body=load(row.body),face=load(row.face),physics=load(row.physics),hair=load(h.mesh),
+        anim=class_of(h.anim),hair_physics=load(h.physics),mats={}}
+    local need={{row.body,a.body},{row.face,a.face},{row.physics,a.physics},{h.mesh,a.hair},{h.anim,a.anim},
+        {h.physics,a.hair_physics}}
+    for i,m in ipairs(row.materials or {}) do
+        a.mats[i]=load(m.path)
+        need[#need+1]={m.path,a.mats[i]}
+    end
+    for _,x in ipairs(need) do
+        if x[1] and not x[2] then return nil,name_of(x[1])..' is missing on this PC' end
+    end
+    return a
+end
+-- Which of row's assets is not on this PC, or nil: the pick through SB's equipment asks it (characters/front.lua).
+function Wear.missing(row) return select(2,assets(row)) end
 -- EVE and her components ({eve=, body=, face=, hairs={<name>=<component>}, pin=<ACC_HairPin or nil>}), or nil with no
 -- EVE in the world.
 local function parts(log)
@@ -356,6 +375,22 @@ function Wear.mats_of(field)
     end
     return out
 end
+-- SBHair's look (read_hair) as six fields, and back (nil for no mesh): mesh, AnimBP class, physics asset, rotation
+-- (Pitch,Yaw,Roll), location (X,Y,Z), material overrides (mats_text). sbo-character.txt and the face hook's store
+-- (characters/face.lua) hold them.
+function Wear.hair_fields(h)
+    local r,l=h.rotation,h.location
+    return {h.mesh,h.anim,h.physics,r and (r.Pitch..','..r.Yaw..','..r.Roll) or '',
+        l and (l.X..','..l.Y..','..l.Z) or '',Wear.mats_text(h.mats)}
+end
+function Wear.hair_of(f)
+    if (f[1] or '')=='' then return nil end
+    local pitch,yaw,roll=(f[4] or ''):match('^([^,]+),([^,]+),([^,]+)$')
+    local x,y,z=(f[5] or ''):match('^([^,]+),([^,]+),([^,]+)$')
+    return {mesh=f[1],anim=f[2] or '',physics=f[3] or '',rotation=pitch
+        and {Pitch=tonumber(pitch),Yaw=tonumber(yaw),Roll=tonumber(roll)} or nil,
+        location=x and {X=tonumber(x),Y=tonumber(y),Z=tonumber(z)} or nil,mats=Wear.mats_of(f[6])}
+end
 
 -- o: log (the [CH] lines), store (sbo-character.txt through link.store), status (the link's status line),
 -- closet_worn (Stellar Closet has a look on EVE), wear_worn (a sbo wear suit is on her body), clock (seconds), size
@@ -451,17 +486,12 @@ function Wear.new(o)
     local function line(id,k)
         local bits={}
         for i,n in ipairs(Wear.HAIRS) do bits[i]=k.hidden[n] and '1' or '0' end
-        local f={id,k.body or '',k.face or '',k.physics,table.concat(bits),mixed and 'mix' or '','','','','',''}
-        local h=Roster.get(id).hair and k.hair
-        if h then
-            local r,l=h.rotation,h.location
-            f[7],f[8],f[9]=h.mesh,h.anim,h.physics
-            f[10]=r and (r.Pitch..','..r.Yaw..','..r.Roll) or ''
-            f[11]=l and (l.X..','..l.Y..','..l.Z) or ''
-        end
+        local f={id,k.body or '',k.face or '',k.physics,table.concat(bits),mixed and 'mix' or ''}
+        local h=Roster.get(id).hair and k.hair and Wear.hair_fields(k.hair) or {}
+        for i=1,5 do f[6+i]=h[i] or '' end
         f[12]=Wear.mats_text(k.mats)
         f[13]=k.face_hidden and '1' or ''
-        f[14]=h and Wear.mats_text(h.mats) or ''
+        f[14]=h[6] or ''
         f[15]=k.pin_hidden and '1' or ''
         return table.concat(f,'\t')
     end
@@ -481,13 +511,7 @@ function Wear.new(o)
         for i,n in ipairs(Wear.HAIRS) do kept.hidden[n]=(f[5] or ''):sub(i,i)=='1' end
         mixed=f[6]=='mix'
         kept.mixed,kept.mats,kept.face_hidden,kept.pin_hidden=mixed,Wear.mats_of(f[12]),f[13]=='1',f[15]=='1'
-        if (f[7] or '')~='' then
-            local pitch,yaw,roll=(f[10] or ''):match('^([^,]+),([^,]+),([^,]+)$')
-            local x,y,z=(f[11] or ''):match('^([^,]+),([^,]+),([^,]+)$')
-            kept.hair={mesh=f[7],anim=f[8] or '',physics=f[9] or '',rotation=pitch
-                and {Pitch=tonumber(pitch),Yaw=tonumber(yaw),Roll=tonumber(roll)} or nil,
-                location=x and {X=tonumber(x),Y=tonumber(y),Z=tonumber(z)} or nil,mats=Wear.mats_of(f[14])}
-        end
+        kept.hair=Wear.hair_of({f[7],f[8],f[9],f[10],f[11],f[14]})
         log('sbo-character.txt: '..choice..' goes on again once EVE is in the world')
     end
     local function theater()
@@ -502,18 +526,8 @@ function Wear.new(o)
     -- shows a character from an earlier Lua load (the file's kept look then). Every asset is loaded and the file
     -- written before anything changes. A failing call gives EVE's look back. Returns ok, why.
     local function wear(p,row)
-        local h=row.hair or {}
-        local a={body=load(row.body),face=load(row.face),physics=load(row.physics),hair=load(h.mesh),
-            anim=class_of(h.anim),hair_physics=load(h.physics),mats={}}
-        local need={{row.body,a.body},{row.face,a.face},{row.physics,a.physics},{h.mesh,a.hair},{h.anim,a.anim},
-            {h.physics,a.hair_physics}}
-        for i,m in ipairs(row.materials or {}) do
-            a.mats[i]=load(m.path)
-            need[#need+1]={m.path,a.mats[i]}
-        end
-        for _,x in ipairs(need) do
-            if x[1] and not x[2] then return false,name_of(x[1])..' is missing on this PC' end
-        end
+        local a,gone=assets(row)
+        if not a then return false,gone end
         if row.hair and not p.hairs[HAIR] then return false,'EVE has no '..HAIR..' for '..row.name.."'s hair" end
         local was,sized,said=size.on()
         if row.resize then sized,said=size.apply(valid(a.body.Skeleton))

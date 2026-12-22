@@ -48,7 +48,8 @@ package.loadlib=function(dll,name)
         return table.unpack({...},1,answer[which])
     end
 end
-local function store() return {save=function() return true end,load=function() end,clear=function() end} end
+local stores={} -- The names of the files asked through link.store.
+local function store(name) stores[name]=true; return {save=function() return true end,load=function() end,clear=function() end} end
 local function wired()
     order={}
     -- main/frame.lua's M.guarded: the error's name in errors, nothing given back.
@@ -490,5 +491,18 @@ do
     -- The swap is asked off before front's stop (review F5): its equip of slot 5 then dresses SB's suit.
     assert(table.concat(swaps,','):find('claim,sbo_char_cut_off,release$'),table.concat(swaps,','))
     package.loadlib,Size.new=loadlib,size_new
+end
+-- The pick and the one-time read ask characters/wear.lua for a mesh missing on this PC. The face rule keeps what it
+-- changed in a file of its own (a Lua reload gives it back).
+do
+    local Front,Slots=require('characters.front'),require('characters.slots')
+    local front_new,slots_new=Front.new,Slots.new
+    local front_o,slots_o
+    Front.new=function(o) front_o=o; return front_new(o) end
+    Slots.new=function(o) slots_o=o; return slots_new(o) end
+    wired()
+    Front.new,Slots.new=front_new,slots_new
+    assert(front_o.missing==Wear.missing and slots_o.missing==Wear.missing and Wear.missing~=nil)
+    assert(stores['sbo-character-face.txt'],'The face rule\'s file')
 end
 print('characters_wiring_test ok')

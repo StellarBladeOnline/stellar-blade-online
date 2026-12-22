@@ -155,6 +155,7 @@ local function comp(name,fields)
 end
 local band=comp('band')
 package.loaded['characters.fit']={follower=function(_,_,tag) assert(tag==Face.NECK) return band end,
+    find=function(_,_,tag) assert(tag==Face.NECK) return band end,
     wear=function(_,mesh) W[#W+1]='band '..short(mesh) end,empty=function() W[#W+1]='band emptied' end}
 local Roster=require('characters.roster')
 local SUIT='/Game/Art/Character/PC/CH_P_EVE_09/CH_P_EVE_09.CH_P_EVE_09'
@@ -322,6 +323,64 @@ dress(mine,0,Roster.get('hazel').body)
 has('face hidden'); hasnt('face mesh')
 dress(mine,0,SUIT)
 has('face shown')
+-- A body put on EVE with no slot event. Tachy mode with no cut for the row (another character, or Lily without the
+-- cuts' containers): EVE's own face and hair go with SB's Tachy mesh at once, the row's come back at End.
+local TMESH='/Game/Art/Character/PC/CH_P_EVE_10/CH_P_EVE_10.CH_P_EVE_10'
+local tcut -- What the row's cut of the Tachy mesh is, nil for none.
+local V=Face.new({log=function() end,her=function() return mine end,hook=function() end,rule=R,
+    tachy_cut=function() return tcut end,load=function() end})
+for _,id in ipairs({'hazel','raven','tachy','lily'}) do
+    st.slot5,st.row,tcut='SBOChar_'..id,id=='lily' and id or nil,id=='lily' and '/Game/no.no' or nil
+    local body=Roster.get(id).body
+    dress(mine,0,body); R.frame()
+    assert(R.worn()==id)
+    mine.Mesh.SkeletalMesh=asset(TMESH)
+    W={}
+    V.show(mine,'Tachy','Start')
+    has('SBPonytail shown',id=='hazel' and 'face shown' or 'face mesh CH_P_EVE_Face_Jali3',
+        id=='lily' and 'SBHair mesh EVE_HR_B' or 'SBHair shown')
+    assert(R.worn()==nil,id..': EVE in Tachy mode')
+    W={}
+    R.tick(); R.frame()
+    assert(#W==0,id..' stays aside during Tachy mode: '..table.concat(W,'; '))
+    mine.Mesh.SkeletalMesh=asset(body)
+    V.show(mine,'Tachy','End')
+    has('SBPonytail hidden',id=='hazel' and 'face hidden' or 'face mesh')
+    hasnt('band')
+    assert(R.worn()==id,id..' again after Tachy mode')
+end
+-- Lily's own item with the cut in Tachy mode: the tick decides nothing again, no band on her own body after End.
+mine.Mesh.SkeletalMesh=asset(CUT)
+R.tachy(mine,true); R.frame()
+W={}
+R.tick(); R.frame()
+assert(#W==0 and R.worn()=='lily','The cut in Tachy mode is no new body: '..table.concat(W,'; '))
+mine.Mesh.SkeletalMesh=asset(Roster.get('lily').body)
+W={}
+R.tachy(mine,false)
+has('band emptied'); hasnt('band SBO')
+-- A Stellar Closet look or a sbo wear suit over a character: the tick gives EVE's face and hair back. The character's
+-- body handed back brings hers on again. A body with no mesh yet decides nothing.
+st.slot5,st.row='SBOChar_hazel',nil
+dress(mine,0,Roster.get('hazel').body); R.frame()
+mine.Mesh.SkeletalMesh=asset('/Game/OutfitMods/x/Look.Look')
+W={}
+R.tick()
+has('face shown','SBHair shown')
+assert(R.worn()==nil)
+mine.Mesh.SkeletalMesh=nil
+W={}
+R.tick()
+assert(#W==0,'No mesh: nothing')
+mine.Mesh.SkeletalMesh=asset(Roster.get('hazel').body)
+R.tick()
+has('face hidden','SBHair hidden')
+assert(R.worn()=='hazel')
+W={}
+R.tick()
+assert(#W==0,'The same body: no new decision')
+st.slot5='BS_Green_Suit'
+dress(mine,0,SUIT)
 -- Scarlet's slot 1 skin on her body.
 st.slot5='SBOChar_scarlet'
 dress(mine,0,Roster.get('scarlet').body)
@@ -331,6 +390,72 @@ W={}
 R.off()
 has('face mesh CH_P_EVE_Face_Jali3','SBHair mesh EVE_HR_B','ACC_HairPin shown')
 assert(R.worn()==nil)
+-- A Lua reload over a worn character (Ctrl+R): the parts are on already, so the new load writes none of them. What the
+-- load before it changed comes from the store: SB's suit, sbo character off and sbo off give EVE's look back whole.
+do
+    local kept_mine,file=mine,nil
+    local store={save=function(l) file=l; return true end,load=function() return file end,clear=function() file=nil end}
+    local function load_rule()
+        return Face.rule({log=function() end,cut=function(p) return p==CUT and 'lily_stargazer' or nil end,store=store,
+            row=function() return st.row end,slot5=function() return st.slot5 end,her=function() return mine end,
+            template=function() return asset(FACE) end,load=asset,class_of=asset})
+    end
+    local MI=asset('/Game/m/MI_EVE_Hair.MI_EVE_Hair')
+    local function put_on(id,path)
+        mine=eve()
+        mine.SBHair.OverrideMaterials={MI}
+        st.slot5,st.row='SBOChar_'..id,id:find('^lily') and id or nil
+        R=load_rule()
+        dress(mine,0,path or Roster.get(id).body); R.frame()
+        R=load_rule()
+        dress(mine,0,path or Roster.get(id).body) -- The tick's read of her (Face.new's look).
+        assert(R.worn()==id)
+    end
+    local function plain(id)
+        local e=mine
+        assert(e.Mesh_Face.SkeletalMesh==asset(FACE) and e.Mesh_Face.bHiddenInGame==false,id..': her face')
+        assert(e.SBHair.SkeletalMesh==asset(HAIR) and e.SBHair.AnimClass==asset(ANIM) and e.SBHair.bHiddenInGame==false
+            and e.SBHair.OverrideMaterials[1]==MI and e.SBHair.RelativeRotation.Yaw==180
+            and e.SBHair.RelativeLocation.Z==3,id..': her hair')
+        assert(not (e.SBPonytail.bHiddenInGame or e.SBPonytailShort.bHiddenInGame or e.pin.bHiddenInGame),
+            id..': her ponytail and hairpin')
+        assert(e.Mesh.PhysicsAssetOverride==nil,id..': her physics')
+        assert(file==nil and R.worn()==nil,id..': nothing kept once given back')
+    end
+    for _,id in ipairs({'lily','raven','hazel','scarlet'}) do
+        put_on(id)
+        st.slot5,st.row='BS_Green_Suit',nil
+        dress(mine,0,SUIT2)
+        plain(id)
+        put_on(id)
+        R=load_rule()
+        R.off() -- sbo off before any event of this load.
+        plain(id)
+    end
+    -- A cut's band, still on after the store's row went during the reload.
+    put_on('lily_stargazer',CUT)
+    st.slot5,st.row='BS_Green_Suit',nil
+    R=load_rule()
+    dress(mine,0,SUIT)
+    has('band emptied')
+    plain('lily_stargazer')
+    -- SB dressed another hair since: that one comes back after the reload.
+    put_on('kaya')
+    mine.SBHair.SkeletalMesh,mine.SBHair.AnimClass=asset(HAIR2),asset(ANIM)
+    dress(mine,2)
+    R=load_rule()
+    st.slot5='BS_Green_Suit'
+    dress(mine,0,SUIT)
+    has('SBHair mesh EVE_HR_B')
+    -- What was kept for an earlier EVE says nothing about a new one.
+    put_on('hazel')
+    mine=eve()
+    R=load_rule()
+    st.slot5='BS_Green_Suit'
+    dress(mine,0,SUIT)
+    assert(#W==0,'A new EVE: '..table.concat(W,'; '))
+    mine=kept_mine
+end
 -- Through the hook: the rule gets the local pawn's events only.
 local seen={}
 local hook2={}

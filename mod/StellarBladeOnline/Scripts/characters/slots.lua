@@ -47,7 +47,8 @@ function Slots.text(t,old)
     return #out>0 and table.concat(out,'\n')..'\n' or ''
 end
 -- o: read() the store's text or nil; write(text) true once written; log(line); old() the first tab field of
--- sbo-character.txt or nil; sb() characters/sb.lua's read; give(alias) and equip(alias), SB's requests, true once sent.
+-- sbo-character.txt or nil; sb() characters/sb.lua's read; give(alias) and equip(alias), SB's requests, true once sent;
+-- missing(row) (optional) which asset of a roster row is not on this PC (characters/wear.lua's), nil for none.
 function Slots.new(o)
     local self={}
     local function load() return Slots.parse(o.read()) end
@@ -111,6 +112,11 @@ function Slots.new(o)
         if it and it.pass==false then
             save(t,true)
             return o.log('sbo-character.txt read once: '..id..' refused, its DLC condition fails')
+        end
+        local gone=o.missing and o.missing(row)
+        if gone then
+            save(t,true)
+            return o.log('sbo-character.txt read once: '..id..' refused, '..gone)
         end
         t[slot]={id=id,row=row.of=='lily' and id or nil,worn=alias,
             suit=sb and type(sb.slot5)=='string' and not sb.slot5:match('^SBOChar_') and sb.slot5 or nil}

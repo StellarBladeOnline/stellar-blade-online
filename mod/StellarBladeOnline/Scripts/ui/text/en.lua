@@ -729,6 +729,7 @@ return {
         closet_lost='The Stellar Closet look could not come back now. sbo character off tries again.',
         closet_stuck='The Stellar Closet look could not be set aside. Use sbo closet off first.',said='%s',
         own_save='Characters play on the coop save only. Load a coop save, then pick again.',
+        mix='%s mix works in Online only. Pick the character without mix.',
         dlc='%s needs the %s DLC.',
         -- The character creator (characters/ui/creator_view.lua): its tabs, list, right pane and Identity tab.
         creator={

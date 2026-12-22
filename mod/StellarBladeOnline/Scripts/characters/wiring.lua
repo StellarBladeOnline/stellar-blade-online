@@ -222,7 +222,7 @@ local slots=M.link and require('characters.slots').new({log=function(m) M.print(
     read=function() return M.link.read_file('sbo-character-slots.txt') end,
     write=function(text) return M.link.write_file('sbo-character-slots.txt',text) end,
     old=function() local f=M.link.store('sbo-character.txt').load(); return f and f:match('^[^\t]+') end,
-    sb=sb.read,give=give,equip=equip})
+    sb=sb.read,give=give,equip=equip,missing=require('characters.wear').missing})
 local function kept(k) local r=slots and slots.get(played()); return r and r[k] end
 -- The stage's worn row in Coop (review of her test, D2): slot 5's SBOChar_ item first (the item is the choice), else the
 -- coop slot's Lily row, else none (EVE). Slot 5 unread: the face rule's worn(). Online: the wear's.
@@ -256,6 +256,7 @@ local Face=require('characters.face')
 -- With the switch on, the hook's rule (Face.rule) in Coop: the row's face, hair, band and hides at SB's dress, given
 -- back at the next body of another kind. In Online each event goes to today's path instead.
 rule=M.link and PLAN_C and Face.rule({log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end,cut=cut_id,
+    store=M.link.store('sbo-character-face.txt'),
     row=function() return (M.link.saves() or {}).saves=='coop' and kept('row') or nil end,
     slot5=function() local t=sb.read(); return t and t.slot5 end,
     her=function() return require('core.player').her() end,
@@ -404,7 +405,7 @@ front=require('characters.front').new({commands=commands,wear=M.characters,aside
         if M.online() then return 'online' end
         return (M.link.saves() or {}).saves=='coop' and 'coop' or 'save'
     end,
-    sb=sb.read,give=give,equip=equip,
+    sb=sb.read,give=give,equip=equip,missing=require('characters.wear').missing,
     row=function(id) return slots and slots.set(played(),{'id','row'},id) end,suit=function() return kept('suit') end,
     chosen=function() return kept('row') end,reads=reads,log=function(m) M.print('[SBO][CH] '..tostring(m)..'\n') end})
 made.stage,made.front=stage,front

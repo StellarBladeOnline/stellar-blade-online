@@ -588,6 +588,7 @@ return {
         closet_lost='Образ Stellar Closet сейчас не удалось вернуть. sbo character off попробует снова.',
         closet_stuck='Не удалось отложить образ Stellar Closet. Сначала sbo closet off.',said='%s',
         own_save='Персонажи доступны только в кооперативном сохранении. Загрузите кооперативное сохранение и выберите снова.',
+        mix='%s mix работает только в Online. Выберите персонажа без mix.',
         dlc='%s: нужно DLC %s.',
         creator={
             dlc='Нужно DLC %s.',

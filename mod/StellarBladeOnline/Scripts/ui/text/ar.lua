@@ -570,6 +570,7 @@ return {
         closet_lost='تعذّرت إعادة مظهر Stellar Closet الآن. الأمر sbo character off يحاول مجدداً.',
         closet_stuck='تعذّر وضع مظهر Stellar Closet جانباً. استخدم sbo closet off أولاً.',said='%s',
         own_save='تعمل الشخصيات في ملفات الحفظ التعاونية فقط. حمّل ملف حفظ تعاونياً ثم اختر من جديد.',
+        mix='%s mix يعمل في Online فقط. اختر الشخصية من دون mix.',
         dlc='%s: يلزم محتوى %s الإضافي.',
         creator={
             dlc='يلزم محتوى %s الإضافي.',

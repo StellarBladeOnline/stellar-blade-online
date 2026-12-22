@@ -594,6 +594,7 @@ return {
         closet_lost='De Stellar Closet-look kon nu niet terugkomen. sbo character off probeert het opnieuw.',
         closet_stuck='De Stellar Closet-look kon niet opzij. Gebruik eerst sbo closet off.',said='%s',
         own_save='Personages werken alleen in een opgeslagen coopgame. Laad een opgeslagen coopgame en kies opnieuw.',
+        mix='%s mix werkt alleen in Online. Kies het personage zonder mix.',
         dlc='%s heeft de DLC %s nodig.',
         creator={
             dlc='Heeft de DLC %s nodig.',

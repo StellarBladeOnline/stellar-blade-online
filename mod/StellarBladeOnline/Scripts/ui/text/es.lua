@@ -600,6 +600,7 @@ return {
         closet_lost='El look de Stellar Closet no pudo volver ahora. sbo character off lo intenta de nuevo.',
         closet_stuck='El look de Stellar Closet no se pudo apartar. Usa antes sbo closet off.',said='%s',
         own_save='Los personajes solo se juegan en la partida coop. Carga una partida coop y vuelve a elegir.',
+        mix='%s mix solo funciona en Online. Elige el personaje sin mix.',
         dlc='%s necesita el DLC %s.',
         creator={
             dlc='Necesita el DLC %s.',
