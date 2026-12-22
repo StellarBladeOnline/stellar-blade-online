@@ -29,8 +29,8 @@ function Skills.list(class)
     for _,id in ipairs(Skills.PASSIVE[class] or {}) do out[#out+1]=id end
     return out
 end
--- What the class screen and the class tree show: the SIDE active skills of a class, then its SIDE passive ones. One that
--- stands neither in OF nor in PASSIVE is not in the game yet: Skills.built says so.
+-- What the class screen and the class tree show: the SIDE active skills of a class, then its SIDE passive ones. One
+-- that stands neither in OF nor in PASSIVE is not in the game yet: Skills.built says so.
 Skills.SIDE=4
 Skills.ALL={
     vitalist={'heal_pulse','vital_strike','purge','revive','second_wind','triage','good_timing','field_medic'},

@@ -82,8 +82,8 @@ SB's art book under shades and a thin grid, SB's slot frames and key hints.
 
 - Left: the 8 classes in their four pairs, each with its emblem. The class played says "Your class".
 - Middle: the class in focus, with its large emblem in SB's rings, its pair, what it does and its 8 skills with their
-  drawn icons: 4 active ones and under them 4 passive ones. A skill that is not in the game yet is dim, and one line
-  under the tiles says so.
+  drawn icons: 4 active ones and under them 4 passive ones. A skill that is not in the game yet is dim. One line under
+  the tiles says so.
 - Right: the class played with its XP, the steps bought of all for the active and for the passive skills of the class in
   focus, its [Field dressing](#field-dressing) and the buttons.
 
@@ -573,7 +573,8 @@ and 3,000, counted apart.
 ### The nodes
 
 A step moves each number of its node a tenth of the way. Heal pulse at node 2 goes from 35 % to 45 %, 1 % a step. Two
-nodes that raise the same number each add their own part, so the order they are bought in changes nothing. An effect that the node adds starts with the first step at a tenth of its strength.
+nodes that raise the same number each add their own part, so the order they are bought in changes nothing. An effect
+that the node adds starts with the first step at a tenth of its strength.
 
 Some nodes cannot be split, as a second charge. They are fillers: each of their first nine steps makes one number of the
 skill 1 % larger. The tenth step gives the node. Two fillers of one skill add up to 18 %.
@@ -718,8 +719,8 @@ the chosen class, then those of a skill `sbo class burst` put on a button. Nothi
 3. `native/src/fight/classes/classes_rows.h` and `rows/list.lua`: its rows, each number with its value before any step. A
    field that `skill_nodes.lua` names stays out of `list.lua`.
 4. `ui/text/`: nothing for one of the 64 skills of the design. Their names stand in `classes.tools` and their lines in
-   `classes.about`, in every language, and `Skills.ALL` in `burst/skills.lua` has their order on the screens. A number with a new name also needs its entry in `SAYS` or
-   `OWN` of `ui/steps_page.lua`.
+   `classes.about`, in every language. `Skills.ALL` in `burst/skills.lua` has their order on the screens. A number with
+   a new name also needs its entry in `SAYS` or `OWN` of `ui/steps_page.lua`.
 5. What starts it. A skill that Lua starts by an EffectTable row needs an entry in `classes.lua`, which puts it on the
    wheel as well. Nothing starts a passive by itself yet: Second wind is a tool of the wheel.
 

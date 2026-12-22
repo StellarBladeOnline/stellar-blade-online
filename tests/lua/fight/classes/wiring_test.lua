@@ -21,10 +21,10 @@
 -- escalation off: no skill changes and nothing is lost. A replay save has the files of its real save.
 -- The class tree page on the Modes tab under the class page and sbo class tree, take and try: a step bought is in the
 -- live row (rows/live.lua) with the next pass, a tried one is not while a friend is linked.
--- Field dressing (tools/dressing.lua): under 30 % HP by itself, its notice, its wait over a class change and another save.
--- A skill's variant bought with grade points and switched.
--- A class has its own skills alone. The four Burst buttons (burst/): the class's skills on them, a start, the gauge opened, sbo class burst, EVE's own
--- again wherever the tools are off, after sbo off and with an older native part.
+-- Field dressing (tools/dressing.lua): under 30 % HP by itself, its notice, its wait over a class change and another
+-- save. A skill's variant bought with grade points and switched.
+-- A class has its own skills alone. The four Burst buttons (burst/): the class's skills on them, a start, the gauge
+-- opened, sbo class burst, EVE's own again wherever the tools are off, after sbo off and with an older native part.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')
 local W=require('ui.text').en

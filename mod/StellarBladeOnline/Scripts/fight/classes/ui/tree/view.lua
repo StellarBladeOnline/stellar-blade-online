@@ -35,7 +35,8 @@ local FAINT,DIM,LINE,OVER=Shell.white(0.3),Shell.white(0.45),Shell.white(0.2),Sh
 local OFF={R=0.075,G=0.088,B=0.11,A=1} -- An icon that cannot be bought yet.
 local SOON={R=0.17,G=0.19,B=0.23,A=1} -- One that only waits for XP.
 local SHADE={R=Shell.DARK.R,G=Shell.DARK.G,B=Shell.DARK.B,A=0.35}
--- o: shell.lua's, with model (model.lua's), words(), pictures (pictures.lua's), back() (run after a close by Back only).
+-- o: shell.lua's, with model (model.lua's), words(), pictures (pictures.lua's), back() (run after a close by Back
+-- only).
 function View.new(o)
     local kit,model,pictures,now=o.kit,o.model,o.pictures,o.now
     local self={}
@@ -260,8 +261,8 @@ function View.new(o)
     end
     function self.close() shell.close() end
     self.stop=shell.stop
-    -- up, down, left, right, tab_left, tab_right (LB and RB, Q and E: the other page), select (Enter, Space, pad A), back
-    -- (Esc, pad B) or click (a left click).
+    -- up, down, left, right, tab_left, tab_right (LB and RB, Q and E: the other page), select (Enter, Space, pad A),
+    -- back (Esc, pad B) or click (a left click).
     function self.nav(word)
         if not shell.is_open() then return end
         if word=='back' then

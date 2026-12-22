@@ -4,12 +4,12 @@
 -- fight/classes/commands.lua: sbo class [status|pick <class|none>|tool <1-3>|tree|screen|take <skill> [1-6]|try <skill>
 -- <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>
 -- |rifle <on|off>|drone <on|off>|respec [yes]|trainer [here|gesture <name>]|aria cape <0-1>|aria cape <scalar> <0-100>
--- |aria grey <0-1>|aria skin <on|off|r,g,b>]. status: the class of this save, its tools with the wheel's cooldowns and the seconds left,
--- then Field dressing likewise, the variants that are on, whether their rows are in, what the held grenade button does,
--- the four Burst buttons (each skill's Burst, its cooldown with its steps, the charges left and the lock) with the
--- native part's burst line and the tier band. pick: as the class page does (ui/page.lua). tool: as the wheel does.
--- tree: the class's XP, its skills, the steps of each node and the variant bought, on or off. screen: opens the class
--- tree screen (ui/tree/view.lua), as the class tree page's first row does. take: opens that skill,
+-- |aria grey <0-1>|aria skin <on|off|r,g,b>]. status: the class of this save, its tools with the wheel's cooldowns and
+-- the seconds left, then Field dressing likewise, the variants that are on, whether their rows are in, what the held
+-- grenade button does, the four Burst buttons (each skill's Burst, its cooldown with its steps, the charges left and
+-- the lock) with the native part's burst line and the tier band. pick: as the class page does (ui/page.lua). tool: as
+-- the wheel does. tree: the class's XP, its skills, the steps of each node and the variant bought, on or off. screen:
+-- opens the class tree screen (ui/tree/view.lua), as the class tree page's first row does. take: opens that skill,
 -- or buys one step of that node, as the class tree page does (ui/steps_page.lua). wheel: opens the class wheel with no
 -- button held. Test words, refused with a friend linked: ready ends the cooldowns, band fixes the tier band (auto: the
 -- tiers' again), burst puts any class's skill on a Burst button (auto: the class's own again) or fills the Burst gauge,
@@ -23,8 +23,8 @@
 -- session, and gives the line to paste into trainer/aria.lua, trainer gesture plays one of trainer/gestures.lua's
 -- CLIPS on her. aria cape sets the UOffset of her cape, or the cape
 -- scalar named (one of trainer/paint.lua's CAPE_TUNE), aria grey the Desaturation of her body slots and aria skin
--- warms her skin (on, the default, or r,g,b each 0-2 as its BaseTint) or leaves the game's tint (off), on her body now and at her next spawns, until the
--- mod reloads (trainer/paint.lua): a game test tries values with them.
+-- warms her skin (on, the default, or r,g,b each 0-2 as its BaseTint) or leaves the game's tint (off), on her body now
+-- and at her next spawns, until the mod reloads (trainer/paint.lua): a game test tries values with them.
 -- o: state() and pick(id) (choice.lua's); use(i), left(id), band(), fix(band) and ready() (tools/use.lua's); store
 -- (progress/store.lua's); bought(id) the steps of a skill with those tried, nil while it is closed; try(id, node,
 -- steps) those steps (no id: none any more), false while a friend is linked; button() what the held grenade button does
@@ -34,8 +34,8 @@
 -- again and those it still runs (tools/dressing.lua's left); variant(id, want) store.lua's variant for the class of
 -- this save, false with no why while a friend is linked; rifle(on) whether the skills run with SBO's rifle out;
 -- drone(on) whether Long Shot fires the drone's missile. respec() and respec_price() (wiring.lua's classes.respec and
--- classes.respec_price); trainer() opens Aria's class screen; here() her place's line, or nil and why. look: cape(u, name),
--- grey(v) and skin(on) (trainer/paint.lua's), true when set on her body now. screen() (optional) opens
+-- classes.respec_price); trainer() opens Aria's class screen; here() her place's line, or nil and why. look: cape(u,
+-- name), grey(v) and skin(on) (trainer/paint.lua's), true when set on her body now. screen() (optional) opens
 -- the class tree screen: true, or false and why. Without it sbo class screen answers the use line.
 local Classes=require('fight.classes.classes')
 local Page=require('fight.classes.ui.page')

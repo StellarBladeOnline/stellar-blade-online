@@ -21,8 +21,8 @@ function Page.tools(t,class)
     if Classes.dresses(class.id) then names[#names+1]=t.field_dressing end
     return table.concat(names,', ')
 end
--- o: state() (choice.lua's), online() (optional): true on the Online save, where No class is gone once a class is picked
--- (Schizo, 17 December).
+-- o: state() (choice.lua's), online() (optional): true on the Online save, where No class is gone once a class is
+-- picked (Schizo, 17 December).
 function Page.new(o)
     local self={}
     function self.title(w)

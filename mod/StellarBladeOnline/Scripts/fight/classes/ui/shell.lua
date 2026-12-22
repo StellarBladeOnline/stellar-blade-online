@@ -199,8 +199,8 @@ function Shell.new(o,def)
         kit.sound('open')
         log(def.name..': open')
     end
-    -- at_once: hidden now (sbo off, the view gone), else after the close's fade. under: it stays below the other screen,
-    -- which holds the input by now, until that one's fade in is over.
+    -- at_once: hidden now (sbo off, the view gone), else after the close's fade. under: it stays below the other
+    -- screen, which holds the input by now, until that one's fade in is over.
     function self.close(why,at_once,under)
         if not open then return end
         open=false

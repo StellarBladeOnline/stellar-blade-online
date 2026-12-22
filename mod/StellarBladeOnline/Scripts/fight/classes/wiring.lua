@@ -49,17 +49,18 @@
 -- sp_class) and gives its XP back (progress/respec.lua). Lieutenant Aria offers it; SP off refuses it as seeds_off.
 -- Lieutenant Aria (trainer/aria.lua) stands in SBO Xion on a coop save and in Online with its record: a display body
 -- painted navy and teal (trainer/paint.lua). Her spot (export class_spot: hint and press, for main/input.lua's
--- M.SPOTS) starts her talk, whose first row opens the class screen, as sbo class trainer does. classes.tick ticks her; class_rows.tick ticks her after sbo off, so the body leaves.
--- class_rows is there with the native link only: without it the body is swept at the next Lua load or map change.
--- Her place is Aria.AT (Schizo's, 15 December): sbo class trainer here moves her until the mod reloads.
--- The pause menu's Online page lists Classes in its left list (export class_block, main/input.lua): its row opens the
--- class tree screen once SB closed the pause menu, on any map, so steps and variants are bought anywhere; the class
--- still changes only at Aria. Back on a screen opened there asks the closet's pause_open_equip for the pause menu
--- again, then enters the Online page on Classes (ui/kit/pause_tab.lua's enter_online) once SB shows a tab.
--- SB's own Skills page (the pause menu's tab 5) shows a 'Class Tree' key hint beside SB's hints while a class is
--- played (ui/skills_entry.lua, built with the screen): C (main/keys.lua through the export class_skills_key) or R3 (the
--- closet's pad_bits) closes the pause menu and opens the screen. Back on a screen opened there opens the pause menu on
--- the Skills page again through the native part's sbo_class_open_skills (native/src/fight/classes/skills_open.h).
+-- M.SPOTS) starts her talk, whose first row opens the class screen, as sbo class trainer does. classes.tick ticks her;
+-- class_rows.tick ticks her after sbo off, so the body leaves. class_rows is there with the native link only: without
+-- it the body is swept at the next Lua load or map change. Her place is Aria.AT (Schizo's, 15 December): sbo class
+-- trainer here moves her until the mod reloads. The pause menu's Online page lists Classes in its left list (export
+-- class_block, main/input.lua): its row opens the class tree screen once SB closed the pause menu, on any map, so steps
+-- and variants are bought anywhere; the class still changes only at Aria. Back on a screen opened there asks the
+-- closet's pause_open_equip for the pause menu again, then enters the Online page on Classes (ui/kit/pause_tab.lua's
+-- enter_online) once SB shows a tab. SB's own Skills page (the pause menu's tab 5) shows a 'Class Tree' key hint beside
+-- SB's hints while a class is played (ui/skills_entry.lua, built with the screen): C (main/keys.lua through the export
+-- class_skills_key) or R3 (the closet's pad_bits) closes the pause menu and opens the screen. Back on a screen opened
+-- there opens the pause menu on the Skills page again through the native part's sbo_class_open_skills
+-- (native/src/fight/classes/skills_open.h).
 return {
 uses={'characters','closet','fight.gunmode','fight.tiers','online.entry','online.lobby','online.modes.race',
     'online.modes.sp','story.escalation','story.replay','world.raids'},

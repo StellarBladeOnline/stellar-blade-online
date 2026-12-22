@@ -1,11 +1,12 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- fight/classes/ui/choice/view.lua: Lieutenant Aria's class screen, model.lua drawn over the whole screen in the look of
--- SB's own pages (shell.lua): the 8 classes under their pairs on the left, the class in focus in the middle (its emblem
--- in SB's rings, what it does, its 4 active and its 4 passive skills, dim while they are not in the game yet), the class
--- played, the steps of the class in focus with its self-heal and the buttons on the right. One lit frame moves to the focus, a thin one shows what the mouse is over. A click on a class shows it, a click
--- on a button presses it. Select does nothing for ARM s after the open (the Select that opened it).
+-- fight/classes/ui/choice/view.lua: Lieutenant Aria's class screen, model.lua drawn over the whole screen in the look
+-- of SB's own pages (shell.lua): the 8 classes under their pairs on the left, the class in focus in the middle (its
+-- emblem in SB's rings, what it does, its 4 active and its 4 passive skills, dim while they are not in the game yet),
+-- the class played, the steps of the class in focus with its self-heal and the buttons on the right. One lit frame
+-- moves to the focus, a thin one shows what the mouse is over. A click on a class shows it, a click on a button presses
+-- it. Select does nothing for ARM s after the open (the Select that opened it).
 local Model=require('fight.classes.ui.choice.model')
 local Shell=require('fight.classes.ui.shell')
 local Art=require('fight.classes.ui.art')
@@ -38,7 +39,8 @@ local GLOW,RING={},{}
 for pair,c in pairs(Art.ROLE) do
     GLOW[pair],RING[pair]={R=c.R,G=c.G,B=c.B,A=0.8},{R=c.R,G=c.G,B=c.B,A=0.5}
 end
--- o: shell.lua's, with model (model.lua's), words(), pictures (pictures.lua's), back() (run after a close by Back only).
+-- o: shell.lua's, with model (model.lua's), words(), pictures (pictures.lua's), back() (run after a close by Back
+-- only).
 function View.new(o)
     local kit,model,pictures,now=o.kit,o.model,o.pictures,o.now
     local self={}
