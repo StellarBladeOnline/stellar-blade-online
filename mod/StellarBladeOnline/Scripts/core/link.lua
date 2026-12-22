@@ -1136,6 +1136,7 @@ function Link.new(folder,fs)
             local key=line:find('^engine=') and line:gsub(' items=%d+ ',' items=# ',1) or line
             -- The world tiers' tw= holds the metres to each raised enemy: it moves with every step.
             if line:find('^tiers=') then key=line:gsub(' tw=%S+',' tw=#',1) end
+            if line:find('^burst=fault') then key='burst=fault' end -- EVE's HP behind it move in every fight.
             now[key]=true
             if not seen[key] and not line:find('^peer=') and not line:find('^member=') and not line:find('^fight=')
                 and not line:find('^mate=') and not line:find('^vit=')

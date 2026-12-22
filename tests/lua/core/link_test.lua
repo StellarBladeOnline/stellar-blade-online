@@ -1662,6 +1662,13 @@ for _,value in ipairs({'fault','off'}) do
     for _,line in ipairs(fresh.changes()) do said=said or line=='burst='..value end
     assert(said,'burst='..value..' is logged')
 end
+-- After a fault EVE's HP still follow the word: the fault is logged once, not each HP.
+files[STATUS]=HEAD..'friend=1 0 Kaanta\nburst=fault hp=900/1000\n'
+fresh.changes()
+files[STATUS]=HEAD..'friend=1 0 Kaanta\nburst=fault hp=850/1000\n'
+for _,line in ipairs(fresh.changes()) do
+    assert(not line:find('^burst='),'a new HP after a fault stays out of the log')
+end
 -- The passives' line behind it: her shield, the rows and the enemies' metres move it four times a second in a fight.
 for _,value in ipairs({'on shield=120/300 rows=9101002 near=3,14b','-','unread','off'}) do
     files[STATUS]=HEAD..'friend=1 0 Kaanta\npassive='..value..'\n'

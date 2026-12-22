@@ -86,7 +86,9 @@ int main() {
   assert(line(State::on, 0, shown) == "burst=0/1600 open=0 cool=-,-,-,-");
   assert(line(State::on, 1001, shown) == "burst=-"); // Lua did not poll.
   assert(line(State::fault, 0, shown) == "burst=fault" && line(State::off, 0, shown) == "burst=off");
-  assert(health(299, 1000) == " hp=299/1000" && health(0, 1000) == " hp=0/1000" && health(0, 0).empty());
+  assert(health(State::on, 299, 1000) == " hp=299/1000" && health(State::on, 0, 1000) == " hp=0/1000");
+  assert(health(State::fault, 299, 1000) == " hp=299/1000"); // The passives and Field dressing work on.
+  assert(health(State::on, 0, 0).empty() && health(State::off, 299, 1000).empty());
   assert(is_open(1.0f) && is_open(2.0f) && !is_open(0.0f) && !is_open(0.9f)); // FUN_141a64f60's own test.
   return 0;
 }

@@ -285,8 +285,8 @@ down.
 
 `passives/engine.lua` looks every 250 ms. It takes EVE's HP from the native status, where the `burst=` line ends in
 `hp=<HP>/<max HP>`. The native part reads them every 250 ms with the read that the partner card uses (`fight::vitals`),
-also while no Burst button is the class's. The word is missing while there is no EVE, after `sbo off` and after a fault
-of the Burst part. Field dressing does not start then.
+also while no Burst button is the class's and after a fault of the Burst part. The word is missing while there is no EVE
+and after `sbo off`. Field dressing does not start then.
 
 ## The passives
 
@@ -402,8 +402,9 @@ cooldown to nearly its whole `CoolTime`. `burst/watch.lua` then calls `use.burst
 the skill cannot start by then, as when EVE went down in that moment, the Burst is gone and one log line says why. The
 status file's line `burst=<gauge>/<max> open=<0|1> cool=<a>,<b>,<c>,<d>` has the gauge and the four cooldowns in
 seconds, `-` for a command that gives none. EVE's HP follow as `hp=<HP>/<max HP>`, for
-[Field dressing](#field-dressing). It is `burst=-` with the HP while nothing polls, `burst=fault` after a fault and
-`burst=off` after `sbo off`. After a fault every button is EVE's own until the game restarts. The wheel works on.
+[Field dressing](#field-dressing) and the passives. It is `burst=-` with the HP while nothing polls, `burst=fault` with
+the HP after a fault and `burst=off` after `sbo off`. After a fault every button is EVE's own until the game restarts.
+The wheel and the passives work on.
 
 While one button is the class's and that line says `open=0`, Lua puts SB's row `Eve_ModeOpen_Burst_Eff` (8000404) on
 EVE, every 2 s at most and not while she is down or in a cutscene.

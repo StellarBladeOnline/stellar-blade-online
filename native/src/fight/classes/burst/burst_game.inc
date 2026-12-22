@@ -74,9 +74,9 @@ void burst_pass() {
   say(text);
 }
 
-// sbo-status.txt's burst line (burst.h's line), off after sbo off too. While it is on EVE's HP follow, with no poll too:
-// fight::vitals' read of our FSBActor (ReadProcessMemory, which fails instead of faulting) at most every 250 ms, as gun
-// mode's copy of it (fight/gunmode/life_worker.inc). The passive line follows it.
+// sbo-status.txt's burst line (burst.h's line), off after sbo off too. Until then EVE's HP follow, with no poll and
+// after a fault too: fight::vitals' read of our FSBActor (ReadProcessMemory, which fails instead of faulting) at most
+// every 250 ms, as gun mode's copy of it (fight/gunmode/life_worker.inc). The passive line follows it.
 std::string burst_status() {
   namespace cb = sbo::class_burst;
   const cb::State state = !game_pinned || blocked ? cb::State::off : burst_faulted ? cb::State::fault : cb::State::on;
@@ -85,13 +85,13 @@ std::string burst_status() {
   shown.gauge = burst_gauge, shown.most = burst_most, shown.open = burst_open;
   for (size_t i = 0; i < cb::kButtons; ++i)
     shown.left[i] = burst_left[i];
-  if (state == cb::State::on && now >= burst_health_next) {
+  if (state != cb::State::off && now >= burst_health_next) {
     sbo::Vitals v{};
     const bool read = fight::vitals(base, rpm, v);
     burst_hp = read ? v[sbo::vital::hp] : 0, burst_hp_most = read ? v[sbo::vital::max_hp] : 0;
     burst_health_next = now + 250;
   }
-  return cb::line(state, read_at ? now - read_at : UINT64_MAX, shown) +
-         (state == cb::State::on ? cb::health(burst_hp, burst_hp_most) : std::string()) + "\n" + passive_status();
+  return cb::line(state, read_at ? now - read_at : UINT64_MAX, shown) + cb::health(state, burst_hp, burst_hp_most) +
+         "\n" + passive_status();
 }
 } // namespace sbo::pose
