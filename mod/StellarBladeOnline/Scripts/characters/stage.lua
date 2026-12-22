@@ -86,10 +86,14 @@
 -- row with hide_face has her head in her body mesh, which a hidden body would hide: no follower then. body() answers
 -- false there, so the closet dresses nothing on her. SB's write on MeshBody gets the row's body and materials back (her
 -- own outfit stays, one log line a suit). The tick puts her materials back when SB's colour painted her slots. The tick
--- hides MeshBody again when something else showed it. A move that fails is logged once and not tried again on that
+-- hides MeshBody again when something else showed it. It hides EVE's fringe and ponytail again where the row hides
+-- them: the Equipment page's open FUN_141db6680 calls FUN_141dc1120 (0x141db6ec4) after the rebuild (0x141db6ea3),
+-- which shows each part no worn piece covers with SetHiddenInGame (FUN_14410e1a0, call at 0x141dc15e8). Seen in game on
+-- 2026-12-21: EVE's fringe over Raven's hair on the page. The page tick FUN_141db2960 calls it too (0x141db2a7b). Build
+-- 26123051. A move that fails is logged once and not tried again on that
 -- mesh. Cost while fit mode holds and SB's menu is open: four reads a Stage.READ s in the frame (each frame under a
--- closet look) and after each dress of MeshBody (each component's mesh and its address), MeshBody's overrides and
--- hidden flag a tick. A row with skin adds the follower's mesh and overrides by address a tick while it shows a look;
+-- closet look) and after each dress of MeshBody (each component's mesh and its address), MeshBody's overrides, its
+-- hidden flag and those of EVE's two hair parts a tick. A row with skin adds the follower's mesh and overrides by address a tick while it shows a look;
 -- its slots are read only after a change. With the menu closed: no read in the frame, the menu flag a tick. SB's own
 -- dress already writes option 0 on MeshBody (0x1424c189f): the hidden leader ticks as it did.
 -- The neck band (her report and her choice, 2026-12-09). EVE's suits start on EVE's face ring: her face draws her neck
@@ -669,7 +673,7 @@ function Stage.new(o)
         if not p then return end
         open=true -- SB's rebuild comes from its menu.
         local row=Roster.get(want)
-        local f={at=at,id=want,body=p.body}
+        local f={at=at,id=want,body=p.body,hair={fringe=p.fringe,ponytail=p.ponytail}}
         -- Plan C in Coop (review of her test, D1): a Lily row shows what the game shows for the suit SB equips now
         -- (kept: SB's rebuild and its record): her cut of it, else her own outfit; a suit never goes on the follower.
         local lily=o.coop~=nil and o.coop()==true and row.of=='lily'
@@ -893,6 +897,12 @@ function Stage.new(o)
         local f=fitting
         local b=f and valid(f.body)
         if not b then return end
+        for k,h in pairs(f.hair) do
+            if put and put[k].hidden and valid(h) and h.bHiddenInGame~=true then
+                h:SetHiddenInGame(true,false)
+                if not f.haired then f.haired=true; log("stage: SB showed EVE's hair on "..f.id..': hidden again') end
+            end
+        end
         if not f.c then
             local m=valid(b.SkeletalMesh)
             if not (m and U.address(m)==f.row_at) or sig(b)==f.sig then return end
