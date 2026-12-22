@@ -121,14 +121,14 @@ The files in `mod/StellarBladeOnline/Scripts/closet/equip/` put the closet on th
 | File | Holds |
 | --- | --- |
 | `equip/rows.lua` | Our rows for SB's Nano Suit and Earring lists and our tiles for its Hair Salon grid, with their text, the filter applied to our rows only |
-| `equip/list.lua` | Our rows in SB's Nano Suit and Earring lists: copies of SB's row object with DataIndex -1 after SB's rows, added again once after SB rebuilds the list. A row reads its icon only once it is drawn or one page from the last drawn row; until then it shows its slot's glyph |
+| `equip/list.lua` | Our rows in SB's Nano Suit and Earring lists: copies of SB's row object with DataIndex -1 after SB's rows, added again once after SB rebuilds the list. A row reads its icon only once it is drawn or one page from the last drawn row; until then it shows its slot's glyph. One entry widget of the list is walked, a few milliseconds a frame, for the game's grade stars and the row's picture. The other entries are read at the places that walk found |
 | `equip/salon.lua` | Our hair tiles in SB's Hair Salon grid after SB's styles, with an inert index past SB's own |
 | `equip/studio.lua` | The studio EVE on the Equipment page (`BP_Studio_GameMenu_C`), dressed with the closet's look through a dress and head part of its own. Under a worn `sbo character` row it dresses the characters module's follower (`M.character_stage_body`) in place of `Mesh_Body`. No file, no watchdog |
 | `equip/buttons.lua` | Our Exterior icons Head, Torso, Arms, Hips, Legs and Body under SB's seven, each shown only when its region has pieces |
 | `equip/region_list.lua` | A region's page or the Custom sort: our own instance of SB's list widget in SB's list box, each slot's None row then its pieces. Icons are read from the first drawn row to two pages on, again at each scroll |
 | `equip/hints.lua` | A line of the game's key hints above its hint bar: the studio camera's keys and the closet's sort |
 | `equip/detail.lua` | Our row's or tile's name in SB's detail panel. SB's text goes back when the cursor leaves |
-| `equip/widget.lua` | The widget reads the Equipment page's files share: a named widget by its property, the Images of a widget's tree |
+| `equip/widget.lua` | The widget reads the Equipment page's files share: a named widget by its property, the Images of a widget's tree, the widget at a place (child indices from the tree's root) |
 | `equip/icons.lua` | The icons of our rows and tiles: a preview picture or a glyph imported once as a texture |
 | `equip/page_model.lua` | The closet's pages: Colour and options, a preset's page, the name page, the Yes/No pages, the Shape page and a region page's rows |
 | `equip/page.lua` | The page's controller: hover, select and wear on our rows and tiles, the favourite key, the Colour key, the page stack, the native hold, camera mode and preview pictures |

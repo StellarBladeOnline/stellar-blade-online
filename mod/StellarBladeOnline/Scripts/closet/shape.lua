@@ -119,7 +119,7 @@ function Shape.new(o)
         return names[text]
     end
 
-    -- A worn part's morph names (none while its component is gone, read again once it is there).
+    -- A worn part's morph names (none while its component is gone or holds no mesh, read again once it is there).
     local function morphs(part)
         if not part.c then return {} end
         local path=part.mesh or ''
@@ -132,6 +132,10 @@ function Shape.new(o)
                 end)
                 return out
             end)
+            if not read then
+                local seen,on=pcall(function() return U.valid(part.c.SkeletalMesh)~=nil end)
+                if seen and not on then return {} end
+            end
             if not read then log('shape: the morph names of '..path..' not read: '..tostring(list)) end
             names_of[path]=read and list or {}
         end

@@ -238,13 +238,15 @@ local function headed(w, h)
     return w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
         clock = function() return w.now end, head = h})
 end
-local function with_head(f)
+local function with_head(f, more)
     with_packs(function(w)
         local Fits = require('closet.fits')
         w.assets[HAIR] = mesh(HAIR, 2)
         local hair = {UniqueFitID = 'h.hair', DisplayName = 'Hair', Slot = 'Hair', File = '~mods\\H\\h.dekcns.json',
             Variants = {{Mesh = HAIR, HiddenMats = {}}}, UserConfigs = {MaterialToggles = {}}}
-        Fits.use({['p.suit'] = pack_item('p.suit'), ['h.hair'] = hair})
+        local all = {['p.suit'] = pack_item('p.suit'), ['h.hair'] = hair}
+        for id, item in pairs(more or {}) do all[id] = item end
+        Fits.use(all)
         local h = fake_head()
         f(w, h, headed(w, h))
     end)
@@ -433,6 +435,41 @@ local tests = {
             studio.MeshBody:SetSkeletalMesh(w.assets[OM]) -- Another writer.
             assert(d.wear(HAIR_ONLY))
             eq(studio.MeshBody.SkeletalMesh.path, OM, "another writer's mesh stays")
+        end)
+    end,
+    -- In game on 21 Dec 2026: BS_37 worn from the closet over CH_P_EVE_46_TypeB, then SB's own CH_P_EVE_36_TypeB
+    -- equipped in the same open menu. The off that follows put CH_P_EVE_46_TypeB back over SB's new suit. The game is
+    -- paused in the menu, so the watchdog never read the change. SUIT is no closet mesh (a Lily cut), then one the
+    -- catalogue holds (EVE's own suit).
+    a_suit_sb_equips_over_a_look_stays = function()
+        local SUIT = '/Game/Art/Character/PC/CH_P_EVE_36/CH_P_EVE_36_TypeB.CH_P_EVE_36_TypeB'
+        local PACK = {{fit = 'p.suit'}}
+        for _, listed in ipairs({false, true}) do
+            for _, after in ipairs({'off', 'head', 'body'}) do
+                with_head(function(w, _, d)
+                    local case = after .. (listed and ', in the catalogue' or '')
+                    w.assets[SUIT] = mesh(SUIT, 5)
+                    assert(d.wear(PACK))
+                    eq(w.eve.Mesh.SkeletalMesh.path, PV1, case .. ': the look is on')
+                    w.eve.Mesh:SetSkeletalMesh(w.assets[SUIT]) -- SB's equip; no tick reads it (paused).
+                    if after ~= 'off' then
+                        assert(d.wear(after == 'head' and HAIR_ONLY or PACK))
+                        eq(d.own(), SUIT, case .. ': her own look is the new suit')
+                    end
+                    if after ~= 'head' then assert(d.off()) end
+                    eq(w.eve.Mesh.SkeletalMesh.path, SUIT, case .. ": SB's new suit stays")
+                    eq(next(w.eve.Mesh.hidden), nil, case .. ': every section shown')
+                end, listed and {['s.suit'] = pack_item('s.suit', SUIT)} or nil)
+            end
+        end
+    end,
+    -- Tachy Mode's suit is no equip: a look taken off under it still gives her own suit back.
+    tachy_mode_never_becomes_her_own_look = function()
+        with_packs(function(w)
+            assert(w.d.wear({{fit = 'p.suit'}}))
+            w.eve.Mesh:SetSkeletalMesh(w.assets[TACHY])
+            assert(w.d.off())
+            eq(w.eve.Mesh.SkeletalMesh.path, OWN, 'her own suit is back')
         end)
     end,
     -- Review of 3316d707: a wear over Dress.SLOW logs its phases in order; a fast one logs nothing.
@@ -1984,6 +2021,39 @@ local tests = {
         in_world = true
         d2.restore()
         ok(asked > 0, 'the catalogue asked in a world') eq(w.eve.Mesh.SkeletalMesh.path, KS, 'the kept look worn')
+    end,
+    -- Measured in game (a click that wore SBO_Hazel_Body: 'loads 87.0'; a click that took a suit off: 111 ms, no lap
+    -- in it): an asset of a mod pak that is not in memory was looked for by the walk of the object array before and
+    -- after LoadAsset (25 to 35 ms each). Both looks go by the engine's name hash once core/unreal.lua's object_at can
+    -- tell, and the asset still loads through the registry's GetAsset. A slow take-off names its parts.
+    a_pack_asset_not_in_memory_is_never_walked_for = function()
+        local w = world()
+        local U = require('core.unreal')
+        local walks, find, now = 0, StaticFindObject, w.Dress.now
+        local memory = {} -- What is loaded: her own suit and the pack's mesh are not.
+        U.controller = function() return 'pc' end
+        U.object_at = function(p, pc) eq(pc, 'pc') return memory[p], true end
+        StaticFindObject = function(p)
+            if p == '/Script/AssetRegistry.Default__AssetRegistryHelpers' then
+                return {GetAsset = function(_, d) memory[d.ObjectPath] = w.assets[d.ObjectPath]; return memory[d.ObjectPath] end}
+            end
+            if p:find('^/Game/') then walks = walks + 1 end
+            return find(p)
+        end
+        local good, why = pcall(function()
+            eq(w.Dress.resolve(KS), w.assets[KS], 'loaded through GetAsset') eq(walks, 0, 'no walk')
+            eq(w.Dress.resolve(KS), w.assets[KS], 'then in memory') eq(walks, 0)
+            assert(w.d.wear({{fit = 'AiK_CH46_xSH_14462'}}))
+            memory[OWN] = nil -- Her own suit went while the closet's was on.
+            local t = 0
+            w.Dress.now = function() t = t + 0.02; return t end
+            assert(w.d.off())
+            eq(w.eve.Mesh.SkeletalMesh.path, OWN, 'her own suit back') eq(walks, 0, 'no walk for it')
+            ok(table.concat(w.log, '\n'):find('dress: her own look back took %d+%.%d ms: loads %d+%.%d, set %d+%.%d, materials'),
+                table.concat(w.log, '\n'))
+        end)
+        StaticFindObject, w.Dress.now = find, now
+        if not good then error(why, 0) end
     end,
     -- (review of a restore pass): a path the game does not have is kept as gone for the Lua load.
     -- No synchronous load asks it again (each ask was a walk, a LoadAsset and a walk again), one line says it. A class

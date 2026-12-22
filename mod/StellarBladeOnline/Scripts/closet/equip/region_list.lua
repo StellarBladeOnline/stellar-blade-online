@@ -1207,8 +1207,9 @@ function RegionList.new(o)
         local walk=not lk.imgs and not List.known(entry,log)
         if walk and not room() then lk.due=true; return true end
         local t1=clock()
-        List.lit(entry,icon,lk,log)
+        local n=List.lit(entry,icon,lk,log,true)
         if walk then walked(t1) end
+        if n==nil then lk.due=true; return true end -- Its walk goes on.
     end
     -- Stars (closet/equip/list.lua List.stars): each drawn entry of our list hides SB's grade stars once a set of drawn
     -- entries (cur.gen); one line a Lua load says how many star Images an entry had. true while entries are left.
@@ -1218,13 +1219,14 @@ function RegionList.new(o)
         for _,e in ipairs(displayed(lv)) do
             local at=address_of(e)
             if at~=nil and cur.starred[at]~=gen then
-                -- An entry's first walk is about 2 to 4 ms: the next entry waits for the next tick once the tick's walks
-                -- reach RegionList.BUDGET (room).
+                -- The first walk of an entry class runs in steps (List.stars paced): the entry waits for its end. The
+                -- next entry waits for the next tick once the tick's walks reach RegionList.BUDGET (room).
                 if not room() then return true end
                 local t1=clock()
                 cur.starred[at]=gen
-                local _,found=List.stars(e,true,nil,log)
+                local n,found=List.stars(e,true,nil,log,true)
                 walked(t1)
+                if n==nil then cur.starred[at]=nil; return true end
                 once(found>0 and ("region list: SB's grade stars hidden on our entries (%d Image(s) an entry)"):format(
                     found) or "region list: no grade_<n> Image in our entry: SB's stars stay (sbo closet debug on "..
                     'dumps it)')

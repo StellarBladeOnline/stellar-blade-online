@@ -1394,6 +1394,50 @@ return run('region_list', {
         for _, m in ipairs(spy.logs) do if m:find('(after a picture)', 1, true) then said = said + 1 end end
         eq(said, 1, 'one line a Lua load')
     end,
+    -- Measured in game (54 to 65 ms for the first walk of one entry of SB's class): on our own list too the walk runs in
+    -- steps of List.BUDGET, one a tick here, and once for the class; every entry hides its stars in the end.
+    a_long_entry_walk_is_cut_over_ticks = function()
+        F.reset()
+        require('closet.debug').on = false
+        local p = F.page({})
+        local now, walked, longest = 0, 0, 0
+        local clock, places = List.clock, List.PLACES
+        List.clock, List.PLACES = function() return now end, {}
+        local good, why = pcall(function()
+            local r = make(p, {clock = function() return now end, icon = function() return nil end})
+            r.open('custom', {{id = 'custom:1', text = 'One', fit = 'f1'}, {id = 'custom:2', text = 'Two', fit = 'f2'}})
+            local lv = ours(p).ListView_Inven
+            local class = F.obj('WB_Entry_C')
+            local grades, shown = {}, {}
+            for i = 1, 2 do
+                local root, all = F.panel('Overlay'), {}
+                all[1] = root
+                for k = 1, 60 do all[#all + 1] = F.panel('Pad' .. k); root:AddChild(all[#all]) end
+                grades[i] = F.panel('Image_Grade')
+                grades[i].Brush = {ResourceObject = F.obj('grade_3')}
+                root:AddChild(grades[i])
+                for _, w in ipairs(all) do
+                    local count = w.GetChildrenCount
+                    function w:GetChildrenCount() walked, now = walked + 1, now + 0.0005; return count(self) end
+                end
+                shown[i] = F.obj('Entry', {item = lv.items[i], IsHovered = function() return false end,
+                    GetClass = function() return class end, WidgetTree = F.obj('WidgetTree', {RootWidget = root})})
+            end
+            function lv:GetDisplayedEntryWidgets() return shown end
+            lv.select(nil) -- The name walk of a selected entry is not measured here.
+            for _ = 1, 25 do
+                now = now + 0.1
+                local t0 = now
+                r.tick(true)
+                longest = math.max(longest, now - t0)
+            end
+            eq(grades[1].vis, 2, "the first entry's stars Hidden") eq(grades[2].vis, 2, 'the second one\'s')
+            eq(walked, 61, 'one entry walked')
+            ok(longest <= 0.0051, ('the longest tick %.1f ms'):format(longest * 1000))
+        end)
+        List.clock, List.PLACES = clock, places
+        if not good then error(why, 0) end
+    end,
     -- Stars: an entry's first walk costs (2 to 4 ms in game, 3 ms a walk here): a tick stops at RegionList.BUDGET after
     -- one entry; the next ticks read on (no rest) until every drawn entry hid its stars. No icon here: no regen, the
     -- first set of drawn entries still hides its stars.
