@@ -352,6 +352,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'world/maps/sboxion/engine', 'world/maps/sboxion/recover',
                               'world/maps/sboxion/sboxion', 'world/maps/sboxion/rooms/list',
                               'world/maps/sboxion/rooms/rooms', 'world/maps/sboxion/tetrapod',
+                              'world/maps/sboxion/leftover',
                               'closet/cns_import', 'closet/commands', 'closet/dress', 'closet/fits', 'closet/json',
                               'closet/slots', 'closet/ui/model', 'closet/ui/probe',
                               'closet/colour', 'closet/shape', 'closet/thumbs', 'closet/packs', 'closet/options',
