@@ -314,7 +314,8 @@ int main() {
                {"FieldHeal", "Item/P_Item_Heal_Effect"}};
   const std::map<std::string, float> actions = {{"Field", 8}, {"BreakerStun", 1}, {"BreakerStunElite", 1}};
   // The passives' rows that stay on EVE without an end (LifeType Infinite), all others end by themselves.
-  const std::set<std::string> stays = {"SecondWind", "OnKill", "OnHit", "OnHurt", "Guard", "Power", "PowerGun", "Speed"};
+  const std::set<std::string> stays = {"SecondWind", "OnKill", "OnHit",    "OnHurt",
+                                       "Guard",      "Power",  "PowerGun", "Speed"};
   std::set<std::string> stay_flags;
   std::map<std::string, float> reduce;
   for (size_t i = filters; i < kClassesRows; ++i) {

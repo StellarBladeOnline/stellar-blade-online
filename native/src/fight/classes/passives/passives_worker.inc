@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there). After worker.inc: its rpm, base and game_pinned.
-// What the class passives read (fight/classes/passives/passives.h): a pass on the worker while Lua polls, the events for
-// that poll on the game thread and the status line's text. All reads go through rpm, so nothing here can fault.
+// What the class passives read (fight/classes/passives/passives.h): a pass on the worker while Lua polls, the events
+// for that poll on the game thread and the status line's text. All reads go through rpm, so nothing here can fault.
 
 namespace sbo::pose {
 namespace {
