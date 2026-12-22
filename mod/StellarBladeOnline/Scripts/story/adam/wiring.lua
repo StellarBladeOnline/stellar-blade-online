@@ -17,6 +17,7 @@
 -- The page's Start asks the SBO server to start the mission (story.escalation's start). Only Eidos 7 (mission 1) is
 -- asked: the other missions have no start in the mod yet (MIS-1). Once the server started the run, story.replay's
 -- online() writes the Online save again as Eidos 7's start and SB reloads it from the zone EVE stands in.
+local screens -- new's: makes his talk box and his missions screen with their kit groups, for the build step.
 return {
 uses={'fight.classes','story.escalation','story.replay'},
 exports={'adam','adam_talk','adam_page','adam_spot'},
@@ -102,10 +103,9 @@ local talk=require('story.adam.talk.talk').new({speak=speak,words=M.words,class=
     end,
     squad=function() return false,M.words().adam.talk.squad_off end,
     say=M.tell,now=os.clock})
-local box=nil -- ui/talk_box.lua's, made at the first tick with the kit (main/ui.lua makes it after every new).
+local box=nil -- ui/talk_box.lua's, made by the build step screens (none without the kit).
 local function noop() end
 local function missions_open() return screen~=nil and screen.is_open() end
-local new_screen -- Makes the missions screen: below, once his page's calls are there.
 M.adam_talk={is_open=function() return missions_open() or box~=nil and box.is_open() end,
     close=function()
         if screen then screen.close() end
@@ -120,11 +120,6 @@ M.adam_talk={is_open=function() return missions_open() or box~=nil and box.is_op
         if box then box.nav(w) end
     end,
     tick=function()
-        if not box and M.kit then
-            box=require('story.adam.ui.talk_box').new({kit=M.kit,talk=talk,words=M.words,log=log,now=os.clock,
-                fighting=fighting,away=away})
-            screen=new_screen()
-        end
         if M.off then return M.adam_talk.stop() end
         if screen then screen.tick() end
         if box then box.tick() end
@@ -258,10 +253,12 @@ local function emblem(name)
 end
 local Art=require('story.adam.ui.missions.art')
 Keep.want(Art.paths())
-function new_screen()
+function screens()
+    box=require('story.adam.ui.talk_box').new({kit=M.kit,talk=talk,words=M.words,log=log,now=os.clock,
+        fighting=fighting,away=away})
     calls.words,calls.me=M.words,function() return M.link and M.link.me() end
     calls.class=function() return M.classes.state() end
-    return require('story.adam.ui.missions.view').new({kit=M.kit,keep=Keep,words=M.words,log=log,now=os.clock,
+    screen=require('story.adam.ui.missions.view').new({kit=M.kit,keep=Keep,words=M.words,log=log,now=os.clock,
         model=require('story.adam.ui.missions.model').new(calls),fighting=fighting,away=away,say=M.tell,emblem=emblem,
         warm=function() return M.off~=true and M.online()==true end,
         load=function(path) return body_game().load({path=path,asset=true}) end,
@@ -290,4 +287,7 @@ return require('story.adam.commands').new({
         spot=function() local s=M.adam_spot.at(); return s and s.feet end,log=log})
 end})
 end,
+build={
+screens=function(M,Ui) screens() end,
+},
 }
