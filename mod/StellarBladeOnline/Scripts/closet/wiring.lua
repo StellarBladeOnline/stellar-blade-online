@@ -180,6 +180,8 @@ local studio=Studio.new({pass=closet_pass,stores=comrade_stores,log=log,
     -- characters' follower on SB's menu stage while a worn row shows there (its fit mode), else nil: an off
     -- characters module's stub answers nil, so the closet dresses Mesh_Body as before.
     stage_body=function(a) return M.character_stage_body(a) end,
+    -- A look off that follower: characters shows SB's item on the row again in the same call.
+    stage_off=function(a,empty) return M.character_stage_off(a,empty) end,
     -- What characters puts beside a look there (the worn row's neck band and skin): asked with the look's own assets.
     stage_beside=function(a,mesh,mats) return M.character_stage_beside(a,mesh,mats) end})
 -- Lily, Adam and the Drone in the world (closet/comrade_world.lua): each one's closet choice and own palette on

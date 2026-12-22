@@ -762,6 +762,8 @@ local tests = {
         eq(given.studio.stage_body('studio'), 'follower') eq(given.studio.stage_body('other'), nil)
         M.character_stage_beside = function(a, mesh, mats) return {a, mesh, mats} end
         eq(table.concat(given.studio.stage_beside('studio', 'mesh', 'mats'), ' '), 'studio mesh mats')
+        M.character_stage_off = function(a, empty) return a .. ' ' .. tostring(empty) end
+        eq(given.studio.stage_off('studio', true), 'studio true')
         -- Each comrade (closet/equip/comrades.lua) has a palette of its own on the studio: never EVE's, never another's.
         local seen = {[given.world_tint.colour] = true}
         for _, k in ipairs({'lily', 'adam', 'drone'}) do

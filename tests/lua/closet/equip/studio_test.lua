@@ -1647,6 +1647,27 @@ run('studio_test', {
         ok(w.studio.show(nil))
         eq(path(fol), SB_SUIT, "off leaves the suit characters put since")
     end),
+    -- The look off a follower: characters (o.stage_off) puts on what shows without it inside that call, so no frame
+    -- draws the head alone. The closet gives its own value back only when characters answers false or nothing (off).
+    characters_show_what_a_look_leaves = done(function()
+        for _, answer in ipairs({true, false, 'none'}) do
+            local fol, asked
+            local w = world({stage_body = function(a) return a == fol.owner and fol or nil end,
+                stage_off = function(a, empty)
+                    asked = a
+                    eq(empty, false, 'the follower wore a mesh before')
+                    if answer == true then fol:SetSkeletalMesh(nil) end
+                    if answer ~= 'none' then return answer end
+                end})
+            fol = component(w, w.s1.path .. '.SBOFit_1', w.s1)
+            fol.SkeletalMesh = w.assets[LILY_OWN]
+            ok(w.studio.show(SUIT_LOOK))
+            eq(path(fol), SUIT, 'the look on the follower') ok(asked == nil)
+            ok(w.studio.show(nil))
+            ok(asked == w.s1, 'asked with the studio')
+            eq(path(fol), answer ~= true and LILY_OWN or nil, 'the off, characters answer ' .. tostring(answer))
+        end
+    end),
     -- No worn row (the export answers nil): off after SB's write on Mesh_Body gives her own mesh back, as before.
     no_worn_row_off_gives_her_own_back = done(function()
         local w = world({stage_body = function() return nil end})

@@ -149,8 +149,9 @@ end
 -- (lily_store stands for stores.lily), parts=bool (the PARTS pick, default false), find=fn -> actor|nil (default:
 -- FindAllOf above), sb_mesh=fn(kind, mesh path) (SB's own costume seen on a comrade's body when its stock parts are
 -- read again), stage_beside=fn(studio, mesh path, material paths) -> paths|nil (characters' M.character_stage_beside:
--- what it puts beside a look on its follower), stage_body=fn(studio) -> component|false|nil (characters'
--- M.character_stage_body: the follower that
+-- what it puts beside a look on its follower), stage_off=fn(studio, empty) -> true|false|nil (characters'
+-- M.character_stage_off: closet/dress.lua's look_gone on that follower), stage_body=fn(studio) -> component|false|nil
+-- (characters' M.character_stage_body: the follower that
 -- shows the worn row's outfit while its fit mode holds on the studio; false under a row whose head is in her body,
 -- where the closet dresses nothing), clock}. A comrade with no colour given is left out.
 function Studio.new(o)
@@ -282,7 +283,7 @@ function Studio.new(o)
             toggles=o.toggles,read_parts=o.read_parts})
         dress=Dress.new({log=log,her=live,body=body_of,watch=false,parts=o.parts==true,head=head,fits=o.fits,
             packs=o.packs,toggles=o.toggles,clock=clock,paused=never,busy=function() return nil end,
-            leave_others=fitted})
+            leave_others=fitted,look_gone=o.stage_off})
         for _,c in ipairs(comrades) do c.reset() end
         painted,stock_painted,look_sig,job.on,pend=nil,nil,nil,false,false
         headed,wear_at=nil,-math.huge
@@ -815,8 +816,9 @@ function Studio.new(o)
     end
     -- Measured in game (10 frames of 104 to 290 ms, each the first rest on a preview only row as Lily): what characters
     -- puts beside the look on its follower (o.stage_beside: the worn row's neck band and skin materials) was loaded in
-    -- the frame after the wear. It names them by the look's mesh, so they are asked once that mesh is in. A mesh that is
-    -- late or not in this game is worn by nobody: nothing is asked. True when they joined warm_paths: the warm goes on.
+    -- the frame after the wear. It names them by the look's mesh, so they are asked once that mesh is in. A mesh that
+    -- is late or not in this game is worn by nobody: nothing is asked. True when they joined warm_paths: the warm goes
+    -- on.
     local warm_look,warm_add=nil,nil -- What the warm fit names until characters is asked (or nil) and its warm's add.
     local function beside()
         local f,a=warm_look,live()

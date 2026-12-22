@@ -77,12 +77,14 @@ rows on the same list also go on the character at her height. Leaving the list g
 
 A suit with a cut for the worn Lily row (`characters/cuts.lua`) shows as that cut on the stage body itself. The follower
 that carries the other suits is empty then. A Stellar Closet row goes on the follower. The stage body is hidden under it
-and keeps the cut. Back on one of the game's rows, the follower is empty again and the cut shows. The game writes
+and keeps the cut. Back on one of the game's rows, the closet tells the stage that its look goes
+(`M.character_stage_off`). The stage shows the cut in that same call, so no frame draws her head alone. The game writes
 nothing when the row is the one it dressed last, so the cut does not wait for a write. While a Stellar Closet row shows,
 the stage is read at each frame. In Coop a cut hidden under such a row goes with `sbo character off` and never counts as
 the suit the game put on. A Stellar Closet row previewed after another character's item shows on Lily. Leaving the row
-shows that character again. The row of the worn character's own item (`SB.SBOChar_lily`) shows her own outfit over a cut
-or over another character. An empty follower is the only sign that a closet look went.
+shows her own outfit for a frame, then that character again. The row of the worn character's own item
+(`SB.SBOChar_lily`) shows her own outfit over a cut or over another character. For a worn row whose place under the look
+is a suit of EVE's, the closet puts that suit back itself, since it kept the suit's materials.
 
 Lily's face stops 2.5 to 4.1 cm above the ring where EVE's suits start. Her own body draws her neck there. Under an
 EVE suit each Lily row wears a neck band in its place: her body's skin between her face and that ring, cut by
@@ -110,11 +112,16 @@ values use.
 Lily's cuts, her neck bands and her skin materials come from SBO's own pak. The first suit that needs one asks the
 engine to load it in the background (`characters/ahead.lua`), so the preview holds no frame. The stage keeps what it
 showed until the cut is loaded. The worn row's own outfit and another character previewed whole wait the same way. A
-background load of that pak took 11 to 50 ms in game. The cursor on another row drops the look that waited. While a
-suit's own neck band loads, the row's band shows. While a skin material loads, the slot shows EVE's skin. A Stellar
-Closet row avoids both: the closet asks for the band and the skin (`M.character_stage_beside`) with the row's own mesh
-and materials, then shows the row once all are loaded. It asks nothing for a row whose mesh is not in memory. An asset
-that is not loaded after 1 s is loaded in its frame, as is every asset when the background load cannot be used.
+background load of that pak took 11 to 50 ms in game. The cursor on another row drops the look that waited. A Stellar
+Closet row put on during the wait stays. The cut goes under it once loaded. Another character shows once the row is
+left. While a suit's own neck band loads, the row's band shows. While a skin material loads, the slot shows EVE's skin.
+A Stellar Closet row avoids both: the closet asks for the band and the skin (`M.character_stage_beside`) with the row's
+own mesh and materials, then shows the row once all are loaded. It asks nothing for a row whose mesh is not in memory.
+
+An asset that is not loaded after 1 s is late. The game thread never loads it. A suit whose cut is late shows as a suit
+with no cut: her own outfit in Coop. A character with a late asset is not previewed, so the last look stays. A late neck
+band or skin material is left out. The next preview that needs the asset asks for it again. When the background load
+cannot be used, every asset is loaded in its frame.
 
 A colour from the Colour & options page shows on the previewed suit only when that suit has as many material slots as
 the character's body. Otherwise the suit keeps the colour it had. Hazel's head is part of her body mesh, so she keeps
@@ -272,11 +279,11 @@ The pick reaches other players in two ways:
 | `mod/StellarBladeOnline/Scripts/characters/commands.lua` | The console words |
 | `mod/StellarBladeOnline/Scripts/characters/stage.lua` | A row on the stage EVE's components, the post-hook on SB's rebuild of her (`NotifyBP_SetupTarget`), the hook on SB's dress of her (`ApplyMeshInfo`), the fit mode that moves SB's suits from the stage body onto the follower with the neck band and the row's skin, the fit probe, the menu shows, the native part's calls |
 | `mod/StellarBladeOnline/Scripts/characters/fit.lua` | The follower: a skeletal mesh component that draws a mesh with the pose of the body it follows, tagged `SBOFit` (`SBOFitNeck` for the neck band) |
-| `mod/StellarBladeOnline/Scripts/characters/ahead.lua` | The background loads: asks the engine for assets by path, then tells when each is loaded through |
+| `mod/StellarBladeOnline/Scripts/characters/ahead.lua` | The background loads: asks the engine for assets by path, then tells when each is loaded through and which ones are late |
 | `mod/StellarBladeOnline/Scripts/characters/ui/creator.lua` | The creator's model: entries, tabs, counts, Select and Back, the guards' run |
 | `mod/StellarBladeOnline/Scripts/characters/ui/creator_view.lua` | The creator's screen in the kit |
 | `mod/StellarBladeOnline/Scripts/characters/arrival.lua` | The first Online arrival and the server's stored character |
-| `mod/StellarBladeOnline/Scripts/characters/wiring.lua` | The guards, the exports `character_creator`, `character_look`, `character_block`, `character_roster` (EVE and the roster's ids and names, for the title's Online flow) `character_take` (the character of the slot played from the title, worn after the load), `character_title` (the title's Online flow's stage calls) and `character_frame` (EVE's sword hidden in her hair under a row, then the stage's fit reads, run by main/frame.lua each frame; the fit probe's reads also run without the Steam link), `character_stage_body` (the follower the closet dresses on the menu stage; false under Hazel, where the closet dresses nothing), `character_stage_beside` (the paths of the neck band and skin materials that go beside a closet look on that follower), the tick and stop |
+| `mod/StellarBladeOnline/Scripts/characters/wiring.lua` | The guards, the exports `character_creator`, `character_look`, `character_block`, `character_roster` (EVE and the roster's ids and names, for the title's Online flow) `character_take` (the character of the slot played from the title, worn after the load), `character_title` (the title's Online flow's stage calls) and `character_frame` (EVE's sword hidden in her hair under a row, then the stage's fit reads, run by main/frame.lua each frame; the fit probe's reads also run without the Steam link), `character_stage_body` (the follower the closet dresses on the menu stage; false under Hazel, where the closet dresses nothing), `character_stage_off` (a closet look goes off that follower: the stage shows what is under it in the same call), `character_stage_beside` (the paths of the neck band and skin materials that go beside a closet look on that follower), the tick and stop |
 | `native/src/characters/stage.h` | The stage's enter and leave as a state machine, tested on the host |
 | `native/src/characters/stage_game.inc` | The game calls behind the stage's fault guard |
 | `native/src/characters/stage_worker.inc` | The stage's log lines |
@@ -316,6 +323,8 @@ Log lines in `UE4SS.log` start with `[SBO][CH]`:
   `ApplyMeshInfo` hook missed the dress
 - `stage: <id> in her own outfit (<mesh> is her own suit)`
 - `stage: <mesh> waited <ms> ms for its assets`: the background load of that suit's look on the character
+- `stage: the cut of <mesh> not put on <id>: <cut> cannot be loaded`: the cut is late or not on this PC
+- `stage: <mesh> not previewed as <character> in place of <id>: <asset> cannot be loaded`: the same for her assets
 - `stage: no async load (<reason>): assets load in their frame`, once: the engine's background load cannot be called
 - `<asset> loaded in <ms> ms: LoadAsset <ms>, find <ms>, registry <ms>`: a load in its frame that took over 16 ms
 - `stage: rebuild hook on (the keep holds the studio)`, `stage: dress hook on (the keep holds the studio)`

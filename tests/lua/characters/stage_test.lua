@@ -2171,6 +2171,9 @@ do
         return w,f,s,s.added[1],s.added[2],a
     end
     local function list(t) return table.concat(t,' ') end
+    local function name(p) return p:match('[^.]+$') end
+    -- The closet's own asset, in memory before it wears it: no load of the stage's.
+    local function load_quiet(a,p) return a.arrive(p) end
     local CUT2='/Game/Art/Character/SBO/LilyCuts/lily/CH_P_EVE_09.CH_P_EVE_09'
     local SUIT2='/Game/Art/Character/PC/CH_P_EVE_09/CH_P_EVE_09.CH_P_EVE_09'
     local CUTS={[NEW_BODY]=CUT,[SUIT2]=CUT2}
@@ -2314,6 +2317,291 @@ do
     assert(path(s.MeshBody)==FK.body and s.MeshBody.bHiddenInGame==false and path(s.Mesh_Face_Jali)==FK.face
         and path(c)==nil and #a.sync==0,'Kaya whole, nothing loaded on the game thread: '..list(a.sync))
 
+    -- What draws beside the head: the stage body, the follower, both or none.
+    local function drawn(s,c)
+        local out={}
+        if path(s.MeshBody) and not s.MeshBody.bHiddenInGame then out[#out+1]='body '..name(path(s.MeshBody)) end
+        if path(c) and not c.bHiddenInGame then out[#out+1]='follower '..name(path(c)) end
+        return table.concat(out,' + ')
+    end
+    -- Lily in Coop (or row, or Online) with SB's writes (its dress fires the hook) and the closet's: on(mesh) a look on
+    -- the follower, off(own) taken off as closet/dress.lua does: the stage is asked first (M.character_stage_off), else
+    -- own (the follower's mesh before the look, nil for none) goes back. whole(row) ends the loads of that character's
+    -- assets. shows(what) reads what draws, a frame later or at once.
+    local LOOK='/Game/Mods/SB/BS_60/BS_60.BS_60'
+    local function racing(row,online)
+        local w,f,s,c,band,a=streamed(row or 'lily',CUTS)
+        w.coop=not online
+        w.memory[SUIT_MID.path]=SUIT_MID
+        w.cb(s)
+        a.sync,a.asked={},{}
+        local r={w=w,f=f,s=s,c=c,a=a}
+        function r.sb(mesh) a.preview(mesh); w.dress(s,'EVE',s.MeshBody,0) end
+        function r.on(mesh) c:SetSkeletalMesh(load_quiet(a,mesh),true); c.OverrideMaterials={} end
+        function r.off(own)
+            if f.look_gone and f.look_gone(s,own==nil) then return end
+            c:SetSkeletalMesh(own and load_quiet(a,own) or nil,true)
+            c.OverrideMaterials={}
+        end
+        function r.whole(row)
+            for _,p in ipairs({row.body,row.face,row.hair.mesh,(row.hair.anim:gsub('_C$',''))}) do a.arrive(p) end
+        end
+        function r.shows(what,why)
+            local got=drawn(s,c)
+            assert(got==what,why..': '..(got=='' and 'the head only' or got)..' in place of '..what)
+            assert(#a.sync==0,why..': loaded on the game thread: '..list(a.sync))
+        end
+        return r
+    end
+    local OWN,B='follower '..name(LILYR.body),'body '..name(CUT)
+
+    -- A look put on while SB's cut loads, then taken off: the cut, whether it came in under the look or after it. The
+    -- closet kept her own body as the mesh before the look.
+    for _,late in ipairs({false,true}) do
+        local r=racing()
+        r.sb(NEW_BODY); r.f.frame()
+        r.on(LOOK); r.f.frame()
+        if not late then r.a.arrive(CUT); r.f.frame() end
+        r.shows('follower '..name(LOOK),'The look, the cut in: '..tostring(not late))
+        r.off(LILYR.body)
+        r.shows(late and OWN or B,'The look off, in the same frame')
+        assert(path(r.s.added[2])==(not late and LILYR.neck or nil),'The band under her cut only')
+        r.a.arrive(CUT); r.f.frame(); r.f.tick(); r.f.frame()
+        r.shows(B,'After the look')
+    end
+    -- The closet's row of her own item after that look is such a look too. (Straight over her own outfit it changes no
+    -- mesh: the cut shows for a moment, then the closet puts its row on again.)
+    local r=racing()
+    r.sb(NEW_BODY); r.f.frame()
+    r.on(LOOK); r.f.frame(); r.on(LILYR.body); r.f.frame()
+    r.a.arrive(CUT); r.f.frame(); r.f.frame()
+    r.shows(OWN,'Her own item as a look, the cut in')
+    r.off(LILYR.body)
+    r.shows(B,'Her own item as a look, off')
+
+    -- A look, SB's suit, the same look again before the cut is in: the look stays, the cut waits under it.
+    r=racing()
+    r.on(LOOK); r.f.frame()
+    r.sb(NEW_BODY); r.f.frame()
+    r.off(LILYR.body); r.shows(OWN,"SB's row, its cut not in"); r.f.frame()
+    r.on(LOOK); r.f.frame()
+    r.a.arrive(CUT); r.f.frame(); r.f.frame()
+    r.shows('follower '..name(LOOK),'The same look again')
+    r.off(LILYR.body); r.shows(B,'The same look off')
+    -- The look of before SB's write, not touched since: the cut takes its place, as without a wait.
+    r=racing()
+    r.on(LOOK); r.f.frame()
+    r.sb(NEW_BODY); r.f.frame(); r.shows('follower '..name(LOOK),'The look while the cut loads')
+    r.a.arrive(CUT); r.f.frame(); r.shows(B,'The cut in')
+
+    -- Kaya whole, SB's suit, Kaya again before the cut is in (the same mesh object on MeshBody): Kaya stays.
+    r=racing()
+    r.sb(FK.body); r.f.frame(); r.whole(FK); r.f.frame()
+    r.shows('body '..name(FK.body),'Kaya')
+    r.sb(NEW_BODY); r.f.frame(); r.shows('body '..name(FK.body),'Kaya while the cut loads')
+    r.sb(FK.body); r.f.frame()
+    r.a.arrive(CUT); r.f.frame(); r.f.frame()
+    r.shows('body '..name(FK.body),'Kaya again')
+    assert(path(r.s.Mesh_Face_Jali)==FK.face and held(r.s.MeshBody)==0,"Kaya's head, none of SB's material objects")
+    r.w.worn=nil
+    r.w.cb(r.s)
+    assert(path(r.s.MeshBody)==FK.body,"EVE in SB's item: "..path(r.s.MeshBody))
+
+    -- A look over Kaya, SB's suit under it, off while its cut loads: her own outfit, no load, then the cut.
+    r=racing()
+    r.sb(FK.body); r.f.frame(); r.whole(FK); r.f.frame()
+    r.on(LOOK); r.f.frame()
+    r.sb(NEW_BODY); r.f.frame()
+    r.off(nil); r.shows(OWN,'A look over Kaya off'); r.f.frame()
+    r.a.arrive(CUT); r.f.frame(); r.shows(B,'Then the cut')
+    -- A look off over Kaya's item, her assets not in memory (first preview, or taken by the collector under the look):
+    -- her own outfit until they are in.
+    for _,first in ipairs({true,false}) do
+        r=racing()
+        if first then
+            r.on(LOOK); r.f.frame(); r.sb(FK.body); r.f.frame()
+        else
+            r.sb(FK.body); r.f.frame(); r.whole(FK); r.f.frame()
+            r.on(LOOK); r.f.frame()
+            for _,p in ipairs({FK.body,FK.face,FK.hair.mesh}) do r.a.purge(p) end
+        end
+        r.off(first and LILYR.body or nil)
+        r.shows(OWN,'A look off, Kaya not in memory'); r.f.frame(); r.f.tick(); r.f.frame()
+        r.shows(OWN,'Kaya loads')
+        r.whole(FK); r.f.frame(); r.shows('body '..name(FK.body),'Kaya once she is in')
+    end
+
+    -- Kaya whole, SB's suit loading, a look, its off: her own outfit, then the cut.
+    r=racing()
+    r.sb(FK.body); r.f.frame(); r.whole(FK); r.f.frame()
+    r.sb(NEW_BODY); r.f.frame(); r.on(LOOK); r.f.frame(); r.f.frame()
+    r.off(nil); r.f.frame(); r.shows(OWN,'After Kaya and a look, the cut not in')
+    r.a.arrive(CUT); r.f.frame(); r.shows(B,'Then the cut, after Kaya and a look')
+    -- Kaya's assets come in under a look: she shows after its off.
+    r=racing()
+    r.on(LOOK); r.f.frame(); r.sb(FK.body); r.f.frame()
+    r.off(LILYR.body); r.on(LOOK); r.f.frame()
+    r.whole(FK); r.f.frame(); r.f.frame(); r.shows('follower '..name(LOOK),'Kaya in under a look')
+    r.off(LILYR.body); r.f.frame(); r.shows('body '..name(FK.body),'Kaya after the look')
+    -- Scarlet whole keeps her own material while SB's suit loads.
+    r=racing()
+    r.sb(FS.body); r.f.frame()
+    for _,p in ipairs(r.a.asked) do r.a.arrive((p:gsub('_C$',''))) end
+    r.f.frame(); r.shows('body '..name(FS.body),'Scarlet')
+    r.sb(NEW_BODY); r.f.frame()
+    assert(r.s.MeshBody.OverrideMaterials[FS.materials[1].slot+1].path==FS.materials[1].path and held(r.s.MeshBody)==1,
+        'Her material while the cut loads')
+    -- A cut, a suit with no cut, a suit whose cut loads: her own bones lead, not the first cut's.
+    r=racing()
+    r.a.arrive(CUT2); r.sb(SUIT2); r.f.frame(); r.sb(NEW_HAIR); r.f.frame()
+    r.sb(NEW_BODY); r.f.frame()
+    r.shows(OWN,'Her own outfit while the next cut loads')
+    assert(path(r.s.MeshBody)==LILYR.body,'Her own bones: '..path(r.s.MeshBody))
+    -- SB's write that no frame has read yet when the look goes off: read first.
+    r=racing()
+    r.whole(FK); r.on(LOOK); r.f.frame()
+    r.sb(FK.body); r.off(LILYR.body)
+    r.shows('body '..name(FK.body),"SB's write of Kaya in the same frame")
+    for _,ready in ipairs({true,false}) do
+        r=racing()
+        if ready then r.a.arrive(CUT) end
+        r.on(LOOK); r.f.frame()
+        r.sb(NEW_BODY); r.off(LILYR.body)
+        r.shows(ready and B or OWN,"SB's write of the same frame, the cut in memory: "..tostring(ready))
+    end
+    -- Kaya whole waits under a look: nothing is looked up while the look rests.
+    r=racing()
+    r.sb(FK.body); r.f.frame(); r.whole(FK); r.f.frame()
+    r.on(LOOK); r.f.frame(); r.f.frame()
+    local U,finds=require('core.unreal'),0
+    local object_at=U.object_at
+    U.object_at=function(p,ctx) finds=finds+1; return object_at(p,ctx) end
+    for _=1,5 do r.f.frame() end
+    assert(finds==0,'A look at rest over Kaya: '..finds..' lookups')
+    -- One of Kaya's assets not in after its wait: the look that showed stays, nothing is loaded on the game thread, at
+    -- each preview of her. off gives EVE SB's item.
+    r=racing()
+    r.w.gone[FK.face]=true
+    r.sb(FK.body); r.f.frame()
+    r.a.arrive(FK.body); r.a.arrive(FK.hair.mesh); r.a.arrive((FK.hair.anim:gsub('_C$','')))
+    require('characters.ahead').WAIT=0
+    r.f.frame(); r.f.frame(); r.shows(OWN,'Kaya without her face')
+    r.a.arrive(CUT); r.sb(NEW_BODY); r.f.frame(); r.shows(B,'The next suit')
+    r.sb(FK.body); r.f.frame(); r.f.frame(); r.shows(B,'Kaya without her face again')
+    assert(times(r.w,'stage: SBO_Kaya_Body not previewed as kaya in place of lily: '..name(FK.face)
+        ..' cannot be loaded')==2,r.w.log[#r.w.log])
+    r.w.worn=nil
+    r.w.cb(r.s)
+    assert(path(r.s.MeshBody)==FK.body,"EVE in SB's item: "..path(r.s.MeshBody))
+    -- Another worn row: the closet gives an SB suit back itself, since it kept the suit's materials. Where it would
+    -- leave the follower empty the row's own outfit shows.
+    r=racing('kaya')
+    r.sb(NEW_BODY); r.f.frame(); r.on(LOOK); r.f.frame()
+    assert(r.f.look_gone(r.s,false)==false and drawn(r.s,r.c)=='follower '..name(LOOK),
+        "The suit is the closet's to give")
+    r.off(nil); r.shows('follower '..name(FK.body),'Nothing to give back')
+    assert(r.f.look_gone(r.w.make('/Game/Maps/B/B_P.B_P'),true)==false,'Another stage: not ours')
+    -- Online: a suit with no cut on the follower, a look, a suit whose cut loads, the look off: the cut once it is in.
+    r=racing(nil,true)
+    r.sb(NEW_HAIR); r.f.frame(); r.shows('follower '..name(NEW_HAIR),'Online: a suit with no cut')
+    r.on(LOOK); r.f.frame(); r.sb(NEW_BODY); r.f.frame()
+    r.off(LILYR.body); r.f.frame(); r.shows(OWN,'Online: the look off while the cut loads')
+    r.a.arrive(CUT); r.f.frame(); r.shows(B,'Online: the cut')
+    -- The cut in under the look: it shows at the off.
+    r=racing(nil,true)
+    r.sb(NEW_HAIR); r.f.frame(); r.sb(NEW_BODY); r.f.frame(); r.on(LOOK); r.f.frame()
+    r.a.arrive(CUT); r.f.frame()
+    r.off(NEW_HAIR); r.shows(B,'Online: the cut that came in under the look')
+    -- Her own body, taken by the collector while a cut shows, leads a suit with no cut: asked async too.
+    r=racing(nil,true)
+    r.a.arrive(CUT); r.sb(NEW_BODY); r.f.frame()
+    r.a.purge(LILYR.body)
+    r.sb(NEW_HAIR); r.f.frame(); r.shows(B,'Online: the cut while her own body loads')
+    r.a.arrive(LILYR.body); r.f.frame(); r.shows('follower '..name(NEW_HAIR),'Online: then the suit')
+    r.w.calls={}
+    for _=1,3 do r.f.frame(); r.f.tick() end
+    assert(#r.w.calls==0,'Online, at rest: '..#r.w.calls..' writes')
+    -- Online: a cut that is not on this PC gives the suit itself, with SB's materials.
+    r=racing(nil,true)
+    r.w.gone[CUT]=true
+    r.sb(NEW_BODY); r.f.frame()
+    require('characters.ahead').WAIT=0
+    r.f.frame(); r.shows('follower '..name(NEW_BODY),'Online: no cut on this PC')
+    assert(r.c.OverrideMaterials[1]==SUIT_MID and path(r.s.MeshBody)==LILYR.body,"The suit's material")
+    -- Online: SB dresses her own item over a cut under a look. That cut is gone for good: the next wait never looks for
+    -- it.
+    r=racing(nil,true)
+    r.a.arrive(CUT2); r.sb(SUIT2); r.f.frame(); r.on(LOOK); r.f.frame()
+    r.sb(LILYR.body); r.f.frame()
+    r.a.purge(CUT2)
+    r.sb(NEW_BODY); r.f.frame(); r.shows('follower '..name(LOOK),'Online: the look over her own item')
+    assert(path(r.s.MeshBody)==LILYR.body,'Her own bones: '..path(r.s.MeshBody))
+
+    -- Her own body taken by the collector while a cut or Kaya shows (nothing on the stage wears it): loaded again it is
+    -- another object. Her own outfit then goes on once, by a suit with no cut, by the closet's row of her own item and
+    -- by its off. It was taken for a new write at each frame, for good.
+    r=racing()
+    r.whole(FK); r.sb(FK.body); r.f.frame()
+    r.a.purge(LILYR.body); r.a.arrive(LILYR.body)
+    r.on(LOOK); r.f.frame(); r.w.calls={}
+    for _=1,3 do r.f.frame(); r.f.tick() end
+    r.shows('follower '..name(LOOK),'A look over Kaya, her own body loaded again')
+    assert(#r.w.calls==0,'The look at rest: '..#r.w.calls..' writes')
+    -- The look waits for it, Kaya stays meanwhile. A look taken off before it is in never comes on.
+    for _,left in ipairs({false,true}) do
+        r=racing()
+        r.whole(FK); r.sb(FK.body); r.f.frame()
+        r.a.purge(LILYR.body)
+        r.on(LOOK); r.f.frame(); r.shows('body '..name(FK.body),'Her own body loads under Kaya')
+        if left then r.off(nil) end
+        r.a.arrive(LILYR.body); r.f.frame(); r.f.frame()
+        r.shows(left and 'body '..name(FK.body) or 'follower '..name(LOOK),
+            'Her own body in, the look left: '..tostring(left))
+    end
+    -- So does the next suit: her own look comes back on the stage before its cut goes on.
+    r=racing()
+    r.whole(FK); r.a.arrive(CUT); r.sb(FK.body); r.f.frame()
+    r.a.purge(LILYR.body)
+    r.sb(NEW_BODY); r.f.frame(); r.shows('body '..name(FK.body),'Her own body loads before the cut')
+    r.a.arrive(LILYR.body); r.f.frame(); r.shows(B,'Then the cut, her own body in')
+    for _,by in ipairs({'suit','row','kaya'}) do
+        r=racing()
+        r.a.arrive(CUT); r.whole(FK)
+        r.sb(by=='kaya' and FK.body or NEW_BODY); r.f.frame()
+        r.a.purge(LILYR.body)
+        if by=='suit' then
+            r.sb(NEW_HAIR); r.f.frame(); r.shows(B,'Her own body loads')
+            r.a.arrive(LILYR.body); r.f.frame()
+        else r.a.arrive(LILYR.body); r.on(LILYR.body); r.f.frame() end
+        r.shows(OWN,'Her own outfit, loaded again by '..by)
+        assert(path(r.s.added[2])==nil,'No band on it')
+        r.w.calls={}
+        for _=1,3 do r.f.frame(); r.f.tick() end
+        assert(#r.w.calls==0,'At rest, by '..by..': '..#r.w.calls..' writes, '..tostring(r.w.calls[1]))
+        if by~='suit' then r.off(nil); r.f.frame(); r.shows(by=='row' and B or 'body '..name(FK.body),'Off again') end
+    end
+
+    -- Something shows the stage body as SB writes: hidden again while the cut loads, never drawn over her own outfit.
+    r=racing()
+    r.s.MeshBody.bHiddenInGame=false
+    r.sb(NEW_BODY); r.f.frame(); r.shows(OWN,'The stage body shown by something else')
+
+    -- A cut that is not in after its wait is not loaded on the game thread. Her own outfit shows, as for a suit with no
+    -- cut: after her own outfit, after another cut, under a look and at an equip's rebuild.
+    for _,from in ipairs({'own','cut','look','equip'}) do
+        r=racing()
+        r.w.gone[CUT]=true
+        if from=='cut' then r.a.arrive(CUT2); r.sb(SUIT2); r.f.frame(); r.shows('body '..name(CUT2),'Another cut') end
+        r.sb(NEW_BODY); r.f.frame()
+        if from=='look' then r.on(LOOK); r.f.frame() end
+        require('characters.ahead').WAIT=0
+        r.f.frame()
+        if from=='look' then r.shows('follower '..name(LOOK),'The look'); r.off(LILYR.body); r.f.frame() end
+        if from=='equip' then r.w.cb(r.s); r.a.sync={} end
+        r.shows(OWN,'A cut that never comes in, from '..from)
+        assert(path(r.s.MeshBody)==LILYR.body,'On her own bones: '..path(r.s.MeshBody))
+    end
+
     -- Her skin and her neck band under a closet look: asked async, on once each is in. The row's band shows until the
     -- suit's own one is in. beside names them for the closet's warm (closet/equip/studio.lua), which waits for them.
     local BAND='/Game/Art/Character/SBO/Lily/SBO_Lily_Artemis_Neck_T.SBO_Lily_Artemis_Neck_T'
@@ -2360,6 +2648,25 @@ do
     w.worn=nil
     w.cb(s)
     assert(#f.beside(s,CLOSET)==0,'No fit mode: none')
+    -- A band and a skin material that are not in after their wait: never loaded on the game thread (the closet may know
+    -- them as late too). The row's band and EVE's skin show, said once.
+    for _,gone in ipairs({BAND,OUR}) do
+        local w,f,s,c,band,a=streamed('lily')
+        local look=a.arrive(CLOSET)
+        look.Materials={a.arrive(NEW_MAT),a.arrive(SKIN_MAT)}
+        w.gone[gone]=true
+        a.arrive(gone==BAND and OUR or BAND)
+        c.SkeletalMesh,c.OverrideMaterials=look,{}
+        f.frame()
+        require('characters.ahead').WAIT=0
+        f.frame(); f.frame()
+        assert(#a.sync==0,'Loaded on the game thread: '..list(a.sync))
+        assert(path(band)==(gone==BAND and LILYR.neck or BAND) and held(c)==(gone==OUR and 0 or 1),
+            'The other one is on')
+        local said=gone==BAND and 'stage: '..name(BAND)..' cannot be loaded: lily wears '..name(LILYR.neck)
+            ..' under BS_11' or 'stage: no skin on lily for '..name(SKIN_MAT)..': '..name(OUR)..' cannot be loaded'
+        assert(times(w,said)==1,w.log[#w.log])
+    end
     LILYR.necks,LILYR.skin=necks,nil
     EInternalObjectFlags,EObjectFlags=nil,nil
 end
