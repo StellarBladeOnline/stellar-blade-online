@@ -1164,6 +1164,12 @@ local took
 ok,line,took=w.c.put('raven_47')
 assert(not ok and took==false and line:find('^Stellar Closet has a look on EVE: .+ %(no name yet%)$'),line)
 own_look(w)
+-- The same refusal once the files are in: its reason in the log, once.
+w.memory[RSKIN.path]=nil
+landed(w)
+assert(w.c.put('raven_47') and w.c.loading())
+w.land(); w.c.frame()
+assert(not ends.ok and w.log[#w.log]=='put raven_47 refused: '..ends.line and ends.line:find('no name yet',1,true))
 -- A file that is not on this PC: told after WAIT s, once.
 w=async(bunny_world())
 landed(w)
@@ -1189,6 +1195,7 @@ w.land()
 for _=1,13 do w.now=w.now+0.25; w.c.frame() end
 own_look(w)
 assert(ends.line=='CH_P_EVE_47 is missing on this PC' and w.c.worn()==nil,ends.line)
+assert(count(w,'put raven_47 refused: '..ends.line)==1,'Logged once')
 EInternalObjectFlags,EObjectFlags=nil,nil
 -- A new EVE (a load): the character goes on again once her files are in, the re-put counted once.
 w=async(bunny_world())

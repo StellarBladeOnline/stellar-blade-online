@@ -619,7 +619,11 @@ function Wear.new(o)
         local was_mixed=mixed
         mixed=mix==true
         local ok,why=wear(p,row)
-        if not ok then mixed=was_mixed; log('put '..id..' refused: '..why); return false,why,took end
+        if not ok then
+            mixed=was_mixed
+            if not waited then log('put '..id..' refused: '..why) end -- Else frame() logs it.
+            return false,why,took
+        end
         stopped,fights=false,{}
         sword_find(p)
         for _,rec in ipairs(kept.mats or {}) do
@@ -821,6 +825,7 @@ function Wear.new(o)
             log(string.format('%s: waited %.0f ms for her files',a.id,(clock()-a.at)*1000))
             local ok,answer,took=put(a.id,a.mix,true)
             if ok and at~=a.body then grace=clock()+Wear.GRACE end
+            if not ok then log('put '..a.id..' refused: '..answer) end
             if self.landed then self.landed(a.id,ok,answer,took) end
         end
         if not at then return sword_show() end
