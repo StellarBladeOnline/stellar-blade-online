@@ -149,6 +149,18 @@ w=plan({where='online'})
 w.f.character('tachy')
 assert(#w.gives==0 and #w.equips==0 and w.calls[1]=='tachy' and #w.logs==1,
     'Online gives and equips nothing (the server does, D8): one line, today\'s path')
+-- mix is today's wear, which sbo character off takes back in Online only: refused elsewhere, before anything goes on.
+w=plan()
+assert(not w.f.character('tachy','mix') and #w.calls==0 and #w.gives==0 and #w.equips==0 and told(w)=='mix Tachy'
+    and #w.logs==1,'mix on the coop save: refused with one line and its notice: '..told(w))
+w=plan({where='save'})
+assert(not w.f.character('tachy','mix') and #w.calls==0 and told(w)=='own_save','mix on SB\'s own save: refused as a pick is')
+w=plan({where='online'})
+w.f.character('tachy','mix')
+assert(w.calls[1]=='tachy' and #w.equips==0,'mix in Online: today\'s path')
+w=plan({on=false})
+w.f.character('tachy','mix')
+assert(w.calls[1]=='tachy','mix with the switch off: today\'s path')
 w=plan()
 w.items.scarlet.pass=false
 assert(not w.f.character('scarlet') and #w.gives==0 and #w.equips==0 and told(w)=='dlc Scarlet NIKKE' and #w.logs==1,

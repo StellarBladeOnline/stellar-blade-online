@@ -581,6 +581,7 @@ return {
         closet_stuck='Não foi possível pôr de lado o visual do Stellar Closet. Usa primeiro sbo closet off.',
         said='%s',
         own_save='As personagens só se jogam nos dados guardados coop. Carrega dados guardados coop e escolhe de novo.',
+        mix='%s mix só funciona no Online. Escolhe a personagem sem mix.',
         dlc='%s precisa do DLC %s.',
         creator={
             dlc='Precisa do DLC %s.',

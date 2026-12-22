@@ -582,6 +582,7 @@ return {
         closet_stuck='Não foi possível deixar de lado o visual do Stellar Closet. Use antes sbo closet off.',
         said='%s',
         own_save='Os personagens só funcionam no jogo salvo coop. Carregue um jogo salvo coop e escolha de novo.',
+        mix='%s mix só funciona no Online. Escolha o personagem sem mix.',
         dlc='%s precisa da DLC %s.',
         creator={
             dlc='Precisa da DLC %s.',

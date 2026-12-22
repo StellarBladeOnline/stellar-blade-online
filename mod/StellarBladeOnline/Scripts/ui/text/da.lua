@@ -567,6 +567,7 @@ return {
         closet_lost='Stellar Closet-lookket kunne ikke komme tilbage nu. sbo character off prøver igen.',
         closet_stuck='Stellar Closet-lookket kunne ikke lægges til side. Brug først sbo closet off.',said='%s',
         own_save='Figurer spilles kun i et gemt coop-spil. Indlæs et gemt coop-spil og vælg igen.',
+        mix='%s mix virker kun i Online. Vælg figuren uden mix.',
         dlc='%s kræver DLC\'en %s.',
         creator={
             dlc='Kræver DLC\'en %s.',

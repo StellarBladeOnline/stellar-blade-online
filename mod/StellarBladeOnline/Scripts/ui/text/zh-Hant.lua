@@ -461,6 +461,7 @@ return {
         closet_lost='Stellar Closet 外觀暫時無法恢復。sbo character off 會再試一次。',
         closet_stuck='無法收起 Stellar Closet 外觀。請先使用 sbo closet off。',said='%s',
         own_save='角色只能在合作存檔中使用。請先讀取合作存檔，再重新選擇。',
+        mix='%s mix 只能在 Online 中使用。請不加 mix 重新選擇。',
         dlc='%s 需要 %s DLC。',
         creator={
             dlc='需要 %s DLC。',

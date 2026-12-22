@@ -534,6 +534,7 @@ return {
         closet_lost='นำลุค Stellar Closet กลับมาตอนนี้ไม่ได้ sbo character off จะลองอีกครั้ง',
         closet_stuck='พักลุค Stellar Closet ไม่ได้ ใช้ sbo closet off ก่อน',said='%s',
         own_save='ตัวละครใช้ได้เฉพาะในเซฟ coop โหลดเซฟ coop แล้วเลือกใหม่',
+        mix='%s mix ใช้ได้เฉพาะใน Online เลือกตัวละครโดยไม่ใส่ mix',
         dlc='%s ต้องใช้ DLC %s',
         creator={
             dlc='ต้องใช้ DLC %s',

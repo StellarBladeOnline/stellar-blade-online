@@ -593,6 +593,7 @@ return {
         closet_lost='Der Stellar-Closet-Look konnte gerade nicht zurück. sbo character off versucht es erneut.',
         closet_stuck='Der Stellar-Closet-Look ließ sich nicht beiseitelegen. Zuerst sbo closet off.',said='%s',
         own_save='Charaktere gibt es nur im Koop-Speicherstand. Lade einen Koop-Speicherstand und wähle erneut.',
+        mix='%s mix geht nur in Online. Wähle den Charakter ohne mix.',
         dlc='%s braucht den DLC %s.',
         creator={
             dlc='Braucht den DLC %s.',

@@ -577,6 +577,7 @@ return {
         closet_lost='Stellar Closet görünümü şu an geri gelemedi. sbo character off yeniden dener.',
         closet_stuck='Stellar Closet görünümü kenara alınamadı. Önce sbo closet off kullan.',said='%s',
         own_save='Karakterler yalnızca coop kaydında oynanır. Bir coop kaydı yükleyip yeniden seç.',
+        mix='%s mix yalnızca Online\'da çalışır. Karakteri mix olmadan seç.',
         dlc='%s için %s DLC\'si gerekir.',
         creator={
             dlc='%s DLC\'si gerekir.',

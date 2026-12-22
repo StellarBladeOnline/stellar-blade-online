@@ -580,6 +580,7 @@ return {
         closet_lost='Stellar Closet -tyyli ei voinut palata nyt. sbo character off yrittää uudelleen.',
         closet_stuck='Stellar Closet -tyyliä ei voitu panna sivuun. Käytä ensin sbo closet off.',said='%s',
         own_save='Hahmoja pelataan vain coop-tallennuksella. Lataa coop-tallennus ja valitse uudelleen.',
+        mix='%s mix toimii vain Onlinessa. Valitse hahmo ilman mixiä.',
         dlc='%s vaatii DLC:n %s.',
         creator={
             dlc='Vaatii DLC:n %s.',

@@ -121,8 +121,9 @@ function Front.new(o)
         o.tell(key,...)
         return false,line
     end
-    -- row on her through SB's equipment, or false and why; nil when today's path takes it (Online).
-    local function pick(row)
+    -- row on her through SB's equipment, or false and why; nil when today's path takes it (Online). mix (EVE's suit
+    -- materials kept) is today's wear, which sbo character off and sbo off take back in Online only: refused elsewhere.
+    local function pick(row,mix)
         local where=o.where()
         if where=='online' then
             log('pick '..row.id..': Online, no give or equip (the server gives, D8): today\'s path')
@@ -131,6 +132,7 @@ function Front.new(o)
         if where~='coop' then
             return refuse('own_save','pick '..row.id..' refused: characters play on the coop save only')
         end
+        if mix then return refuse('mix','pick '..row.id..' mix refused: mix plays in Online only',row.name) end
         local t=read()
         local it=t and t.items[row.id]
         if it and it.pass==false then
@@ -200,7 +202,7 @@ function Front.new(o)
     end
     function self.character(sub,extra)
         local row=(extra==nil or extra=='mix') and sub~=nil and Roster.get(sub)
-        local plan=native() and extra==nil
+        local plan=native() and (extra==nil or row~=nil)
         if plan and sub=='off' and o.where()=='coop' then
             local ok,line=off()
             if ok and o.aside and o.aside.kept() then give_back() end
@@ -213,7 +215,7 @@ function Front.new(o)
             return false,'Stellar Closet look not set aside: '..tostring(why)
         end
         local ok,line
-        if plan and row then ok,line=pick(row) end -- nil: today's path (Online).
+        if plan and row then ok,line=pick(row,extra=='mix') end -- nil: today's path (Online).
         local today=ok==nil
         if today then ok,line=o.commands.character(sub,extra) end
         if row then

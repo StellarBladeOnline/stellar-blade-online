@@ -506,6 +506,7 @@ return {
         closet_lost='지금은 Stellar Closet 룩을 되돌리지 못했습니다. sbo character off로 다시 시도합니다.',
         closet_stuck='Stellar Closet 룩을 해제하지 못했습니다. 먼저 sbo closet off를 사용하세요.',said='%s',
         own_save='캐릭터는 코옵 세이브에서만 쓸 수 있습니다. 코옵 세이브를 불러온 뒤 다시 고르세요.',
+        mix='%s mix는 Online에서만 쓸 수 있습니다. mix 없이 고르세요.',
         dlc='%s에는 %s DLC가 필요합니다.',
         creator={
             dlc='%s DLC가 필요합니다.',
