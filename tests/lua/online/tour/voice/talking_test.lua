@@ -87,7 +87,10 @@ stands=false arrive('c2') pass(9) assert(not M.tour_intro.is_open())
 local menu=M.menu.is_open
 M.menu.is_open=function() return true end
 stands=true pass(5) assert(not M.tour_intro.is_open(),'not over the open menu')
-M.menu.is_open=menu pass(1) assert(M.tour_intro.is_open(),'she stands: at once')
+M.menu.is_open=menu pass(5) assert(not M.tour_intro.is_open(),'the loading screen still covers her')
+local status=M.link.status
+M.link.status=function() return status()..'engine=on fight=waiting warp=idle me=764\n' end
+pass(1) assert(M.tour_intro.is_open(),'she stands and the screen is gone: at once')
 local Lily=require('online.tour.lily')
 local p=pan.place('lily') assert(p.feet.X==Lily.AT.X and p.feet.Z==Lily.AT.Z-Lily.DOWN and p.yaw==Lily.AT.yaw)
 M.tour_intro.stop()
