@@ -16,8 +16,17 @@ Wear.new=function(o)
     local w=wear_new(o)
     w.tick=function() order[#order+1]='wear tick' end
     w.stop=function() order[#order+1]='wear stop' end
+    w.sword=function() order[#order+1]='sword' end
     return w
 end
+-- The face hook and its rule as the wiring makes them (plan C's switch, S19).
+local Face=require('characters.face')
+local face_new,rule_new=Face.new,Face.rule
+local face_o,rule
+Face.new=function(o) face_o=o; return face_new(o) end
+Face.rule=function(o) rule=rule_new(o); return rule end
+-- Online (true: today's wear, the cases below until S19's) or Coop; the save files the title reads.
+local online,saves=true,nil
 local Stage=require('characters.stage')
 local stage_new=Stage.new
 Stage.new=function(o)
@@ -49,7 +58,9 @@ local function wired()
             if ok then return a,b end
             errors[#errors+1]=name
         end,
-        link={store=store,status=function() end,mode=function() return 'none' end},closet={worn=function() end},wear={worn=function() end}}
+        link={store=store,status=function() end,mode=function() return 'none' end,saves=function() return saves end,
+            read_file=function() end,write_file=function() return true end},
+        closet={worn=function() end},wear={worn=function() end},online=function() return online end}
     require('characters.wiring').new(M)
     return M
 end
@@ -334,4 +345,142 @@ run()
 assert(not C.is_open() and told[3]==t.busy,tostring(told[3]))
 answer.enter=1
 U.her,Player.engaged,package.loaded.UEHelpers.GetPlayer=her,engaged_of,player_of
+
+-- Plan C's switch (S19) in Coop: no wear tick (her sword found each tick instead), the cut swap asked on once a Lua
+-- load; a body event re-puts nothing (Online: today's re-put); the face hook's rule says what is worn, so worn(),
+-- the stage's worn() and character_look() follow it, with no look 0 at a load's re-dress; sbo off equips nothing over
+-- one of SB's suits, gives back what the hook changed, releases the size claim, asks the swap off and drops the hook.
+do
+    local swaps,hooked,looks,reput,offs={},{},{},0,0
+    local loadlib=package.loadlib
+    package.loadlib=function(dll,name)
+        if name:match('^sbo_char_cut_') then return function(...) swaps[#swaps+1]=name; return 1 end end
+        return loadlib(dll,name)
+    end
+    local Size=require('characters.size')
+    local size_new=Size.new
+    Size.new=function()
+        local z=size_new()
+        z.apply=function() swaps[#swaps+1]='claim'; return true,'claimed' end
+        z.restore=function() swaps[#swaps+1]='release'; return true,'released' end
+        return z
+    end
+    local given
+    local stage_new2=Stage.new
+    Stage.new=function(o) given=o; return stage_new2(o) end
+    RegisterHook=function(path,f) hooked[path]=f end
+    online,saves=false,{saves='coop'}
+    -- The rows in and EVE in the world, for the title check below (the Coop block's gate).
+    local Rows=require('characters.rows.rows')
+    local rows_new=Rows.new
+    Rows.new=function(o) local r=rows_new(o); r.ok=function() return true end; return r end
+    local C=wired()
+    Rows.new=rows_new
+    Stage.new=stage_new2
+    C.realm={state=function() return {joined=false} end,look=function(n) looks[#looks+1]=n; return true end}
+    C.link.read_file=function() return 'slot=2 id=lily_stargazer row=lily_stargazer worn=SBOChar_lily_stargazer suit=BS_37\n' end
+    -- The title with the coop saves on (slot=none): no one-time read and no store write before a coop save loads.
+    local writes,write_file=0,C.link.write_file
+    C.link.write_file=function(...) writes=writes+1; return write_file(...) end
+    C.link.status=function() return 'slot=none index=2 x' end
+    local player_her=Player.her
+    Player.her=function() return {} end
+    C.characters.tick()
+    Player.her=player_her
+    assert(writes==0,'The title: the store untouched, the read once kept for the coop load')
+    C.link.write_file=write_file
+    C.link.status=function() return 'slot=coop index=2 x' end
+    C.characters.event=function() reput=reput+1 end
+    order={}
+    C.characters.tick(); C.characters.tick()
+    local said=table.concat(order,',')
+    assert(not said:find('wear tick') and said:find('sword'),'Coop: no wear tick, the sword each tick: '..said)
+    assert(table.concat(swaps,',')=='sbo_char_cut_on','The swap asked on once: '..table.concat(swaps,','))
+    -- The Tachy cut on the coop save only (review N1): SB's own save 2 and Online index 2 must not take coop slot 2's row.
+    local TACHY='/Game/Art/Character/PC/CH_P_EVE_10/CH_P_EVE_10.CH_P_EVE_10'
+    assert(face_o.tachy_cut(TACHY)=='/Game/Art/Character/SBO/LilyCuts/all/CH_P_EVE_10.CH_P_EVE_10','Coop: the row\'s Tachy cut')
+    saves,C.link.status={saves='main'},function() return 'slot=main index=2 x' end
+    assert(face_o.tachy_cut(TACHY)==nil,'SB\'s own save: no Tachy cut on plain EVE')
+    saves,C.link.status={saves='online'},function() return 'slot=online index=2 x' end
+    assert(face_o.tachy_cut(TACHY)==nil,'Online: no Tachy cut')
+    saves,C.link.status={saves='coop'},function() return 'slot=coop index=2 x' end
+    -- Body events: in Coop the size claim at SB's dress and no re-put; in Online today's re-put and no claim.
+    local CUT='/Game/Art/Character/SBO/LilyCuts/lily_stargazer/CH_P_EVE_09.CH_P_EVE_09'
+    face_o.body(0,CUT,{})
+    assert(reput==0 and swaps[#swaps]=='claim','Coop: the claim for the cut, no re-put')
+    online=true
+    face_o.body(0,CUT,{})
+    assert(reput==1 and swaps[#swaps]=='claim' and #swaps==2,'Online: today\'s re-put')
+    -- The rule gets Coop's events only: a cut's event in Online changes nothing.
+    local n=7000
+    local function obj(full,fields)
+        n=n+1
+        local id,o=n,fields or {}
+        o.type=function() return 'UObject' end
+        o.IsValid=function() return true end
+        o.GetAddress=function() return id end
+        o.GetFullName=function() return full end
+        return o
+    end
+    local function pawn() return obj('P /x.y',{Mesh=obj('C /x.y:Mesh'),Mesh_Face=obj('C /x.y:Mesh_Face')}) end
+    local p=pawn()
+    face_o.rule.event(p,0,CUT)
+    online=false
+    assert(C.characters.worn()==nil and rule.worn()==nil,'Online: the rule sees nothing')
+    face_o.rule.event(p,0,CUT)
+    assert(C.characters.worn()=='lily_stargazer' and given.worn()=='lily_stargazer',
+        'Coop: worn() and the stage follow the hook after her cut\'s event')
+    -- The stage follows SB's equipment in Coop (review of her test, D2): an SBOChar_ item in slot 5 goes on at SB's
+    -- rebuild of the stage before the world's dress (SB's menu pauses it); an EVE suit there: the coop slot's Lily row;
+    -- slot 5 unread: the hook's; Online: the wear's. sbo_char_items gives one character a call (characters/sb.lua).
+    local items
+    local zeros={}
+    for i=1,129 do zeros[i]=0 end
+    local with=package.loadlib
+    package.loadlib=function(dll,name)
+        if name~='sbo_char_items' then return with(dll,name) end
+        local i=0
+        return function()
+            if not items then return end
+            i=i+1
+            if i>#items then i=0; return 0 end
+            return table.unpack(zeros,1,items:byte(i)+1)
+        end
+    end
+    local held=string.rep('11',#require('characters.sb').ids())
+    items='SBOChar_tachy '..held
+    assert(given.worn()=='tachy' and C.characters.worn()=='lily_stargazer','Slot 5 SBOChar_tachy: Tachy on the stage')
+    items='BS_37 '..held
+    assert(given.worn()=='lily_stargazer','An EVE suit in slot 5: the coop slot\'s Lily row')
+    items=nil
+    assert(given.worn()=='lily_stargazer','Slot 5 unread: the hook\'s')
+    online,items=true,'SBOChar_tachy '..held
+    assert(given.worn()==C.characters.worn() and given.worn()~='tachy','Online: the wear\'s')
+    online,items,package.loadlib=false,nil,with
+    C.characters.tick()
+    -- A load's re-dress (a new EVE, the same cut): still her look, never 0.
+    face_o.rule.event(pawn(),0,CUT)
+    C.characters.tick()
+    assert(table.concat(looks,',')=='0,12','EVE first, then her look once, no 0 at the re-dress: '..table.concat(looks,','))
+    face_o.rule.event(p,0,'/Game/Art/Character/PC/CH_P_EVE_09/CH_P_EVE_09.CH_P_EVE_09')
+    assert(C.characters.worn()==nil and C.character_look()==0,'Plain EVE: none worn')
+    -- sbo off: what the hook changed given back, the claim released, the swap asked off, the hook dropped.
+    local real_off=rule.off
+    rule.off=function() offs=offs+1; return real_off() end
+    face_o.hook('X',function() reput=reput+10 end)
+    hooked.X({})
+    assert(reput==11,'The hook runs while on')
+    -- The module off (main/loader.lua's off_modules, review F9): the hook drops SB's calls, so the rule writes
+    -- nothing. The stop below runs with the module off too: the swap asked off, the claim released.
+    C.off_modules['characters']=true
+    hooked.X({})
+    assert(reput==11,'Module off: the hook dropped')
+    C.off=true
+    C.characters.stop()
+    hooked.X({})
+    assert(reput==11 and offs==1,'sbo off: the hook dropped, the rule\'s give-back ran')
+    -- The swap is asked off before front's stop (review F5): its equip of slot 5 then dresses SB's suit.
+    assert(table.concat(swaps,','):find('claim,sbo_char_cut_off,release$'),table.concat(swaps,','))
+    package.loadlib,Size.new=loadlib,size_new
+end
 print('characters_wiring_test ok')

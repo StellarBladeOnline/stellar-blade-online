@@ -576,7 +576,10 @@ return {
         closet_back='Stellar Closet görünümü geri geldi.',
         closet_lost='Stellar Closet görünümü şu an geri gelemedi. sbo character off yeniden dener.',
         closet_stuck='Stellar Closet görünümü kenara alınamadı. Önce sbo closet off kullan.',said='%s',
+        own_save='Karakterler yalnızca coop kaydında oynanır. Bir coop kaydı yükleyip yeniden seç.',
+        dlc='%s için %s DLC\'si gerekir.',
         creator={
+            dlc='%s DLC\'si gerekir.',
             id_label='SBO kimliği (bir kez, kalıcı)',id_warn='Bir kez seçersin. Bir daha değiştirilemez.',
             id_free='Bu kimlik boşta. Bir daha değiştirilemez.',name_label='Karakter adı',
             name_note='Serbest: başka oyuncular da aynı adı taşıyabilir.',sbo_id='SBO kimliği',char_name='Ad',

@@ -1679,6 +1679,8 @@ bool step() {
       event(kept);
     if (const std::string theater = sbo::pose::theater_pass(); !theater.empty())
       event(theater);
+    for (const std::string &line : sbo::pose::setting_guard_pass())
+      event(line);
     // Channel 2 both ways (none in a match lobby). The shared quests take their SBQ lines out first, by sender: on the
     // host, one quest::Host per guest past the handshake; on a guest, the host's only. The shared world (SBW lines),
     // story together (SBS lines) and the shared fight (the rest) run within the pair only (partner(): the host and the

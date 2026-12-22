@@ -75,6 +75,15 @@ game dresses the stage at once for the first move after a rest. A later move wai
 when the character first went on it counts as her own outfit: resting on it shows her own outfit again. Stellar Closet
 rows on the same list also go on the character at her height. Leaving the list gives her own outfit back.
 
+A suit with a cut for the worn Lily row (`characters/cuts.lua`) shows as that cut on the stage body itself. The follower
+that carries the other suits is empty then. A Stellar Closet row goes on the follower. The stage body is hidden under it
+and keeps the cut. Back on one of the game's rows, the follower is empty again and the cut shows. The game writes
+nothing when the row is the one it dressed last, so the cut does not wait for a write. While a Stellar Closet row shows,
+the stage is read at each frame. In Coop a cut hidden under such a row goes with `sbo character off` and never counts as
+the suit the game put on. A Stellar Closet row previewed after another character's item shows on Lily. Leaving the row
+shows that character again. The row of the worn character's own item (`SB.SBOChar_lily`) shows her own outfit over a cut
+or over another character. An empty follower is the only sign that a closet look went.
+
 Lily's face stops 2.5 to 4.1 cm above the ring where EVE's suits start. Her own body draws her neck there. Under an
 EVE suit each Lily row wears a neck band in its place: her body's skin between her face and that ring, cut by
 `tools/characters/neckband.py` (`neck` in `characters/roster.lua`). The band shows while a suit of EVE's is on her.
@@ -303,7 +312,8 @@ Log lines in `UE4SS.log` start with `[SBO][CH]`:
 - `stage: SB's <mesh> taken off <id>: she keeps her own outfit` (Hazel)
 - `stage: SB's colour taken off <id>: her materials back` (Hazel), once
 - `stage: SB's colour on <mesh> copied to <id>`
-- `stage: <id>'s materials not put back on the follower: <reason>`
+- `stage: the closet's look not shown on <id>: <reason>`, `stage: <id> not shown again after the closet's look:
+  <reason>`
 - `stage: MeshBody was shown by something else: hidden again`
 - `stage: the follower is not tagged (<reason>): a Lua reload makes another`, `stage: the neck band is not tagged
   (<reason>): a Lua reload makes another`

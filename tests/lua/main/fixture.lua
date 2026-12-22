@@ -594,14 +594,15 @@ package.loaded['closet.dress']={USE='Use: sbo closet wear',parse=function(w) ret
         choices=function() return {} end,plan=function() end,parts=function() return {} end,
         revert=function() return true end}
 end}
--- sbo character's wear (characters/wear.lua; characters/wear_test tests it): what new got, its ticks and stops. No
--- character is worn. It never runs: link.store here gives a name, not a file.
-ch={ticks=0,stops=0}
+-- sbo character's wear (characters/wear.lua; characters/wear_test tests it): what new got, its ticks, sword finds
+-- (plan C's tick outside Online) and stops. No character is worn. It never runs: link.store here gives a name, not a file.
+ch={ticks=0,stops=0,swords=0}
 package.loaded['characters.wear']={new=function(o)
     ch.o=o
     return {put=function(id) return true,'ch put '..id end,off=function() return true,'ch off' end,
         status=function() return true,'ch status' end,worn=function() end,
-        tick=function() ch.ticks=ch.ticks+1 end,stop=function() ch.stops=ch.stops+1 end,frame=function() end}
+        tick=function() ch.ticks=ch.ticks+1 end,stop=function() ch.stops=ch.stops+1 end,frame=function() end,
+        sword=function() ch.swords=ch.swords+1 end}
 end}
 -- sbo closet thumbs (closet/thumbs.lua; closet/thumbs_test tests it): what new
 -- got, its ticks and stops. No picture is there. It never runs: link.store here gives a name, not a file.

@@ -592,7 +592,10 @@ return {
         closet_back='Der Stellar-Closet-Look ist zurück.',
         closet_lost='Der Stellar-Closet-Look konnte gerade nicht zurück. sbo character off versucht es erneut.',
         closet_stuck='Der Stellar-Closet-Look ließ sich nicht beiseitelegen. Zuerst sbo closet off.',said='%s',
+        own_save='Charaktere gibt es nur im Koop-Speicherstand. Lade einen Koop-Speicherstand und wähle erneut.',
+        dlc='%s braucht den DLC %s.',
         creator={
+            dlc='Braucht den DLC %s.',
             id_label='SBO-ID (einmalig, dauerhaft)',id_warn='Du wählst sie einmal. Sie lässt sich nie mehr ändern.',
             id_free='Diese ID ist frei. Sie lässt sich nie mehr ändern.',name_label='Charaktername',
             name_note='Frei: Andere Spieler können denselben Namen tragen.',sbo_id='SBO-ID',char_name='Name',

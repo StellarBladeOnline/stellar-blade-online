@@ -581,7 +581,10 @@ return {
         closet_lost='O visual do Stellar Closet não conseguiu voltar agora. sbo character off tenta de novo.',
         closet_stuck='Não foi possível deixar de lado o visual do Stellar Closet. Use antes sbo closet off.',
         said='%s',
+        own_save='Os personagens só funcionam no jogo salvo coop. Carregue um jogo salvo coop e escolha de novo.',
+        dlc='%s precisa da DLC %s.',
         creator={
+            dlc='Precisa da DLC %s.',
             id_label='ID SBO (uma vez só, definitivo)',id_warn='Você escolhe uma vez só. Nunca poderá ser alterado.',
             id_free='Este ID está livre. Nunca poderá ser alterado.',name_label='Nome do personagem',
             name_note='Livre: outros jogadores podem ter o mesmo nome.',sbo_id='ID SBO',char_name='Nome',
