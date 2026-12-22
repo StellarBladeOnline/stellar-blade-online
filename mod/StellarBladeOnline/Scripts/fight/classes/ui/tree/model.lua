@@ -3,17 +3,16 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/ui/tree/model.lua: what the class tree screen (view.lua) shows and does, over progress/store.lua.
 -- Pure. One column a skill of the played class, its rows as layout.lua places them: the skill itself (row 0), its
--- nodes at their tiers, its variant (row 7) once it is open. The store is read at each call, so a step bought
+-- nodes, its variant (row 7) once it is open. The store is read at each call, so a step bought
 -- elsewhere (sbo class take, the class tree page) shows at the next draw. Select on a closed skill opens it, on a node
 -- buys one step, on the variant buys it, then switches it on and off. Nothing in the ARM s after the open: the Select
 -- that opened the screen. Its words are the class tree page's (ui/steps_page.lua), in the table w given to panel and
 -- select.
 -- A node's state: closed or open (row 0), buy (its next step can be bought now), full (every step it sells is
--- bought), locked (the tier, the node before, the XP, the tier unread, a step that comes later, the skill closed),
+-- bought), locked (the tier's cap, the XP, the tier unread, a step that comes later, the skill closed),
 -- variant_buy, variant_on or variant_off (row 7). count: its label. Given the words w (cols(w)), in the page's words
 -- (Page.value, short): a root its skill's steps bought / sold, '' while closed; a node Later when it sells none,
--- Needs <tier> while its tier is above the one read and a step is left, else its steps bought/sold; the variant its
--- price in grade points, then On or Off. Without w, the steps bought/sold and '' for the variant. bought: the skill is open, the node has a step, the variant is bought.
+-- else its steps bought/sold; the variant its price in grade points, then On or Off. Without w, the steps bought/sold and '' for the variant. bought: the skill is open, the node has a step, the variant is bought.
 local Nodes=require('fight.classes.progress.skill_nodes')
 local Skills=require('fight.classes.burst.skills')
 local Steps=require('fight.classes.progress.steps')
@@ -35,13 +34,9 @@ local function sums(id,bought)
     return sum,all
 end
 -- A node's label in the words w (Page.value's words and checks, short), or its plain steps without w.
-local function label(w,id,i,bought,tier)
+local function label(w,id,i,bought)
     local s,b=sold(Nodes[id].nodes[i]),bought and bought[i] or 0
-    if not w then return b..'/'..s end
-    local x=w.classes.steps
-    if s==0 then return x.later end
-    if b<s and tier~=false and (tier or 0)<Steps.tier(id,i) then return x.tier:format(w.difficulty[Steps.tier(id,i)]) end
-    return b..'/'..s
+    return w and s==0 and w.classes.steps.later or b..'/'..s
 end
 local function node_state(id,i,bought,tier,xp)
     local node=Nodes[id].nodes[i]
@@ -66,8 +61,8 @@ function Model.new(o)
             end
             col.nodes[0]={kind='root',state=bought and 'open' or 'closed',count=count,bought=bought~=nil}
             for i,node in ipairs(Nodes[id].nodes) do
-                col.nodes[Steps.tier(id,i)]={kind='node',i=i,state=node_state(id,i,bought,tier,p.xp),
-                    count=label(w,id,i,bought,tier),bought=(bought and bought[i] or 0)>0}
+                col.nodes[i]={kind='node',i=i,state=node_state(id,i,bought,tier,p.xp),
+                    count=label(w,id,i,bought),bought=(bought and bought[i] or 0)>0}
             end
             if bought then
                 local v,t=bought.variant,w and w.classes.variants
@@ -139,7 +134,7 @@ function Model.new(o)
         elseif n.kind=='node' then
             local i,nodes=n.i,Nodes[id].nodes
             local word=x.kinds[Page.kind(id,nodes[i])]
-            out.line=i==#nodes and x.mastery:format(word) or x.node:format(Steps.tier(id,i),word)
+            out.line=i==#nodes and x.mastery:format(word) or x.node:format(i,word)
             out.value=Page.value(x,id,i,bought or zeros(id),tier,w.difficulty)
             out.note=bought and Page.note(t,id,i,p,tier,w.difficulty) or Page.why(t,'closed')
         else

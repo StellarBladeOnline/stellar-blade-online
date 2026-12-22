@@ -6,14 +6,12 @@
 -- WB_Skill_Master, its trees WB_TreeSkill and the others): one round tree in a ring centred at (CX, CY), the class's
 -- emblem in the middle and one branch a skill of the class (burst/skills.lua's Skills.list) growing out of it. Branch
 -- c of n points at ANGLE (an odd n) or SIDE (an even n) + (c - 1) * 360 / n degrees (clockwise, 0 to the right): 3
--- skills at 12, 4 and 8 o'clock, 2 at 9 and 3 (a branch straight down would run into SB's key hints). Rows along a branch: 0 the skill itself at R0 from the middle, then PITCH_R further each, 1 to 6 the
--- escalation tier of a node (progress/steps.lua's Steps.tier: an active fills 1 to 6, a passive 2, 4 and 6), 7 its
--- variant once the skill is open. Even rows step ZIG to the branch's left, odd rows to its right, as SB's zigzag
+-- skills at 12, 4 and 8 o'clock, 2 at 9 and 3 (a branch straight down would run into SB's key hints). Rows along a branch: 0 the skill itself at R0 from the middle, then PITCH_R further each, 1 to 6 its
+-- nodes (a passive has three), 7 its variant once the skill is open. Even rows step ZIG to the branch's left, odd rows to its right, as SB's zigzag
 -- branches do. A node's count stands beside it on the outside of its step, where no line goes (label). cols: {{rows={r, ...}}, ...}, rows ascending.
 -- The ring and the middle are SB's WB_TreeCircle (a 2574 square SizeBox, read in its class export of 26123051) centred
 -- where SB's skill page centres its tree in a 3840 x 2160 capture (1920, 1134); the ring's inside reaches about 940.
 local Nodes=require('fight.classes.progress.skill_nodes')
-local Steps=require('fight.classes.progress.steps')
 local Layout={
     CX=1920,CY=1134,     -- The tree's middle.
     RING=2574,           -- SB's ring, square (WB_TreeCircle's SizeBox).
@@ -30,7 +28,7 @@ Layout.VARIANT=Layout.ROWS-1
 -- The present rows of a skill, ascending.
 function Layout.rows(id,open)
     local out={0}
-    for i in ipairs(Nodes[id].nodes) do out[#out+1]=Steps.tier(id,i) end
+    for i in ipairs(Nodes[id].nodes) do out[#out+1]=i end
     if open then out[#out+1]=Layout.VARIANT end
     return out
 end

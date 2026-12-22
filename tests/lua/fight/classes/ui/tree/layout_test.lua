@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- fight/classes/ui/tree/layout.lua, pure: the rows a skill has (the root, its nodes at their tiers, its variant once
+-- fight/classes/ui/tree/layout.lua, pure: the rows a skill has (the root, its nodes, its variant once
 -- open), where a node stands (round the middle, one branch a skill, inside SB's ring), where its count stands (clear
 -- of its branch's lines and of every node), the lines between the rows of a column and the moves of the focus.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -11,8 +11,8 @@ local function near(a,b) return math.abs(a-b)<0.01 end
 -- rows
 assert(list(Layout.rows('heal_pulse',false))=='0,1,2,3,4,5,6',list(Layout.rows('heal_pulse',false)))
 assert(list(Layout.rows('heal_pulse',true))=='0,1,2,3,4,5,6,7')
-assert(list(Layout.rows('second_wind',true))=='0,2,4,6,7')
-assert(list(Layout.rows('second_wind',false))=='0,2,4,6')
+assert(list(Layout.rows('second_wind',true))=='0,1,2,3,7')
+assert(list(Layout.rows('second_wind',false))=='0,1,2,3')
 -- at
 local x,y=Layout.at(1,0,1)
 assert(near(x,1920-64) and near(y,1134-250),x..' '..y) -- Up, even row to the branch's left.
@@ -44,7 +44,7 @@ local function col(id,open) return {rows=Layout.rows(id,open)} end
 assert(#Layout.lines({col('heal_pulse',false)})==6)
 assert(#Layout.lines({col('heal_pulse',true)})==7)
 local ls=Layout.lines({col('second_wind',false)})
-assert(#ls==3 and ls[1].from==0 and ls[1].to==2 and ls[3].from==4 and ls[3].to==6)
+assert(#ls==3 and ls[1].from==0 and ls[1].to==1 and ls[3].from==2 and ls[3].to==3)
 ls=Layout.lines({col('heal_pulse',false)})
 local l=ls[1]
 assert(l.c==1 and l.from==0 and l.to==1 and near(l.x,1920-64) and near(l.y,1134-250))
@@ -58,10 +58,10 @@ assert(move(1,0,'up')=='1,1')
 assert(move(2,6,'up')=='2,6') -- A closed skill has no row 7.
 assert(move(1,7,'up')=='1,7')
 assert(move(1,0,'down')=='1,0')
-assert(move(3,2,'up')=='3,4' and move(3,4,'down')=='3,2')
-assert(move(2,3,'right')=='3,2') -- A tie between 2 and 4: the lower.
+assert(move(3,3,'up')=='3,7' and move(3,7,'down')=='3,3')
+assert(move(2,5,'right')=='3,3') -- A tie between 3 and 7: the lower.
 assert(move(1,7,'right')=='2,6')
-assert(move(2,6,'right')=='3,6' and move(3,7,'left')=='2,6')
+assert(move(2,6,'right')=='3,7' and move(3,7,'left')=='2,6')
 assert(move(1,3,'left')=='1,3')
 assert(move(3,3,'right')=='3,3')
 assert(move(1,3,'none')=='1,3')
@@ -83,7 +83,7 @@ local LABEL_W,LABEL_H=160,40
 local function inside(px,py,x0,y0,x1,y1) return px>=x0 and px<=x1 and py>=y0 and py<=y1 end
 for _,n in ipairs({2,3}) do
     local all_lines={}
-    for _,rows in ipairs({{0,1,2,3,4,5,6,7},{0,2,4,6,7}}) do
+    for _,rows in ipairs({{0,1,2,3,4,5,6,7},{0,1,2,3,7}}) do
         local cs={}
         for c=1,n do cs[c]={rows=rows} end
         for _,ln in ipairs(Layout.lines(cs)) do all_lines[#all_lines+1]=ln end

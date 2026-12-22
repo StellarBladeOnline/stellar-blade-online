@@ -73,20 +73,21 @@ enter()
 assert(lit().label=='Class XP' and drawn.status=='Class tree')
 local HOW='Raid bosses, Survival Protocol, world tiers, story missions and skills used in a fight give XP. '
 nav('select'); assert(drawn.detail==HOW..'At most 2000 XP a day, missions not counted.',drawn.detail)
--- Select unfolds a skill under the focus and folds it again. Without a tier the tiers' names stand on its nodes
+-- Select unfolds a skill under the focus and folds it again. Without a tier each node needs the first one
 go('Heal pulse'); nav('select')
-assert(lit().label=='Heal pulse' and rows()==FOLDED:gsub('Vital','Tier 1: cooldown|Needs Dawn\n'
-    ..'Tier 2: healing|Needs Dusk\nTier 3: shield|Needs Eclipse\nTier 4: healing|Needs Abyss\n'
-    ..'Tier 5: charges|Needs Void\nMastery: healing|Needs Extinction\nSlow pulse|60 grade points\n'
+assert(lit().label=='Heal pulse' and rows()==FOLDED:gsub('Vital','Upgrade 1: cooldown|0 / 10 · Needs Dawn\n'
+    ..'Upgrade 2: healing|0 / 10 · Needs Dawn\nUpgrade 3: shield|0 / 10 · Needs Dawn\n'
+    ..'Upgrade 4: healing|0 / 10 · Needs Dawn\nUpgrade 5: charges|0 / 10 · Needs Dawn\n'
+    ..'Mastery: healing|0 / 9 · Needs Dawn\nSlow pulse|60 grade points\n'
     ..'Vital'),rows())
 nav('select'); assert(lit().label=='Heal pulse' and rows()==FOLDED)
 nav('select'); go('Vital strike'); nav('select') -- One skill at a time: the rows above the focus go.
 assert(lit().label=='Vital strike' and #drawn.specs==11 and drawn.focus==3 and writes==0)
-go('Tier 5: cost'); nav('left')
-assert(drawn.detail=='Vital strike costs 450 Burst, not 600. Buy all steps of the node before it first.',drawn.detail)
+go('Upgrade 5: cost'); nav('left')
+assert(drawn.detail=='Vital strike costs 450 Burst, not 600. It needs the difficulty tier Dawn or higher.',drawn.detail)
 -- one press, one step. Left and right buy nothing
 tier=1; new(HEAD..'vitalist earned=1200 xp=1200\n'); enter()
-go('Heal pulse'); nav('select'); go('Tier 1: cooldown')
+go('Heal pulse'); nav('select'); go('Upgrade 1: cooldown')
 assert(lit().value=='0 / 10, 500 XP')
 local DOES='Heal pulse is ready 3 s sooner. '
 for _,word in ipairs({'left','right'}) do
@@ -95,24 +96,26 @@ end
 nav('select')
 assert(drawn.detail==DOES..'Now 11.7 s, next step 11.4 s. 500 XP.' and writes==1,drawn.detail)
 assert(file==HEAD..'vitalist earned=1200 xp=700 heal_pulse=1.0.0.0.0.0\n' and lit().value=='1 / 10, 500 XP',file)
-for i,s in ipairs(drawn.specs) do if s.label=='Tier 1: cooldown' then hovered=i end end
+for i,s in ipairs(drawn.specs) do if s.label=='Upgrade 1: cooldown' then hovered=i end end
 nav('click'); hovered=nil
-assert(writes==2 and lit().value=='2 / 10, 500 XP' and rows():find('^Class XP|200 / 25000\nHeal pulse|2 / 59\n'))
+assert(writes==2 and lit().value=='2 / 10 · Needs Dusk' and rows():find('^Class XP|200 / 25000\nHeal pulse|2 / 59\n'))
 -- each refusal, in words
 local function refused(label,why)
     go(label); nav('select')
     assert(drawn.detail:sub(-#why)==why,label..': '..tostring(drawn.detail))
     assert(writes==2)
 end
-assert(drawn.detail==DOES..'Now 11.4 s, next step 11.1 s. XP missing: 300.',drawn.detail)
-refused('Tier 1: cooldown','Now 11.4 s, next step 11.1 s. XP missing: 300.')
-refused('Tier 2: healing','Heal pulse heals 45% of max HP, not 35%. Buy all steps of the node before it first.')
+assert(drawn.detail==DOES..'It needs the difficulty tier Dusk or higher.',drawn.detail)
+refused('Upgrade 1: cooldown','It needs the difficulty tier Dusk or higher.')
+tier=2; refused('Upgrade 1: cooldown','Now 11.4 s, next step 11.1 s. XP missing: 300.'); tier=1
+refused('Upgrade 2: healing','Heal pulse heals 45% of max HP, not 35%. Now 35%, next step 36%. XP missing: 300.')
 refused('Second wind','XP missing: 800.')
 assert(lit().value=='Open: 1000 XP')
 new(HEAD..'vitalist earned=90000 xp=90000 heal_pulse=10.3.0.0.0.0\n')
-refused('Tier 2: healing','It needs the difficulty tier Dusk or higher.'); assert(lit().value=='Needs Dusk')
+refused('Upgrade 2: healing','It needs the difficulty tier Dusk or higher.')
+assert(lit().value=='3 / 10 · Needs Dusk')
 tier=false -- The tier cannot be told: the steps and the price, why not at Select.
-refused('Tier 2: healing','The difficulty tier cannot be read right now.'); assert(lit().value=='3 / 10, 500 XP')
+refused('Upgrade 2: healing','The difficulty tier cannot be read right now.'); assert(lit().value=='3 / 10, 500 XP')
 go('Class XP'); nav('select'); assert(lit().value=='90000 / 25000')
 new(HEAD..'vitalist earned=9 xp=9\n'); nav('select')
 assert(drawn.detail==HOW..'The difficulty tier cannot be read right now.' and lit().value=='9 / 25000',drawn.detail)
@@ -121,13 +124,13 @@ new(HEAD..'vitalist earned=90000 xp=90000 heal_pulse=10.3.0.0.0.0\n'); nav('sele
 assert(drawn.detail:find('8000',1,true) and lit().value=='90000')
 tier=2; nav('select')
 assert(drawn.detail=='This class holds 25000 XP, the most it can until Extinction, tier 6. What is over it is lost.')
-go('Heal pulse'); go('Tier 2: healing'); full=true; nav('select')
+go('Heal pulse'); go('Upgrade 2: healing'); full=true; nav('select')
 assert(drawn.detail==x.why_write and lit().value=='3 / 10, 500 XP' and writes==2,drawn.detail)
 go('Second wind'); nav('select'); assert(drawn.detail==x.why_write and writes==2)
 full=false; nav('right'); assert(drawn.detail=='Open: 1000 XP' and writes==2)
-nav('select') -- A closed skill opens, then unfolds. A passive's nodes open at the tiers 2, 4 and 6.
+nav('select') -- A closed skill opens, then unfolds. A passive has three nodes.
 assert(drawn.detail=='Second wind is open.' and lit().value=='0 / 29' and writes==3)
-nav('select'); go('Tier 2: healing'); go('Mastery: cooldown'); assert(lit().value=='Needs Extinction')
+nav('select'); go('Upgrade 1: healing'); go('Mastery: cooldown'); assert(lit().value=='0 / 9, 3000 XP')
 -- the variant: left and right say what it does. Select buys it with grade points and it is on, then switches it.
 -- Refused with too few points, none to read, in a fight or while the skill cools down. A passive's costs 90
 new(HEAD..'vitalist earned=1 xp=1 heal_pulse=0.0.0.0.0.0\n'); enter(); writes=0
@@ -144,7 +147,7 @@ busy='wait'; nav('select'); assert(drawn.detail=='This tool is ready again in 7 
 busy=nil; nav('select')
 assert(drawn.detail=='Slow pulse is on.' and points==40 and spent['class-variant-heal_pulse']==60,drawn.detail)
 assert(file==HEAD..'vitalist earned=1 xp=1 heal_pulse=0.0.0.0.0.0:on\n' and lit().value=='On',file)
-go('Tier 1: cooldown'); nav('left') -- The node's numbers are the variant's: 12 + 8 s.
+go('Upgrade 1: cooldown'); nav('left') -- The node's numbers are the variant's: 12 + 8 s.
 assert(drawn.detail=='Heal pulse is ready 3 s sooner. Now 20 s, next step 19.7 s. XP missing: 499.',drawn.detail)
 go('Slow pulse'); busy='fight'; nav('select'); assert(drawn.detail==t.why_fight and lit().value=='On')
 busy=nil; nav('select'); assert(drawn.detail=='Slow pulse is off.' and lit().value=='Off' and points==40)
@@ -178,13 +181,13 @@ says('heal_pulse','10.10.10.10.10.0',6,
     'Heal pulse heals 100% of max HP, not 45%. Now 49.05%, next step 55.05%. 3000 XP. Its last step comes later.','Mastery: healing|0 / 9, 3000 XP')
 says('heal_pulse','10.10.10.10.10.9',6,'Heal pulse heals 100% of max HP, not 45%. Its last step comes later.',
     'Mastery: healing|9 / 9')
-says('heal_pulse','10.0.0.0.0.0',1,DOES..'All steps are bought.','Tier 1: cooldown|10 / 10')
+says('heal_pulse','10.0.0.0.0.0',1,DOES..'All steps are bought.','Upgrade 1: cooldown|10 / 10')
 says('heal_pulse','10.10.10.10.3.0',5,
     'Each step makes Heal pulse 1% stronger. The last one: Heal pulse holds two charges. 1600 XP.',
-    'Tier 5: charges|3 / 10, 1600 XP')
+    'Upgrade 5: charges|3 / 10, 1600 XP')
 says('surge','10.10.10.10.10.0',6,'This node comes with a later version of SBO.','Mastery: damage|Later')
 says('counter_window','10.10.10.0.0.0',4,
-    'Each step makes Counter window 1% stronger. 800 XP. Its last step comes later.','Tier 4: time|0 / 9, 800 XP')
+    'Each step makes Counter window 1% stronger. 800 XP. Its last step comes later.','Upgrade 4: time|0 / 9, 800 XP')
 says('counter_window','10.10.10.9.0.0',6,
     'Each step makes Counter window 1% stronger. 3000 XP. Its last step comes later.','Mastery: time|0 / 9, 3000 XP')
 -- what the nodes say: the sentence, then now and next
@@ -194,9 +197,12 @@ for _,c in ipairs({
     {'mending_field','10.10.0.0.0.0',3,'Mending field reaches 6 m, not 4 m. Now 4 m, next step 4.2 m.'},
     {'mending_field','10.10.10.0.0.0',4,
         'Mending field also cuts the damage you take inside by 10%. Now 0%, next step 1%.'},
-    {'mending_field','10.10.10.10.9.0',6,
-        'Mending field heals 7.5% of max HP each second, not 5%. Buy all steps of the node before it first. '
+    {'mending_field','0.0.0.0.0.0',6,
+        'Mending field heals 7.5% of max HP each second, not 5%. Now 5%, next step 5.25%. 3000 XP. '
         ..'Its last step comes later.'},
+    -- Three values by tier band: this node's part alone, with a filler bought before it.
+    {'stasis','0.0.2.5.0.0',3,
+        'Stasis lasts up to 1 s longer against enemies of tier 3 and up. Now +0.21 s, next step +0.315 s.'},
     {'sentry','10.10.10.0.0.0',4,'Sentry hits every 700 ms, not every 1000 ms. Now 1 s, next step 0.97 s.'},
     {'sentry','10.10.10.10.0.0',5,'Each step makes Sentry 1% stronger. The last one: Sentry: two at the same time.'},
     {'shield_boost','10.10.10.0.0.0',4,'Shield boost fills the shield again after 8 s. Now 0%, next step 10%.'},
@@ -318,14 +324,14 @@ local function source(path)
 end
 local given,n={broken=true,held=true},0
 for why in (source('store.lua')..source('steps.lua')):gmatch("return [^\n]-'(%a+)'") do given[why]=true end
-for _,why in ipairs({'before','tier','unread','xp','closed','write','broken','held','points','grades'}) do
+for _,why in ipairs({'tier','unread','xp','closed','write','broken','held','points','grades'}) do
     assert(given[why] and x['why_'..why] and StepsPage.why(t,why,7)~=why,why..': no words')
 end
 for k in pairs(x) do
     local why=k:match('^why_(%a+)$')
     if why then n=n+1; assert(given[why],k..': nobody gives it') end
 end
-assert(n==11,n..' reasons')
+assert(n==10,n..' reasons')
 assert(StepsPage.why(t,'sbo off is active')=='sbo off is active')
 -- the helpers the tree screen (ui/tree/model.lua) shares: the same words as the rows
 class,tier='vitalist',2

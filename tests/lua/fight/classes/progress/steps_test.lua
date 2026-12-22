@@ -97,7 +97,7 @@ for text,want in pairs({['4.0.0.0.0.0']={'cooldown',10.8},['10.5.0.0.0.0']={'hea
     assert(near(Steps.values('heal_pulse',list(text))[want[1]],want[2]),text)
 end
 -- Steps that are not sold give nothing, from a file that has them all the same.
-assert(Steps.values('heal_pulse',list('0.0.0.0.0.10')).heal==35+65*0.9)
+assert(near(Steps.values('heal_pulse',list('0.0.0.0.0.10')).heal,35+55*0.9))
 assert(show(Steps.values('counter_window',list('0.0.0.10.10.0')).time)=='8.72')
 
 -- The live fields: a number times its factor, one value a band, no field twice in all skills.
@@ -318,21 +318,44 @@ assert(Steps.price('heal_pulse',6,1)==3000 and Steps.price('second_wind',3,10)==
 assert(Steps.open_price(false,0)==1000 and Steps.open_price(false,1)==2000)
 for n,xp in ipairs({1000,1500,2500,3000}) do assert(Steps.open_price(true,n-1)==xp,n) end
 
--- Why a step cannot be bought: the first reason in the order later, full, before, unread, tier, xp.
+-- A node adds its own part in any order: the mastery of the heal alone, then a step of the node before it.
+assert(near(Steps.values('heal_pulse',list('0.0.0.0.0.9')).heal,35+55*0.9))
+assert(near(Steps.values('heal_pulse',list('0.1.0.0.0.9')).heal,36+55*0.9))
+assert(near(Steps.values('second_wind',list('0.10.0')).cooldown,180) and near(Steps.values('second_wind',list('0.0.5')).cooldown,210))
+
+-- Every node is open from tier 1, its steps up to the tier's cap. What was bought past a cap stays.
+for tier,cap in ipairs({2,4,5,7,9,10}) do
+    assert(Steps.cap(tier)==cap)
+    for _,id in ipairs(IDS) do for i,node in ipairs(Nodes[id].nodes) do
+        if (node.sold or 10)>=cap then
+            local bought={}
+            for k in ipairs(Nodes[id].nodes) do bought[k]=0 end
+            bought[i]=cap-1
+            assert(Steps.why(id,bought,i,tier,99999)==nil,id..' '..i)
+            bought[i]=cap
+            local why,need=Steps.why(id,bought,i,tier,99999)
+            if cap==10 then assert(why==(node.sold and 'later' or 'full'))
+            elseif cap==node.sold then assert(why=='later') else assert(why=='tier' and need==tier+1,id..' '..i) end
+        end
+    end end
+end
+assert(Steps.cap(nil)==0 and Steps.cap(0)==0 and Steps.cap(7)==10)
+
+-- Why a step cannot be bought: the first reason in the order later, full, unread, tier, xp.
 for _,c in ipairs({
     {'heal_pulse','0.0.0.0.0.0',1,1,500},{'heal_pulse','0.0.0.0.0.0',1,1,499,'xp',1},
     {'heal_pulse',nil,1,1,0,'xp',500},{'heal_pulse','10.0.0.0.0.0',1,1,0,'full'},
-    {'heal_pulse','10.0.0.0.0.0',2,1,0,'tier',2},{'heal_pulse','9.0.0.0.0.0',2,1,0,'before'},
-    {'heal_pulse','10.0.0.0.0.0',2,2,500},{'heal_pulse','10.10.10.10.10.9',6,6,99999,'later'},
-    {'heal_pulse','10.10.10.10.10.8',6,6,10999,'xp',1},{'heal_pulse','10.10.10.10.10.8',6,5,99999,'tier',6},
+    {'heal_pulse','2.0.0.0.0.0',1,1,0,'tier',2},{'heal_pulse','0.0.0.0.0.0',2,1,500},
+    {'heal_pulse','8.0.0.0.0.0',1,1,9999,'tier',5},{'heal_pulse','10.10.10.10.10.9',6,6,99999,'later'},
+    {'heal_pulse','10.10.10.10.10.8',6,6,10999,'xp',1},{'heal_pulse','10.10.10.10.10.8',6,4,99999,'tier',5},
+    {'heal_pulse','0.0.0.0.0.0',6,1,3000},
     {'heal_pulse','0.0.0.0.0.0',1,nil,9999,'tier',1},{'heal_pulse','0.0.0.0.0.0',1,false,9999,'unread'},
-    {'heal_pulse','0.0.0.0.0.0',2,false,0,'before'},{'heal_pulse','10.0.0.0.0.0',1,false,0,'full'},
+    {'heal_pulse','10.0.0.0.0.0',1,false,0,'full'},
     {'long_shot','10.10.10.10.10.0',6,nil,0,'later'},{'long_shot','0.0.0.0.0.0',6,false,0,'later'},
-    -- Node 5 of the counter window sells nothing: node 6 needs the 9 steps that node 4 sells.
-    {'counter_window','10.10.10.8.0.0',6,6,9999,'before'},{'counter_window','10.10.10.9.0.0',6,6,9999},
+    {'counter_window','0.0.0.0.0.0',6,1,3000},
     {'counter_window','10.10.10.9.0.0',4,6,9999,'later'},{'counter_window','10.10.10.9.0.0',5,6,9999,'later'},
-    {'second_wind','0.0.0',1,1,9999,'tier',2},{'second_wind','0.0.0',1,2,300},{'second_wind','10.0.0',2,3,0,'tier',4},
-    {'second_wind','10.10.0',3,5,0,'tier',6},{'second_wind','10.10.0',3,6,3000},{'second_wind','10.10.9',4,6,0,'full'},
+    {'second_wind','0.0.0',1,1,300},{'second_wind','2.0.0',1,1,9999,'tier',2},{'second_wind','0.0.0',3,1,3000},
+    {'second_wind','10.10.9',4,6,0,'full'},
 }) do
     local why,x=Steps.why(c[1],c[2] and list(c[2]),c[3],c[4],c[5])
     assert(why==c[6] and x==c[7],('%s %s node %d at %s: %s %s'):format(c[1],c[2],c[3],tostring(c[4]),why,x))

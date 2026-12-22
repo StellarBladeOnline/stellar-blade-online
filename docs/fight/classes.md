@@ -19,7 +19,7 @@ Mending field:
 - The field heals 5 % of max HP a second. Two charges, the recast of Sentry, Barrier and Shield boost, two sentries, two
   marks, two enemies in Stasis and the stun of Shield breaker do what the [nodes](#the-nodes) say. Vital strike with its
   tier 3 node fills 15 % of the shield once on several enemies.
-- Keyboard and mouse buy steps. A node stays closed until the one before it is full and its tier is open. The steps stay
+- Keyboard and mouse buy steps, in the order of the nodes that the steps had then. The steps stay
   after a reload of the Lua part. The missions pay once. XP over 25,000 is lost.
 - The longest frame gap in the minute of the purchases was 46 ms.
 
@@ -60,7 +60,7 @@ Under it the tab has a row "Class tree" once a class is chosen. Its page has the
 |---|---|---|
 | Class XP | `1200 / 25000`, from Extinction (tier 6) the number alone | says where XP comes from and the XP of a day |
 | each skill, those on the buttons first | the steps bought of those sold, as `12 / 59`, or `Open: 1000 XP` | lists its nodes below it or folds them in again. A closed skill: opens it |
-| each node of the skill that is unfolded, as `Tier 2: healing` or `Mastery: healing` | `6 / 10, 500 XP`, `10 / 10`, `Needs Eclipse` (the tier's name) or `Later` | buys one step |
+| each node of the skill that is unfolded, as `Upgrade 2: healing` or `Mastery: healing` | `6 / 10, 500 XP`, `10 / 10`, `4 / 10 · Needs Eclipse` (the tier that sells the next step) or `Later` | buys one step |
 | the [variant](#variants) of the skill that is unfolded, below its nodes, as `Slow pulse` | `60 grade points`, then `On` or `Off` | buys it with grade points, then switches it on or off |
 
 - One press buys one step, by pad, keyboard or mouse. Nothing asks again, since every step can be bought in the end.
@@ -83,11 +83,11 @@ screen passes its game test.
 The screen has the look of SB's own skill page (`WB_NewSkill_Master`): a sphere in SB's ring of 2574 units, centred
 on the screen. The class's emblem and name sit in SB's `frame_center` in the middle. Each skill of the class is a branch
 that leaves the middle: with 3 skills one goes up and two go down left and right, with 2 skills one goes left and one
-goes right. Row 0 is the skill itself, rows 1 to 6 are its nodes at the escalation tier that opens them (an active fills
-1 to 6, a passive 2, 4 and 6), row 7 is its [variant](#variants) once the skill is open. Every other row steps 64 units
+goes right. Row 0 is the skill itself, rows 1 to 6 are its nodes (a passive has
+three), row 7 is its [variant](#variants) once the skill is open. Every other row steps 64 units
 to the side. A node with steps shows its count (`2/3`) on the outer side of the step. Lines join the nodes of a branch
 and turn the beta colour once the upper node has a step. SB's orange wedge (`sector_whole`) turns from the middle to the
-focused branch. A panel on the top left shows the focused node: the skill, the node as `Tier 2: healing`, its value and
+focused branch. A panel on the top left shows the focused node: the skill, the node as `Upgrade 2: healing`, its value and
 what it does, in the words of the page. Under it stands the answer of the last Select. The class XP stands top right.
 The prompts stand at the bottom right, as on SB's page.
 
@@ -479,7 +479,7 @@ The XP of a day has a limit for all classes together. It goes by the difficulty 
 | XP a day | 3,000 | 4,000 | 5,000 | 6,000 | 7,000 | 8,000 |
 
 Every coop save has a tier from its first moment. A fresh save is on Dawn. It has 3,000 XP a day. Its first story run
-pays 400 XP a mission. The nodes of tier 1 can be bought. A raid kill pays 100 XP there.
+pays 400 XP a mission. Two steps of each node can be bought. A raid kill pays 100 XP there.
 
 - A class holds 25,000 XP at most until tier 6. What is over it is lost and does not count for the day.
 - A class that earned less than half of the best one's XP and less than 223,000 gets 3 times the XP. The day counts them
@@ -499,18 +499,25 @@ pays 400 XP a mission. The nodes of tier 1 can be bought. A raid kill pays 100 X
   missions wait.
 - A full day is said on screen. So is the moment when the class has enough XP for a step it could not buy before.
 
-A step is bought one at a time, in order. A node needs its difficulty tier and every step of the node before it that can
-be bought. A skill on a button has six nodes, at the tiers 1 to 6. A passive has three, at the tiers 2, 4 and 6. The
-node at tier 6 is the skill's mastery.
+A step is bought one at a time. A skill on a button has six nodes, a passive has three. The last one is the skill's
+mastery. Every node of an open skill sells steps from the first difficulty tier on, in any order. The tier caps how many
+of a node's ten steps can be bought:
+
+| Difficulty | Dawn (1) | Dusk (2) | Eclipse (3) | Abyss (4) | Void (5) | Extinction (6) |
+|---|---|---|---|---|---|---|
+| Steps of each node | 2 | 4 | 5 | 7 | 9 | 10 |
+
+Steps bought past a cap stay, as from a file written when each node had a tier of its own. The SBO server holds the same
+table for Online (`api/src/class_rules.ts`).
 
 | Node | XP a step | XP of the node |
 |---|---|---|
-| tier 1, tier 2 | 500 | 5,000 |
-| tier 3 | 1,000 | 10,000 |
-| tier 4 | 800 | 8,000 |
-| tier 5 | 1,600 | 16,000 |
-| a passive's tier 2 | 300 | 3,000 |
-| a passive's tier 4 | 600 | 6,000 |
+| 1, 2 | 500 | 5,000 |
+| 3 | 1,000 | 10,000 |
+| 4 | 800 | 8,000 |
+| 5 | 1,600 | 16,000 |
+| a passive's 1 | 300 | 3,000 |
+| a passive's 2 | 600 | 6,000 |
 | mastery | 3,000, then 1,000 more each: 12,000 for the tenth | 75,000 |
 
 Opening a skill needs no tier. The first one opened costs 1,000 XP, the second 2,000. Passives cost 1,000, 1,500, 2,500
@@ -518,20 +525,19 @@ and 3,000, counted apart.
 
 ### The nodes
 
-A step moves each number of its node a tenth of the way. Heal pulse at node 2 goes from 35 % to 45 %, 1 % a step. An
-effect that the node adds starts with the first step at a tenth of its strength.
+A step moves each number of its node a tenth of the way. Heal pulse at node 2 goes from 35 % to 45 %, 1 % a step. Two
+nodes that raise the same number each add their own part, so the order they are bought in changes nothing. An effect that the node adds starts with the first step at a tenth of its strength.
 
 Some nodes cannot be split, as a second charge. They are fillers: each of their first nine steps makes one number of the
 skill 1 % larger. The tenth step gives the node. Two fillers of one skill add up to 18 %.
 
-Some nodes sell nine steps or none, since their last part does not exist yet. The page says "Later" there. A node that
-sells none is passed over: the next one needs the node before it.
+Some nodes sell nine steps or none, since their last part does not exist yet. The page says "Later" there.
 
 The table has each number after its node. "Base" is the Burst, the button's cooldown and what the skill does with no
 step. "+1 % heal" marks a filler and the number it raises. "(9)" marks a node that sells nine steps, with the value its
 tenth would reach.
 
-| Skill | Base | Tier 1 | Tier 2 | Tier 3 | Tier 4 | Tier 5 | Mastery |
+| Skill | Base | Node 1 | Node 2 | Node 3 | Node 4 | Node 5 | Mastery |
 |---|---|---|---|---|---|---|---|
 | Heal pulse | 500, 12 s. Heals 35 % | 9 s | heals 45 % | fills 40 % of the shield | heals 15 % more after 5 s | +1 % heal, then two charges | heals 100 % (9) |
 | Vital strike | 600, 8 s. 600 % attack, heals 15 % | 6 s | heals 20 % | fills 15 % of the shield | 750 % attack | 450 Burst | heals 40 % (9) |
@@ -551,7 +557,7 @@ tenth would reach.
 | Shield breaker | 500, 10 s. 35 % of a shield, 20 % of a boss's, in 6 m | 8 s | 45 %, a boss 25 % | stuns 1.5 s, an elite 0.75 s | fills 40 % of the shield | 9 m | later |
 | Slow field | 600, 18 s. 8, 6 or 4 s by band, in 9 m | 15 s | heals 10 % | 8, 8 or 6 s | later | 13.5 m | +1 % time (9) |
 
-| Passive | Base | Tier 2 | Tier 4 | Mastery |
+| Passive | Base | Node 1 | Node 2 | Mastery |
 |---|---|---|---|---|
 | Second wind | 240 s. Heals 45 % | heals 60 % | 180 s | 120 s (9) |
 
@@ -778,7 +784,7 @@ What sets these numbers:
   the barrier ends.
 - The Scanner and the Stasis put `SBOClass_Picked` on the enemy they take, for 0.25 s. The filter of their second cast
   (`SBOClass_NextTarget`) leaves out an enemy that carries it, so the second cast takes another one 0.1 s later.
-- The slow of the Barrier's tier 5 node stays where EVE stood when she used it, as Slow field does. Its 30 % is part of
+- The slow of the Barrier's node 5 stays where EVE stood when she used it, as Slow field does. Its 30 % is part of
   a JSON text that SB reads. `live.lua` writes numbers alone, so the slow comes whole with the tenth step.
 
 ## Tests

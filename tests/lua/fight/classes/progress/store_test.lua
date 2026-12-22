@@ -124,12 +124,15 @@ local function refused(id,node,...)
 end
 assert(p.can('vitalist') and p.buy('vitalist','heal_pulse',1) and writes==1)
 assert(line('vitalist')=='vitalist earned=6000 xp=5500 heal_pulse=1.0.0.0.0.0')
-refused('heal_pulse',2,'before'); refused('second_wind',1,'closed'); refused('heal_pulse',nil,'open')
+refused('second_wind',1,'closed'); refused('heal_pulse',nil,'open')
 refused('sentry',1,'class'); refused('what',1,'class'); refused('heal_pulse',7,'full')
 ok,why=p.buy(nil,'what'); assert(ok==false and why=='class')
-for _=2,10 do assert(p.buy('vitalist','heal_pulse',1)) end
+assert(p.buy('vitalist','heal_pulse',1)); refused('heal_pulse',1,'tier',2) -- Two steps of a node at tier 1.
+g.tier=6
+for _=3,10 do assert(p.buy('vitalist','heal_pulse',1)) end
 assert(line('vitalist')=='vitalist earned=6000 xp=1000 heal_pulse=10.0.0.0.0.0')
-refused('heal_pulse',1,'full'); refused('heal_pulse',2,'tier',2)
+g.tier=nil
+refused('heal_pulse',1,'full'); refused('heal_pulse',2,'tier',1)
 -- Opening needs XP and no tier, with the tier unread too. A step is refused then
 g.tier=false
 refused('vital_strike',1,'unread')

@@ -9,6 +9,7 @@ local Nodes=require('fight.classes.progress.skill_nodes')
 local Variants=require('fight.classes.progress.skill_variants')
 local Steps={
     STEPS=10, -- The steps of a node.
+    CAPS={2,4,5,7,9,10}, -- The steps of each node that can be bought at the difficulty tiers 1 to 6.
     PRICES={500,500,1000,800,1600},PASSIVE={300,600}, -- The XP of a step of nodes 1 to 5, of a passive's 1 and 2.
     VARIANT=60,VARIANT_PASSIVE=90, -- The grade points of a variant of an active, of a passive.
     SOONEST=3, -- An active's cooldown is never shorter, its variant's neither.
@@ -37,9 +38,15 @@ function Steps.values(id,bought)
     local e=Nodes[id]
     local v,filled={cost=e.cost,cooldown=e.cooldown,charges=1},0
     for name,n in pairs(e.numbers) do v[name]=n[1] end
+    -- A node adds its own part, from what the node before makes of the number to its own: the nodes are bought in any
+    -- order and a step gives the same in each.
+    local from={}
+    for name,x in pairs(v) do from[name]=x end
     walk(id,bought,function(node,s)
         for name,to in pairs(node.to or {}) do
-            v[name]=map(v[name],function(x,i) return x+((i and to[i] or to)-x)*s/Steps.STEPS end)
+            local was=from[name]
+            v[name]=map(v[name],function(x,i) return x+((i and to[i] or to)-(i and was[i] or was))*s/Steps.STEPS end)
+            from[name]=to
         end
         if not node.to then filled=filled+math.min(s,Steps.STEPS-1) end
         if s==Steps.STEPS and node.last then v.charges=node.last.charges or v.charges end
@@ -114,25 +121,24 @@ function Steps.open_price(passive,opened)
     return (passive and {1000,1500,2500,3000} or {1000,2000})[opened+1]
 end
 
--- The difficulty tier a node opens at.
-function Steps.tier(id,node) return Nodes[id].passive and 2*node or node end
+-- How many steps of each node can be bought at a difficulty tier: 0 without one.
+function Steps.cap(tier) return Steps.CAPS[math.min(tier or 0,#Steps.CAPS)] or 0 end
 
 -- Why the next step of a node cannot be bought with that XP at that difficulty tier (nil: none, false: it cannot be
--- told), nil when it can: later (it does not exist yet), full (no such node either), before (the node before it lacks
--- a step; one that sells none is passed over), unread, tier and the tier it needs, xp and the XP missing.
+-- told), nil when it can: later (it does not exist yet), full (no such node either), unread, tier and the tier that
+-- lets it be bought, xp and the XP missing. Every node is open from the first tier. Steps bought past a tier's cap stay.
 function Steps.why(id,bought,node,tier,xp)
-    local e=Nodes[id]
-    local n=e.nodes[node]
-    local function has(i) return bought and bought[i] or 0 end
+    local n=Nodes[id].nodes[node]
     if not n then return 'full' end
-    if has(node)>=sold(n) then return sold(n)<Steps.STEPS and 'later' or 'full' end
-    local before=node-1
-    while before>0 and sold(e.nodes[before])==0 do before=before-1 end
-    if before>0 and has(before)<sold(e.nodes[before]) then return 'before' end
+    local has=bought and bought[node] or 0
+    if has>=sold(n) then return sold(n)<Steps.STEPS and 'later' or 'full' end
     if tier==false then return 'unread' end
-    local need=Steps.tier(id,node)
-    if (tier or 0)<need then return 'tier',need end
-    local price=Steps.price(id,node,has(node)+1)
+    if has>=Steps.cap(tier) then
+        local need=1
+        while Steps.CAPS[need]<=has do need=need+1 end
+        return 'tier',need
+    end
+    local price=Steps.price(id,node,has+1)
     if xp<price then return 'xp',price-xp end
 end
 return Steps

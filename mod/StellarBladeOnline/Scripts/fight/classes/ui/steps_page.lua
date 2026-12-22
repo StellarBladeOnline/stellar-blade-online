@@ -102,7 +102,8 @@ local function does(t,id,i)
     local text,last=x.filler:format(t.tools[id]),node.last
     return last and join(text,x.last:format(say(t,last.charges and 'charges' or OWN[id].last[2],id))) or text
 end
--- What node i gives now and after its next step, nil for a filler. Three values by tier band: what the last one gained.
+-- What node i gives now and after its next step, nil for a filler. Three values by tier band: what the last one gains
+-- from this node.
 local function now(t,id,bought,i)
     local name,s=raised(id,Nodes[id].nodes[i])
     if not name then return nil end
@@ -110,7 +111,9 @@ local function now(t,id,bought,i)
         local steps={table.unpack(bought)}
         steps[i],steps.variant=step,bought.variant
         local v=Steps.values(id,steps)[name]
-        local text=type(v)=='table' and '+'..num(v[3]-at(id,name,i-1)) or num(v*(s[3]=='percent' and s[4] or 1))
+        steps[i]=0
+        local text=type(v)=='table' and '+'..num(v[3]-Steps.values(id,steps)[name][3])
+            or num(v*(s[3]=='percent' and s[4] or 1))
         return s[3] and t.steps[s[3]]:format(text) or text
     end
     return t.steps.now:format(shown(bought[i]),shown(bought[i]+1))
@@ -138,12 +141,14 @@ function Page.note(t,id,i,p,tier,names)
     elseif why~='later' then text=join(text,Page.why(t,why,n,names)) end
     return node.sold and join(text,x.last_later) or text
 end
--- The value of node i: its steps and the next one's price, or what keeps them from being sold, with the tiers' names.
+-- The value of node i: its steps, then the next one's price or the tier that lets it be bought, by the tiers' names.
 function Page.value(x,id,i,bought,tier,names)
-    local sold,need=Nodes[id].nodes[i].sold or Steps.STEPS,Steps.tier(id,i)
+    local sold=Nodes[id].nodes[i].sold or Steps.STEPS
     if sold==0 then return x.later end
-    if bought[i]>=sold then return bought[i]..' / '..sold end
-    if tier~=false and (tier or 0)<need then return x.tier:format(names[need]) end
+    local count=bought[i]..' / '..sold
+    if bought[i]>=sold then return count end
+    local why,need=Steps.why(id,bought,i,tier,math.huge)
+    if why=='tier' then return count..' · '..x.tier:format(names[need]) end
     return x.steps:format(bought[i],sold,Steps.price(id,i,bought[i]+1))
 end
 
@@ -203,7 +208,7 @@ function Page.new(o)
             for i,node in ipairs(bought and unfolded==id and nodes or {}) do
                 local word=x.kinds[Page.kind(id,node)]
                 local function says() return Page.note(t,id,i,o.store.of(class) or p,tier,w.difficulty) end
-                add(id..'_'..i,i==#nodes and x.mastery:format(word) or x.node:format(Steps.tier(id,i),word),
+                add(id..'_'..i,i==#nodes and x.mastery:format(word) or x.node:format(i,word),
                     Page.value(x,id,i,bought,tier,w.difficulty),says,function()
                         if guarded() then return true,says() end
                         local ok,why=o.store.buy(class,id,i)

@@ -186,10 +186,9 @@ assert(kit.shown.class_tree_grid2==false) -- Vitalist has 3 skills: the grid of 
 assert(v.wedge.angle==0 and v.wedge.pivot.X==0.5) -- The first branch, straight up: SB's sector as it is.
 assert(v.name.s=='Vitalist' and v.title.s=='Heal pulse' and v.xp.s=='Class XP  90000 / 25000',v.xp.s)
 local function node(c,r) return g.nodes[c][r] end
-assert(node(1,7).frame.on and not node(3,7).frame.on and not node(3,1).frame.on and node(3,2).frame.on)
-assert(g.lines[3]['0-2'].on and not g.lines[3]['0-1'].on and g.lines[1]['6-7'].on and not g.lines[3]['6-7'].on)
+assert(node(1,7).frame.on and not node(3,7).frame.on and not node(3,4).frame.on and node(3,3).frame.on)
+assert(g.lines[3]['0-1'].on and g.lines[1]['6-7'].on and not g.lines[3]['3-7'].on)
 assert(node(1,1).count.s=='0/10' and node(1,0).count.s=='0 / 59',node(1,0).count.s)
-assert(node(1,3).count.s=='',node(1,3).count.s) -- A tier's words: in the panel only.
 local function words7() return model.cols(W)[1].nodes[7].count end
 -- no texture before the keep serves: frames flat, icons hidden
 assert(textures==0 and not node(1,1).icon.on and node(1,1).frame.tint_c==require('ui.kit.kit').THEME.panel)
@@ -209,7 +208,8 @@ view.nav('click'); assert(writes==2 and store.of('vitalist').skills.heal_pulse[1
 node(1,1).zone.hover=false
 view.nav('click'); assert(writes==2,'a click on no node buys nothing')
 -- a refusal is said in the panel
-view.nav('up'); view.nav('select'); assert(v.said.s==W.classes.steps.why_before and writes==2,v.said.s)
+tier=1; view.nav('select')
+assert(v.said.s==W.classes.steps.why_tier:format(W.difficulty[2]) and writes==2,v.said.s); tier=2; view.nav('up')
 view.nav('down'); assert(v.said.s=='')
 -- the variant (row 7): Up from row 6 reaches it; it shows its price, then On and Off; one press buys it (Select or a
 -- click), a refusal says why
@@ -238,9 +238,9 @@ view.frame(); local c,r=model.focus(); assert(c==2 and r==3)
 view.nav('left'); c=model.focus(); assert(c==1)
 clock=clock+0.05; view.frame(); c=model.focus(); assert(c==1,'within 0.1 s')
 clock=clock+0.1; view.frame(); c=model.focus(); assert(c==1,'a still mouse moves nothing')
-node(2,3).zone.hover=false; node(3,4).zone.hover=true
-clock=clock+0.1; view.frame(); c,r=model.focus(); assert(c==3 and r==4)
-node(3,4).zone.hover=false
+node(2,3).zone.hover=false; node(3,2).zone.hover=true
+clock=clock+0.1; view.frame(); c,r=model.focus(); assert(c==3 and r==2)
+node(3,2).zone.hover=false
 
 -- every node by arrows alone and by the mouse alone
 local cols=model.cols()

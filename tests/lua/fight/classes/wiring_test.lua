@@ -510,7 +510,7 @@ ledger={{kind='pay',key='wt-9',amount=1,state='done'},{kind='pay',key='wt-10',am
 quarter(); holds(2000,0,'1.0','pay:wt-10','lancer earned=10 xp=10\n')
 seconds(20); assert(told(W.classes.day_full)==1)
 -- the tier rises with every step of tier 1 bought: one notice
-files[FILE]=file(0,0,'1.13','-','lancer earned=15000 xp=5000 scanner=10.0.0.0.0.0 long_shot=10.0.0.0.0.0\n'); ledger={}
+files[FILE]=file(0,0,'1.13','-','lancer earned=15000 xp=5000 scanner=2.2.2.2.2.2 long_shot=2.2.2.2.2.0\n'); ledger={}
 esc={state='open',tier=1,done=13}; begin()
 local was_told=told(W.classes.steps.enough)
 seconds(20); assert(told(W.classes.steps.enough)==was_told)
@@ -525,8 +525,8 @@ ct.lock=15; assert(M.classes.use(1)==true)
 assert(#asks==first+2 and asks[first+1]=='228 SBApplyEffectMe 9101055' and asks[first+2]=='228 SBApplyEffectMe 9101222')
 no('wait',1,35) -- The wheel's own cooldown.
 ct.lock=0
--- the tree page and the command buy steps: the file at once, the row with the next pass. The difficulty tier opens
--- the nodes
+-- the tree page and the command buy steps: the file at once, the row with the next pass. The difficulty tier caps
+-- them
 files[FILE]=file(0,0,'1.0','-','lancer earned=20000 xp=8500 scanner=10.0.0.0.0.0\n')
 esc={state='broken',tier=2}
 begin(); writes=0; quarter(); num('Mark','LifeTime',10)
@@ -545,8 +545,8 @@ num('Mark','LifeTime',10); quarter(); num('Mark','LifeTime',10.4)
 local ran,line=M.run('class','take','long_shot','1')
 assert(ran and line:find('lancer, XP 7500; Scanner 10.1.0.0.0.0; Long shot 1.0.0.0.0.0',1,true),line)
 holds(0,0,'1.0','-','lancer earned=20000 xp=7500 scanner=10.1.0.0.0.0 long_shot=1.0.0.0.0.0\n')
-ran,line=M.run('class','take','scanner','3')
-assert(ran==false and line==W.classes.steps.why_before,line)
+esc.tier=0; ran,line=M.run('class','take','scanner','3'); esc.tier=2
+assert(ran==false and line==W.classes.steps.why_tier:format(W.difficulty[1]),line)
 ran,line=M.run('class')
 assert(ran and line:find('Scanner 35 s: ready; Long shot 35 s: ready',1,true),line)
 -- steps tried: in the rows with the next pass, the page and the file keep the bought ones. With a friend linked the
@@ -554,7 +554,7 @@ assert(ran and line:find('Scanner 35 s: ready; Long shot 35 s: ready',1,true),li
 writes=0
 ran,line=M.run('class','try','scanner','3','10'); assert(ran,line)
 quarter(); num('Mark','CalculationValue',-35); num('Mark','LifeTime',10.4)
-assert(writes==0 and spot(M.class_tree_page,'scanner_3').value=='Needs Eclipse')
+assert(writes==0 and spot(M.class_tree_page,'scanner_3').value=='0 / 10, 1000 XP')
 friend_linked=true; quarter(); num('Mark','CalculationValue',-26)
 assert(M.run('class','try','scanner','3','9')==false and M.run('class','try','off')==false)
 friend_linked=false; quarter(); num('Mark','CalculationValue',-35)
