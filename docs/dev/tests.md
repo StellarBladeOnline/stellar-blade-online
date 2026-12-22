@@ -747,8 +747,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   `online/entry/screen_test` covers the banned pane on the title in the player's language, a license borrower's with
   the card's `owner_body`. `online/entry/api_test` covers a `403 banned` to any caller handed to `banned` before its
   caller. `online/entry/wiring_test` loads the wiring over the main fixture: `entry_api`'s `ready()` once the sign-in
-  holds, then false after a `403 banned` to the play rules' call (the flow holds the ban). `entry_home` asks nothing
-  while `ready()` is false. `online/notices/wiring_test`
+  holds, then false after a `403 banned` to the play rules' call (the flow holds the ban). `entry_home`'s `go` and
+  `fresh` ask nothing while `ready()` is false. `online/notices/wiring_test`
   checks that the card of `entry_card` reaches the sanction card's watch and shows once.
 - `main/pass_test` covers the module exports that `main/pass.lua` and `main/frame.lua` call under `guarded()`. With
   `fight_asks` raising, the 250 ms pass still says the link's notices, starts the ghost, writes the state and runs the

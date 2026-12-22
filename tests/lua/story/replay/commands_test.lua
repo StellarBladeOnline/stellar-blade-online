@@ -11,11 +11,13 @@ local asked,told,now,online,session,coop,state,answer={},{},100,false,false,true
 local zone,zone_number=nil,0
 local saved=nil -- The status line's mission_save= line.
 local starts=nil -- The digits of its mission_starts= line.
+local fresh,read=true,nil -- Whether her state is asked of the server, and the answer to give.
 local R=require('story.replay.commands').new({saved=function() return saved end,starts=function() return starts end,
     ask=function(line) return function() asked[#asked+1]=line; return answer,'said' end end,
     tell=function(build) told[#told+1]=build(W) end,clock=function() return now end,online=function() return online end,
     session=function() return session end,coop=function() return coop end,state=function() return state end,
-    zone=function() return zone,zone_number end})
+    zone=function() return zone,zone_number end,
+    fresh=function(on) if not fresh then return false,'another call runs' end read=on return true end})
 local function says(want,ok,why) assert(ok==false and why:find(want,1,true),tostring(why)) end
 -- Twice, then asked once; a third starts again.
 local ok,why=R.eidos7('2')
@@ -50,9 +52,19 @@ ok,why=R.eidos7('3'); assert(ok==false and why=='said' and #told==n and #asked==
 assert(select(2,R.eidos7()):find('no status line yet',1,true))
 state='replay=ready quest=off asks=0'
 assert(select(2,R.eidos7())=='replay save: '..state and #asked==3)
--- A mission's start on the Online save: only there, only with the zone EVE stands in, its whole FName; asked at once, no
--- second word.
+-- A mission's start on the Online save: only there, only with the zone EVE stands in, its whole FName; no second word.
+-- Her state is read from the server first, since the file the start is made from holds the last Play's. Without that
+-- answer nothing starts.
 local n=#asked
+local went,word
+local function on(...) went,word=... end
+-- Asked, answered: what on() heard.
+local function start(mission)
+    went,word=nil,nil
+    assert(R.online(mission,on)==true and went==nil)
+    read(true)
+    return went,word
+end
 zone=70123
 says('not on the Online save',R.online(1))
 online=true
@@ -65,14 +77,22 @@ says('mission 9 in Online: the native part has no start for it',R.online(9))
 says('mission 9 in Online: the native part has no start for it',R.resume(9))
 zone=nil
 says('the zone EVE stands in is not known',R.online(1))
-assert(#asked==n)
+assert(#asked==n and read==nil,'a start refused at once reads nothing')
 zone=70123; answer=true
-ok,why=R.online(1)
+fresh=false says('another call runs',R.online(1,on)) fresh=true
+assert(R.online(1,on)==true and #asked==n and went==nil,'nothing is asked before the state is there')
+read(false,'the SBO server gave no state (http 0)')
+assert(went==false and word:find('gave no state',1,true) and #asked==n)
+assert(R.online(1,on)==true) zone=nil read(true) -- She left the zone while the server answered.
+says('the zone EVE stands in is not known',went,word)
+assert(#asked==n)
+zone=70123
+ok,why=start(1)
 assert(ok==true and why=='said' and #asked==n+1 and asked[n+1]=='replay eidos7 online 70123 0 1',tostring(why))
 zone_number=11
-assert(R.online(11) and #asked==n+2 and asked[n+2]=='replay eidos7 online 70123 11 11')
+assert(start(11) and #asked==n+2 and asked[n+2]=='replay eidos7 online 70123 11 11')
 answer=false
-ok,why=R.online(1); assert(ok==false and why=='said' and #asked==n+3)
+ok,why=start(1); assert(ok==false and why=='said' and #asked==n+3)
 -- The mission save of an Online run: armed with the SBO server's step, off, resumed from the zone EVE stands in.
 answer=true
 n=#asked

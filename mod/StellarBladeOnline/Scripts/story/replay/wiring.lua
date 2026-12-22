@@ -6,12 +6,13 @@
 -- write and the quest it asks for once EVE stands in the mission's area (native/src/story/replay/).
 -- story.escalation and fight.classes read M.story_replay.source(): the coop save (0 to 3) the replay save in play came
 -- from. false while that is not known, so it counts for nobody. nil when no replay save is in play.
--- story.adam asks M.story_replay.has_start(mission) before it starts or joins one. It calls online(mission) once the
--- SBO server started the run: the Online save written again as that mission's start and reloaded from the zone EVE
--- stands in (the link's engine line names it). story.escalation arms the mission save of her open run (keep, keep_off,
--- saved) and loads the host's mission after a join (online(mission)). Adam's Resume calls resume(mission).
+-- story.adam asks M.story_replay.has_start(mission) before it starts or joins one. It calls online(mission, on) once
+-- the SBO server started the run: her state read again (online.entry's entry_home), then the Online save written again
+-- as that mission's start and reloaded from the zone EVE stands in (the link's engine line names it). story.escalation
+-- arms the mission save of her open run (keep, keep_off, saved) and loads the host's mission after a join
+-- (online(mission, on)). Adam's Resume calls resume(mission).
 return {
-uses={},
+uses={'online.entry'},
 exports={'story_replay'},
 new=function(M)
 local function state() return ('\n'..(M.link and M.link.status() or '')):match('\n(replay=[^\r\n]*)') end
@@ -29,8 +30,14 @@ local function zone_index(alias)
     if not digits or #digits>10 or #digits>1 and digits:sub(1,1)=='0' then return index,0 end
     return index,math.tointeger(tonumber(digits))+1
 end
+local entry_home=require('main.loader').get(M,'online.entry','entry_home')
 M.story_replay=require('story.replay.commands').new({ask=M.ask,tell=M.tell,clock=os.clock,saved=saved,starts=starts,
     online=function() return M.online() end,state=state,
+    fresh=function(on)
+        local home=entry_home()
+        if not (home and home.fresh) then return false,'online.entry is off' end
+        return home.fresh(on)
+    end,
     session=function()
         if not M.link then return false end
         local mode=M.link.mode()

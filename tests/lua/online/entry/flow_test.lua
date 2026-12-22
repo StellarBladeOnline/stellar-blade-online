@@ -450,6 +450,15 @@ do
     api.held=true assert(f.home(still,on)==false) api.held=nil
     env.refuse='saves online hub' assert(f.home(still,on)==true) answer(200,NEW)
     assert(said[1]==false and not f.loading() and not env.black) env.refuse=nil
+    -- fresh() alone, before a mission's start is made from the file: the state of now written, nothing asked, no load.
+    n,old=#asked,wrote['sbo-online.txt']
+    assert(f.fresh(on)==true and last().path=='/v1/me/online?character=c1')
+    said=nil answer(0,nil)
+    assert(said[1]==false and wrote['sbo-online.txt']==old)
+    api.held=true assert(f.fresh(on)==false) api.held=nil
+    assert(f.fresh(on)==true) answer(200,{version=3,character='raven',character_id='c1',betacrystal=3,inventory={},
+        equipped={}})
+    assert(said[1]==true and #asked==n and wrote['sbo-online.txt']~=old and not f.loading() and not env.black)
     -- Asked: the state of now, not the last Play's; the zone she stands in, not the Online map's.
     ev,said={},nil
     local looks,worn=f.look(),env.worn

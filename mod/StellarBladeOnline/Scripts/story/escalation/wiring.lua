@@ -140,7 +140,7 @@ local online=require('story.escalation.online').new({api=require('main.loader').
     saved=function() local r=story_replay() return r and r.saved and r.saved() or nil end,
     keep=function(c,run,step,mission) return replay('keep',c,run,step,mission) end,
     keep_off=function() return replay('keep_off') end,
-    load=function(mission) return replay('online',mission) end,
+    load=function(mission,on) return replay('online',mission,on) end,
     session=session,quiet=quiet,home=require('main.loader').get(M,'online.entry','entry_home'),
     send=function(run) return M.link.mode_line(WORD,run) end,
     heard=function() return M.link and M.link.take_mode(WORD) end})

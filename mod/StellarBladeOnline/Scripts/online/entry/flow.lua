@@ -43,9 +43,10 @@
 --    not start in RELOAD_WAIT passes shows the message on the map. Every step logs one "entry: flow:" line.
 -- 6. Home from a mission (home(), story.escalation's through the entry_home export): the played character's state read
 --    again from the server, sbo-online.txt written from it, then "saves online hub <the zone EVE stands in>" and
---    Play's steps from there. The file still holds the state of the last Play, so it is always written new. No select
---    and no closet look: the character is the one she plays. SB's reload shows the title's map for some seconds. That
---    tells it from a load SB starts by itself.
+--    Play's steps from there. The file still holds the state of the last Play, so it is always written new (fresh()).
+--    No select and no closet look: the character is the one she plays. SB's reload shows the title's map for some
+--    seconds. That tells it from a load SB starts by itself. story.replay asks fresh() alone before a mission's start,
+--    which is made from the same file.
 -- Bans (online/entry/ban.lua): a 403 banned answer to a call of the flow, or no answer while a ban is known (the status
 -- text's auth= line says banned: the sign-in refused for a ban, so the native part holds no token; or the flow holds
 -- one), shows the banned pane with the ban's card in place of the message: the flow loads nothing. On the Online map it
@@ -526,33 +527,42 @@ function Flow.new(o)
     function self.loading() return load~=nil or trip~=nil end
     -- The Plays whose load was asked in this Lua load: story.escalation sees by it that another Play took her home.
     function self.plays() return plays end
-    -- One try to bring EVE home from a mission (6 at the top): true once asked, or false and why. still() -> true, or
-    -- false and why: asked again right before the file is written, since the server's answer takes time. on(true) once
-    -- SB reloads the Online save, on(false, why) when it did not come to that: the caller may ask again. No message
-    -- screen then: she plays on where she is.
-    function self.home(still,on)
+    -- The played character's state read again from the server and sbo-online.txt written from it: true once asked, or
+    -- false and why. The file holds the state of the last Play until then: what she changed since, her outfit too,
+    -- would come back old with the next load made from it. on(true, the count of entries left out) once written, or
+    -- on(false, why). still, when given: true, or false and why, asked right before the file is written, since the
+    -- server's answer takes time.
+    function self.fresh(on,still)
         if not char then return false,'no Play in this Lua load' end
         if screen~='closed' or load or trip then return false,'the Online flow is busy' end
         if api.busy() then return false,'another call runs' end
-        local c,n=char,plays
+        local n=plays
+        return api.call('GET','/v1/me/online?character='..char.id,nil,function(st,state)
+            if st~=200 or type(state)~='table' then
+                return on(false,'the SBO server gave no state (http '..tostring(st)..')')
+            end
+            local calm,busy=true,nil
+            if still then calm,busy=still() end
+            if screen~='closed' or load or trip or n~=plays then calm,busy=false,'the Online flow is busy' end
+            if not calm then return on(false,'not now: '..tostring(busy)) end
+            local text,skipped=Shell.text(state)
+            local wrote,werr=o.write(Flow.ONLINE_FILE,text)
+            if not wrote then return on(false,Flow.ONLINE_FILE..' not written: '..tostring(werr)) end
+            on(true,skipped)
+        end)
+    end
+    -- One try to bring EVE home from a mission (6 at the top): true once asked, or false and why. still() as fresh()'s.
+    -- on(true) once SB reloads the Online save, on(false, why) when it did not come to that: the caller may ask again.
+    -- No message screen then: she plays on where she is.
+    function self.home(still,on)
+        local c=char
+        local area,zone,number
         local function no(why)
             log('entry: flow: home: '..why)
             on(false,why)
         end
-        return api.call('GET','/v1/me/online?character='..c.id,nil,function(st,state)
-            if st~=200 or type(state)~='table' then
-                return no('the SBO server gave no state (http '..tostring(st)..')')
-            end
-            local calm,busy=still()
-            if screen~='closed' or load or trip or n~=plays then calm,busy=false,'the Online flow is busy' end
-            if not calm then return no('not now: '..tostring(busy)) end
-            local area=o.area and o.area()
-            local zone,number
-            if area then zone,number=o.zone_index(area) end
-            if not zone then return no('the zone EVE stands in was not read') end
-            local text,skipped=Shell.text(state)
-            local wrote,werr=o.write(Flow.ONLINE_FILE,text)
-            if not wrote then return no(Flow.ONLINE_FILE..' not written: '..tostring(werr)) end
+        return self.fresh(function(written,skipped)
+            if not written then return no(skipped) end
             load_declared()
             local asked,aerr=o.request(('saves online hub %d %d'):format(zone,number))
             if not asked then return no('saves online hub refused: '..tostring(aerr)) end
@@ -560,6 +570,13 @@ function Flow.new(o)
                 ..' entries left out); saves online hub asked from '..area)
             up(words().loading:format('SBO Xion'),c.name)
             load={step='reload',char=c,passes=0,idle=0,home=on}
+        end,function()
+            local calm,busy=still()
+            if not calm then return false,busy end
+            area=o.area and o.area()
+            if area then zone,number=o.zone_index(area) end
+            if not zone then return false,'the zone EVE stands in was not read' end
+            return true
         end)
     end
     -- Accept on the title's Online entry: the flow, unless it is open or a load runs.

@@ -15,8 +15,9 @@
 -- the SBO server's on the Online save (story.escalation's framing and mark_framing), else one file a save,
 -- sbo-adam-<SteamID>-<coop index or online>.txt (an SBO server without the mission record).
 -- The page's Start asks the SBO server to start the mission (story.escalation's start). Only a mission story.replay has
--- a start for (has_start()) is asked. Once the server started the run, story.replay's online(mission) writes the Online
--- save again as that mission's start and SB reloads it from the zone EVE stands in.
+-- a start for (has_start()) is asked. Once the server started the run, story.replay's online(mission, on) reads her
+-- state again from the server and writes the Online save again as that mission's start. SB reloads it from the zone EVE
+-- stands in.
 local screens -- new's: makes his talk box and his missions screen with their kit groups, for the build step.
 return {
 uses={'fight.classes','story.escalation','story.replay'},
@@ -190,12 +191,15 @@ local calls={
         if not has_start(i) then return false,p.no_instance end -- Before the server opens a run (MIS-1).
         local ok,why=M.escalation.start(i,t,function(run)
             if not run then return end -- The refusal is said by story.escalation.
+            local function loads(went,said)
+                log('run '..run..': mission '..i..' in Online '..(went and 'asked: ' or 'refused: ')..tostring(said))
+                local key=went and 'started' or 'no_load'
+                M.tell(function(w) return w.adam.page.server[key]:format(i,w.difficulty[t]) end)
+            end
             local replay=story_replay()
-            local went,said=false,'story.replay is off'
-            if replay then went,said=replay.online(i) end
-            log('run '..run..': mission '..i..' in Online '..(went and 'asked: ' or 'refused: ')..tostring(said))
-            local key=went and 'started' or 'no_load'
-            M.tell(function(w) return w.adam.page.server[key]:format(i,w.difficulty[t]) end)
+            local asked,why=false,'story.replay is off'
+            if replay then asked,why=replay.online(i,loads) end
+            if not asked then loads(false,why) end
         end)
         if ok then return true,p.server.asked:format(i) end
         return false,why=='wait' and p.server.wait or p.no_instance
@@ -212,9 +216,20 @@ local calls={
         local replay=story_replay()
         if not replay then return false,'story.replay is off' end
         local kept=M.escalation.resumable()
-        local went,said=(kept and replay.resume or replay.online)(r.mission)
-        log('run '..r.run..': mission '..r.mission..(kept and ' resume' or ' again')
-            ..(went and ' asked: ' or ' refused: ')..tostring(said))
+        local function loads(went,said)
+            log('run '..r.run..': mission '..r.mission..(kept and ' resume' or ' again')
+                ..(went and ' asked: ' or ' refused: ')..tostring(said))
+        end
+        local went,said
+        if kept then
+            went,said=replay.resume(r.mission)
+        else -- Her state is read from the server first: a refusal after that comes as a notice.
+            went,said=replay.online(r.mission,function(ok,why)
+                loads(ok,why)
+                if not ok then M.tell(function(v) return v.adam.page.mid.no_resume:format(r.mission) end) end
+            end)
+        end
+        if kept or not went then loads(went,said) end
         if not went then return false,p.mid.no_resume:format(r.mission) end
         return true,p.mid[kept and 'resumed' or 'restarted']:format(r.mission,w.difficulty[r.tier])
     end,

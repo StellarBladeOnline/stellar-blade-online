@@ -78,6 +78,12 @@ button in the equipment menu from the start. The salon's quest in Xion stays ope
 ## A mission's start in Online
 
 Adam's Start, his Resume and a member's join write a mission's start over the Online save (`StellarBladeOnln00.sav`).
+The start is made from `sbo-online.txt`, which holds the character's state of the last load. She may have changed her
+outfit in SBO Xion since. So `online(mission, on)` asks `online.entry` first to read her state again from the SBO server
+(`GET /v1/me/online`) and to write the file from it. Without that answer nothing starts. Adam then says that the mission
+did not load. Resume tries again. The mission save of an open run is not made from that file: it holds what she wore
+when the game saved it.
+
 Each request ends with the mission's number, 1 to 15:
 
 | Request | What it writes |

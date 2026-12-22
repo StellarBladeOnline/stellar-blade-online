@@ -71,7 +71,8 @@ On the SBO menu's Modes tab in Online (never on a coop save: Adam is Online's), 
 
 The mission record is Difficulty's (`story.escalation`, exports `open`, `done_at`, `top`, `name`, `run`, `resumable`,
 `invite`, `giveup` and `join`). Start asks story.replay's `has_start()` first and calls its `online()`. Resume calls its
-`resume()` or `online()`. Each takes the mission's number.
+`resume()` or `online()`. Each takes the mission's number. `online()` reads her state from the SBO server first. So the
+notice that the mission started, or that it did not load, comes after that answer.
 
 ## His talk
 

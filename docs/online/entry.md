@@ -87,6 +87,9 @@ plays on where she is and story.escalation asks again later. The native guard re
 The same guard runs before the save is written, so a refused trip leaves the Online save as it is.
 The log lines start with `entry: flow: home:`. Not tested in the game yet.
 
+The export's `fresh(on)` does the first half alone: it reads the state and writes the file. story.replay asks it before
+[a mission's start](../story/replay.md#a-missions-start-in-online), which is made from the same file.
+
 A reload SB never starts in 60 s (its guard refused it: sbo-link.log has the `online play` line), a missing
 `Zone_SBO_Online` name or a refused word shows the failed message on the map with Try again.
 
