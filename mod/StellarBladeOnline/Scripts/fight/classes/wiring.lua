@@ -510,6 +510,15 @@ local hud_icons=require('fight.classes.burst.hud_icons').new({id=slots.id,pictur
         end)
     end,
     find=function(class) return FindAllOf and FindAllOf(class) or {} end,valid=U.valid,now=os.clock,log=log})
+-- Lieutenant Aria's gestures while she speaks (trainer/gestures.lua), on her body (aria, made below).
+local aria
+local Gestures=require('fight.classes.trainer.gestures')
+local Keep=require('core.keep')
+Keep.want(Gestures.paths())
+local slot -- The engine's name of the gestures' slot, made once.
+local gestures=Gestures.new({clip=Keep.get,anim=function() return U.valid(aria.anim()) end,
+    fname=function(s) slot=slot or FName(s) return slot end})
+M.classes.greet=function() return gestures.show('nod') end -- For the camera of Lily's intro (online.tour).
 -- Lieutenant Aria's talk (trainer/talk.lua): her press starts it; Change class opens her page, Class tree the class
 -- tree screen (Back only closes it); once they closed, classes.tick calls back() for the closing talk.
 talk=require('fight.classes.trainer.talk').new({words=M.words,state=M.classes.state,
@@ -537,7 +546,7 @@ talk=require('fight.classes.trainer.talk').new({words=M.words,state=M.classes.st
                 kept.save(text)
             end}
     end)(),
-    say=M.tell,now=os.clock,voice=require('fight.classes.trainer.voice').new({log=log}),
+    say=M.tell,now=os.clock,voice=require('fight.classes.trainer.voice').new({log=log}),gesture=gestures.line,
     online=M.online,eve=function() return (M.character_look() or 0)==0 end}) -- An off characters module: EVE.
 -- Lieutenant Aria's body and spot.
 local Aria=require('fight.classes.trainer.aria')
@@ -545,7 +554,7 @@ local me=require('core.where').me
 local body=nil -- trainer/body.lua, loaded at her first build: it reads the engine (UEHelpers).
 local function game() body=body or require('fight.classes.trainer.body') return body end
 local paint=require('fight.classes.trainer.paint').new({U=U,log=log})
-local aria=Aria.new({me=me,skel=require('core.skeleton_size'),
+aria=Aria.new({me=me,skel=require('core.skeleton_size'),
     game={load=function(p) return game().load(p) end,spawn=function(...) return game().spawn(...) end,
         same=function(d) return game().same(d) end,remove=function(d) return game().remove(d) end,
         sweep=function(...) return game().sweep(...) end},
@@ -696,7 +705,7 @@ return require('fight.classes.commands').new({state=M.classes.state,pick=M.class
             return watch.fill()
         end},
     rows=function() return M.class_rows~=nil and M.class_rows.ready()==true end,
-    respec=M.classes.respec,respec_price=M.classes.respec_price,trainer=open_trainer,
+    respec=M.classes.respec,respec_price=M.classes.respec_price,trainer=open_trainer,gesture=gestures.show,
     screen=function()
         local ok,why=M.class_tree_screen.open()
         if ok then back_to,going_back=nil,nil end -- No menu to go back to, nor a go-back left from a Back before.

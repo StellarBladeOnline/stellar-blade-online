@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/commands.lua: sbo class [status|pick <class|none>|tool <1-3>|tree|screen|take <skill> [1-6]|try <skill>
 -- <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>
--- |rifle <on|off>|drone <on|off>|respec [yes]|trainer [here]|aria cape <0-1>|aria cape <scalar> <0-100>
+-- |rifle <on|off>|drone <on|off>|respec [yes]|trainer [here|gesture <name>]|aria cape <0-1>|aria cape <scalar> <0-100>
 -- |aria grey <0-1>|aria skin <on|off|r,g,b>]. status: the class of this save, its tools with the wheel's cooldowns and the seconds left,
 -- then Field dressing likewise, the variants that are on, whether their rows are in, what the held grenade button does,
 -- the four Burst buttons (each skill's Burst, its cooldown with its steps, the charges left and the lock) with the
@@ -20,7 +20,8 @@
 -- English: the words of en. respec: the class being played, the XP spent in its tree and the Beta Seeds a respec costs;
 -- respec yes runs it as Lieutenant Aria's page does (ui/trainer_page.lua). Not a test word: it changes only this
 -- player's own save and wallet. trainer opens Aria's page; trainer here sets her place where EVE stands, for this
--- session, and gives the line to paste into trainer/aria.lua. aria cape sets the UOffset of her cape, or the cape
+-- session, and gives the line to paste into trainer/aria.lua, trainer gesture plays one of trainer/gestures.lua's
+-- CLIPS on her. aria cape sets the UOffset of her cape, or the cape
 -- scalar named (one of trainer/paint.lua's CAPE_TUNE), aria grey the Desaturation of her body slots and aria skin
 -- warms her skin (on, the default, or r,g,b each 0-2 as its BaseTint) or leaves the game's tint (off), on her body now and at her next spawns, until the
 -- mod reloads (trainer/paint.lua): a game test tries values with them.
@@ -52,7 +53,8 @@ for i,c in ipairs(Classes.LIST) do ids[i]=c.id end
 local USE='Use: sbo class [status|pick <'..table.concat(ids,'|')..'|none>|tool <1-3>|tree|screen'
     ..'|take <skill> [1-6]|try <skill> <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>'
     ..'|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>|rifle <on|off>|drone <on|off>'
-    ..'|respec [yes]|trainer [here]|aria cape <0-1>|aria cape <scalar> <0-100>|aria grey <0-1>|aria skin <on|off|r,g,b>]'
+    ..'|respec [yes]|trainer [here|gesture <name>]|aria cape <0-1>|aria cape <scalar> <0-100>|aria grey <0-1>'
+    ..'|aria skin <on|off|r,g,b>]'
 local BAND={auto=0,a=1,b=2,c=3}
 local BURST={auto=true} -- What may go on a Burst button.
 for _,list in pairs(Skills.OF) do for _,id in ipairs(list) do BURST[id]=true end end
@@ -167,6 +169,10 @@ function Commands.new(o)
                 now,said=o.look.skin(true,{R=r,G=g,B=b}),('skin BaseTint %g,%g,%g'):format(r,g,b)
             else return false,USE end
             return true,'class aria: '..said..(now and ', on her body now' or ', from her next spawn')
+        end
+        if sub=='trainer' and name=='gesture' and extra and more==nil then -- One of trainer/gestures.lua's CLIPS.
+            local ok,why=o.gesture(extra)
+            return ok,why or 'class trainer: gesture '..extra
         end
         if extra~=nil then return false,USE end
         if sub=='respec' and (name==nil or name=='yes') then

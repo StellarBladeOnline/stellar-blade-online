@@ -216,4 +216,15 @@ assert(h[1][2]==T.changed_to.tachyon[2] and h[#h][2]==T['end'][1][2][2] and f.ha
 -- the first pick on coop: the end set, no handoff
 fake('none',nil); f.talk.start(); heard(); f.talk.nav('select'); f.class='lancer'; f.talk.back(); h=heard()
 assert(h[#h][2]==T['end'][1][2][2] and f.handoffs==0,'coop: no handoff')
+-- her gestures: each line's wave and seconds as it shows, nil at the list and when the talk stops
+local moves={}
+local g=Talk.new({words=function() return W end,state=function() return 'lancer' end,price=function() end,
+    page=function() return true end,store={load=function() return 'lancer' end,save=function() end},
+    now=function() return 0 end,rand=function() return 1 end,gesture=function(wave,secs)
+        moves[#moves+1]=wave or 'none'
+        assert(not wave or secs>=Talk.MIN)
+    end})
+g.start() for _=1,3 do g.nav('select') end g.stop()
+assert(table.concat(moves,' ')=='SBO_Aria_common_01_01_aria_VO SBO_Aria_common_01_02_eve_VO '
+    ..'SBO_Aria_common_01_03_aria_VO none none',table.concat(moves,' '))
 print('talk_test: ok')

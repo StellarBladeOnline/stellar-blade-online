@@ -326,6 +326,7 @@ EVE, every 2 s at most and not while she is down or in a cutscene.
 | `fight/classes/ui/tree/view.lua` | the tree screen drawn with the kit: its two groups, the input, the hover, the textures, the guards |
 | `fight/classes/trainer/talk.lua` | Lieutenant Aria's talk: the sets, the choice list, the picks, the wait for her page or the tree screen |
 | `fight/classes/trainer/voice.lua` | her talk's waves played as 2D sounds, one at a time; logs the step that failed |
+| `fight/classes/trainer/gestures.lua` | her gestures while she speaks, SB's own talk clips of EVE in the realm AnimBP's slot |
 | `fight/classes/trainer/lengths.lua` | each wave's length in seconds, written by `tools/classes/aria_voice/build.py` |
 | `fight/classes/ui/talk_box.lua` | her talk drawn with the kit: the line, the list, the input, the hover, the guards |
 | `fight/classes/ui/wheel.lua` | the class wheel's pages on the kit's wheel (`ui/kit/wheel.lua`) and what a choice does |

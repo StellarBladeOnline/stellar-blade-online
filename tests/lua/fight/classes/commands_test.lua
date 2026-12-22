@@ -53,6 +53,7 @@ local c=require('fight.classes.commands').new({
     respec=function() respecs=respecs+1 return table.unpack(respec_answer) end,
     respec_price=function() return 105,1250 end,
     trainer=function() trainers=trainers+1 return true end,
+    gesture=function(n) if n=='nod' then return true end return false,'no clip' end,
     screen=function() screens=screens+1 return table.unpack(screen_answer) end,
     look={cape=function(u,name) looks[#looks+1]=name and name..'='..u or u return on_body end,
         grey=function(v) looks[#looks+1]='grey '..v return on_body end,
@@ -237,7 +238,7 @@ for _,bad in ipairs({{'x'},{'pick'},{'pick','wizard'},{'pick','Vitalist'},{'pick
         {'burst','1','second_wind'},{'burst','1','Surge'},{'burst','fill','x'},{'burst','1','surge','x'},
         {'variant'},{'variant','heal_pulse'},{'variant','heal_pulse','x'},{'variant','Heal','on'},
         {'variant','heal_pulse','on','x'},{'rifle'},{'rifle','yes'},{'rifle','off','x'},
-        {'drone'},{'drone','yes'},{'drone','on','x'},{'respec','no'},{'respec','yes','x'},{'trainer','there'},{'screen','x'},
+        {'drone'},{'drone','yes'},{'drone','on','x'},{'respec','no'},{'respec','yes','x'},{'trainer','there'},{'trainer','gesture'},{'screen','x'},
         {'aria'},{'aria','cape'},{'aria','cape','x'},{'aria','cape','1.5'},{'aria','cape','-0.1'},{'aria','cape','nan'},
         {'aria','cape','Roughness','1'},{'aria','cape','scale','x'},{'aria','cape','scale','101'},{'aria','grey'},
         {'aria','grey','2'},{'aria','grey','0.5','x'},{'aria','skin'},{'aria','skin','yes'},{'aria','skin','0.8,0.6'},{'aria','skin','3,0.6,0.5'},{'aria','hair','on'}}) do
@@ -245,7 +246,7 @@ for _,bad in ipairs({{'x'},{'pick'},{'pick','wizard'},{'pick','Vitalist'},{'pick
     assert(ok==false and said=='Use: sbo class [status|pick '
         ..'<vitalist|overseer|exoguard|mechanist|descender|lancer|tachyon|splicer|none>'
         ..'|tool <1-3>|tree|screen|take <skill> [1-6]|try <skill> <1-6> <0-10>|try off|wheel|ready|band <a|b|c|auto>'
-        ..'|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>|rifle <on|off>|drone <on|off>|respec [yes]|trainer [here]'
+        ..'|burst <1-4> <skill|auto>|burst fill|variant <skill> <on|off|buy>|rifle <on|off>|drone <on|off>|respec [yes]|trainer [here|gesture <name>]'
         ..'|aria cape <0-1>|aria cape <scalar> <0-100>|aria grey <0-1>|aria skin <on|off|r,g,b>]',said)
 end
 assert(#rifle==0 and #drone==0 and #looks==0)
@@ -285,6 +286,8 @@ ok,said=c.class('trainer'); assert(ok and trainers==1,said)
 ok,said=c.class('trainer','here'); assert(ok==false and said=='not in SBO Xion' and trainers==1,said)
 here_at=true
 ok,said=c.class('trainer','here'); assert(ok and said:find('Aria.AT={X=1,Y=2,Z=3,Yaw=90}',1,true),said)
+ok,said=c.class('trainer','gesture','nod'); assert(ok and said=='class trainer: gesture nod',said)
+ok,said=c.class('trainer','gesture','x'); assert(not ok and said=='no clip',said)
 ok,said=c.class('trainer','there'); assert(ok==false and said:find('^Use: sbo class'),said)
 -- sbo class aria: the cape's UOffset and her skin's warmth, on her body now or at her next spawn
 ok,said=c.class('aria','cape','0.25')

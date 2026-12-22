@@ -133,6 +133,8 @@ function Aria.new(o)
         failed=nil
         return string.format('Aria.AT={X=%.1f,Y=%.1f,Z=%.1f,yaw=%.1f}',at.X,at.Y,at.Z,at.yaw)
     end
+    -- The AnimBP's instance of her body while she stands on it (body.lua's spawn), else nil.
+    function self.anim() return body and o.game.same(body) and body.anim or nil end
     function self.status()
         return 'aria: '..(not at and 'no place' or body and 'here' or failed and 'no body' or 'away')
     end

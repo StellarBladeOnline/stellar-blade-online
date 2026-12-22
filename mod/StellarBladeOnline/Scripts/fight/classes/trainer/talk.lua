@@ -22,7 +22,8 @@ local Talk={MIN=2.0,PER=0.055,LINE=0.6,GAP=0.35}
 -- why), page() opens her page (ok, why), tree() opens the class tree screen (ok, why), store {load(), save(text)}
 -- (the class of the last talk, 'none' for none; nothing saved before the first talk), say(f) a notice, now() in s,
 -- rand(n) 1..n, voice (optional) {play(name) the wave's seconds or nil, stop()}; online() (optional) true on the Online
--- save; eve() (optional, absent: true) whether the character played is EVE; handoff() (optional) called once at the
+-- save; gesture(wave,secs) (optional: trainer/gestures.lua's line) at each line, gesture(nil) once none shows;
+-- eve() (optional, absent: true) whether the character played is EVE; handoff() (optional) called once at the
 -- first pick in Online.
 function Talk.new(o)
     local self={}
@@ -55,8 +56,10 @@ function Talk.new(o)
     end
     local function pick(kind) return set(kind,rand(#T().talk[solo(kind)])) end
     local function hush() if o.voice then o.voice.stop() end end
+    local gesture=o.gesture or function() end
     local function stop()
         hush()
+        gesture(nil)
         open,lines,rows,after,wait=false,nil,nil,nil,nil
     end
     local function show(i)
@@ -64,7 +67,9 @@ function Talk.new(o)
         local l=lines[i]
         hush()
         local secs=o.voice and o.voice.play(l[3])
-        until_t=now()+(secs and secs+Talk.GAP or math.max(Talk.MIN,Talk.LINE+#l[2]*Talk.PER))
+        secs=secs and secs+Talk.GAP or math.max(Talk.MIN,Talk.LINE+#l[2]*Talk.PER)
+        until_t=now()+secs
+        gesture(l[3],secs)
     end
     local function play(list,next_)
         lines,rows,after=list,nil,next_
@@ -84,7 +89,10 @@ function Talk.new(o)
         play(list,'close')
     end
     local list_rows
-    local function to_list() rows,focus,lines=list_rows(),1,nil end
+    local function to_list()
+        gesture(nil)
+        rows,focus,lines=list_rows(),1,nil
+    end
     local function main_rows()
         local t=T().talk
         local class=o.state()
