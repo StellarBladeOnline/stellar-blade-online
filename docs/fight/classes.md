@@ -555,8 +555,11 @@ of a node's ten steps can be bought:
 |---|---|---|---|---|---|---|
 | Steps of each node | 2 | 4 | 5 | 7 | 9 | 10 |
 
-Steps bought past a cap stay, as from a file written when each node had a tier of its own. The SBO server holds the same
-table for Online (`api/src/class_rules.ts`).
+Steps bought past a cap stay, as from a file written when each node had a tier of its own.
+
+The SBO server does not have this table yet. `stepsPrice` in its `api/src/class_rules.ts` still wants every step of the
+node before and a tier for each node. In Online it refuses most of the steps that the tree sells below tier 6. The mod
+then says so and reads the class record again. The server needs the table before the class tree is used in Online.
 
 | Node | XP a step | XP of the node |
 |---|---|---|
