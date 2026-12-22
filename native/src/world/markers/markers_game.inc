@@ -41,8 +41,11 @@ struct MarkersGame {
 // Out of line, since clang-cl catches a fault only in a function the __try calls.
 __declspec(noinline) void markers_body(bool show) {
   const uintptr_t client = at<uintptr_t>(base + (travel::kClientAt - game::kImageBase));
-  if (!game::plausible(client) || at<int32_t>(client + travel::kFlow) != travel::kInGame ||
-      at<int32_t>(client + travel::kPhase) != travel::kPlaying)
+  if (!game::plausible(client) || at<int32_t>(client + travel::kFlow) != travel::kInGame) {
+    markers_held = false, markers_all = 0; // The title: SB freed the list with its manager.
+    return;
+  }
+  if (at<int32_t>(client + travel::kPhase) != travel::kPlaying)
     return;
   MarkersGame g;
   const sbo::markers::Step s = sbo::markers::step(g, base, markers_now, show);
@@ -56,7 +59,7 @@ __declspec(noinline) void markers_body(bool show) {
 }
 // Each frame on the pinned build until the latch; after sbo off only until ours are out.
 void markers_tick() {
-  if (!markers_want && !markers_held)
+  if (!markers_held && (blocked || !markers_want))
     return;
   if (blocked) {
     markers_now.clear();

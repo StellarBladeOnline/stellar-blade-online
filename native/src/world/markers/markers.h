@@ -11,7 +11,11 @@
 // itself after a scan (+0x145) or a tracking update (+0x146), and only then in a zone of type 3 or 5, SBO Xion's
 // (FUN_141ee1a90). step() asks for the second when Lua does.
 //
-// Ghidra, build 26123051, 2026-12-21. Nothing of this list is saved: SB writes only its custom targets (+0x160).
+// The set keeps its own copy of each entry by its two names. For a name it knows it never reads the place or the type
+// again (FUN_141ee0920, 0x141ee0c00 to 0x141ee0c2f). So a target's name is made of its place and type (number()).
+//
+// Ghidra, build 26123051, 2026-12-21. Nothing of this list is saved: SB writes its custom targets (+0x160) and pins
+// (+0x170).
 #pragma once
 
 #include <charconv>
@@ -36,12 +40,13 @@ constexpr uint64_t kAdd = 0x141c66f90, kTell = 0x140e4bc70, kRefresh = 0x141edda
 constexpr size_t kTracker = 0xd0, kList = 0x150, kWorldName = 0x198, kZoneName = 0x1a0, kBindings = 0x180;
 // A delegate's element {binding *, size} and the binding's object and method (FUN_14c109ef0 fills them).
 constexpr size_t kElement = 0x10, kObject = 0x18, kMethod = 0x20;
-// The tracking set's bytes: read the list again, a scan to show, a tracking update to show, shown, leaving the screen.
+// The tracking set's bytes: read the list again, a scan to show, a tracking update to show, shown, not to be shown.
 constexpr size_t kFlags = 0x144, kUpdated = 0x146, kFlagCount = 5;
 constexpr int32_t kMaxEntries = 256, kMaxBindings = 64;
 
 constexpr size_t kMaxMarks = 8;
-constexpr int32_t kFirst = 77001; // Our entries' names: None with the numbers from here on, which no table row has.
+// Our entries' names: None with the kNumbers numbers from kFirst on, which no table row has (number()).
+constexpr int32_t kFirst = 77001, kNumbers = int32_t(kMaxMarks) << 24;
 
 // SB's entry. type: 0 the main quest's icon, 1 a side quest's, 2 a request's.
 struct alignas(16) Entry {
@@ -68,6 +73,18 @@ struct Mark {
   float at[3] = {};
 };
 using Marks = std::vector<Mark>;
+// The name's number of target k: another place or type is another name.
+inline int32_t number(size_t k, const Mark &m) {
+  uint32_t hash = 2166136261u; // FNV-1a over the words.
+  const auto mix = [&hash](uint32_t word) {
+    for (int b = 0; b < 4; ++b)
+      hash = (hash ^ (word >> 8 * b & 0xff)) * 16777619u;
+  };
+  mix(uint32_t(m.type));
+  for (const float v : m.at)
+    mix(uint32_t(int32_t(v)));
+  return kFirst + int32_t(((hash >> 24 ^ hash) & 0xffffff) * uint32_t(kMaxMarks) + uint32_t(k));
+}
 
 // "<type 0-2>:<x>:<y>:<z>" words with one space between, 1 to kMaxMarks of them, in whole cm.
 inline bool parse(std::string_view text, Marks &out) {
@@ -121,17 +138,15 @@ template <class Game> Step step(Game &g, uint64_t base, const Marks &want, bool 
   bool have[kMaxMarks] = {};
   for (int32_t i = 0; i < count;) {
     const uint64_t at = data + kEntry * uint64_t(i);
-    int32_t name[2] = {}, type = 0;
-    float place[3] = {};
-    if (!get(at, name) || !get(at + offsetof(Entry, at), place) || !get(at + offsetof(Entry, type), type))
+    int32_t name[2] = {};
+    if (!get(at, name))
       return {};
-    const int32_t k = name[1] - kFirst;
-    if (name[0] != none || k < 0 || k >= int32_t(kMaxMarks)) {
+    if (name[0] != none || name[1] < kFirst || name[1] - kFirst >= kNumbers) {
       ++i;
       continue;
     }
-    const Mark *m = size_t(k) < want.size() ? &want[size_t(k)] : nullptr;
-    if (m && !have[k] && m->type == type && m->at[0] == place[0] && m->at[1] == place[1] && m->at[2] == place[2]) {
+    const size_t k = size_t(name[1] - kFirst) % kMaxMarks;
+    if (k < want.size() && !have[k] && number(k, want[k]) == name[1]) {
       have[k] = true;
       ++i;
       continue;
@@ -148,7 +163,7 @@ template <class Game> Step step(Game &g, uint64_t base, const Marks &want, bool 
       continue;
     Entry e{};
     e.name[0] = e.objective[0] = e.portal[0] = none;
-    e.name[1] = e.objective[1] = kFirst + int32_t(k);
+    e.name[1] = e.objective[1] = number(k, want[k]);
     std::memcpy(e.at, want[k].at, sizeof e.at);
     e.type = want[k].type;
     if (!get(manager + kWorldName, e.world) || !get(manager + kZoneName, e.zone))

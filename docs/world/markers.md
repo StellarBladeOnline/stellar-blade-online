@@ -14,8 +14,8 @@ The game's rules decide, the same as in its own Xion:
 
 The main target has the orange icon of a main quest. Another one has the teal icon of a side quest.
 
-SBO takes its targets out of the list while one of its own screens is open, at the title, on another map and at
-`sbo off`. Nothing of this list is saved.
+SBO takes its targets out of the list while one of its own screens is open, on another map and at `sbo off`. At the
+title the game frees the whole list. Nothing of it is saved.
 
 ## How it works
 
@@ -32,7 +32,7 @@ SBO takes its targets out of the list while one of its own screens is open, at t
 
 The status line is `markers=<on|off|build|fault> held=<0|1> all=<n> set=<5 digits>`. `held` is 1 while ours are in the
 list and `all` counts every entry in it. The digits are the bytes of the game's tracking set: read the list again, a
-scan, a new target, shown, leaving the screen.
+scan, a new target, shown, not to be shown.
 
 ## Tests
 
