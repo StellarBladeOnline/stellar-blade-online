@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there). After fight_worker_shared.inc: its fault_where.
 // Whether our EVE finished the story (story/escalation/ending.h), for story/escalation/wiring.lua: the status line
-// ending=0|1. The same read gives missions_game.inc the kill achievements of three story missions (kills_seen). Read
+// ending=0|1. The same read gives missions_game.inc the kill achievements of five story missions (kills_seen). Read
 // once a second on the game thread in game, under its own SEH latch. The way to the set is walked from the client at
 // each read, so no pointer of the last map is used. No line when one step is missing, outside the game, after sbo off,
 // off the pinned build and after a fault.

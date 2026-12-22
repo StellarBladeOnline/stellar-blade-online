@@ -102,7 +102,7 @@ mode and target and its distance from EVE.
 `raid_icons()` gives the map icon data of the raid zones (Schizo, 17 December 2026: all 12 with their max tier, known
 zones and god spots marked). One `{id, world, at, max, known, god}` per zone that has a spot, in an area that
 world.areas' `area_open` says is open. In Online the Wasteland's six come once story mission 3 is done, the Great
-Desert's six once mission 5 is. Off the Online save all 12 come. `max` is the zone's max with a difficulty tier: 6 for
+Desert's six once mission 7 is. Off the Online save all 12 come. `max` is the zone's max with a difficulty tier: 6 for
 a god spot, 5 for G6. `zones/icons.lua` holds it. Data only: nothing puts an icon on SB's map yet. That needs Ghidra
 facts first.
 
