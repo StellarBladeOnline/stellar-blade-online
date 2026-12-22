@@ -6,12 +6,13 @@
 -- mask hides her mouth. Her body runs SBO's realm AnimBP (zSBO_Realm_P, tools/realm/README.md): it stands her on the same
 -- idle and its slot UpperSlot blends a clip over it from the spine up. body.lua puts it on her. Without that pak, or
 -- with a clip that is not in, she stands as before. core/keep.lua loads the clips and holds them.
-local Gestures={BLEND=0.25,SLOT='UpperSlot',DIR='/Game/Art/Character/PC/CH_P_EVE_01/Animation/',SHORT=2.5,LONG=5,
+local Gestures={BLEND=0.25,SLOT='UpperSlot',DIR='/Game/Art/Character/PC/CH_P_EVE_01/Animation/',LONG=5,
     ANIM='/Game/Mods/SBORealm/SBO_Realm_AnimBP.SBO_Realm_AnimBP_C'}
-Gestures.CLIPS={nod='Social/Social_New/P_EVE_Talk_Affirm',talk='Social/Social_New/P_EVE_Talk_Serious_Loop',
-    arms='P_EVE_Talk_Arms',hand='Social/P_EVE_Talk_Hand',sure='Social/Social_New/P_EVE_Talk_Determination',
-    no='Social/Social_New/P_EVE_Talk_Denial',resolve='Social/P_EVE_Talk_Resolve'}
--- By a line's name in talk.lua's waves (<kind>_<set>_<line>) or by its kind alone. The others go by their length.
+-- Seen under her cape in game on 21 December 2026: Social_New's Affirm and Denial do not show, these do.
+Gestures.CLIPS={talk='Social/Social_New/P_EVE_Talk_Serious_Loop',arms='P_EVE_Talk_Arms',hand='Social/P_EVE_Talk_Hand',
+    sure='Social/Social_New/P_EVE_Talk_Determination',no='P_EVE_Talk_Denial',resolve='Social/P_EVE_Talk_Resolve'}
+Gestures.NEXT={arms='sure',sure='hand',hand='arms'} -- The turns of the lines without one of their own.
+-- By a line's name in talk.lua's waves (<kind>_<set>_<line>) or by its kind alone. The others take turns.
 Gestures.LINES={first_01_01='arms',first_01_03='resolve',first_online_01_04='hand',changed_to='sure',respec_ask='hand',
     respec_ask_solo='hand',respec_nothing='no'}
 function Gestures.path(name)
@@ -25,17 +26,15 @@ function Gestures.paths()
     table.sort(out)
     return out
 end
--- The gesture of the line wave (talk.lua's names) that shows for secs s: nil for EVE's lines. last: the one before,
--- never given twice in a row by length.
+-- The gesture of the line wave (talk.lua's names) that shows for secs s: nil for EVE's lines. last: the one before.
 function Gestures.pick(wave,secs,last)
     local line=(wave or ''):match('^SBO_Aria_(.+)_aria_VO$')
     if not line then return nil end
     local kind=line:gsub('_%d%d_%d%d$',''):gsub('^(changed_to)_%a+$','%1')
     local name=Gestures.LINES[line] or Gestures.LINES[kind]
     if name then return name end
-    if secs<Gestures.SHORT then return 'nod' end
-    if secs>Gestures.LONG then return last=='talk' and 'arms' or 'talk' end
-    return last=='sure' and 'hand' or 'sure'
+    if secs>Gestures.LONG and last~='talk' then return 'talk' end
+    return Gestures.NEXT[last] or 'arms'
 end
 -- o: anim() her AnimBP's instance while she stands on it, else nil; clip(path) the clip or nil; fname(text).
 function Gestures.new(o)
@@ -58,9 +57,10 @@ function Gestures.new(o)
         playing=true
         return true
     end
-    -- The gesture of a line of the talk; EVE's line, or nil: back to the idle.
+    -- The gesture of a line of the talk. EVE's line, or nil: a gesture plays to its end, the talk loop stops.
     function self.line(wave,secs)
         local name=Gestures.pick(wave,secs,last)
+        if not name and last~='talk' then return true end
         last=name or last
         return self.show(name)
     end
