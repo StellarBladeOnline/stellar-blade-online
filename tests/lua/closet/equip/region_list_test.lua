@@ -1395,7 +1395,7 @@ return run('region_list', {
         eq(said, 1, 'one line a Lua load')
     end,
     -- Measured in game (54 to 65 ms for the first walk of one entry of SB's class): on our own list too the walk runs in
-    -- steps of List.BUDGET, one a tick here, and once for the class; every entry hides its stars in the end.
+    -- steps of List.BUDGET, one a tick here. It runs once for the class. Every entry hides its stars in the end.
     a_long_entry_walk_is_cut_over_ticks = function()
         F.reset()
         require('closet.debug').on = false

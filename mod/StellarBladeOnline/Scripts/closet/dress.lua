@@ -29,8 +29,9 @@
 -- Once a second (tick), unless the game is paused or shows one of its screens: a body mesh in GAME_LOOKS (Tachy Mode's
 -- suit) pauses the mix (the added meshes hidden) until it goes; any other changed look for 2 s (a map load, a game
 -- reset, CNS) gets the mix again; a hidden section the game showed again (Tachy Mode's end) is hidden again. The body
--- mesh put on from outside becomes her own look, which off gives back; a closet mesh never does. The closet's own
--- changes (wear, off) set the plan the watchdog compares with, so they never count. After off nothing is
+-- mesh put on from outside becomes her own look, which off gives back; the watchdog never takes a closet mesh as one.
+-- A wear or an off does (adopt): a suit SB equipped over the look since. The closet's own changes (wear, off) set the
+-- plan the watchdog compares with, so they never count. After off nothing is
 -- watched until the next wear. An outside fight (FIGHT: something undoes every mix) ends. When the look holds the
 -- outside body's outfit and no body is picked, that outfit is worn as the body. Otherwise the mix stops until the next
 -- wear, with its added meshes hidden. Her body is never removed.

@@ -2075,7 +2075,7 @@ local tests = {
     -- Measured in game (a click that wore SBO_Hazel_Body: 'loads 87.0'; a click that took a suit off: 111 ms, no lap
     -- in it): an asset of a mod pak that is not in memory was looked for by the walk of the object array before and
     -- after LoadAsset (25 to 35 ms each). Both looks go by the engine's name hash once core/unreal.lua's object_at can
-    -- tell, and the asset still loads through the registry's GetAsset. A slow take-off names its parts.
+    -- tell. The asset still loads through the registry's GetAsset. A slow take-off names its parts.
     a_pack_asset_not_in_memory_is_never_walked_for = function()
         local w = world()
         local U = require('core.unreal')
