@@ -3,17 +3,21 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/burst/watch.lua: what the game did with a Burst button of the class. The native part says once when the
 -- skill on one started (native/src/fight/classes/burst/burst.h). The game has taken the Burst by then. This starts its
--- effect. It also opens the Burst gauge where the story has not: a closed gauge takes no Burst. The status line is
--- read, so a load or a map change that closes it again is seen too.
+-- effect. The same poll gives the triggers of the passives (passives/list.lua's EVENTS), which go to o.event. This
+-- also opens the Burst gauge where the story has not: a closed gauge takes no Burst. The status line is read, so a load
+-- or a map change that closes it again is seen too.
+local List=require('fight.classes.passives.list')
 local Watch={
     OPEN=8000404, -- EffectTable's Eve_ModeOpen_Burst_Eff: UnlockBurstGauge set to 1 until the next load.
     FILL=8000407, -- EffectTable's Eve_ModeOpen_Burst_AddBurstGauge: 2,400 Burst, 3.5 s later.
     AGAIN=2,      -- Seconds at least between two tries to open the gauge.
 }
-local FOUR={0,0,0,0} -- As many arguments as the export hands back at most.
+local ZEROS={} -- As many arguments as the export hands back at most.
+for i=1,List.LAST do ZEROS[i]=0 end
 -- o: native(name) a DLL export, or nil and why; status() the native status text, '\n' first; id(i) the skill on button
 -- i, nil for EVE's own (slots.lua's); start(id) that skill's effect: true, or false and why; eve() her GUID and her
--- controller, or nil while she cannot use a skill; apply(pc, guid, row); clock() seconds; log(text).
+-- controller, or nil while she cannot use a skill; apply(pc, guid, row); event(name) a passive's trigger; reading()
+-- whether the passives need them (both passives/engine.lua's); clock() seconds; log(text).
 function Watch.new(o)
     local self={}
     local poll,poll_why=o.native('sbo_tool_burst')
@@ -31,8 +35,9 @@ function Watch.new(o)
     end
     -- Each frame.
     function self.frame()
-        if not (poll and ours()) then return end
-        local i=select('#',poll(table.unpack(FOUR)))
+        if not (poll and (ours() or o.reading())) then return end
+        local i=select('#',poll(table.unpack(ZEROS)))
+        if List.EVENTS[i] then return o.event(List.EVENTS[i]) end
         local id=i>0 and o.id(i)
         if not id then return end
         local ok,why=o.start(id)

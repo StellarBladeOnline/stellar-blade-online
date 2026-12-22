@@ -467,6 +467,7 @@ local watch=require('fight.classes.burst.watch').new({native=native,status=statu
         if ok then xp.used() end
         return ok,why
     end,
+    event=function() end,reading=function() return false end, -- No passive reads yet.
     eve=target,apply=Effect.apply,clock=os.clock,log=log})
 -- By button: the skill sbo class burst put there, for one class of one save.
 local tried,tried_of={},nil

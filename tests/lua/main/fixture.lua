@@ -1360,7 +1360,7 @@ function load_main(with_native,no_folder,source)
         if name=='sbo_tool_burst' then
             if ct.missing then return nil,'not exported' end
             return function(...)
-                assert(select('#',...)==4,'sbo_tool_burst: 4 arguments, the most it hands back')
+                assert(select('#',...)==17,'sbo_tool_burst: 17 arguments, the most it hands back')
                 ct.burst_polls=ct.burst_polls+1
                 return table.unpack({...},1,table.remove(ct.burst,1) or 0)
             end
