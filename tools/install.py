@@ -496,7 +496,9 @@ def asset_names(kind, mod=False):
             if (kind == 'sbo' and rel.startswith(MOD_ASSETS)) == mod]  # SP's own files there ship with --assets.
 
 
-ZIP_LEFT_OUT = ('zMXIII_P.',)  # The Matrix XIII test area: kept in assets/sbo, not in the release zip.
+# Kept in assets/sbo (--assets installs them), not in the release zip: the Matrix XIII test area, then Aria's voice, the
+# title music and the title movie until their origin is written down (the voice model's training sound, the authors).
+ZIP_LEFT_OUT = ('zMXIII_P.', 'zSBO_AriaVoice_P.', 'zSBO_Title_P.', 'SBO_Title.bk2')
 
 
 def zip_assets():

@@ -84,7 +84,9 @@ the tests run. After the mod install, it backs up the `zSBO_Lobby` files it repl
 on the first copy whose SHA-256 differs from its source's. `--uninstall` handles these three files before the mod
 folder: it backs them up into their own `Paks` backup folder and removes them. No other file in `~mods` or `LogicMods`
 is read, backed up or removed, so other mods' files stay. The Matrix XIII pak `zMXIII_P` is in assets/sbo: `--assets`
-installs it, `--uninstall` removes it and the release zip leaves it out.
+installs it, `--uninstall` removes it and the release zip leaves it out. The same goes for Aria's voice
+(`zSBO_AriaVoice_P`), the title music (`zSBO_Title_P`) and the title movie (`SBO_Title.bk2`) until their origin is written
+down (`ZIP_LEFT_OUT` in `install.py`). Without them Aria's talk shows as text and the game's own title plays.
 
 ### Paks in the repository
 
