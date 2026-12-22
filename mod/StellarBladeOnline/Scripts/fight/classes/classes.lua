@@ -43,9 +43,13 @@ for _,c in ipairs(Classes.LIST) do Classes.BY[c.id]=c end
 Classes.DRESSING={id='field_dressing',row=9101234,cooldown=180,active=3,under=30}
 -- Whether the class with that id has it.
 function Classes.dresses(id) return Classes.BY[id]~=nil and id~='vitalist' end
--- What the Mending field's effects (9101203 and the ones it starts) show: their shows and every asset those name. The
--- game loads a show at its first use. The field's loop starts about 1 s after the field is set up, as the first frame
--- gap of a session did. wiring.lua keeps them loaded (core/keep.lua). Read in the game's paks, build 26123051.
+-- What the skills show. The game loads a show at its first use, which costs a frame gap in the fight. wiring.lua keeps
+-- all of it loaded (core/keep.lua). Keep.get answers only for what was asked, so the clips and lights that the game
+-- loads with EVE stand here too. Read in the game's paks, build 26123051.
+-- First what the Mending field's effects (9101203 and the ones it starts) show: their shows and every asset those name.
+-- Then the moves of the active skills of the Vitalist, the Exoguard, the Descender and the Tachyon: the show and the
+-- glow that SBO copies for them, Blink strike's own show, the clips, the glow's materials (blue, red, gold and Surge's
+-- gold; the green one comes with the glow) and the lights.
 Classes.SHOWS={}
 for folder,list in pairs({
     ['Art/Show/Item/']={'P_Item_Heal_Setup','P_Item_Heal_Idle','P_Item_Heal_Effect'},
@@ -53,7 +57,29 @@ for folder,list in pairs({
         'NS_D_ItemSet_HealGrenade_02','NS_D_HealGrenade_CoreLoop','NS_D_HealGrenade_Loop','NS_D_HealGrenade_Healing'},
     ['Sound/World/SE/Item/']={'SE_Item_HealGrenade_Idle_1_Cue','SE_Item_HealGrenade_Idle_Loop_1_Cue'},
     ['Sound/Character/SE/Common/']={'PC_Heal_effect_Cue'},
-    ['Art/Item/Item_HealGrenade/']={'Item_HealGrenade_Setup','Item_HealGrenade_Anim'}}) do
+    ['Art/Item/Item_HealGrenade/']={'Item_HealGrenade_Setup','Item_HealGrenade_Anim'},
+    ['Art/Show/Test/']={'T_Eve_Sword_Normal_TestBuff'},
+    ['Art/Show/CH_P_EVE_01/Basic/']={'P_Eve_GunNikke_Potion'},
+    ['Art/Show/CH_P_EVE_01/Skill/']={'P_Eve_Tachy_Normal_DashAttackCombo1'},
+    -- Heal pulse, Vital strike, Purge (also the end of Frenzy), Revive; Shield boost, Brace, Challenge, Guard slam;
+    -- Shockwave, Ricochet, Drop strike, Frenzy; Counter window, Surge, Blink strike. Afterimage's is the next one.
+    ['Art/Character/PC/CH_P_EVE_01/Animation/']={'P_Eve_Sword_Normal_Buff1','Eve_Sword_Beta_Absorption',
+        'P_Eve_Sword_StanceBurst_E','P_Eve_Sword_StanceSB_S','Eve_Sword_DoubleParry_Start',
+        'P_Eve_Sword_SuitNormal_SuperGuard_S','Proto_Battle_start','P_Eve_Sword_SlotNormal_ShieldCrush',
+        'Proto_Sword_Chargeattack_01_end','Proto_Sword_Parryattack_01','P_Eve_Sword_SlotNormal_PushBackAttack2',
+        'P_Eve_Sword_StanceBurst_S','P_Eve_Tachy_Skill_ParrySlash1_Parry','P_Eve_Sword_Beta_ChargeSlash_Charging',
+        'P_Eve_Tachy_Normal_DashAttackCombo1'},
+    ['DLC_2/Art/Character/Monster/CH_M_NA_961/Animation/']={'M_Scarlet_CounterMove'},
+    ['Art/FX/Char/PC/Skill/BurstStance/']={'MI_A_ObjDecal_MassiveAtk_1','NS_A_PCBurstFinishImpact_Heavy'},
+    ['Art/FX/Char/PC/Skill/Buff/']={'MI_A_ObjDecal_RimLight_01_3'},
+    ['Art/FX/Char/PC/Common/ExMode/']={'MI_A_ObjDecal_ParryMode','MI_A_ObjDecal_TachyModeSkill',
+        'NS_A_LightningForce'},
+    ['Art/FX/Char/PC/Common/SkillFX/Lightning/']={'NS_A_LightningForce_radial'},
+    ['Art/FX/Char/PC/Common/Cloth/']={'NS_A_ClothChange'},
+    ['Art/FX/Char/PC/Skill/ChainStab/']={'NS_PC_ChainStab_Shadow_only'},
+    ['Art/FX/Char/Monster/Crawler/']={'NS_A_CRW_RingDefault_2'},
+    ['Art/FX/Char/Monster/Lion/']={'NS_Lion_RoarShockWv'},
+    ['Art/FX/Char/Monster/Juggernaut/']={'NS_C_Juggernaut_ShockWv_02'}}) do
     for _,name in ipairs(list) do Classes.SHOWS[#Classes.SHOWS+1]='/Game/'..folder..name..'.'..name end
 end
 return Classes

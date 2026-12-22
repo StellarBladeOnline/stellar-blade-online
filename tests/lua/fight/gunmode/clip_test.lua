@@ -2,6 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/gunmode/clip.lua: which of EVE's clips are a sword move (clip names of the base pak's shows on 26123051), and
+-- the clips of the class skills: sword moves that open no follow-up of a dodge or a parry. Then
 -- the read of sbo_gun_clip over a fake DLL: a text once, nothing new, off, an older DLL.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Clip=require('fight.gunmode.clip')
@@ -23,6 +24,15 @@ for _,n in ipairs({'-','','Proto_Lockon_Evade2_Forward','Proto_Lockon_Sword_Just
         'P_Eve_GunNikke_Shoot','P_Eve_GunNikke_evade_L','P_Eve_Gun_ShootNormal1','EVE_ItemUse_Grenade_P',
         'P_Eve_Tachy_Normal_Guard1_S','P_Eve_Tachy_S','P_Eve_Peaceful_Idle01','Getup_Forward','Weapon_Start_BS'}) do
     assert(not Clip.sword(n),n)
+end
+-- the moves of the class skills. A real dodge or parry beside one still counts
+for _,n in ipairs({'P_Eve_Sword_Normal_Buff1','Eve_Sword_Beta_Absorption','P_Eve_Sword_StanceBurst_E',
+        'P_Eve_Sword_StanceSB_S','Eve_Sword_DoubleParry_Start','P_Eve_Sword_SuitNormal_SuperGuard_S','Proto_Battle_start',
+        'P_Eve_Sword_SlotNormal_ShieldCrush','Proto_Sword_Chargeattack_01_end','Proto_Sword_Parryattack_01',
+        'P_Eve_Sword_SlotNormal_PushBackAttack2','P_Eve_Sword_StanceBurst_S','P_Eve_Tachy_Skill_ParrySlash1_Parry',
+        'P_Eve_Sword_Beta_ChargeSlash_Charging','P_Eve_Tachy_Normal_DashAttackCombo1','M_Scarlet_CounterMove'}) do
+    assert(Clip.sword(n) and Clip.sword('Weapon_Start_BS '..n),n)
+    assert(not Clip.dodge(n) and Clip.dodge(n..' Proto_Guard_Parry') and Clip.dodge('Proto_Lockon_Evade2_Forward '..n),n)
 end
 assert(not Clip.sword(nil) and not Clip.guard(nil) and not Clip.dodge(nil))
 assert(Clip.guard('Proto_Guard_End') and Clip.guard('P_Eve_Sword_Normal_JustParryLeft') and not Clip.guard('-'))

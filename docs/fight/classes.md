@@ -848,8 +848,10 @@ A skill is one EffectTable row put on EVE. The `classes` batch adds 126 rows thr
 | CharacterTable | 1 | 9102301, the Mending field's actor |
 | ProjectileTable | 1 | 9102401, the drone missile |
 
-The keep (`core/keep.lua`) loads what the Mending field's effects show ahead: the first field of a session gave a 280 ms
-frame in the game test.
+The keep (`core/keep.lua`) loads what the skills show ahead, `Classes.SHOWS` in `classes.lua`: the first Mending field of
+a session gave a 280 ms frame in the game test. The list also has the 16 clips, the shows, the glow's materials and the
+lights for the moves of the Vitalist, the Exoguard, the Descender and the Tachyon. `fight/gunmode/clip.lua` has the same
+16 clips by name: a new move goes into both.
 
 `main/pass.lua` asks for the batch at the title on the coop save files, once a game run, never after `sbo off`.
 `rows.lua` then reads back every field that `rows/list.lua` names. `M.class_rows.ready()` is true once all of them read

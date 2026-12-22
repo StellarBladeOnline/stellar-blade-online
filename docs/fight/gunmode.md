@@ -162,7 +162,8 @@ her move has ended, at most 3 s later. Aiming keeps the rifle. No shot and no re
 While EVE plays a sword move, her sword replaces the rifle until the move ends: a takedown, a Beta or Burst skill or a
 follow-up of a perfect dodge or parry. Gun mode knows the move by the name of her clip. SB plays her moves in animation
 slots of its own, never as a montage. The native part reads those slots each frame (`sbo_gun_clip`,
-`native/src/fight/gunmode/clip.h`) and `fight/gunmode/clip.lua` holds the names that are a sword move. So it does not
+`native/src/fight/gunmode/clip.h`) and `fight/gunmode/clip.lua` holds the names that are a sword move. The moves of the
+class skills (`docs/fight/classes.md`) are among them. Those with Parry in their name open no follow-up. So it does not
 matter which key started the move, how long it took to start or which move it replaced. The sword goes when the clip or
 the skill (`IsRunningSkill`) ends, after 20 s at the latest (`strong_max`). `UE4SS.log` has the clip's name on a line
 `input: P_Eve_Sword_..., the sword until it ends`. Triangle with L1 or R1 held is a skill, not a reload.

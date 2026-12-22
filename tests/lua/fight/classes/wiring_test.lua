@@ -14,7 +14,7 @@
 -- and by pad, the seconds on it, closed with the rifle out, EVE down or a cutscene, each refusal said.
 -- The grenade button held (wheel/button.lua): asked of the native part only where the tools are on, it opens the wheel
 -- and its release uses the slot pointed at; the grenades page with the game's names; the game's own button while SBO's
--- UI is off or its wheel did not build; the locked enemy's row; the Mending field's shows kept.
+-- UI is off or its wheel did not build; the locked enemy's row; what the skills show kept.
 -- The progress file of a save (fight/classes/progress/): the steps bought change the skills, its XP comes from the
 -- ledger of Survival Protocol, the story missions and from skills in a fight, under escalation's tier. No read or
 -- write in a frame. A damaged file is never written over, one of the first format is kept beside. Survival Protocol or
@@ -50,10 +50,18 @@ assert(M.classes~=Loader.STUB and M.classes_page~=Loader.STUB and M.class_tree_p
 assert(M.classes.state()==nil and M.classes_page.title(W)=='Class' and M.class_tree_page.title(W)==nil)
 assert(M.run('class','pick','lancer')==true and M.classes.state()=='lancer')
 assert(files['sbo-class-7656-2.txt']=='v1 class=lancer\n')
--- the Mending field's shows are kept loaded
-local Keep,shows=require('core.keep'),require('fight.classes.classes').SHOWS
-assert(#shows==13)
-for _,p in ipairs(shows) do assert(Keep.path_ok(p) and Keep.wanted(p),p) end
+-- what the skills show is kept loaded, each path once: the Mending field's 13 and the moves' 3 shows, 16 clips, 4
+-- materials and 8 lights
+local Keep,shows,kinds=require('core.keep'),require('fight.classes.classes').SHOWS,{}
+assert(#shows==44)
+for _,p in ipairs(shows) do
+    assert(Keep.path_ok(p) and Keep.wanted(p) and not kinds[p],p)
+    kinds[p]=true
+    for _,kind in ipairs({'/Animation/','/MI_','/NS_','/Show/'}) do
+        if p:find(kind,1,true) and not p:find('Heal',1,true) then kinds[kind]=(kinds[kind] or 0)+1 end
+    end
+end
+assert(kinds['/Animation/']==16 and kinds['/MI_']==4 and kinds['/NS_']==8 and kinds['/Show/']==3)
 assert(not table.concat(printed,'|'):find('paths kept already',1,true),'The keep has room for them')
 -- the page stands on the Modes tab
 local modes

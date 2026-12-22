@@ -265,7 +265,7 @@ local function go_back()
         log('class tree: the Online page did not show within 2 s')
     end
 end
--- The Mending field's shows, loaded off the frame: its first use of a session gave a 280 ms frame (classes.lua).
+-- What the skills show, loaded off the frame: the first Mending field of a session gave a 280 ms frame (classes.lua).
 if M.link then require('core.keep').want(Classes.SHOWS) end
 -- SB's art of the class screen and the class tree.
 local Art=require('fight.classes.ui.art')
