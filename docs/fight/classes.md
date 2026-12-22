@@ -123,6 +123,14 @@ The class emblems are pictures of the mod folder, `Scripts/fight/classes/emblems
 drawn with Gemini). Each is imported once with `ImportFileAsTexture2D`, as the guide's art. A failed import is logged
 once a class. The middle then shows SB's frame alone.
 
+### Lieutenant Aria's training ground
+
+In SBO Xion a small training ground stands around Lieutenant Aria: a light post over her, a hologram of SB's common
+infected soldier on a projector plate, a crate with a case, a cabinet and an ammunition dispenser. Every part is a mesh of
+SB on one plain actor with no collision. The hologram is no SB character. It has no row and no AI, so it cannot fight,
+die or reach a save. The ground stands while her body stands and goes with it, also at `sbo off`. Its parts load off the
+game thread, one prop a pass. A part that is late or missing is said once in the log and the others stand without it.
+
 ### Talking to Lieutenant Aria
 
 Her talk works like Roxanne's in SB (Schizo, 15 December). SB's interact button near her starts a short back and forth
@@ -328,6 +336,8 @@ EVE, every 2 s at most and not while she is down or in a cutscene.
 | `fight/classes/trainer/voice.lua` | her talk's waves played as 2D sounds, one at a time; logs the step that failed |
 | `fight/classes/trainer/gestures.lua` | her gestures while she speaks, SB's own talk clips of EVE in the realm AnimBP's slot |
 | `fight/classes/trainer/lengths.lua` | each wave's length in seconds, written by `tools/classes/aria_voice/build.py` |
+| `fight/classes/trainer/ground/ground.lua` | her training ground: the props, their places, the lights, when it stands |
+| `fight/classes/trainer/ground/game.lua` | the engine calls of the training ground |
 | `fight/classes/ui/talk_box.lua` | her talk drawn with the kit: the line, the list, the input, the hover, the guards |
 | `fight/classes/ui/wheel.lua` | the class wheel's pages on the kit's wheel (`ui/kit/wheel.lua`) and what a choice does |
 | `fight/classes/commands.lua` | `sbo class` |

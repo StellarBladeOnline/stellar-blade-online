@@ -22,15 +22,15 @@ local LOOK={key='look',asset=true,
 -- infected soldier, 210 high, its front the mesh's +X; its slots are Body and Tantacle. It holds M_SkullSword_WP (slot
 -- Hammer) at its skeleton's socket SC_Weapon. M_SkullSword_BattleIdle01 is its stand in a fight, 4.4 s.
 -- ahead, right, up: cm from the floor under Aria, along the way she faces. turn: degrees on her yaw. scale: 1 if none.
--- light: an own light on the prop, at in the mesh's cm, cd candelas, reach cm, cone the beam's half angle (none: all
--- round).
+-- light: an own light on the prop, at in the mesh's cm, cd candelas (tuned in game on 22 December 2026), reach cm, cone
+-- the beam's half angle, which casts shadows (none: all round, without).
 Ground.PROPS={
     {key='crate',parts={mesh('Deco/Container/002_B_SM')},ahead=-110,right=-175,up=0,turn=-15},
     {key='case',parts={mesh('Interaction/Camp/001_H_SM')},ahead=-110,right=-175,up=93,turn=20},
     {key='cabinet',parts={mesh('Interaction/Camp/001_T_SM')},ahead=-160,right=-270,up=0,turn=-12},
     {key='ammo',parts={mesh('Interaction/bullet_dispenser/001_A_SM')},ahead=-175,right=-100,up=0,turn=-170},
     {key='post',parts={mesh('Deco/Lamp/001_A_SM')},ahead=-100,right=-40,up=0,turn=165,scale=0.5,
-        light={at={X=0,Y=-142,Z=715},cd=40,reach=900,cone=55,color={R=1,G=0.84,B=0.6,A=1}}},
+        light={at={X=0,Y=-142,Z=715},cd=450,reach=900,cone=55,color={R=1,G=0.74,B=0.45,A=1}}},
     {key='plate',parts={mesh('Interaction/Camp/001_A_SM')},ahead=-60,right=230,up=0,turn=0,scale=0.34,
         light={at={X=0,Y=0,Z=260},cd=4,reach=400,color={R=0.1,G=0.85,B=0.95,A=1}}},
     {key='foe',ahead=-60,right=230,up=16,turn=-25,parts={
