@@ -17,12 +17,15 @@ local function spot(from,name)
     local p=read(from.sp_spots,'place',name)
     return p and {X=p[1],Y=p[2],Z=p[3]}
 end
+-- Where Kasim, the hairdresser of SB's Xion, stands: SBO Xion has him at the same place.
+local SALON={X=-4368,Y=2802,Z=208}
 Places.LIST={
     {id='adam',picture='Icon_Map_Dungeon',of=function(from) return (read(from.adam,'at') or {}).feet end},
     {id='aria',picture='Icon_Pin_Star',of=function(from) return (read(from.classes,'at') or {}).feet end},
     {id='lily',picture='Icon_Pin_People',of=function(from) return read(from.tour_spot,'place') end},
     {id='cabinet',picture='Icon_Pin_Monster',of=function(from) return spot(from,'cabinet') end},
     {id='vending',picture='Icon_Map_Shop',of=function(from) return spot(from,'vending') end},
+    {id='salon',picture='Icon_Map_HairSalon',of=function() return SALON end},
 }
 -- The marks now, in LIST's order: {{id=, at={X,Y,Z}, followed=true or nil}}. A place whose read raises is left out.
 -- followed: {[id]=true}, the places the player follows.

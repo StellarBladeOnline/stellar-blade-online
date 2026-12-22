@@ -13,6 +13,7 @@ SBO Xion has the streets of the game's Xion, so the game's picture of Xion fits 
 | Person | Lily |
 | Monster | The Survival Protocol cabinet |
 | Shop | The Beta Seeds shop |
+| Hair salon | Kasim's hair salon, the one of the game's Xion |
 
 A place shows only while its module is on and has it. The cabinet and the shop need Survival Protocol. They stand in the
 underground district, 10 m below the streets of the picture. The pointer on an icon shows its name and one line about

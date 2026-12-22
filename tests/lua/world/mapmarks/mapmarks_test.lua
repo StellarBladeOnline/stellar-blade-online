@@ -46,14 +46,14 @@ status=nil assert(m.want({lily})==false) took()
 local M={adam={at=function() return {at={X=1,Y=2,Z=300},feet={X=1,Y=2,Z=3}} end},classes={at=function() return nil end},
     tour_spot={place=function() return {X=4,Y=5,Z=6} end},sp_spots={place=function(n) return n=='cabinet' and {7,8,9} end}}
 local got=Places.now(M)
-assert(#got==3 and got[1].id=='adam' and got[1].at.Z==3 and got[2].id=='lily' and got[3].id=='cabinet' and got[3].at.Y==8)
+assert(#got==4 and got[4].id=='salon' and got[4].at.Y==2802 and got[1].id=='adam' and got[1].at.Z==3 and got[2].id=='lily' and got[3].id=='cabinet' and got[3].at.Y==8)
 -- the ones the player follows, as compass targets over their heads
 got=Places.now(M,{lily=true,aria=true})
 assert(got[1].followed==nil and got[2].followed==true)
 local follow=Places.targets(got)
 assert(#follow==1 and follow[1].type==2 and follow[1].at.X==4 and follow[1].at.Z==186)
 M.adam.at=function() error('stale') end
-assert(#Places.now(M)==2 and #Places.now({})==0)
+assert(#Places.now(M)==3 and #Places.now({})==1) -- The salon has no module of its own.
 assert(Places.picture('vending')=='Icon_Map_Shop' and Places.picture('nobody')==nil)
 for _,p in ipairs(Places.LIST) do
     assert(#p.id<=24 and not p.id:find('[^a-z0-9_]'),p.id) -- mapmarks.h's parse.

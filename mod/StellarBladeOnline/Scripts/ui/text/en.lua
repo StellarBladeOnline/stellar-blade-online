@@ -1303,7 +1303,8 @@ return {
         aria={name="Lieutenant Aria",line="Choose or change your class."},
         lily={name="Lily",line="She shows you around."},
         cabinet={name="Survival Protocol",line="Fight waves of Naytiba for rewards."},
-        vending={name="Beta Seeds shop",line="Spend Beta Seeds on supplies and outfits."}}},
+        vending={name="Beta Seeds shop",line="Spend Beta Seeds on supplies and outfits."},
+        salon={name="Hair salon",line="Change your hairstyle and hair colour."}}},
     raids={near='Raid: the boss is here.',
         -- graded: a kill's grade points, said after its paid or capped notice (world/raids/grades.lua). grades and
         -- grades_note: the raid page's row of them and its note.
