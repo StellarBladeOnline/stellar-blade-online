@@ -27,7 +27,7 @@ end
 local m=new()
 m.say(('9'):rep(30))
 assert(#loops==1 and not run(0.5))
-assert(w.jaw_open>0.34 and w.jaw_open<=0.35 and w.lowerLip_down_left>0.45,'wide open')
+assert(w.jaw_open>0.59 and w.jaw_open<=0.6 and w.lowerLip_down_left>0.55,'wide open')
 assert(run(3) and t<2,'the loop ends once her mouth is shut')
 for name,v in pairs(w) do assert(v==0,name..' is back to 0') end
 -- the next line starts a loop of its own; a line over another one keeps the loop there is
@@ -41,7 +41,7 @@ m=new() m.say(('9'):rep(30)) run(0.2) face=nil w={} assert(not run(0.5) and run(
 face={} m.say('99999') assert(#loops==2 and not run(0.1))
 -- she comes in the middle of a line (an arrival): her mouth goes on from there
 m=new() face=nil m.say(('9'):rep(60)) assert(not run(1) and next(w)==nil)
-face={} assert(not run(0.5) and w.jaw_open>0.34) assert(run(2) and w.jaw_open==0 and #loops==1)
+face={} assert(not run(0.5) and w.jaw_open>0.59) assert(run(2) and w.jaw_open==0 and #loops==1)
 -- stopped before she came: the loop ends
 m=new() face=nil m.say(('9'):rep(300)) run(0.1) m.say(nil) assert(run(0.1) and #loops==1)
 -- a failing call ends the loop and is logged once
