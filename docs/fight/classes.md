@@ -2,16 +2,17 @@
 
 Module `fight.classes`. A player chooses one of 8 classes on each coop save. Each class has two or three skills. They
 start from the game's Burst buttons or from a wheel on the held grenade button. A skill on the wheel is a tool below. A
-class earns XP. The player spends it on the [nodes](#the-nodes) of its skills, each bought in 10 steps. Raid
-[grade points](../world/raids.md#grade-points) buy a [variant](#variants) of each skill.
+[passive](#the-passives) starts by itself. A class earns XP. The player spends it on the [nodes](#the-nodes) of its
+skills, each bought in 10 steps. Raid [grade points](../world/raids.md#grade-points) buy a [variant](#variants) of each
+skill.
 
-The choice, the 17 tools of the wheel and `sbo class` worked in a game test on 14 December 2026 (6b891ef76). The wheel,
-the grenade button on a keyboard and the rows for a locked enemy worked in a second one that day (1d21fd7ae). No pad
-and no Coop session were tried. All 17 class skills on the [Burst buttons](#the-burst-buttons) started in a fourth one
-that day (2bfe3b863), on a keyboard alone. A button whose skill had just been changed with `sbo class burst` did
-nothing on the first press in 6 of about 130 tries. It worked seconds later. The cause is not known. It took no Burst.
-37 presses with no change all worked. The game's Burst buttons on screen show no icon for a class skill where EVE has
-not bought her own skill of that button.
+The choice, the wheel's 17 tools of that day and `sbo class` worked in a game test on 14 December 2026 (6b891ef76).
+Second wind was one of them. It is a passive since 22 December. The wheel, the grenade button on a keyboard and the rows
+for a locked enemy worked in a second one that day (1d21fd7ae). No pad and no Coop session were tried. All 17 class
+skills on the [Burst buttons](#the-burst-buttons) started in a fourth one that day (2bfe3b863), on a keyboard alone. A
+button whose skill had just been changed with `sbo class burst` did nothing on the first press in 6 of about 130 tries.
+It worked seconds later. The cause is not known. It took no Burst. 37 presses with no change all worked. The game's
+Burst buttons on screen show no icon for a class skill where EVE has not bought her own skill of that button.
 
 A fifth test that day (cded08f66), alone on keyboard and mouse, covered the XP, the steps, the class tree page and the
 Mending field:
@@ -23,8 +24,8 @@ Mending field:
   after a reload of the Lua part. The missions pay once. XP over 25,000 is lost.
 - The longest frame gap in the minute of the purchases was 46 ms.
 
-Not tried: Field dressing, the variants, a pad, a Coop session, the slow of Barrier at tier 5, Scanner on a raid boss
-at a phase change, a story mission finished in play.
+Not tried: the [passives](#the-passives), Field dressing, the variants, a pad, a Coop session, the slow of Barrier at
+tier 5, Scanner on a raid boss at a phase change, a story mission finished in play.
 
 ## What players see
 
@@ -38,7 +39,7 @@ four pairs, then "No class". The chosen one says "Chosen".
 
 | Pair | Class | Skills, with their cooldown on the wheel |
 |---|---|---|
-| Healing | Vitalist | Heal pulse 45 s, Vital strike (Burst button only), Second wind 240 s |
+| Healing | Vitalist | Heal pulse 45 s, Vital strike (Burst button only), Second wind (a passive, 240 s) |
 | Healing | Overseer | Mending field 60 s, Sentry 45 s |
 | Defense | Exoguard | Shield boost 45 s, Brace 40 s |
 | Defense | Mechanist | Barrier 45 s, Beta battery 60 s |
@@ -216,14 +217,14 @@ shared too, gives them Q and E as LB and RB.
 
 | Command | What it does |
 |---|---|
-| `sbo class`, `sbo class status` | logs the class of this save, each tool of the wheel with its cooldown, the seconds until it is ready and the seconds it still runs, or `closed`. Field dressing follows in the same form for a class that has it. Then the variants that are on, as `variants: Slow pulse`, whether the rows are in, what the held grenade button does, the four [Burst buttons](#the-burst-buttons) and the tier band. A button shows `own` for EVE's own skill, else the class skill with its Burst, its cooldown with the steps bought, the charges left and `locked` while it may not start. The native part's `burst=` line follows |
+| `sbo class`, `sbo class status` | logs the class of this save, each tool of the wheel with its cooldown, the seconds until it is ready and the seconds it still runs, or `closed`. The passives with a cooldown and Field dressing follow in the same form for a class that has them. Then the variants that are on, as `variants: Slow pulse`, whether the rows are in, what the held grenade button does, the four [Burst buttons](#the-burst-buttons) and the tier band. A button shows `own` for EVE's own skill, else the class skill with its Burst, its cooldown with the steps bought, the charges left and `locked` while it may not start. The native part's `burst=` line follows. Before the tier band stands what the [passives](#the-passives) do, as `passives: holds 9101002, guard 0, power 0, speed 0, Burst 0 of 400, events: parry 1, kill 3`: their rows on EVE, what they add up to in percent, the Burst they gave in the last 10 s and the triggers since the Lua load |
 | `sbo class pick <class\|none>` | chooses as the page does: `vitalist`, `overseer`, `exoguard`, `mechanist`, `descender`, `lancer`, `tachyon`, `splicer` |
 | `sbo class tool <1-3>` | uses that tool of the class, as the wheel does |
 | `sbo class tree` | logs the class's XP and its skills with the steps of each node and a variant bought, as `Heal pulse 10.10.4.0.0.0, Slow pulse on` |
 | `sbo class screen` | opens the [tree screen](#the-tree-screen), or says why not |
 | `sbo class take <skill> [1-6]` | buys the next step of that node, as the page does. Without a node it opens the skill |
 | `sbo class wheel` | a test word: opens the class wheel with no button held |
-| `sbo class ready` | a test word: every tool and Field dressing are ready again. The game's own cooldown of a Burst button runs on |
+| `sbo class ready` | a test word: every tool, every passive and Field dressing are ready again. The game's own cooldown of a Burst button runs on |
 | `sbo class band <a\|b\|c\|auto>` | a test word: fixes the tier band until `auto` or a Lua reload |
 | `sbo class burst <1-4> <skill\|auto>` | a test word: puts a skill of any class on that Burst button until `auto`, another class, another save or a Lua reload. The skills are those of [the table](#the-burst-buttons). A closed one starts with no step |
 | `sbo class burst fill` | a test word: gives 2,400 Burst once through the game's own effect row, which waits 3.5 s |
@@ -232,10 +233,11 @@ shared too, gives them Q and E as LB and RB.
 | `sbo class variant <skill> <on\|off\|buy>` | a test word: buys that skill's variant with grade points or switches it, as the page does, with the same refusals. `on` and `off` need it bought, `buy` needs it not bought |
 | `sbo class rifle <on\|off>` | `off` turns every class skill off while SBO's rifle is out, as before 15 December, until `on` or a Lua reload. `on` is the default: the skills run with the rifle out ([With the rifle out](#with-the-rifle-out)) |
 | `sbo class drone <on\|off>` | `off` makes Long shot hit with nothing seen, as before 15 December, until `on` or a Lua reload. `on` is the default: Long shot fires the missile of EVE's drone ([Long shot's drone shot](#long-shots-drone-shot)). Allowed with a friend linked |
+| `sbo class events <on\|off>` | a test word: `on` counts every trigger of the [passives](#the-passives), also those no open passive needs, until `off` or a Lua reload. `sbo class` shows the counts |
 | `sbo class aria cape <0-1>`, `sbo class aria cape <scalar> <0-100>`, `sbo class aria grey <0-1>`, `sbo class aria skin <on\|off\|r,g,b>` | Lieutenant Aria's look, a test: `cape` sets the scalar `UOffset` of her cape (parent `MA_CH_NPC_Rael_Cape`, default 0.375), the shift of its thin-film colour. With a name it sets that scalar of the cape instead: `UOffset`, `scale`, `Exponet`, `Intensity`, `CapeIntensity`, `HDR_Intensity` or `Noise_UV`. `grey` sets the scalar `Desaturation` (default 1) of her other slots (parents `MA_CH_Monster_Normal` and `MA_CH_Standard`): her chest panel and mask are red in their textures, and the navy tint is a multiply that cannot turn red to blue. `skin on` (the default) sets `BaseTint` (1,0.8,0.7) on her skin (parent `MA_Skin_NPC`). `skin off` puts back the game's tint. `skin r,g,b` (each 0 to 2, for example `skin 0.75,0.55,0.45`) sets that `BaseTint` instead of the warm one. Both act on her body at once and at her next spawns, until a Lua reload |
 
-`ready`, `band`, `burst`, `try` and `variant` are refused with a friend linked. A band, a skill on a button or steps
-tried before the friend came do not count while he is linked. Online refuses every use of `sbo class` but `status`
+`ready`, `band`, `burst`, `events`, `try` and `variant` are refused with a friend linked. A band, a skill on a button or
+steps tried before the friend came do not count while he is linked. Online refuses every use of `sbo class` but `status`
 ([Online locks the settings](../players/settings.md#online-locks-the-settings)).
 
 ## The class wheel
@@ -258,8 +260,8 @@ down, that has no enemy near or whose skill is closed says so and is not used. T
 are off (see [A tool used](#a-tool-used)), while EVE is down and in a cutscene. It closes with nothing used when one of
 these starts, when the game pauses and when its window loses the focus.
 
-The wheel keeps its own long cooldowns and holds one charge. The other numbers of the steps count there too. Only Second
-wind, which has no button, takes its cooldown from its steps.
+The wheel keeps its own long cooldowns and holds one charge. The other numbers of the steps count there too. No passive
+is on it, so the Vitalist's wheel has one tool, Heal pulse.
 
 The grenade button opens the game's own wheel with no class and wherever the tools are off. It also does while SBO's UI
 is off (`sbo ui off` or a fault) or its wheel did not load, until the mod reloads. The same holds when the button
@@ -281,10 +283,70 @@ down.
   change of the class or of the save, so neither makes it ready sooner. A Lua reload does.
 - It holds no tool and no change of the class back while it cools down.
 
-`tools/dressing.lua` looks every 250 ms. It takes EVE's HP from the native status, where the `burst=` line ends in
+`passives/engine.lua` looks every 250 ms. It takes EVE's HP from the native status, where the `burst=` line ends in
 `hp=<HP>/<max HP>`. The native part reads them every 250 ms with the read that the partner card uses (`fight::vitals`),
 also while no Burst button is the class's. The word is missing while there is no EVE, after `sbo off` and after a fault
 of the Burst part. Field dressing does not start then.
+
+## The passives
+
+`fight/classes/passives/` runs the passive skills of the class being played. No button starts them. Second wind is the
+only one built so far. It was not tried in the game this way yet.
+
+Second wind stands on EVE from the moment it is opened. A hit that would take her below 5 % of her max HP stops there.
+The row then ends and heals 45 %. A notice says so and names the seconds until it is ready again: 240 with no step. The
+row comes back by itself once they are over.
+
+- The passives run where the tools run (see [A tool used](#a-tool-used)). Anywhere else, with another class and after
+  `sbo off` their rows are taken off EVE.
+- Their cooldowns run on a clock of their own, as Field dressing's. A change of the class or of the save makes none
+  ready sooner. A Lua reload does. A passive that cools down holds back no tool and no change of the class. Its own
+  variant waits for it.
+- They work on EVE alone. Nothing they give reaches a friend's EVE in a Coop session.
+
+How a passive works:
+
+1. Its rows with no end, the holders, stand on EVE. The native part reads the effects that run on her on its worker,
+   every 50 ms while Lua polls `sbo_tool_burst`. `engine.lua` compares them every 250 ms with those the open passives
+   need. A row that is missing in two passes is asked, then again every 2 s while it is still missing. That puts them
+   back after a map change or a death. A row that should not run is ended by `SBOClass_PassiveEnd`, which ends every
+   holder at once. The wanted ones come back with the next passes. After `sbo off` it is asked three times, 1 s apart.
+2. A trigger comes with the same poll as a start on a Burst button. The export gives 1 to 4 results for a button, 5 to
+   17 for a trigger and none for nothing. A fault of the Burst buttons does not stop the triggers. The names stand in
+   `passives/list.lua`:
+
+   | Results | Trigger | When |
+   |---|---|---|
+   | 5, 6 | `parry`, `dodge` | a perfect parry, a perfect dodge. Together they count once a second, as `just` |
+   | 7 | `kill` | EVE killed an enemy |
+   | 8, 9 | `hit`, `hurt` | EVE hit an enemy, a hit reached EVE. Each once in 0.4 s |
+   | 10 | `broken` | her shield fell to 0 |
+   | 11, 12, 13 | `potion`, `sip`, `tumbler` | the potion, the small potion, the tumbler |
+   | 14 | `wind` | Second wind healed her |
+   | 15, 16 | `boss_share`, `boss_broken` | a boss lost 5 % of its max HP, once in 10 s. A boss's shield fell to 0 |
+   | 17 | `elite` | the kill was an elite or a boss, beside `kill` |
+
+3. A trigger runs the passives that wait for it. They may heal, fill the shield, give Burst or Beta (`give.lua`) or make
+   an active skill ready sooner. The button of such a skill shows SB's own countdown for 3 s at most. After that it is
+   locked with no number until our clock is over.
+4. What lasts is added up every 250 ms: less damage taken (`guard`), more sword and gun damage (`power`), more attack
+   speed (`speed`). Each sum is a row that is asked anew when its number changes.
+
+The limits of the class design, for all passives of a class together:
+
+| Limit | Where |
+|---|---|
+| 8 % of max HP a second. What Surge and Ricochet heal in that second counts. 20 % may wait its turn | `give.lua` |
+| 400 Burst in 10 s. The rest is lost | `give.lua` |
+| 60 % less damage taken. What Brace, Barrier and the Mending field cut counts | `engine.lua` |
+| no active skill again within 3 s of its last start | `tools/cooldown.lua` |
+
+Second wind and Field dressing heal past the first one: each is a row of its own.
+
+The status file's line `passive=on shield=<n>/<max> rows=<id,...> near=<metres,...>` stands behind the `burst=` line. It
+has her shield, our rows on her and the enemies within 15 m, a boss with a `b`. It is `passive=-` while nothing polls,
+`passive=unread` when EVE cannot be read and `passive=off` after `sbo off`. An older native part has no such line. Then
+no passive runs and one log line says so. Field dressing still does.
 
 ## The Burst buttons
 
@@ -327,20 +389,21 @@ not on the wheel.
 
 `burst/slots.lua` writes the live rows. In SkillCommandTable the button's row gets `SkillAlias` = `SBOClass_Burst<n>` or
 `SBOClass_VitalStrike` and `SkillPriorityAlias` = None. The skill's own SkillTable row gets `CoolTime` and
-`UseEnergyAmount` before. `CoolTime` is the cooldown with the steps bought, or 3 s for a skill with two charges. While
-the skill may not start on the shared clock the amount is 1,000,000, which the game refuses. The game's own cooldown is
+`UseEnergyAmount` before. `CoolTime` is the cooldown with the steps bought, or 3 s for a skill with two charges or
+one that an open passive may make ready sooner. While the skill may not start on the shared clock the amount is
+1,000,000, which the game refuses. The game's own cooldown is
 not enough: it can lose track when EVE's stance starts anew, as after a guard. A look every 2 s repairs the rows. A
 command row that another mod changed is left alone, with one log line.
 
 `SBOClass_Burst1` to `4` are an animation with no blow. The effect comes from Lua. The native part
 (`native/src/fight/classes/burst/burst.h`) reads the four cooldowns through SB's own `FUN_141a511d0` each frame while
-Lua polls `sbo_tool_burst`. A start is a jump of a cooldown to nearly its whole `CoolTime`. `burst/watch.lua` then calls
-`use.burst`, which puts the tool's row on EVE. If the skill cannot start by then, as when EVE went down in that moment,
-the Burst is gone and one log line says why. The status file's line
-`burst=<gauge>/<max> open=<0|1> cool=<a>,<b>,<c>,<d>` has the gauge and the four cooldowns in seconds, `-` for a command
-that gives none. EVE's HP follow as `hp=<HP>/<max HP>`, for [Field dressing](#field-dressing). It is `burst=-` with the HP
-while nothing polls, `burst=fault` after a fault and `burst=off` after `sbo off`. After
-a fault every button is EVE's own until the game restarts. The wheel works on.
+Lua polls `sbo_tool_burst`. The same poll gives the triggers of the [passives](#the-passives). A start is a jump of a
+cooldown to nearly its whole `CoolTime`. `burst/watch.lua` then calls `use.burst`, which puts the tool's row on EVE. If
+the skill cannot start by then, as when EVE went down in that moment, the Burst is gone and one log line says why. The
+status file's line `burst=<gauge>/<max> open=<0|1> cool=<a>,<b>,<c>,<d>` has the gauge and the four cooldowns in
+seconds, `-` for a command that gives none. EVE's HP follow as `hp=<HP>/<max HP>`, for
+[Field dressing](#field-dressing). It is `burst=-` with the HP while nothing polls, `burst=fault` after a fault and
+`burst=off` after `sbo off`. After a fault every button is EVE's own until the game restarts. The wheel works on.
 
 While one button is the class's and that line says `open=0`, Lua puts SB's row `Eve_ModeOpen_Burst_Eff` (8000404) on
 EVE, every 2 s at most and not while she is down or in a cutscene.
@@ -349,7 +412,7 @@ EVE, every 2 s at most and not while she is down or in a cutscene.
 
 | File | Job |
 |---|---|
-| `fight/classes/classes.lua` | the classes and the 17 tools of the wheel, data only: the EffectTable row of each tool, the wheel's cooldown, how long it runs, the range within which it needs an enemy |
+| `fight/classes/classes.lua` | the classes and the 16 tools of the wheel, data only: the EffectTable row of each tool, the wheel's cooldown, how long it runs, the range within which it needs an enemy |
 | `fight/classes/choice.lua` | the class of one save: its file, its state, the choice and why it is refused |
 | `fight/classes/ui/page.lua` | the class page |
 | `fight/classes/ui/steps_page.lua` | the class tree page: its rows, what a node does and gives, the words of a refusal |
@@ -370,7 +433,9 @@ EVE, every 2 s at most and not while she is down or in a cutscene.
 | `fight/classes/commands.lua` | `sbo class` |
 | `fight/classes/tools/cooldown.lua` | the seconds each skill owes, those its effect runs and those until it may start again |
 | `fight/classes/tools/use.lua` | a skill used from the wheel or a button: the checks, the tier band, the effect put on EVE, the charges |
-| `fight/classes/tools/dressing.lua` | Field dressing: when it starts by itself, its cooldown |
+| `fight/classes/passives/list.lua` | the passives, their triggers and their rows, data only |
+| `fight/classes/passives/engine.lua` | runs the passives and Field dressing: their rows on EVE, the triggers, the sums, their cooldowns, the end after `sbo off` |
+| `fight/classes/passives/give.lua` | the HP, the shield, the Burst and the Beta that a passive gives, within the limits |
 | `fight/classes/burst/skills.lua` | the skill of each Burst button by class, the skills with no button, the four command rows as shipped, data only |
 | `fight/classes/burst/slots.lua` | the four Burst buttons pointed at the class's skills and put back |
 | `fight/classes/burst/watch.lua` | the start of a skill on a Burst button, the closed gauge opened |
@@ -391,6 +456,7 @@ EVE, every 2 s at most and not while she is down or in a cutscene.
 | `native/src/fight/classes/wheel/lock.h` | the distance to the enemy EVE is locked on to |
 | `native/src/fight/classes/wheel_game.inc`, `wheel_worker.inc` | the game thread's and the worker's side of the three |
 | `native/src/fight/classes/burst/burst.h`, `burst_game.inc` | the start of a Burst skill, the gauge, the `burst=` line |
+| `native/src/fight/classes/passives/passives.h`, `passives_worker.inc` | the effects that run on EVE, the triggers, the enemies near her, the `passive=` line |
 
 The choice is one line, `v1 class=<class|none>`, in `sbo-class-<SteamID>-<coop index>.txt` in the mod's folder. A
 missing file, another version or an unknown class means no class. The file is read once when the save changes. A
@@ -668,7 +734,7 @@ itself or as its variant.
   Bright mark stops at 45: the mark ends on a boss held at 90 % only while it takes 45 or
   less (its end at 0.445, `classes_rows.h`). `steps_test.lua` checks the limits of the nodes at every sold step with
   each variant on.
-- The wheel's cooldowns are those of `classes.lua`, as with the steps. A variant changes them only for Second wind.
+- The wheel's cooldowns are those of `classes.lua`, as with the steps. No variant changes them.
 - The page's row of a variant shows its price until it is bought, then `On` or `Off`. Select buys it and it is on.
   Later Select switches it. Left and right say what it does: the numbers in the words come from `Steps.says`, which
   reads the data, so the words cannot drift from it (`tests/lua/ui/text_test.lua` compares them in every language).
@@ -711,7 +777,9 @@ the chosen class, then those of a skill `sbo class burst` put on a button. Nothi
    `classes.about`, in every language, and `Skills.ALL` in `burst/skills.lua` has their order on the screens. A number with a new name also needs its entry in `SAYS` or
    `OWN` of `ui/steps_page.lua`.
 5. What starts it. A skill that Lua starts by an EffectTable row needs an entry in `classes.lua`, which puts it on the
-   wheel as well. Nothing starts a passive by itself yet: Second wind is a tool of the wheel.
+   wheel as well. A passive needs one entry in `passives/list.lua`: the triggers it waits for and what it does then,
+   what it adds while it lasts or the rows it keeps on EVE. The head of the file says what each field means. A row of
+   its own with no end has the flag `SBOClass_Passive`, the overlap Unique and no number that a step changes.
 
 The page, the file, the live writer, the Burst buttons and `sbo class` take it from these. `steps_test.lua`,
 `skills_test.lua`, `classes_rows_test.cpp` and `tests/native/rows/rows_test.cpp` hold the numbers of today's skills and
@@ -751,13 +819,13 @@ then selects it as the game's wheel does.
 
 ## The skills' rows
 
-A skill is one EffectTable row put on EVE. The `classes` batch adds 109 rows through SB's own AddRow, as every batch of
+A skill is one EffectTable row put on EVE. The `classes` batch adds 126 rows through SB's own AddRow, as every batch of
 `native/src/rows/rows.h`. It needs no pak and no Survival Protocol.
 
 | Table | Rows | IDs |
 |---|---|---|
 | TargetFilterTable | 11 | 9101901 to 9101905, 9101911 to 9101916 |
-| EffectTable | 85 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot |
+| EffectTable | 102 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives |
 | SkillResultTable | 2 | 9102201 Vital strike's hit, 9102202 the drone missile's hit |
 | SkillActiveStepTable | 4 | 9102101 to 9102104 |
 | SkillTable | 5 | 9102001 to 9102005 |
@@ -779,7 +847,7 @@ gives the addresses that show how SB runs them.
 |---|---|---|
 | Heal pulse | `SBOClass_HealPulse` | 35 % of max HP at once |
 | Vital strike | `SBOClass_VitalStrike` (SkillTable) | 600 % of EVE's attack; `SBOClass_VitalHeal` gives 15 % of max HP when it hits |
-| Second wind | `SBOClass_SecondWind` | for 90 s HP stops at 5 %; at 6 % or less it ends and heals 45 % |
+| Second wind | `SBOClass_SecondWind` | no end: HP stops at 5 %; at 6 % or less it ends and heals 45 % |
 | Mending field | `SBOClass_Field` | an actor on the ground that heals 2.5 % of max HP every 0.5 s within 4 m for 15 s |
 | Sentry | `SBOClass_Sentry` | 12 s: once a second the nearest enemy within 15 m takes 0.5 x EVE's attack |
 | Shield boost | `SBOClass_ShieldUp` | 15 s: max shield +50 %, the shield filled after 0.1 s |
@@ -800,6 +868,11 @@ gives the addresses that show how SB runs them.
 The rows 9101201 to 9101233 are for the nodes and the Mending field. A shield, a heal or a damage cut that a node adds
 holds 0 until that node has a step. `StrikeShield`, `RicochetHeal` and `FieldCover` start from another row, so they run before
 that. Their 0 changes nothing.
+
+The rows 9101300 to 9101316 are for the [passives](#the-passives): the holders `SBOClass_OnKill`, `OnHit` and `OnHurt`
+with the short markers they start, the tag on an elite that EVE hit, one row each for a heal, a shield, Burst and Beta,
+the four rows of the sums and `SBOClass_PassiveEnd`. The rows of a give and of a sum hold no number of their own. Lua
+writes it right before it asks the row.
 
 What sets these numbers:
 
@@ -833,19 +906,20 @@ What sets these numbers:
 |---|---|
 | `classes_test.lua` | the classes, the tools and their words |
 | `choice_test.lua` | the file of the choice, the refusals |
-| `commands_test.lua` | `sbo class`, its `rifle` and `drone` words |
+| `commands_test.lua` | `sbo class`, its `rifle`, `drone` and `events` words |
 | `own_test.lua` | a skill is its own class's alone: opened, improved, used and read from the file. Second wind is the Vitalist's |
 | `burst/skills_test.lua` | the skill of each button with its Burst and cooldown |
-| `burst/slots_test.lua` | the live rows written, repaired and put back, the 3 s of a skill with two charges |
-| `burst/watch_test.lua` | the poll, a start, the gauge |
+| `burst/slots_test.lua` | the live rows written, repaired and put back, the 3 s of a skill with two charges and of one that a passive makes ready sooner |
+| `burst/watch_test.lua` | the poll, a start, the gauge, a trigger of the passives, the poll for them with no button ours |
+| `passives/engine_test.lua` | made-up passives and Second wind: a row asked, put back and ended, each case in which nothing is asked, the triggers, the clocks, the sums and their limit, the end after `sbo off`. Field dressing: the 30 %, the 180 s over a change of the class, a pause, each case in which it does not start |
+| `passives/give_test.lua` | 8 % HP a second with the rest later, 400 Burst in 10 s, HP over the full bar to the shield, 0.25 s between two asks |
 | `progress/steps_test.lua` | each skill with no step and with all, the drone shot's wait, the limits, the prices and their sum, each reason a step is refused. Each variant: the numbers it changes after the steps, the limits at every sold step with it, the numbers of its words, its price |
 | `progress/store_test.lua` | the file and every wrong line, a file of the first format, a damaged and a held one, a purchase, the XP limits, the catch-up bonus, a variant's word, its purchase once with grade points, a switch and each refusal |
 | `progress/xp_test.lua` | each ledger line, skill XP, the story missions, the notice |
 | `rows/list_test.lua` | the Lua list against the native rows. A patch is checked or a number of `skill_nodes.lua` with the same value, never both |
 | `rows/live_test.lua` | the numbers written once, a variant switched, at most 20 rows a pass, a row that cannot be found |
 | `rows/rows_test.lua` | the ask at the title, the read-back, each refusal |
-| `tools/cooldown_test.lua` | the seconds on a fake clock: a pause, a map load, the gap between two tools, the 3 s between two starts, a skill that renews itself |
-| `tools/dressing_test.lua` | Field dressing: the 30 %, the 180 s over a change of the class, a pause, each case in which it does not start |
+| `tools/cooldown_test.lua` | the seconds on a fake clock: a pause, a map load, the gap between two tools, the 3 s between two starts, a skill that renews itself, one made ready sooner |
 | `tools/plain_test.lua` | with no step each tool has the row, the time and the cooldown of `classes.lua`, over 40,000 random steps |
 | `tools/use_test.lua` | each refusal, the band's row, the test words, a button's use with two charges, the rows the steps add, Long shot's drone shot rows on the nearest and the locked enemy |
 | `ui/page_test.lua` | the class page in the SBO menu's tab |
@@ -859,7 +933,7 @@ What sets these numbers:
 | `ui/tree/model_test.lua` | the class tree's states, the caps of the tiers, the panel and the buys over the real `store.lua`, each refusal in the page's words |
 | `ui/tree/view_test.lua` | the class tree by keys alone and by clicks alone, the dots, a variant, every node by arrows and by mouse, the two pages by LB, RB and clicks, the skills not in the game yet, the textures set once, the guards, the input back, the words in every language |
 | `wheel/button_test.lua`, `wheel/keys_test.lua` | the requests, the hold, the grenades, the locked enemy; which buttons can hold the wheel |
-| `wiring_test.lua` | through `main.lua`: the save's key and a replay save's, the progress file, where the tools are off, the rifle out with `sbo class rifle on` and `off` (the tools, the wheel, the grenade button, the Burst buttons), the band, Long shot's drone shot and `sbo class drone off`, the wheel by mouse, by pad and by the held grenade button, the Burst buttons, a step bought that reaches its row, the buttons and the wheel of each class, Field dressing, a variant bought from the page with the grade points and switched by `sbo class variant`, when the rows are asked |
+| `wiring_test.lua` | through `main.lua`: the save's key and a replay save's, the progress file, where the tools are off, the rifle out with `sbo class rifle on` and `off` (the tools, the wheel, the grenade button, the Burst buttons), the band, Long shot's drone shot and `sbo class drone off`, the wheel by mouse, by pad and by the held grenade button, the Burst buttons, a step bought that reaches its row, the buttons and the wheel of each class, Field dressing, Second wind from its row to its notice and its end after `sbo off`, a button opened sooner by a made-up passive, `sbo class events`, a variant bought from the page with the grade points and switched by `sbo class variant`, when the rows are asked |
 | `off_test.lua` | a failure at load turns this module off alone |
 
 `tests/lua/ui/text_test.lua` checks that the labels, values and notes of the class tree page fit in every language. It
