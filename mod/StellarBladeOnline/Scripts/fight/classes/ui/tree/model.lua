@@ -158,7 +158,7 @@ function Model.new(o)
                 act=on==nil and words.buy or on and words.turn_off or words.turn_on}
         end
         local i,nodes=n.i,Nodes[id].nodes
-        local out={icon={'kinds',n.icon},kicker=i==#nodes and x.mastery:format(name) or name,title=x.kinds[n.icon],
+        local out={icon={'kinds',n.icon},kicker=i==#nodes and x.mastery:format(name) or name,title=Page.word(x,id,i),
             n=n.n,cap=n.cap,sold=n.sold,count=n.sold>0 and n.n..' / '..n.sold or x.later,text=Page.does(t,id,i)}
         if n.sold==0 then return out end -- Its text says why.
         out.act=t.screen.buy

@@ -37,6 +37,7 @@ local OWN={
     heal_pulse={last={'time','lifeline'}},vital_strike={last={'shield','overflow'}},
     purge={heal={'healing','heal','percent'},safe={'time','steady','seconds'},burst={'cost','gives_burst'}},
     revive={time={'time','heals_in','seconds'},cover={'less','cover_for','percent'},now={'healing','at_once','percent'}},
+    second_wind={cooldown={'cooldown','ready_after','seconds'}},
     triage={extra={'healing','stronger','percent'},share={'range','under','percent'},less={'less','after_heal','percent'}},
     good_timing={sooner={'cooldown','pulse_sooner','seconds'}},
     field_medic={extra={'healing','potions','percent'},clear={'time','clears'},free={'charges','free'}},
@@ -52,6 +53,11 @@ local OWN={
     surge={heal={'healing','melee','percent'}},
     stasis={beta={'beta','beta'},normal={'time','tiers','seconds'},last={'targets','second'}},
     slow_field={heal={'healing','heal','percent'},time={'time','tiers','seconds'},later='less'},
+}
+-- The words of its own (names in the steps table) of a node whose kind another node of the skill has.
+local WORDS={
+    heal_pulse={[4]='later',[6]='lifeline'},vital_strike={[6]='overflow'},purge={[5]='steady'},revive={[6]='at_once'},
+    second_wind={[3]='sooner'},good_timing={[2]='more'},
 }
 -- What a sentence takes after the skill's name, where that is not the number after the node and the one before it.
 -- v(name) is another number of the skill after the node. The delays and the slow stand in the rows (rows/list.lua).
@@ -97,6 +103,8 @@ function Page.kind(id,node)
     if node.sold==0 then return (OWN[id] or {}).later or 'damage' end
     return (tenth(id,node) or SAYS[Nodes[id].more])[1]
 end
+-- The word that names node i of a skill, in the steps table x.
+function Page.word(x,id,i) return x.names[(WORDS[id] or {})[i]] or x.kinds[Page.kind(id,Nodes[id].nodes[i])] end
 local function say(t,word,id,...)
     local args={(ARGS[word] or function(to,from) return to,from end)(...)}
     for i,x in ipairs(args) do args[i]=num(x) end
@@ -217,7 +225,7 @@ function Page.new(o)
                 end)
             end
             for i,node in ipairs(bought and unfolded==id and nodes or {}) do
-                local word=x.kinds[Page.kind(id,node)]
+                local word=Page.word(x,id,i)
                 local function says() return Page.note(t,id,i,o.store.of(class) or p,tier,w.difficulty) end
                 add(id..'_'..i,i==#nodes and x.mastery:format(word) or x.node:format(i,word),
                     Page.value(x,id,i,bought,tier,w.difficulty),says,function()

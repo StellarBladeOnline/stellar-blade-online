@@ -60,10 +60,12 @@ Under it the tab has a row "Class tree" once a class is chosen. Its page has the
 |---|---|---|
 | Class XP | `1200 / 25000`, from Extinction (tier 6) the number alone | says where XP comes from and the XP of a day |
 | each skill, those on the buttons first | the steps bought of those sold, as `12 / 60`, or `Open: 1000 XP` | lists its nodes below it or folds them in again. A closed skill: opens it |
-| each node of the skill that is unfolded, as `Upgrade 2: healing` or `Mastery: healing` | `6 / 10, 500 XP`, `10 / 10`, `4 / 10 · Needs Eclipse` (the tier that sells the next step) or `Later` | buys one step |
+| each node of the skill that is unfolded, as `Upgrade 2: Healing` or `Mastery: Lifeline` | `6 / 10, 500 XP`, `10 / 10`, `4 / 10 · Needs Eclipse` (the tier that sells the next step) or `Later` | buys one step |
 | the [variant](#variants) of the skill that is unfolded, below its nodes, as `Slow pulse` | `60 grade points`, then `On` or `Off` | buys it with grade points, then switches it on or off |
 
 - One press buys one step, by pad, keyboard or mouse. Nothing asks again, since every step can be bought in the end.
+- A node is named by what it improves. No two nodes of a Vitalist's skill have the same name: `WORDS` in
+  `ui/steps_page.lua` gives the second one a word of its own. Its picture stays that of its kind.
 - Left, right and Select say what the node does, what it gives now and after its next step. Then comes the price or why
   the step cannot be bought.
 - One skill is unfolded at a time. For 0.5 s after the rows moved, a Select buys and opens nothing. The second click of

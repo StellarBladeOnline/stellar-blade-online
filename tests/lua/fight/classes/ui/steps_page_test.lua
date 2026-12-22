@@ -80,8 +80,8 @@ nav('select'); assert(drawn.detail==HOW..'At most 2000 XP a day, missions not co
 go('Heal pulse'); nav('select')
 assert(lit().label=='Heal pulse' and rows()==FOLDED:gsub('Vital','Upgrade 1: Cooldown|0 / 10 · Needs Dawn\n'
     ..'Upgrade 2: Healing|0 / 10 · Needs Dawn\nUpgrade 3: Shield|0 / 10 · Needs Dawn\n'
-    ..'Upgrade 4: Healing|0 / 10 · Needs Dawn\nUpgrade 5: Charges|0 / 10 · Needs Dawn\n'
-    ..'Mastery: Healing|0 / 10 · Needs Dawn\nSlow pulse|60 grade points\n'
+    ..'Upgrade 4: Second heal|0 / 10 · Needs Dawn\nUpgrade 5: Charges|0 / 10 · Needs Dawn\n'
+    ..'Mastery: Lifeline|0 / 10 · Needs Dawn\nSlow pulse|60 grade points\n'
     ..'Vital'),rows())
 nav('select'); assert(lit().label=='Heal pulse' and rows()==FOLDED)
 nav('select'); go('Vital strike'); nav('select') -- One skill at a time: the rows above the focus go.
@@ -133,7 +133,7 @@ go('Second wind'); nav('select'); assert(drawn.detail==x.why_write and writes==2
 full=false; nav('right'); assert(drawn.detail=='Open: 1000 XP' and writes==2)
 nav('select') -- A closed skill opens, then unfolds. A passive has three nodes.
 assert(drawn.detail=='Second wind is open.' and lit().value=='0 / 29' and writes==3)
-nav('select'); go('Upgrade 1: Healing'); go('Mastery: Cooldown'); assert(lit().value=='0 / 9, 3000 XP')
+nav('select'); go('Upgrade 1: Healing'); go('Mastery: Faster return'); assert(lit().value=='0 / 9, 3000 XP')
 -- the variant: left and right say what it does. Select buys it with grade points and it is on, then switches it.
 -- Refused with too few points, none to read, in a fight or while the skill cools down. A passive's costs 90
 new(HEAD..'vitalist earned=1 xp=1 heal_pulse=0.0.0.0.0.0\n'); enter(); writes=0
@@ -182,12 +182,12 @@ local function says(id,bought,node,want,value)
 end
 says('heal_pulse','10.10.10.10.10.0',6,
     'Heal pulse heals 100% of max HP, not 45%. The last one: HP stays above 0 for 5 s, once every 60 s. '
-    ..'Now 49.05%, next step 55.05%. 3000 XP.','Mastery: Healing|0 / 10, 3000 XP')
+    ..'Now 49.05%, next step 55.05%. 3000 XP.','Mastery: Lifeline|0 / 10, 3000 XP')
 says('heal_pulse','10.10.10.10.10.9',6,'Heal pulse heals 100% of max HP, not 45%. The last one: HP stays above 0 '
-    ..'for 5 s, once every 60 s. Now 103.01%, next step 109%. 12000 XP.','Mastery: Healing|9 / 10, 12000 XP')
+    ..'for 5 s, once every 60 s. Now 103.01%, next step 109%. 12000 XP.','Mastery: Lifeline|9 / 10, 12000 XP')
 says('vital_strike','10.10.10.10.10.0',6,
     'Vital strike heals 40% of max HP, not 20%. The last one: healing over full HP fills your shield. '
-    ..'Now 20%, next step 22%. 3000 XP.','Mastery: Healing|0 / 10, 3000 XP')
+    ..'Now 20%, next step 22%. 3000 XP.','Mastery: Overflow|0 / 10, 3000 XP')
 says('mending_field','10.10.10.10.10.9',6,
     'Mending field heals 7.5% of max HP each second, not 5%. Its last step comes later.','Mastery: Healing|9 / 9')
 says('heal_pulse','10.0.0.0.0.0',1,DOES..'All steps are bought.','Upgrade 1: Cooldown|10 / 10')
@@ -266,7 +266,7 @@ for _,c in ipairs({
         ..'The last one: potions also end skill and shield blocks. 600 XP.'},
     {'field_medic','10.10.0',3,'Each step makes Field medic 1% stronger. '
         ..'The last one: every second potion is free. 3000 XP.'},
-    {'second_wind','10.0.0',2,'Second wind is ready 60 s sooner. Now 240 s, next step 234 s.'}}) do
+    {'second_wind','10.0.0',2,'Second wind is ready again after 180 s, not 240 s. Now 240 s, next step 234 s.'}}) do
     local text=note(c[1],c[2],c[3])
     assert(text:sub(1,#c[4])==c[4],c[1]..' '..c[3]..': '..text)
 end
@@ -397,7 +397,7 @@ local part=store.of('vitalist')
 assert(type(StepsPage.note)=='function' and type(StepsPage.value)=='function' and type(StepsPage.kind)=='function')
 assert(row2.value==StepsPage.value(x,'heal_pulse',2,part.skills.heal_pulse,2,W.difficulty))
 assert(select(2,row2.step(1))==StepsPage.note(t,'heal_pulse',2,part,2,W.difficulty))
-assert(row2.label==x.node:format(2,x.kinds[StepsPage.kind('heal_pulse',Nodes.heal_pulse.nodes[2])]))
+assert(row2.label==x.node:format(2,StepsPage.word(x,'heal_pulse',2)))
 -- the way to the tree screen: with o.screen the first row opens it, once a Select; its refusal in words
 local opened,answer=0,{true}
 local function screen_page()

@@ -906,7 +906,8 @@ for name in pairs(CULTURES) do
     -- refusal of a closed skill and the notice of enough XP for a step.
     local y=c.steps
     local at={xp=0,tier=6,state='open'}
-    local page=require('fight.classes.ui.steps_page').new({state=function() return at.class end,
+    local page_words=require('fight.classes.ui.steps_page')
+    local page=page_words.new({state=function() return at.class end,
         tier=function() return at.tier end,clock=function() at.now=(at.now or 0)+1 return at.now end,
         store={of=function() if at.state=='open' then return {xp=at.xp,skills=at.skills} end end,
             state=function() return at.state end,open_price=function() return 3000 end,
@@ -939,6 +940,14 @@ for name in pairs(CULTURES) do
             end
             at.skills={[id]={0,0,0,0,0,0}}
             for _,r in ipairs(page.rows(w)) do if r.id==id then r.select() end end
+            -- No two nodes of a Vitalist's skill have one word or one sentence.
+            local words={}
+            for i in ipairs(class.id=='vitalist' and nodes or {}) do
+                for _,text in ipairs({page_words.word(y,id,i),page_words.does(c,id,i)}) do
+                    assert(not words[text],name..'.classes.steps: '..id..' says twice: '..text)
+                    words[text]=true
+                end
+            end
             for i,node in ipairs(nodes) do
                 local sold=node.sold or 10
                 say(i,0,true,6,0)

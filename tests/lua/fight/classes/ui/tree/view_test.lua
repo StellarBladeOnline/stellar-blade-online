@@ -55,6 +55,7 @@ for i=1,4 do
     assert((lanes[i].rows[0].label.s==ch.unbuilt)==not Skills.built(id) and (lanes[i].rows[1].name.s~='')==Skills.built(id),id)
 end
 assert(lanes[1].rows[1].name.s==x.kinds.cooldown and lanes[1].rows[1].icon.img.tex=='kinds/cooldown')
+assert(lanes[1].rows[4].name.s==x.names.later and lanes[1].rows[4].icon.img.tex=='kinds/healing')
 assert(lanes[1].rows[1].dots.lit==0 and lanes[1].rows[1].dots.shown==4,'the tier sells 4 steps of each node')
 assert(lanes[1].rows[7].icon.img.tex=='variants/heal_pulse' and lanes[1].rows[7].name.s==t.variants.names.heal_pulse)
 assert(lanes[2].rows[7].icon.img.tex=='variants/vital_strike','each variant has its own icon')
@@ -169,7 +170,9 @@ for lang,w in pairs(F.languages()) do
         assert(F.lines(text,size,most)<=n,lang..' '..what..': '..text..' '..F.lines(text,size,most))
     end
     for i=1,6 do fits(w.difficulty[i],30,430-140-10,'tier') end
-    for _,k in pairs(st.kinds) do fits(k,28,Layout.STEP,'kind'); fits(k,56,790,'kind title') end
+    for _,words in ipairs({st.kinds,st.names}) do
+        for _,k in pairs(words) do fits(k,28,Layout.STEP,'kind'); fits(k,56,790,'kind title') end
+    end
     fits(st.xp,30,750-F.width('25000 / 25000',36)-20,'xp'); fits(wo.tiers,30,2560-160-80,'foot')
     for _,l in ipairs({wo.active,wo.passive}) do fits(l,36,560,'page'); fits(l,30,790,'kicker') end
     fits(wo.unbuilt,28,2*Layout.ROOT_X,'unbuilt'); fits(wo.keys.switch,30,240,'switch')

@@ -153,7 +153,7 @@ function View.new(o)
             if x.full then shell.lit(x.full,full,THEME.white) end
             shell.drawing(x.icon,n and pictures.get(variant and 'variants' or 'kinds',variant and col.id or n.icon),
                 full and Shell.INK or some and (variant and role or THEME.white) or usable and THEME.grey or soon and SOON or OFF)
-            x.name.set(n and (variant and t.variants.names[col.id] or t.steps.kinds[n.icon]) or '')
+            x.name.set(n and (variant and t.variants.names[col.id] or Page.word(t.steps,col.id,n.i)) or '')
             x.name.color(on==r and THEME.white or (some or usable or soon) and THEME.grey or THEME.dim)
             if variant then
                 x.label.set(n and n.state~='variant_buy' and (some and t.variants.on or t.variants.off) or '')
