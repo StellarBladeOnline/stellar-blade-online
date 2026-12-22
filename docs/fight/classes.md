@@ -398,8 +398,8 @@ her green ([what a skill looks like](#what-a-skill-looks-like)).
 
 With the last step of its mastery the heal that is over full HP goes into the shield. `StrikeShield` fills the shield at
 the hit. At each start of the skill Lua writes how much into that row (`tools/over.lua`): the 15 % of node 3 and the
-part of the heal that finds no room, 100 % at most. It takes EVE's HP and her max shield from the native status, read
-up to 0.5 s before. A hit on EVE between the press and the blow is not counted.
+part of the heal that finds no room, 100 % at most. Triage's stronger heal counts. It takes EVE's HP and her max shield
+from the native status, read up to 0.5 s before. A hit on EVE between the press and the blow is not counted.
 
 Purge ends the effects that hold EVE back: a knockdown, a block of her Beta and Burst skills, a stop of her shield's
 refill and a stun by a hit. For 6 s she takes 25 % less damage. It is not on the wheel. Its cast starts the effects, so

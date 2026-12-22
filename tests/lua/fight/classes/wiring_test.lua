@@ -881,6 +881,10 @@ at_hp(1900); begin(); quarter(); num('StrikeShield','CalculationValue',15)
 ct.burst={2}; frame(); num('StrikeShield','CalculationValue',50)
 at_hp(1000); quarter(); num('StrikeShield','CalculationValue',50)
 ct.burst={2}; frame(); num('StrikeShield','CalculationValue',15)
+-- Triage makes that heal 40 % stronger: 1,120 HP, of which 100 are over
+files[FILE]=file(0,0,'1.0','-','vitalist earned=9 xp=0 vital_strike=0.10.10.0.0.10 triage=10.10.0\n')
+at_hp(980); begin(); quarter(); quarter(); num('HealUp','CalculationValue',0.4)
+ct.burst={2}; frame(); num('StrikeShield','CalculationValue',20)
 -- Purge has button 3 once it is open. SB's rows of what it ends carry our flags while EVE can press it: not while it is
 -- closed, for another class, on the bike or after sbo off, nor before our rows are in. Its cast starts its own row. Its
 -- mastery gives half of its cost back

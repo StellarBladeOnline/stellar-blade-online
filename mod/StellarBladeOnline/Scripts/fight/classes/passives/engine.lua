@@ -70,7 +70,7 @@ function Engine.new(o)
         if read and who then return who,pc end
     end
     local give=Give.new({clock=o.clock,target=o.target,apply=o.apply,log=o.log,
-        vitals=function() return self.vitals() end,stronger=function() return totals.heal or 0 end,
+        vitals=function() return self.vitals() end,stronger=function() return self.stronger() end,
         healing=function()
             local sum=0
             for row,h in pairs(List.HEALS) do
@@ -307,6 +307,8 @@ function Engine.new(o)
     function self.shown(row) return runs[row]==true end
     -- EVE's HP, her max HP and her max shield as last read. The HP are nil while they cannot be read.
     function self.vitals() return hp,max,top end
+    -- The percent that the sum heal adds to every heal that reaches her, as last asked.
+    function self.stronger() return totals.heal or 0 end
     -- The game's rows that stun EVE, throw her down, block her skills or hold her, as a set of their IDs
     -- (tools/harm.lua).
     function self.harms() return harms end

@@ -426,7 +426,7 @@ local function started(id)
     if id~='vital_strike' then return end
     local ok,why=pcall(function()
         require('fight.classes.rows.live').value(9101202,require('fight.classes.tools.over').percent(
-            require('fight.classes.progress.steps').values(id,bought(id)),passives.vitals()))
+            require('fight.classes.progress.steps').values(id,bought(id)),passives.stronger(),passives.vitals()))
     end)
     if not ok then log('vital_strike: its shield is not written: '..tostring(why)) end
 end
