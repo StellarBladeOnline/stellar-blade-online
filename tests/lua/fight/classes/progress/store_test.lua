@@ -10,7 +10,8 @@ local Store=require('fight.classes.progress.store')
 
 -- The file's text.
 local HEAD='v2 day=2026-12-14 got=0 used=0 missions=1.0 last=-\n'
-for _,text in ipairs({HEAD,(HEAD:gsub('last=%-','last=?')),
+for _,text in ipairs({HEAD,(HEAD:gsub('1%.0','6.15')), -- Every mission of the last tier done.
+        (HEAD:gsub('last=%-','last=?')),
         'v2 day=2026-12-14 got=1240 used=34 missions=2.5 last=pay:wt-12\n'
         ..'vitalist earned=20110 xp=1200 heal_pulse=10.10.4.0.0.0 vital_strike=3.0.0.0.0.0 second_wind=0.0.0\n'
         ..'splicer earned=5 xp=5\n',
@@ -26,7 +27,7 @@ assert(s.missions[1]==1 and s.missions[2]==0)
 for _,bad in ipairs({'','\n','v1 day=2026-12-14 got=0 last=-\n','v3'..HEAD:sub(3),(HEAD:gsub('2026%-12%-14','today')),
         (HEAD:gsub('got=0 ','')),(HEAD:gsub('used=0 ','')),(HEAD:gsub('used=0','used=-1')),
         (HEAD:gsub('got=0','got=99999999999999999999')),(HEAD:gsub('missions=1%.0 ','')),
-        (HEAD:gsub('1%.0','0.0')),(HEAD:gsub('1%.0','7.0')),(HEAD:gsub('1%.0','1.15')),(HEAD:gsub('1%.0','1')),
+        (HEAD:gsub('1%.0','0.0')),(HEAD:gsub('1%.0','7.0')),(HEAD:gsub('1%.0','1.16')),(HEAD:gsub('1%.0','1')),
         (HEAD:gsub('last=%-','last=')),(HEAD:gsub('last=%-','last=wt-1')),' '..HEAD}) do
     assert(Store.parse(bad)==nil,bad)
 end
