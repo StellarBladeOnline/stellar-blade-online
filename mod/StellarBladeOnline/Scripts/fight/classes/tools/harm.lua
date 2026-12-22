@@ -20,9 +20,11 @@ local Harm={
     CHECK=2, -- Seconds between two looks at rows that should not have changed.
     PRICE=9101327, -- SBOClass_PurgePrice: takes the Burst of a Purge that started for nothing.
 }
--- EffectTable's rows that stun EVE or have her on the ground: HitStun, Getup, the three of Down and the six of a throw
--- after its flight. A skill starts on the ground, so the rows of the flight are not here.
-local DOWN={2003000,2002500,3000300,3000301,3000303,3000318,3000319,3000321,3000322,3000503,3000507}
+-- EffectTable's rows that stun EVE, have her on the ground or get her up again, each with its name in kStates of
+-- native/src/fight/classes/passives/passives.h. All but HitStun have the flag that Purge's cast ends. A skill starts on
+-- the ground, so the rows of the flight are not here. P_Eve_FastGetup (4200025) runs beside rows of this list.
+local DOWN={2003000,2002500,3000300,3000301,3000302,3000303,3000304,3000318,3000319,3000321,3000322,3000326,3000327,
+    3000502,3000503,3000506,3000507,5901088,5901089}
 -- on: the set of passives/engine.lua's harms(). Whether Purge may start through what holds her now. Never out of a grab
 -- (LinkState_PC).
 function Harm.down(on)

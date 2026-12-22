@@ -71,13 +71,21 @@ constexpr int32_t kStates[] = {
     2002500, // Getup
     3000300, // Down
     3000301, // DownFaceUp
+    3000302, // DownFaceUp_E: she gets up, 3.3 s
     3000303, // DownFaceDown
+    3000304, // DownFaceDown_E
     3000318, // KnockDownForwardTumblingReady_Eve
     3000319, // KnockDownForwardTumbling_Eve
     3000321, // KnockDownBackwardTumblingReady_Eve
     3000322, // KnockDownBackwardTumbling_Eve
+    3000326, // KnockDownTumblingReady_Eve_EffectArea
+    3000327, // KnockDownTumbling_Eve_EffectArea
+    3000502, // HitAirForwardEnd_Eve: a throw of less than 1.5 s ends in it
     3000503, // HitAirForwardDown_Eve
+    3000506, // HitAirBackwardEnd_Eve
     3000507, // HitAirBackwardDown_Eve
+    5901088, // M_Mann_FinishAttack_DownFaceUp
+    5901089, // M_Mann_FinishAttack_DownFaceUp_E
     4100001, // BlockEnergySkill
     2006001, // LinkState_PC
 };
