@@ -69,4 +69,7 @@ now=now+1; eve=false; g.heal(4); g.beta(20); g.flush(); eve=true; got('',1)
 broken='no controller'; g.beta(5); g.flush(); now=now+1; g.beta(5); g.flush(); got('')
 assert(#logs==1 and logs[1]:find('no controller',1,true),logs[1]); broken=nil
 now=now+1; g.beta(5); g.flush(); got('beta 5')
+-- what was not taken counts for no limit
+broken='no controller'; now=now+10; g.burst(400); g.flush(); broken=nil; now=now+1; g.burst(400); g.flush()
+got('burst 400')
 print('classes give_test ok')

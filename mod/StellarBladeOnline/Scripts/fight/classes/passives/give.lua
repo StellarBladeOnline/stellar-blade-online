@@ -2,9 +2,10 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/passives/give.lua: what a passive gives EVE once: HP, shield, Burst or Beta. Each kind has one row
--- (list.lua's GIVES). Its number is written into the live row, then the row is asked. The limits of the class design are
--- here: 8 % of max HP a second and 400 Burst in 10 s from all passives together. A heal over it waits its turn, Burst
--- over it is lost. A row is asked every AGAIN seconds at most: a second number could reach an ask still on its way.
+-- (list.lua's GIVES). Its number is written into the live row, then the row is asked. The limits of the class design
+-- are here: 8 % of max HP a second and 400 Burst in 10 s from all passives together. A heal over it waits its turn.
+-- Burst over it is lost. A row is asked every AGAIN seconds at most: a second number could reach an ask still on its
+-- way.
 local List=require('fight.classes.passives.list')
 local Live=require('fight.classes.rows.live')
 local Give={AGAIN=0.25}
@@ -12,8 +13,8 @@ local LEAST=0.01 -- Less than that is not asked.
 -- most: at most so much within so many seconds; wait: how much of what is over may wait.
 local KINDS={{id='heal',most=8,within=1,wait=20},{id='shield'},{id='burst',most=400,within=10},{id='beta'}}
 -- o: clock() in seconds; target() EVE's GUID and her controller, or nil while she is down or in a cutscene;
--- apply(pc, guid, row); vitals() her HP, her max HP and her max shield, or nil; healing() the percent of max HP a second
--- that the actives' running rows may heal; log(text).
+-- apply(pc, guid, row); vitals() her HP, her max HP and her max shield, or nil; healing() the percent of max HP a
+-- second that the actives' running rows may heal; log(text).
 function Give.new(o)
     local self={}
     local waits,asked={},{} -- By kind: what is still to be asked, and when it was asked last.
