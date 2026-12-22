@@ -374,7 +374,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'closet/equip/widget', 'closet/native',
                               'closet/cache/index', 'closet/debug', 'closet/pace', 'closet/reads', 'closet/timer',
                               'world/maps/sboxion/npcs/npcs',
-                              'core/eve_bones', 'core/skeleton_size', 'characters/load',
+                              'core/eve_bones', 'core/skeleton_size',
                               'characters/ahead', 'characters/aside', 'characters/arrival', 'characters/commands', 'characters/cuts', 'characters/face', 'characters/fit',
                               'characters/front', 'characters/raven', 'characters/roster', 'characters/rows/list', 'characters/rows/rows', 'characters/sb',
                               'characters/skins', 'characters/slots', 'characters/stage',

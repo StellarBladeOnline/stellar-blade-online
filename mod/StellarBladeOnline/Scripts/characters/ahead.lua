@@ -2,7 +2,9 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- characters' copy of closet/equip/studio.lua's load_async and done_loading: assets asked through the engine's async
--- load before characters/stage.lua puts them on, so no frame waits for a load.
+-- load before characters/stage.lua puts them on the menu stage or characters/wear.lua puts them on the pawn, so no
+-- frame waits for a load. On the pawn (153 changes between Raven's outfits, loaded in the frame of the change, measured
+-- in game on 2026-12-21) that wait was 129 ms at the median and 284 ms at most.
 -- Measured in game (2026-12-21): LoadAsset, then the registry's GetAsset, held a frame for about 80 ms an asset of
 -- SBO's own pak. The closet's async loads of meshes of the same pak took 11 to 50 ms with SB's menu open. They held no
 -- frame.
@@ -20,11 +22,13 @@ Ahead.WAIT=1
 -- s without a poll after which an ask past its wait is dropped: its look went. The next need asks and waits anew. A
 -- late asset is asked again by a need that many s after its ask, with no wait.
 Ahead.DROP=1
-Ahead.UUID=3000000 -- LatentInfo UUIDs of their own (the closet's start at 0, 1000000 and 2000000).
+Ahead.UUID=3400000 -- LatentInfo UUIDs of their own (the closet's start at 0, 1000000 and 2000000; Lily's 3000000; Aria's
+-- 3100000; Adam's 3200000; characters/wear.lua's 3300000).
 local KISMET='/Script/Engine.Default__KismetSystemLibrary'
+-- A class (..._C) is asked for by its Blueprint.
 local function load_async(path,actor,uuid)
     local k=U.find(KISMET)
-    local soft=k:Conv_SoftObjPathToSoftObjRef(k:MakeSoftObjectPath(path))
+    local soft=k:Conv_SoftObjPathToSoftObjRef(k:MakeSoftObjectPath(path:match('^(.+)_C$') or path))
     k:LoadAsset(actor,soft,{},{Linkage=-1,UUID=uuid,ExecutionFunction=FName('None'),CallbackTarget=actor})
 end
 -- Whether x is loaded through: a find can give an object the loader still works on. true when UE4SS has no flag table.
@@ -33,10 +37,15 @@ local function done(x)
     if not (i and f and i.AsyncLoading and f.RF_NeedLoad) then return true end
     return not x:HasAnyInternalFlags(i.AsyncLoading) and not x:HasAnyFlags(f.RF_NeedLoad)
 end
--- o: log, actor() the world context and callback target of a load (nil: none now), clock.
+Ahead.done=done
+-- o: log, actor() the world context and callback target of a load (nil: none now), clock. wait (optional, the pawn's:
+-- characters/wear.lua): the s waited in place of WAIT by a caller that loads what is late itself, since only that load
+-- tells a file that is not on this PC. An object that still loads is late then too. A late asset is waited for anew by a
+-- need that comes DROP s after the last poll. uuid (optional): in place of UUID.
 function Ahead.new(o)
     local clock=o.clock or os.clock
-    local asked,uuid,off={},Ahead.UUID,false -- asked: {at=, seen= (the clocks of the ask and the last poll), late=}.
+    local asked={} -- By path: {at=, seen= (the clocks of the ask and the last poll), late=}.
+    local uuid,off=o.uuid or Ahead.UUID,false
     -- The object at path, and whether that can be told.
     local function find(path)
         local ok,x,told=pcall(function() return U.object_at(path,U.controller()) end)
@@ -50,7 +59,7 @@ function Ahead.new(o)
         local went,why=pcall(load_async,path,actor,uuid)
         if not went then
             off=true
-            o.log('stage: no async load ('..U.why(why)..'): assets load in their frame')
+            o.log((o.wait and '' or 'stage: ')..'no async load ('..U.why(why)..'): assets load in their frame')
         end
         return went
     end
@@ -59,17 +68,17 @@ function Ahead.new(o)
         local x,told=find(path)
         if not told then return true end -- No way to see it come in: loaded in its frame, as before.
         if x then
-            asked[path]=nil
             local read,in_now=pcall(done,x)
-            return not read or in_now
+            in_now=not read or in_now
+            if in_now or not o.wait then asked[path]=nil; return in_now end
         end
         local a,now=asked[path],clock()
-        if a and a.late then
+        if a and a.late and not o.wait then
             if now-a.at>Ahead.DROP and ask(path) then a.at=now end
             return true
         end
-        if a and now-a.at<Ahead.WAIT then a.seen=now; return false end
-        if a and now-a.seen<=Ahead.DROP then a.late=true; return true end
+        if a and now-a.at<(o.wait or Ahead.WAIT) then a.seen=now; return false end
+        if a and now-a.seen<=Ahead.DROP then a.late,a.seen=true,now; return true end
         if not ask(path) then return true end
         asked[path]={at=now,seen=now}
         return false

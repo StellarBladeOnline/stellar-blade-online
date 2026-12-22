@@ -2311,8 +2311,9 @@ do
     a.preview(FK.body)
     f.frame()
     assert(own(s,c) and path(s.Mesh_Face_Jali)==LILYR.face and #a.sync==0,'Lily stays: '..list(a.sync))
-    assert(list(a.asked):find(FK.face,1,true) and list(a.asked):find(FK.hair.anim,1,true),list(a.asked))
-    for _,p in ipairs(a.asked) do a.arrive((p:gsub('_C$',''))) end
+    local asked=list(a.asked) -- The AnimBP class by its Blueprint.
+    assert(asked:find(FK.face,1,true) and asked:find(FK.hair.anim:sub(1,-3),1,true) and not asked:find('_C',1,true),asked)
+    for _,p in ipairs(a.asked) do a.arrive(p) end
     f.frame()
     assert(path(s.MeshBody)==FK.body and s.MeshBody.bHiddenInGame==false and path(s.Mesh_Face_Jali)==FK.face
         and path(c)==nil and #a.sync==0,'Kaya whole, nothing loaded on the game thread: '..list(a.sync))

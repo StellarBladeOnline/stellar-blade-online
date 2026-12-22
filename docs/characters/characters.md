@@ -101,7 +101,7 @@ of a coop save are [above](#on-a-coop-save).
 
 A row that keeps the character's own size changes how EVE's clips scale her bones while it is worn.
 
-A character's files that are not in memory load in the background (`characters/load.lua`). EVE keeps the look she has,
+A character's files that are not in memory load in the background (`characters/ahead.lua`). EVE keeps the look she has,
 a Stellar Closet look too, until all of them are in. Then the character goes on in one frame and her notice shows. A
 file that is not in after 3 s is loaded in the frame of the change. If it is not on the PC, the notice says so. A
 cutscene or a map load that starts meanwhile delays the character. `sbo character status` says `loading` meanwhile.
@@ -170,13 +170,13 @@ with no cut: her own outfit in Coop. A character with a late asset is not previe
 band or skin material is left out. The next preview that needs the asset asks for it again. When the background load
 cannot be used, every asset is loaded in its frame.
 
-Raven in EVE's outfits is a set of tries for tests, in Online only. `sbo character raven_47` puts her in the Cyber Bunny. The ids and
-the game's names are in `characters/raven.lua` (133 rows). The list, the creator and the title do not show them. A row
-wears the game's own suit mesh with that suit's physics asset. The pak `zSBO_RavenTest_P2_P` holds her head fitted to
-EVE's neck ring, a second one without hair for the suits that bring their own hair or a closed head, and her skin
-for each of EVE's skin materials. Her neck has EVE's width in these rows. Her hair does not move. The suit's mesh is
-one EVE can wear herself, so her face or her skin on the suit tells that the row is on. When the game puts that same
-suit on, her skin goes on again.
+Raven in EVE's outfits is a set of tries for tests, in Online only. `sbo character raven_47` puts her in the Cyber
+Bunny. The ids and the game's names are in `characters/raven.lua` (133 rows). The list, the creator and the title do not
+show them. A row wears the game's own suit mesh with that suit's physics asset. The pak `zSBO_RavenTest_P2_P` holds her
+head fitted to EVE's neck ring, a second one without hair for the suits that bring their own hair or a closed head, and
+her skin for each of EVE's skin materials. Her neck has EVE's width in these rows. Her hair does not move. The suit's
+mesh is one EVE can wear herself, so her face or her skin on the suit tells that the row is on. When the game puts that
+same suit on, her skin goes on again.
 
 A colour from the Colour & options page shows on the previewed suit only when that suit has as many material slots as
 the character's body. Otherwise the suit keeps the colour it had. Hazel's head is part of her body mesh, so she keeps
@@ -330,7 +330,6 @@ The pick reaches other players in two ways:
 | `mod/StellarBladeOnline/Scripts/characters/cuts.lua` | Lily's cut of each of EVE's suits, per skin group (written by `tools/characters/cuts_table.py`) |
 | `mod/StellarBladeOnline/Scripts/characters/raven.lua` | Raven in EVE's outfits: per suit its mesh, physics asset and skin slots, then EVE's skin materials with Raven's MICs |
 | `mod/StellarBladeOnline/Scripts/characters/wear.lua` | A row on EVE's own components in Online, kept in `sbo-character.txt` |
-| `mod/StellarBladeOnline/Scripts/characters/load.lua` | A character's files loaded off the game thread |
 | `mod/StellarBladeOnline/Scripts/characters/face.lua` | On a coop save: the character's face, hair and neck band once the game dressed her body, EVE's own given back after it, kept in `sbo-character-face.txt` |
 | `mod/StellarBladeOnline/Scripts/characters/rows/` | The characters' items: their rows asked at the title on the coop save files (`rows.lua`), the list (`list.lua`, written by `tools/characters/rows/gen.py`) |
 | `mod/StellarBladeOnline/Scripts/characters/sb.lua` | What the game says of the items: her Nano Suit, the items she holds, the DLC condition of each |

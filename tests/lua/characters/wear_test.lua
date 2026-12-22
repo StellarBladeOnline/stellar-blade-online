@@ -129,7 +129,7 @@ local function world()
     package.loaded['core.unreal']=nil
     local U=require('core.unreal')
     U.her=function(pawn) return pawn and pawn.is_eve and pawn or nil end
-    package.loaded['characters.wear'],package.loaded['characters.load']=nil,nil -- They keep core.unreal.
+    package.loaded['characters.wear'],package.loaded['characters.ahead']=nil,nil -- They keep core.unreal.
     w.Wear=require('characters.wear')
     -- The tests below this flag's flip check the load's settle and grace; the others want an instant re-put.
     if not real_timing then w.Wear.SETTLE,w.Wear.GRACE=0,0 end
@@ -1122,6 +1122,9 @@ local function async(w)
     end
     w.uuids={}
     w.memory[k.path]=k
+    local U=require('core.unreal')
+    U.controller=function() end
+    U.object_at=function(p) return w.memory[p],true end
     w.memory[OWN],w.memory[FACE]=w.assets[OWN],w.assets[FACE]
     function w.land(path)
         for _,p in ipairs(w.asks) do

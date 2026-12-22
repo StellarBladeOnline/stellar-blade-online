@@ -4,7 +4,8 @@
 -- characters/ahead.lua over a fake engine: a path not in memory is asked async once and is not ready until its object
 -- is loaded through. A path that is not in after Ahead.WAIT s answers ready and is late: no caller loads it. A finder
 -- that cannot tell, no stage to ask with and an async call that raises answer ready too: the caller then loads it
--- itself. An ask nobody polls is dropped. stage_test.lua covers the stage over it.
+-- itself. An ask nobody polls is dropped. A class is asked for by its Blueprint. With o.wait (the pawn's) an object that
+-- still loads is late too. stage_test.lua and wear_test.lua cover the stage and the wear over it.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FName=function(x) return x end
 local U=require('core.unreal')
@@ -78,4 +79,22 @@ local stage=actor
 actor=nil
 assert(new().ready({A}) and #asked==0)
 actor=stage
+-- The pawn's (o.wait, o.uuid): its own wait and UUIDs, a class asked by its Blueprint, an object that still loads past the
+-- wait left to the caller, a late one waited for anew after DROP s with no poll.
+do
+    EObjectFlags={RF_NeedLoad=1}
+    memory,asked,now={},{},0
+    local C='/Game/H.H_AnimBP_C'
+    local p=Ahead.new({log=function() end,actor=function() return actor end,clock=function() return now end,wait=3,
+        uuid=3300000})
+    assert(not p.ready({C}) and asked[1].path=='/Game/H.H_AnimBP' and asked[1].uuid==3300001)
+    memory[C]=object()
+    memory[C].loading=true
+    while now<2.75 do now=now+0.25; assert(not p.ready({C}) and #asked==1,now) end
+    now=now+0.25
+    assert(p.ready({C}) and p.ready({C}) and #asked==1,'Late: the caller loads it through')
+    memory[C]=nil
+    now=now+Ahead.DROP*2
+    assert(not p.ready({C}) and #asked==2,'A later need waits anew')
+end
 print('characters_ahead_test ok')

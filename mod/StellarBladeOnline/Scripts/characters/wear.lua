@@ -26,7 +26,7 @@
 -- wear off, the closet's mix off) brings her back too. The game's body keeps the physics asset the game gave it.
 -- A row with resize=true keeps her own size through characters/size.lua, applied before anything changes (a refusal
 -- leaves EVE untouched); it is taken off by sbo character off, sbo off and a row without resize in her place.
--- A character's files not in memory load off the game thread first (characters/load.lua). Until they are in, EVE keeps
+-- A character's files not in memory load off the game thread first (characters/ahead.lua). Until they are in, EVE keeps
 -- the look she has, a Stellar Closet look too. put answers at once and frame() puts the character on, after a cutscene
 -- or a map load that came between. The tick asks again at its next pass.
 -- FIGHT, copy of closet/head/wear.lua's Head.FIGHT: five re-puts within 15 s stop it until the next sbo character.
@@ -36,7 +36,7 @@ local UE=require('UEHelpers')
 local U=require('core.unreal')
 local Roster=require('characters.roster')
 local Size=require('characters.size')
-local Load=require('characters.load')
+local Ahead=require('characters.ahead')
 local valid,text,each=U.valid,U.text,U.each
 local Wear={}
 Wear.HAIRS={'SBHair','SBPonytail','SBPonytailShort'}
@@ -46,6 +46,8 @@ Wear.FIGHT={puts=5,within=15}
 -- within 2 s of the load). The character waits until her body path has not changed for SETTLE seconds. A body
 -- the game puts on within GRACE seconds after that re-put counts as EVE's own look (the character goes on again).
 Wear.SETTLE,Wear.GRACE=3,8
+Wear.WAIT=3 -- s a character's files are waited for. Then the game thread loads them, which also tells a missing one.
+Wear.UUID=3300000 -- LatentInfo UUIDs of their own (characters/ahead.lua names the others).
 
 local function path_of(o) return text(o:GetFullName()):match('^%S+ (.+)$') end
 local function name_of(path) return tostring(path):match('[^.]+$') end
@@ -107,7 +109,7 @@ end
 local function load(path)
     if path==nil or path=='' then return nil end
     local a=find(path)
-    if a and Load.loaded(a) then return a end
+    if a and Ahead.done(a) then return a end
     local t0=os.clock()
     local ok,loaded=pcall(LoadAsset,path)
     local t1=os.clock()
@@ -126,7 +128,7 @@ local function load(path)
         say(('%s loaded in %.1f ms: LoadAsset %.1f, find %.1f, registry %.1f'):format(name_of(path),(t3-t0)*1000,
             (t1-t0)*1000,(t2-t1)*1000,(t3-t2)*1000))
     end
-    return a and Load.loaded(a) and a or nil
+    return a and Ahead.done(a) and a or nil
 end
 -- An AnimBP class by its path (..._C): in memory, else its Blueprint's package loaded, then the class looked up again
 -- (closet/head/wear.lua's class_of). A cooked game has no Blueprint object, so loading it gives nothing back while its
@@ -135,7 +137,7 @@ end
 local function class_of(path)
     if path==nil or path=='' then return nil end
     local c=find(path)
-    if c and Load.loaded(c) then return c end
+    if c and Ahead.done(c) then return c end
     load(path:sub(1,-3))
     return load(path)
 end
@@ -432,8 +434,6 @@ end
 -- overrides (mats_text), then 1 when Mesh_Face was hidden, then SBHair's kept material overrides (mats_text, '' for a
 -- row without hair), then 1 when ACC_HairPin was hidden, tab-separated. A file without the last field (written before
 -- it) gives the hairpin back shown.
-local uuid=3300000 -- LatentInfo UUIDs of their own (closet: from 1, 1000000 and 2000000; Lily 3000000; Aria 3100000;
--- Adam 3200000).
 function Wear.new(o)
     local log=o.log
     say=log or say
@@ -455,10 +455,8 @@ function Wear.new(o)
     local seen,seen_at,seen_on,grace=nil,0,nil,0
     local mixed=false -- sbo character <name> mix: EVE's suit overrides stay on the character's body.
     local asked -- {id=, mix=, at=<clock>, body=<body address>}: the put whose files still load, nil for none.
-    local ready=Load.new({clock=clock,log=log,ask=function(path)
-        uuid=uuid+1
-        Load.ask(path,assert(valid(UE.GetPlayer()),'no EVE in the world'),uuid)
-    end})
+    local ready=Ahead.new({clock=clock,log=log,wait=Wear.WAIT,uuid=Wear.UUID,
+        actor=function() return UE.GetPlayer() end}).ready
     -- Whether what row wears is loaded (EVE's kept face, physics asset and hair where the row has none).
     local function in_memory(row)
         local h,paths=row.hair or kept and kept.hair or {},{row.body}
