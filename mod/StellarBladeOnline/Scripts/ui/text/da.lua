@@ -835,7 +835,7 @@ return {
             second_wind='Et slag, der ville dræbe dig, helbreder dig i stedet.',
             triage='Din helbredelse virker stærkere på alle med lavt HP.',
             good_timing='En perfekt parade eller undvigelse helbreder dig.',
-            field_medic='Eliksirer helbreder dig mere. Allierede i nærheden får en del med.',
+            field_medic='Eliksirer helbreder dig mere.',
             mending_field='Et helbredende felt på jorden, hvor du står.',
             sentry='Et vagttårn, der bliver ved med at ramme den nærmeste fjende.',
             mending_drone='En drone følger dig eller en allieret og helbreder lidt efter lidt.',
@@ -849,7 +849,7 @@ return {
             challenge='Fjender i nærheden går efter dig og gør mindre skade på dig.',
             guard_slam='Et tungt slag, der vælter fjender og fylder dit skjold.',
             counter_plate='En perfekt parade fylder en del af dit skjold.',
-            stand_together='Du og allierede i nærheden tager mindre skade.',
+            stand_together='Du tager mindre skade.',
             last_plate='Når dit skjold bryder sammen, kaster en eksplosion fjender tilbage.',
             surrounded='Jo flere fjender der er tæt på dig, jo mindre skade tager du.',
             barrier='Dæmper skaden fra skud et stykke tid.',beta_battery='Giver dig Beta-energi straks.',
@@ -893,6 +893,7 @@ return {
             field_dressing='Helbreder dig af sig selv, når dit HP er lavt.'},
         field_dressing='Nødforbinding',
         dressed='Nødforbindingen helbreder dig i %d s. Klar igen om %d s.',
+        wind='Nye kræfter helbredte dig. Klar igen om %d s.',
         variants={
             names={
                 heal_pulse='Langsom puls',

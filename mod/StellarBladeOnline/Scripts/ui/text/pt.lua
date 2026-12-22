@@ -863,7 +863,7 @@ return {
             second_wind='Um golpe que te mataria cura-te em vez disso.',
             triage='As tuas curas são mais fortes em quem tem poucos PV.',
             good_timing='Um aparo ou uma esquiva perfeita cura-te.',
-            field_medic='As poções curam-te mais. Os aliados próximos recebem uma parte.',
+            field_medic='As poções curam-te mais.',
             mending_field='Um campo de cura no chão, onde estás.',
             sentry='Uma sentinela que atinge sem parar o inimigo mais próximo.',
             mending_drone='Um drone segue-te a ti ou a um aliado e cura aos poucos.',
@@ -877,7 +877,7 @@ return {
             challenge='Os inimigos próximos viram-se contra ti e causam-te menos dano.',
             guard_slam='Um golpe pesado que derruba inimigos e enche o teu escudo.',
             counter_plate='Um aparo perfeito enche parte do teu escudo.',
-            stand_together='Tu e os aliados próximos sofrem menos dano.',
+            stand_together='Sofres menos dano.',
             last_plate='Quando o teu escudo se quebra, uma explosão repele os inimigos.',
             surrounded='Quantos mais inimigos tens por perto, menos dano sofres.',
             barrier='Reduz o dano dos tiros durante algum tempo.',beta_battery='Dá-te energia Beta de imediato.',
@@ -918,6 +918,7 @@ return {
             field_dressing='Cura-te automaticamente quando tens poucos PV.'},
         field_dressing='Penso',
         dressed='O penso cura-te durante %d s. Fica pronto de novo em %d s.',
+        wind='Segundo fôlego curou-te. Fica pronto de novo em %d s.',
         variants={
             names={
                 heal_pulse='Pulso lento',

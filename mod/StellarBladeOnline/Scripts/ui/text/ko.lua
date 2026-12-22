@@ -744,7 +744,7 @@ return {
             second_wind='죽을 만큼 큰 피해를 받으면 죽지 않고 회복합니다.',
             triage='생명력이 낮은 대상을 더 많이 회복합니다.',
             good_timing='퍼펙트 패리나 퍼펙트 회피에 성공하면 회복합니다.',
-            field_medic='포션 회복량이 늘어납니다. 주변 동료도 일부 회복합니다.',
+            field_medic='포션 회복량이 늘어납니다.',
             mending_field='서 있는 곳에 치유 지대를 만듭니다.',
             sentry='가장 가까운 적을 계속 공격하는 포탑을 설치합니다.',
             mending_drone='드론이 자신이나 동료를 따라다니며 서서히 회복합니다.',
@@ -757,7 +757,7 @@ return {
             challenge='주변 적이 자신을 노리게 합니다. 그 적에게 받는 피해가 줄어듭니다.',
             guard_slam='적을 넘어뜨리는 강한 일격입니다. 자신의 실드도 채웁니다.',
             counter_plate='퍼펙트 패리에 성공하면 실드 일부가 찹니다.',
-            stand_together='자신과 주변 동료가 받는 피해가 줄어듭니다.',
+            stand_together='자신이 받는 피해가 줄어듭니다.',
             last_plate='실드가 깨지면 폭발이 일어나 적을 밀쳐냅니다.',
             surrounded='가까이 있는 적이 많을수록 받는 피해가 줄어듭니다.',
             barrier='잠시 동안 사격으로 받는 피해를 줄입니다.',beta_battery='베타 에너지를 즉시 얻습니다.',
@@ -795,6 +795,7 @@ return {
             field_dressing='생명력이 낮아지면 저절로 치유합니다.'},
         field_dressing='응급 처치',
         dressed='응급 처치로 %d초 동안 회복합니다. %d초 뒤에 다시 준비됩니다.',
+        wind='재기로 회복했습니다. %d초 뒤에 다시 준비됩니다.',
         variants={
             names={
                 heal_pulse='느린 파동',

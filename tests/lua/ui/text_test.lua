@@ -995,6 +995,11 @@ for name in pairs(CULTURES) do
     assert(dressed:find('3',1,true) and dressed:find('180',1,true) and not dressed:find('%',1,true)
         and Chat.clean(dressed)==dressed,name..'.classes.dressed')
     fits(name..'.classes.dressed',dressed,78)
+    -- Second Wind's, as fight/classes/passives/engine.lua gives it its seconds.
+    local wind=c.wind:format(240)
+    assert(wind:find('240',1,true) and wind:find(c.tools.second_wind,1,true) and not wind:find('%',1,true)
+        and Chat.clean(wind)==wind,name..'.classes.wind')
+    fits(name..'.classes.wind',wind,78)
     fits(name..'.classes.page_tools',c.page_tools,13)
     fits(name..'.classes.page_grenades',c.page_grenades..' 2',13)
     fits(name..'.classes.release',c.release,20)
@@ -1002,6 +1007,8 @@ for name in pairs(CULTURES) do
         fits(name..'.classes: the tools of '..class.id,require('fight.classes.ui.page').tools(c,class),78)
     end
 end
+-- The passives of a class work on EVE alone for now: these two promise allies nothing.
+for _,id in ipairs({'field_medic','stand_together'}) do assert(not T.en.classes.about[id]:find('all[iy]'),id) end
 local n=0
 for _ in pairs(T.en.emote.names) do n=n+1 end
 assert(n==#EMOTES,'T.en.emote.names: '..n..' names')

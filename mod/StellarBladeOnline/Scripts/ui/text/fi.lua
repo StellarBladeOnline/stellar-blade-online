@@ -851,7 +851,7 @@ return {
             second_wind='Osuma, joka tappaisi sinut, parantaakin sinua.',
             triage='Parannuksesi tehoavat paremmin niihin, joilla on vähän terveyttä.',
             good_timing='Täydellinen torjunta tai väistö parantaa sinua.',
-            field_medic='Juomat parantavat sinua enemmän. Lähellä olevat liittolaiset saavat osansa.',
+            field_medic='Juomat parantavat sinua enemmän.',
             mending_field='Luo parannuskentän siihen, missä seisot.',
             sentry='Vartiotykki, joka iskee lähimpään viholliseen yhä uudelleen.',
             mending_drone='Drooni seuraa sinua tai liittolaista ja parantaa vähitellen.',
@@ -865,7 +865,7 @@ return {
             challenge='Lähellä olevat viholliset käyvät kimppuusi ja tekevät sinuun vähemmän vahinkoa.',
             guard_slam='Raskas isku, joka kaataa viholliset ja täyttää kilpesi.',
             counter_plate='Täydellinen torjunta täyttää osan kilvestäsi.',
-            stand_together='Sinä ja lähellä olevat liittolaiset otatte vähemmän vahinkoa.',
+            stand_together='Otat vähemmän vahinkoa.',
             last_plate='Kun kilpesi murtuu, räjähdys paiskaa viholliset taaksepäin.',
             surrounded='Mitä enemmän vihollisia on lähelläsi, sitä vähemmän vahinkoa otat.',
             barrier='Vähentää laukausten vahinkoa hetken aikaa.',beta_battery='Antaa heti Beta-energiaa.',
@@ -908,6 +908,7 @@ return {
             field_dressing='Parantaa sinut itsestään, kun terveytesi on vähissä.'},
         field_dressing='Kenttäside',
         dressed='Kenttäside parantaa sinua %d s. Valmis taas %d s:n päästä.',
+        wind='Uudet voimat paransivat sinut. Valmis taas %d s:n päästä.',
         variants={
             names={
                 heal_pulse='Hidas sykäys',

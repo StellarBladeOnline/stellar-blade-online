@@ -865,7 +865,7 @@ return {
             second_wind='Un golpe que te mataría te cura en su lugar.',
             triage='Tus curaciones son más fuertes en quien tiene poca salud.',
             good_timing='Una parada o esquiva perfecta te cura.',
-            field_medic='Las pociones te curan más. Los aliados cercanos reciben una parte.',
+            field_medic='Las pociones te curan más.',
             mending_field='Un campo curativo en el suelo, donde estás.',
             sentry='Un centinela que ataca sin parar al enemigo más cercano.',
             mending_drone='Un dron te sigue a ti o a un aliado y cura poco a poco.',
@@ -879,7 +879,7 @@ return {
             challenge='Los enemigos cercanos van a por ti y te hacen menos daño.',
             guard_slam='Un golpe fuerte que derriba a los enemigos y llena tu escudo.',
             counter_plate='Una parada perfecta llena parte de tu escudo.',
-            stand_together='Tú y los aliados cercanos recibís menos daño.',
+            stand_together='Recibes menos daño.',
             last_plate='Cuando tu escudo se rompe, una explosión repele a los enemigos.',
             surrounded='Cuantos más enemigos tienes cerca, menos daño recibes.',
             barrier='Reduce el daño de los disparos durante un rato.',beta_battery='Te da energía Beta al instante.',
@@ -921,6 +921,7 @@ return {
             field_dressing='Te cura sola cuando te queda poca salud.'},
         field_dressing='Vendaje',
         dressed='El vendaje te cura durante %d s. Estará listo de nuevo en %d s.',
+        wind='Segundo aliento te ha curado. Estará listo de nuevo en %d s.',
         variants={
             names={
                 heal_pulse='Pulso lento',

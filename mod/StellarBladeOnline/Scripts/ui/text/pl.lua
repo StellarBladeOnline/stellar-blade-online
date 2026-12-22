@@ -844,7 +844,7 @@ return {
             second_wind='Cios, który by cię zabił, zamiast tego cię leczy.',
             triage='Twoje leczenie działa mocniej na osoby z niskim zdrowiem.',
             good_timing='Idealne parowanie lub unik leczy cię.',
-            field_medic='Mikstury leczą cię mocniej. Część leczenia trafia do pobliskich sojuszników.',
+            field_medic='Mikstury leczą cię mocniej.',
             mending_field='Tworzy pole leczenia tam, gdzie stoisz.',
             sentry='Wieżyczka, która bez przerwy razi najbliższego wroga.',
             mending_drone='Dron podąża za tobą lub sojusznikiem i stopniowo leczy.',
@@ -858,7 +858,7 @@ return {
             challenge='Pobliscy wrogowie rzucają się na ciebie, ale zadają ci mniej obrażeń.',
             guard_slam='Ciężki cios, który powala wrogów i napełnia twoją tarczę.',
             counter_plate='Idealne parowanie napełnia część tarczy.',
-            stand_together='Ty i pobliscy sojusznicy otrzymujecie mniej obrażeń.',
+            stand_together='Otrzymujesz mniej obrażeń.',
             last_plate='Gdy twoja tarcza pęka, wybuch odrzuca wrogów.',
             surrounded='Im więcej wrogów blisko ciebie, tym mniej obrażeń otrzymujesz.',
             barrier='Na pewien czas zmniejsza obrażenia od strzałów.',beta_battery='Od razu daje energię Beta.',
@@ -899,6 +899,7 @@ return {
             field_dressing='Leczy cię samoczynnie, gdy masz mało zdrowia.'},
         field_dressing='Opatrunek',
         dressed='Opatrunek leczy cię przez %d s. Będzie znów gotowy za %d s.',
+        wind='Drugi oddech cię uleczył. Będzie znów gotowy za %d s.',
         variants={
             names={
                 heal_pulse='Wolny impuls',

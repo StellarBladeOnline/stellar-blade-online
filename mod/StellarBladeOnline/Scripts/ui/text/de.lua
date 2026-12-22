@@ -869,7 +869,7 @@ return {
             second_wind='Ein Treffer, der dich töten würde, heilt dich stattdessen.',
             triage='Deine Heilung wirkt stärker bei allen, die wenig LP haben.',
             good_timing='Perfekte Paraden und perfektes Ausweichen heilen dich.',
-            field_medic='Tränke heilen dich stärker. Verbündete in der Nähe bekommen einen Teil ab.',
+            field_medic='Tränke heilen dich stärker.',
             mending_field='Ein Heilfeld am Boden, wo du stehst.',
             sentry='Ein Wachposten, der laufend den nächsten Gegner trifft.',
             mending_drone='Eine Drohne folgt dir oder einer Verbündeten und heilt nach und nach.',
@@ -883,7 +883,7 @@ return {
             challenge='Gegner in der Nähe gehen auf dich los und machen dir weniger Schaden.',
             guard_slam='Ein schwerer Hieb, der Gegner umwirft und deinen Schild füllt.',
             counter_plate='Eine perfekte Parade füllt einen Teil deines Schilds.',
-            stand_together='Du und Verbündete in der Nähe nehmen weniger Schaden.',
+            stand_together='Du nimmst weniger Schaden.',
             last_plate='Bricht dein Schild, schleudert eine Druckwelle Gegner zurück.',
             surrounded='Je mehr Gegner nah bei dir sind, desto weniger Schaden nimmst du.',
             barrier='Schwächt Schüsse eine Zeit lang ab.',beta_battery='Gibt dir sofort Beta-Energie.',
@@ -927,6 +927,7 @@ return {
             field_dressing='Heilt dich von selbst, wenn du wenig LP hast.'},
         field_dressing='Feldverband',
         dressed='Feldverband heilt dich %d s lang. In %d s wieder bereit.',
+        wind='Zweiter Atem hat dich geheilt. In %d s wieder bereit.',
         variants={
             names={
                 heal_pulse='Langsamer Puls',

@@ -850,7 +850,7 @@ return {
             second_wind='Een treffer die je zou doden, geneest je juist.',
             triage='Je genezing werkt sterker bij iedereen met weinig HP.',
             good_timing='Perfect pareren of ontwijken geneest je.',
-            field_medic='Drankjes genezen je meer. Bondgenoten in de buurt krijgen een deel.',
+            field_medic='Drankjes genezen je meer.',
             mending_field='Een genezend veld op de grond waar je staat.',
             sentry='Een wachttoren die de dichtste vijand blijft raken.',
             mending_drone='Een drone volgt jou of een bondgenoot en geneest geleidelijk.',
@@ -864,7 +864,7 @@ return {
             challenge='Vijanden in de buurt keren zich tegen jou en doen je minder schade.',
             guard_slam='Een zware klap die vijanden neerslaat en je schild vult.',
             counter_plate='Perfect pareren vult een deel van je schild.',
-            stand_together='Jij en bondgenoten in de buurt krijgen minder schade.',
+            stand_together='Je krijgt minder schade.',
             last_plate='Breekt je schild, dan slingert een explosie vijanden terug.',
             surrounded='Hoe meer vijanden er dichtbij zijn, hoe minder schade je krijgt.',
             barrier='Verzwakt een tijdje de schade van schoten.',beta_battery='Geeft je meteen Beta-energie.',
@@ -908,6 +908,7 @@ return {
             field_dressing='Geneest je vanzelf als je weinig HP hebt.'},
         field_dressing='Noodverband',
         dressed='Het noodverband geneest je %d s lang. Over %d s weer klaar.',
+        wind='Tweede adem heeft je genezen. Over %d s weer klaar.',
         variants={
             names={
                 heal_pulse='Trage puls',

@@ -870,7 +870,7 @@ return {
             second_wind='Un colpo che ti ucciderebbe invece ti cura.',
             triage='Le tue cure sono più forti su chi ha pochi PS.',
             good_timing='Una parata o una schivata perfetta ti cura.',
-            field_medic='Le pozioni ti curano di più. Anche gli alleati vicini ne beneficiano.',
+            field_medic='Le pozioni ti curano di più.',
             mending_field='Un campo curativo a terra, dove ti trovi.',
             sentry='Una sentinella che colpisce senza sosta il nemico più vicino.',
             mending_drone='Un drone segue te o un alleato e cura nel tempo.',
@@ -884,7 +884,7 @@ return {
             challenge='I nemici vicini se la prendono con te e ti infliggono meno danni.',
             guard_slam='Un colpo pesante che atterra i nemici e riempie il tuo scudo.',
             counter_plate='Una parata perfetta riempie parte del tuo scudo.',
-            stand_together='Tu e gli alleati vicini subite meno danni.',
+            stand_together='Subisci meno danni.',
             last_plate="Quando il tuo scudo si spezza, un'esplosione respinge i nemici.",
             surrounded='Più nemici hai vicino, meno danni subisci.',
             barrier="Riduce i danni dei colpi a distanza per un po'.",beta_battery='Ti dà subito energia Beta.',
@@ -927,6 +927,7 @@ return {
             field_dressing='Ti cura da sola quando hai pochi PS.'},
         field_dressing='Medicazione',
         dressed='La medicazione ti cura per %d s. Di nuovo pronta tra %d s.',
+        wind='Secondo respiro ti cura. Di nuovo pronto tra %d s.',
         variants={
             names={
                 heal_pulse='Impulso lento',

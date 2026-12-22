@@ -870,7 +870,7 @@ return {
             second_wind='Un coup qui devrait te tuer te soigne à la place.',
             triage='Tes soins sont plus forts sur ceux qui ont peu de PV.',
             good_timing='Une parade ou une esquive parfaite te soigne.',
-            field_medic='Les potions te soignent davantage. Les alliés proches en profitent aussi.',
+            field_medic='Les potions te soignent davantage.',
             mending_field='Un champ de soin au sol, là où tu te trouves.',
             sentry="Une sentinelle qui frappe sans relâche l'ennemi le plus proche.",
             mending_drone='Un drone te suit, toi ou un allié, et soigne peu à peu.',
@@ -884,7 +884,7 @@ return {
             challenge="Les ennemis proches s'en prennent à toi et t'infligent moins de dégâts.",
             guard_slam='Un coup lourd qui renverse les ennemis et remplit ton bouclier.',
             counter_plate='Une parade parfaite remplit une partie de ton bouclier.',
-            stand_together='Toi et les alliés proches subissez moins de dégâts.',
+            stand_together='Tu subis moins de dégâts.',
             last_plate='Quand ton bouclier se brise, une explosion repousse les ennemis.',
             surrounded="Plus il y a d'ennemis près de toi, moins tu subis de dégâts.",
             barrier='Réduit les dégâts des tirs pendant un moment.',
@@ -928,6 +928,7 @@ return {
             field_dressing='Te soigne automatiquement quand tes PV sont bas.'},
         field_dressing='Pansement',
         dressed='Le pansement te soigne pendant %d s. Prêt de nouveau dans %d s.',
+        wind='Second souffle te soigne. Prêt de nouveau dans %d s.',
         variants={
             names={
                 heal_pulse='Pouls lent',

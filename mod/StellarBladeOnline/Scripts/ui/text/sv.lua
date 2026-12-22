@@ -829,7 +829,7 @@ return {
             second_wind='En träff som skulle döda dig läker dig i stället.',
             triage='Din läkning är starkare på alla med låg hälsa.',
             good_timing='En perfekt parering eller undvikning läker dig.',
-            field_medic='Drycker läker dig mer. Allierade i närheten får en del.',
+            field_medic='Drycker läker dig mer.',
             mending_field='Ett läkande fält på marken där du står.',
             sentry='Ett vakttorn som träffar närmaste fiende om och om igen.',
             mending_drone='En drönare följer dig eller en allierad och läker gradvis.',
@@ -842,7 +842,7 @@ return {
             challenge='Fiender i närheten ger sig på dig och gör mindre skada på dig.',
             guard_slam='Ett tungt slag som fäller fiender och fyller din sköld.',
             counter_plate='En perfekt parering fyller en del av din sköld.',
-            stand_together='Du och allierade i närheten tar mindre skada.',
+            stand_together='Du tar mindre skada.',
             last_plate='När din sköld bryts kastar en explosion fiender bakåt.',
             surrounded='Ju fler fiender som är nära dig, desto mindre skada tar du.',
             barrier='Dämpar skadan från skott en stund.',beta_battery='Ger dig betaenergi direkt.',
@@ -885,6 +885,7 @@ return {
             field_dressing='Läker dig av sig själv när din hälsa är låg.'},
         field_dressing='Första förband',
         dressed='Första förbandet läker dig i %d s. Klart igen om %d s.',
+        wind='Andra andningen läkte dig. Redo igen om %d s.',
         variants={
             names={
                 heal_pulse='Långsam puls',

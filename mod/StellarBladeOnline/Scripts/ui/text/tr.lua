@@ -848,7 +848,7 @@ return {
             second_wind='Seni öldürecek bir vuruş, öldürmek yerine iyileştirir.',
             triage='İyileştirmelerin, canı az olanlarda daha güçlüdür.',
             good_timing='Kusursuz savuşturma veya kaçınma seni iyileştirir.',
-            field_medic='İksirler seni daha çok iyileştirir. Yakındaki müttefikler de payını alır.',
+            field_medic='İksirler seni daha çok iyileştirir.',
             mending_field='Durduğun yerde bir iyileşme alanı oluşturur.',
             sentry='En yakın düşmanı durmadan vuran bir nöbetçi.',
             mending_drone='Bir dron seni veya bir müttefiki izler ve zamanla iyileştirir.',
@@ -862,7 +862,7 @@ return {
             challenge='Yakındaki düşmanlar sana yönelir ve sana daha az hasar verir.',
             guard_slam='Düşmanları yere seren ve kalkanını dolduran ağır bir darbe.',
             counter_plate='Kusursuz savuşturma kalkanının bir kısmını doldurur.',
-            stand_together='Sen ve yakındaki müttefikler daha az hasar alırsınız.',
+            stand_together='Daha az hasar alırsın.',
             last_plate='Kalkanın kırılınca bir patlama düşmanları geri savurur.',
             surrounded='Yakınında ne kadar çok düşman varsa o kadar az hasar alırsın.',
             barrier='Bir süre atışlardan gelen hasarı azaltır.',beta_battery='Hemen Beta enerjisi verir.',
@@ -906,6 +906,7 @@ return {
             field_dressing='Canın azaldığında seni kendiliğinden iyileştirir.'},
         field_dressing='Saha sargısı',
         dressed='Saha sargısı seni %d sn iyileştirir. %d sn sonra yeniden hazır.',
+        wind='İkinci nefes seni iyileştirdi. %d sn sonra yeniden hazır.',
         variants={
             names={
                 heal_pulse='Yavaş darbe',

@@ -1019,7 +1019,7 @@ return {
             second_wind='A hit that would kill you heals you instead.',
             triage='Your heals are stronger on anyone low on health.',
             good_timing='A perfect parry or dodge heals you.',
-            field_medic='Potions heal you more. Nearby allies get a share.',
+            field_medic='Potions heal you more.',
             mending_field='A healing field on the ground where you stand.',
             sentry='A sentry that keeps hitting the nearest enemy.',
             mending_drone='A drone follows you or an ally and heals over time.',
@@ -1033,7 +1033,7 @@ return {
             challenge='Nearby enemies turn on you and deal less damage to you.',
             guard_slam='A heavy blow that knocks enemies down and fills your shield.',
             counter_plate='A perfect parry fills part of your shield.',
-            stand_together='You and nearby allies take less damage.',
+            stand_together='You take less damage.',
             last_plate='When your shield breaks, a blast throws enemies back.',
             surrounded='You take less damage for each enemy close to you.',
             barrier='Cuts the damage of shots for a while.',beta_battery='Gives you Beta energy at once.',
@@ -1075,6 +1075,7 @@ return {
         -- when it starts, the seconds it heals and those until it is ready again.
         field_dressing='Field dressing',
         dressed='Field dressing heals you for %d s. It is ready again in %d s.',
+        wind='Second wind healed you. It is ready again in %d s.',
         -- The variant of each skill (fight/classes/progress/skill_variants.lua) on the class tree page: its name,
         -- what it does with the numbers of steps.lua's Steps.says in their order, its price in grade points, on and
         -- off, the notes of a switch. steps.why_points: the grade points missing. steps.why_grades: none can be read
