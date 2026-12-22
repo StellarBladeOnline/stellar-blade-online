@@ -102,6 +102,10 @@ local function array(...)
         end})
 end
 local cast,heal
+-- One skill with rows is enough here. list_test.lua checks those of the others.
+for id,look in pairs(require('fight.classes.looks.list').LOOKS) do
+    if id~='vital_strike' then look.rows=nil end
+end
 local GAME='CH_P_EVE_01/Skill/P_Eve_Sword_Burst_FinishAttack1 0.85 P_Eve_Sword_Burst_FinishAttack1_1_Move1 '
     ..'P_Eve_Sword_Burst_FinishAttack1_1_Move2; CH_P_EVE_01/Basic/P_EVE_SWORD_USE_POTION false'
 local OURS=Shows.MOVE..'.SBOvital_strike 0.2 P_Eve_Sword_Beta_ChainStab1_Ex_Move1 None; '

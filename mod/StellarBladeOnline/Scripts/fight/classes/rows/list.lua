@@ -5,8 +5,8 @@
 -- {table, name, ID, checks}, each check {field, kind, value, changed} (core/enemy.lua's kinds). Every check is one
 -- patch of the header and differs from the row's template, so reading it back proves the patch landed. A field that
 -- progress/skill_nodes.lua names is not here, nor the CalculationValue of a give or a sum row of passives/list.lua:
--- live.lua writes them into the live row, so a read-back after a Lua reload would differ. Nor is the first step of
--- SBOClass_Burst1 to 4 here, which burst/slots.lua writes.
+-- live.lua writes them into the live row, so a read-back after a Lua reload would differ. Nor are the first step of
+-- SBOClass_Burst1 to 4, which burst/slots.lua writes, and the fields of looks/list.lua, which looks/shows.lua writes.
 -- tests/lua/fight/classes/rows/list_test.lua checks that it says what the header writes. The header says what each row
 -- is for. SPEED is its kStasisSpeed.
 local L={SPEED=0.1}
@@ -232,5 +232,11 @@ L.ROWS={
     effect('KilledElite',9101315,{{'Overlap','e',0},{'LifeTime','f',0.5}}),
     effect('PassiveEnd',9101316,{
         {'DispelFlagsArray','N','SBOClass_Passive|SBOClass_Guard|SBOClass_Power|SBOClass_PowerGun|SBOClass_Speed'}}),
+    -- Heal Pulse: the lifeline of its last step and what keeps it from coming again, then its cast.
+    effect('Lifeline',9101320,{{'Flag','n','SBOClass_Lifeline'},
+        {'ConditionActive_CheckNoneEffectAliasArray','N','SBOClass_LifelineRest'},{'LifeTime','f',5},
+        {'ActiveTargetEffectAliasArray','N','SBOClass_LifelineRest'}}),
+    effect('LifelineRest',9101321,{{'Overlap','e',2},{'LifeTime','f',60}}),
+    step('PulseCast',9102110,{}),
 }
 return L

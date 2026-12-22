@@ -5,7 +5,8 @@
 -- kClassesRecipe and kClassesPatches: table, name and ID of each row, then the field, kind and value of each patch, in
 -- order. A patch is either checked or a number that Lua writes into the live row, with the same value before: one of
 -- progress/skill_nodes.lua before any step, or what a give or a sum row of passives/list.lua holds. The first step of a
--- Burst skill that several skills share is Lua's too: SBOClass_BurstCast before. Every row that classes.lua, a node or
+-- Burst skill that several skills share is Lua's too: SBOClass_BurstCast before. So is a field of looks/list.lua: the
+-- show of the game that stands there before ours. Every row that classes.lua, a node or
 -- passives/list.lua names is one of them. Those of classes.lua last as long as the class page says. No check names the
 -- two fields of a Burst skill that are left to Lua, its cooldown and its cost.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -50,6 +51,18 @@ for _,id in pairs(Passives.GIVES) do live[alias[id]..'.CalculationValue']=1 end
 for _,sum in pairs(Passives.SUMS) do
     for _,id in ipairs(sum.rows) do live[alias[id]..'.CalculationValue']=0 end
 end
+-- What looks/shows.lua writes: the first value of each, a list as the header's text, true and false as 1 and 0.
+local looks={}
+for _,l in pairs(require('fight.classes.looks.list').LOOKS) do
+    for row,r in pairs(l.rows or {}) do
+        for field,v in pairs(r.fields) do
+            local was=v[1]
+            if type(was)=='table' then was=table.concat(was,'|')
+            elseif type(was)=='boolean' then was=was and 1 or 0 end
+            looks[row..'.'..field]=was
+        end
+    end
+end
 local function same(kind,a,b) return kind=='f32' and math.abs(a-b)<1e-6 or a==b end
 local by_id,n,used,written={},0,0,{} -- written: the live fields the header gives.
 local of={} -- By row: the one it copies.
@@ -67,6 +80,7 @@ for t,name,donor,id,first,count in assert(src:match('constexpr Row kClassesRecip
         used=used+1
         local base=live[name..'.'..p.field]
             or p.field=='FirstSkillActiveAlias' and name:find('^SBOClass_Burst%d$') and 'SBOClass_BurstCast'
+            or looks[name..'.'..p.field]
         if base then
             written[name..'.'..p.field]=base
             assert(same(p.kind,base,p.value),name..' '..p.field..': '..base..', the header '..tostring(p.value))
@@ -81,7 +95,7 @@ for t,name,donor,id,first,count in assert(src:match('constexpr Row kClassesRecip
     end
     assert(#r[4]==checked,name..': '..#r[4]..' checks, '..checked..' patches to check')
 end
-assert(n==126 and #L.ROWS==n and used==#patches,n..' rows, '..used..' patches')
+assert(n==129 and #L.ROWS==n and used==#patches,n..' rows, '..used..' patches')
 -- Every field of the steps is in a row that exists and starts at its value before any step: the header gives it to the
 -- row or to the one it copies. Every row asked with a skill is an effect.
 local names={}
@@ -105,7 +119,7 @@ for _,skill in pairs(Skills) do
         ask(node.last and node.last.also)
     end
 end
-assert(asked==23,asked..' rows asked')
+assert(asked==24,asked..' rows asked')
 -- The passives' holders and the row that ends them. It names the flag of each: a holder without it would never end.
 ask(Passives.END)
 local FLAGS='|'..by_id[Passives.END][4][1][3]..'|'

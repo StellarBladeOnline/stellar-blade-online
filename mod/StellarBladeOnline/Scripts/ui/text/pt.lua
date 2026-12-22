@@ -856,7 +856,7 @@ return {
             tachyon='Aparo e esquiva perfeitos mais fáceis. Ímpeto: mais ataque, golpes curam.',
             splicer='Abranda um inimigo para um décimo. Quebra os escudos à tua volta.'},
         about={
-            heal_pulse='Cura-te de imediato, a ti e aos aliados próximos.',
+            heal_pulse='Cura-te de imediato.',
             vital_strike='Um golpe pesado que te cura se acertar.',
             purge='Remove atordoamentos, quedas e bloqueios de habilidades. Sofres menos dano durante algum tempo.',
             revive='Levanta um aliado caído. Se ninguém estiver caído, cura-te aos poucos.',
@@ -1165,7 +1165,8 @@ return {
             window='%s alonga a janela perfeita em %d ms, não %d ms.',
             melee='%s: cada golpe corpo a corpo cura %s %% dos PV máximos.',
             breaks='%s quebra %d %% de um escudo, %d %% se for de um chefe.',stuns='%s também atordoa.',
-            tiers='%s dura até %d s a mais contra inimigos de nível %d ou mais.'},
+            tiers='%s dura até %d s a mais contra inimigos de nível %d ou mais.',
+            lifeline='pelo menos 1 PV, 5 s a cada 60 s.'},
         page_tools='Ferramentas',page_grenades='Granadas',ready='%s: pronta',left='%s: %d s',release='Soltar: usar',
         why_wait='Esta ferramenta fica pronta em %d s.'},
     story_replay={again='Isto substitui o espaço coop 5 (fica uma cópia). Escreve-o de novo em 10 s.',

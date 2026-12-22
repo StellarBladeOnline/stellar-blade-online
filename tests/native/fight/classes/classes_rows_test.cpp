@@ -41,7 +41,7 @@ enum Field : uint16_t {
   tags = 0x58, first_step = 0x100, cool_time = 0x124, cost = 0x130, hurt = 0x140, shield_hurt = 0x144,
   acquire = 0x17c, upgrade1 = 0x18c, upgrade1_type = 0x194, upgrade1_value = 0x198,
   // SkillActiveStepTable's:
-  step_type = 0x14, duration = 0x18, next_step = 0x34, step_result = 0xcc, start_self = 0x110,
+  step_type = 0x14, duration = 0x18, next_step = 0x34, step_result = 0xcc, start_self = 0x110, step_show = 0x160,
   // SkillResultTable's:
   self_effects = 0x18, target_effects = 0x28, hit_effects = 0x38, weak_self = 0x298,
   // ProjectileTable's:
@@ -129,6 +129,7 @@ const std::map<std::string, Fields> kShipped = {
     {"P_Eve_AttackSpeed", {{flag, "P_Eve_AttackSpeed"}, {stat_type, 36}, {calc, 8}, {value, 30}, {restore, 1},
       {overlap, 1}, {life_type, 2}, {life, 10}, {filter, "Self"}}},
     {"T_Buff_Dispel", {{dispel, "TestBuff"}, {overlap, 1}, {life_type, 2}, {life, 0.1f}, {filter, "Self"}}},
+    {"Immortal", {{flag, "Immortal"}, {life_type, 2}, {life, 0.1f}, {filter, "Self"}, {state1, 27}}},
     // SkillTable. Its two rows have no second upgrade.
     {"P_Eve_Sword_Burst_MeleeCombatBuff1_1", {{tags, "BurstSkill"},
       {first_step, "P_Eve_Sword_Burst_MeleeCombatBuff1_1_Cast1"}, {cool_time, 1}, {cost, 600}, {hurt, 3},
@@ -139,6 +140,7 @@ const std::map<std::string, Fields> kShipped = {
       {upgrade1_type, 4}, {upgrade1_value, "20"}}},
     // SkillActiveStepTable. FinishAttack's Cast2 and Finish1 are no template: they end our chain as they are.
     {"P_Eve_Sword_Burst_MeleeCombatBuff1_1_Cast1", {{duration, 0.2f},
+      {step_show, "CH_P_EVE_01/Skill/P_Eve_Sword_Burst_MeleeCombatBuff1"},
       {next_step, "P_Eve_Sword_Burst_MeleeCombatBuff1_1_Hit1"},
       {start_self, "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockAction_Step\"}, "
        "{\"Alias\":\"AddHitDefense_BNSkill\", \"CalculationValue\":2, \"Time\":0.7}, "
@@ -149,6 +151,7 @@ const std::map<std::string, Fields> kShipped = {
        "{\"Alias\":\"P_Eve_MeleeCombatBuff_PhysicAttackPower\"}, "
        "{\"Alias\":\"P_Eve_MeleeCombatBuff_AttackSpeed\"}]"}}},
     {"P_Eve_Sword_Burst_FinishAttack1_1_Cast1", {{duration, 0.85f},
+      {step_show, "CH_P_EVE_01/Skill/P_Eve_Sword_Burst_FinishAttack1"},
       {next_step, "P_Eve_Sword_Burst_FinishAttack1_1_Hit1"},
       {start_self, "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockAction_Step\"}, "
        "{\"Alias\":\"BlockHuddleUpAction_Skill\"}, {\"Alias\":\"AddHitDefense_BNSkill\", \"CalculationValue\":2, "
@@ -240,8 +243,8 @@ int main() {
 
   // IDs and names: 11 filters, then the 80 effects of the skills and the node steps in ID order, then the Burst skills'
   // 11 rows, then the only CharacterTable row, then Field dressing's two effects, then Long Shot's drone shot, then the
-  // passives' 17 effects. Every one unique and every patch of one row.
-  assert(kClassesRows == 126 && !std::strcmp(kClasses.word, "classes"));
+  // passives' 17 effects, then the rows of the starter classes' skills. Every one unique and every patch of one row.
+  assert(kClassesRows == 129 && !std::strcmp(kClasses.word, "classes"));
   const struct {
     Table table;
     const char *name;
@@ -263,7 +266,8 @@ int main() {
                {Table::effect, "Guard", 9101310},      {Table::effect, "Power", 9101311},
                {Table::effect, "PowerGun", 9101312},   {Table::effect, "Speed", 9101313},
                {Table::effect, "EliteTag", 9101314},   {Table::effect, "KilledElite", 9101315},
-               {Table::effect, "PassiveEnd", 9101316}};
+               {Table::effect, "PassiveEnd", 9101316}, {Table::effect, "Lifeline", 9101320},
+               {Table::effect, "LifelineRest", 9101321}, {Table::step, "PulseCast", 9102110}};
   constexpr size_t kTools = 91; // The rows before them.
   assert(sizeof rest / sizeof rest[0] == kClassesRows - kTools);
   size_t filters = 0, patches = 0;
@@ -309,7 +313,7 @@ int main() {
       flags = {{"FieldCover", "SBOClass_FieldCover"}, {"Field", "Summon"}, {"SecondWind", "SBOClass_Passive"},
                {"OnKill", "SBOClass_Passive"}, {"OnHit", "SBOClass_Passive"}, {"OnHurt", "SBOClass_Passive"},
                {"Guard", "SBOClass_Guard"}, {"Power", "SBOClass_Power"}, {"PowerGun", "SBOClass_PowerGun"},
-               {"Speed", "SBOClass_Speed"}},
+               {"Speed", "SBOClass_Speed"}, {"Lifeline", "SBOClass_Lifeline"}},
       shows = {{"FieldSetup", "Item/P_Item_Heal_Setup"}, {"FieldArea", "Item/P_Item_Heal_Idle"},
                {"FieldHeal", "Item/P_Item_Heal_Effect"}};
   const std::map<std::string, float> actions = {{"Field", 8}, {"BreakerStun", 1}, {"BreakerStunElite", 1}};
@@ -400,6 +404,16 @@ int main() {
          wind.find("\"chainEffectAlias\":\"SBOClass_SecondWindHeal\"") != std::string::npos &&
          wind.find("\"execChainEffect\":true") != std::string::npos);
   assert(num(row("SecondWindHeal"), value) == 45 && num(row("SecondWindHeal"), calc) == 12);
+
+  // Heal Pulse's last step: for 5 s EVE cannot go down, ActorState1 Immortal. It starts the rest that refuses it, so it
+  // comes once in 60 s: the rest changes nothing and a second one is refused while it runs.
+  const Fields &lifeline = row("Lifeline"), &rest_of_it = row("LifelineRest");
+  assert(num(lifeline, state1) == 27 && num(lifeline, life) == 5 && num(lifeline, stat_type) == 0 &&
+         text(lifeline, filter) == "Self" && text(lifeline, children) == "SBOClass_LifelineRest" &&
+         text(lifeline, check_none) == "SBOClass_LifelineRest");
+  assert(num(rest_of_it, life) == 60 && num(rest_of_it, overlap) == 2 && num(rest_of_it, stat_type) == 0 &&
+         num(rest_of_it, state1) == 0 && text(rest_of_it, filter) == "Self" && text(rest_of_it, children).empty() &&
+         text(rest_of_it, flag).empty() && text(rest_of_it, show).empty());
 
   // Stasis runs on the clock it slows: its life is the wanted time times the speed left. A normal, an elite and a boss
   // each have their row, three rows a tier band, and none reaches an enemy during its phase change.
@@ -676,6 +690,17 @@ int main() {
       assert(num(step(at), step_type) == 0 && text(step(at), step_result).empty());
   }
   assert(near(num(row("BurstCast"), duration), 0.7f));
+  // The cast of a skill's own, which Lua puts in place of it: the same step with the show of the skill's move.
+  const struct {
+    const char *name, *show;
+  } casts[] = {{"PulseCast", "Test/T_Eve_Sword_Normal_TestBuff"}};
+  for (const auto &c : casts) {
+    Fields want = row("BurstCast");
+    want[step_show] = c.show;
+    assert(row(c.name).size() == want.size());
+    for (const auto &[at, v] : want)
+      assert(num(row(c.name), Field(at)) == v.f && text(row(c.name), Field(at)) == v.s);
+  }
   assert(text(row("BurstFinish"), start_self) ==
          "[{\"Alias\":\"UseSkill_Step\", \"Time\":0.3}, {\"Alias\":\"BlockMove_Step\", \"Time\":0.3}, "
          "{\"Alias\":\"BlockSkill_Step\", \"Time\":0.3}]");

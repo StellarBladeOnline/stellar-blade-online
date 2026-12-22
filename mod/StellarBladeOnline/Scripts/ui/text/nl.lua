@@ -843,7 +843,7 @@ return {
             tachyon='Perfect pareren en ontwijken is makkelijker. Opleving: klappen genezen je.',
             splicer='Vertraagt een vijand tot een tiende. Breekt de schilden om je heen.'},
         about={
-            heal_pulse='Geneest jou en bondgenoten in de buurt meteen.',
+            heal_pulse='Geneest je meteen.',
             vital_strike='Een zware klap die je geneest als hij raakt.',
             purge='Maakt een eind aan verdoving, vallen en geblokkeerde vaardigheden. Je krijgt een tijdje minder schade.',
             revive='Helpt een gevelde bondgenoot overeind. Is er niemand neer, dan geneest het jou geleidelijk.',
@@ -1158,7 +1158,8 @@ return {
             window='%s verlengt het perfecte moment met %d ms, niet %d ms.',
             melee='%s: elke klap van dichtbij geneest %s %% van je max. HP.',
             breaks='%s breekt %d %% van een schild, %d %% bij een baas.',stuns='%s verdooft ook.',
-            tiers='%s duurt tot %d s langer tegen vijanden van niveau %d en hoger.'},
+            tiers='%s duurt tot %d s langer tegen vijanden van niveau %d en hoger.',
+            lifeline='minstens 1 HP, 5 s per 60 s.'},
         page_tools='Hulpmiddelen',page_grenades='Granaten',ready='%s: klaar',left='%s: %d s',release='Loslaten: gebruiken',
         why_wait='Dit hulpmiddel is over %d s weer klaar.'},
     story_replay={again='Dit vervangt coopplek 5 (er blijft een reservekopie). Typ het binnen 10 s opnieuw.',

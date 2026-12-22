@@ -42,7 +42,12 @@ List.GLOWS={
 List.LOOKS={
     -- Vitalist
     heal_pulse={move={clip=clip('P_Eve_Sword_Normal_Buff1'),seconds=1.2},glow={at=0.15},
-        lights={light(0.3,CLOTH,BODY,CLOTH_GREEN,1.5)}},
+        lights={light(0.3,CLOTH,BODY,CLOTH_GREEN,1.5)},
+        rows={
+            SBOClass_PulseCast={show='move',fields={ShowPath={'Test/T_Eve_Sword_Normal_TestBuff'}}},
+            SBOClass_HealPulse={show='glow',fields={ActiveShowPath={'Item/P_Item_Potion_Common'},
+                bKeepPlayedShowWhenDeactive={false,true}}},
+        }},
     -- Its glow comes with the heal, which starts with the hit, 0.2 s into the clip.
     vital_strike={move={clip=clip('Eve_Sword_Beta_Absorption'),seconds=1},glow={at=0},
         lights={light(0.2,BOLTS,BLADE,GREEN,1)},

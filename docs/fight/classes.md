@@ -60,7 +60,7 @@ Under it the tab has a row "Class tree" once a class is chosen. Its page has the
 | Row | Value | Select |
 |---|---|---|
 | Class XP | `1200 / 25000`, from Extinction (tier 6) the number alone | says where XP comes from and the XP of a day |
-| each skill, those on the buttons first | the steps bought of those sold, as `12 / 59`, or `Open: 1000 XP` | lists its nodes below it or folds them in again. A closed skill: opens it |
+| each skill, those on the buttons first | the steps bought of those sold, as `12 / 60`, or `Open: 1000 XP` | lists its nodes below it or folds them in again. A closed skill: opens it |
 | each node of the skill that is unfolded, as `Upgrade 2: healing` or `Mastery: healing` | `6 / 10, 500 XP`, `10 / 10`, `4 / 10 · Needs Eclipse` (the tier that sells the next step) or `Later` | buys one step |
 | the [variant](#variants) of the skill that is unfolded, below its nodes, as `Slow pulse` | `60 grade points`, then `On` or `Off` | buys it with grade points, then switches it on or off |
 
@@ -376,7 +376,7 @@ the game yet.
 
 Button 4 is always her own. The table has the numbers before any step. A skill does what the tool of the same name does,
 with the steps the player bought. Vital strike is one heavy blow of 600 % that heals 15 % of max HP when it hits. It is
-not on the wheel. It has a stab of its own in the Vitalist's green ([what a skill looks
+not on the wheel. The Vitalist's skills have a move of their own and glow in her green ([what a skill looks
 like](#what-a-skill-looks-like)).
 
 - A button takes the Burst with no enemy near, as EVE's own Burst skills do. The wheel refuses there.
@@ -657,7 +657,7 @@ tenth would reach.
 
 | Skill | Base | Node 1 | Node 2 | Node 3 | Node 4 | Node 5 | Mastery |
 |---|---|---|---|---|---|---|---|
-| Heal pulse | 500, 12 s. Heals 35 % | 9 s | heals 45 % | fills 40 % of the shield | heals 15 % more after 5 s | +1 % heal, then two charges | heals 100 % (9) |
+| Heal pulse | 500, 12 s. Heals 35 % | 9 s | heals 45 % | fills 40 % of the shield | heals 15 % more after 5 s | +1 % heal, then two charges | heals 100 %, then HP stays above 0 for 5 s |
 | Vital strike | 600, 8 s. 600 % attack, heals 15 % | 6 s | heals 20 % | fills 15 % of the shield | 750 % attack | 450 Burst | heals 40 % (9) |
 | Mending field | 600, 15 s. Heals 5 % a second in 4 m | 12 s | fills 40 % of the shield | 6 m | 10 % less damage inside | +1 % heal, then two charges | heals 7.5 % a second (9) |
 | Sentry | 500, 12 s. 12 s, 50 % attack each second | 10 s | 16 s long | 70 % attack | a hit each 0.7 s | +1 % damage, then two sentries | +1 % damage (9) |
@@ -679,7 +679,7 @@ tenth would reach.
 |---|---|---|---|---|
 | Second wind | 240 s. Heals 45 % | heals 60 % | 180 s | 120 s (9) |
 
-All 18 skills sell 977 steps for 1,638,200 XP. `steps_test.lua` holds these limits at every step that is sold: no
+All 18 skills sell 978 steps for 1,650,200 XP. `steps_test.lua` holds these limits at every step that is sold: no
 button has a cooldown under 3 s. Healing over time and from hits gives 8 % of max HP a second at most. The general damage cuts
 of one class are 60 % at most together.
 
@@ -814,8 +814,8 @@ player's own screen alone. A light may reach a friend as any effect on her body 
 effects](../online/partner-internals.md)), without our colour. SBO puts no light on a friend's or an Online player's
 body.
 
-Vital strike is the one active skill with `rows` today. The others share `SBOClass_BurstCast` and look as before, with
-no light. Not tried in the game yet.
+Heal pulse and Vital strike are the active skills with `rows` today. The others share `SBOClass_BurstCast` and look as
+before, with no light. Not tried in the game yet.
 
 ### A new skill
 
@@ -876,15 +876,15 @@ then selects it as the game's wheel does.
 
 ## The skills' rows
 
-A skill is one EffectTable row put on EVE. The `classes` batch adds 126 rows through SB's own AddRow, as every batch of
+A skill is one EffectTable row put on EVE. The `classes` batch adds 129 rows through SB's own AddRow, as every batch of
 `native/src/rows/rows.h`. It needs no pak and no Survival Protocol.
 
 | Table | Rows | IDs |
 |---|---|---|
 | TargetFilterTable | 11 | 9101901 to 9101905, 9101911 to 9101916 |
-| EffectTable | 102 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives |
+| EffectTable | 104 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives, 9101320 and 9101321 Heal pulse |
 | SkillResultTable | 2 | 9102201 Vital strike's hit, 9102202 the drone missile's hit |
-| SkillActiveStepTable | 4 | 9102101 to 9102104 |
+| SkillActiveStepTable | 5 | 9102101 to 9102104, 9102110 Heal pulse's cast |
 | SkillTable | 5 | 9102001 to 9102005 |
 | CharacterTable | 1 | 9102301, the Mending field's actor |
 | ProjectileTable | 1 | 9102401, the drone missile |
@@ -933,6 +933,10 @@ with the short markers they start, the tag on an elite that EVE hit, one row eac
 the four rows of the sums and `SBOClass_PassiveEnd`. The rows of a give and of a sum hold no number of their own. Lua
 writes it right before it asks the row.
 
+The rows from 9101320 on are for the skills of the starter classes. `SBOClass_Lifeline` comes with Heal pulse once its
+mastery has all ten steps. For 5 s EVE has the state of SB's own `Immortal`, with which her HP stop at 1. It puts
+`SBOClass_LifelineRest` on her for 60 s. The game refuses the lifeline while that one runs, so it comes once in 60 s.
+
 What sets these numbers:
 
 - Stasis runs on the clock of the enemy it slows. Its life in the row is the wanted time times 0.1, the speed left:
@@ -975,7 +979,7 @@ What sets these numbers:
 | `progress/steps_test.lua` | each skill with no step and with all, a made-up node whose tenth step brings more, the drone shot's wait, the limits, the prices and their sum, each reason a step is refused. Each variant: the numbers it changes after the steps, the limits at every sold step with it, the numbers of its words, its price |
 | `progress/store_test.lua` | the file and every wrong line, a file of the first format, a damaged and a held one, a purchase, the XP limits, the catch-up bonus, a variant's word, its purchase once with grade points, a switch and each refusal |
 | `progress/xp_test.lua` | each ledger line, skill XP, the story missions, the notice |
-| `rows/list_test.lua` | the Lua list against the native rows. A patch is checked or a number of `skill_nodes.lua` with the same value, never both |
+| `rows/list_test.lua` | the Lua list against the native rows. A patch is checked or a number of `skill_nodes.lua` or a field of `looks/list.lua` with the same value, never both |
 | `rows/live_test.lua` | the numbers written once, a variant switched, at most 20 rows a pass, a row that cannot be found |
 | `rows/rows_test.lua` | the ask at the title, the read-back, each refusal |
 | `tools/cooldown_test.lua` | the seconds on a fake clock: a pause, a map load, the gap between two tools, the 3 s between two starts, a skill that renews itself, one made ready sooner, one whose effect goes on for longer |

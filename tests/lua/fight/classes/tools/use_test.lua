@@ -176,6 +176,9 @@ u.ready(); assert(u.use(1)==true and applied[#applied]==9101112 and u.cooling()=
 logs={}; g.fail=function(row) if row==9101201 then error('refused') end end
 u.ready(); burst('heal_pulse','9101001 9101112'); g.fail=nil
 assert(logs[2]:find('heal_pulse: row 9101201 not asked',1,true) and u.cooling()==9,logs[2])
+-- Lifeline comes with the tenth step of the mastery alone
+g.steps={heal_pulse={0,0,0,0,0,9}}; u.ready(); burst('heal_pulse','9101001')
+g.steps.heal_pulse[6]=10; u.ready(); burst('heal_pulse','9101001 9101320')
 -- the second sentry comes with the tenth step alone
 g.id='overseer'; g.steps={sentry={10,10,10,10,9}}; u.ready(); burst('sentry','9101011')
 g.steps.sentry[5]=10; u.ready(); burst('sentry','9101011 9101209')

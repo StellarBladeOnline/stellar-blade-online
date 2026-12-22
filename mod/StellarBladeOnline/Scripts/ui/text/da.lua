@@ -828,7 +828,7 @@ return {
             tachyon='Lettere perfekt parade og undvigelse. Fremstød: mere angreb, slag helbreder.',
             splicer='Bremser en fjende til en tiendedel. Bryder skjoldene omkring dig.'},
         about={
-            heal_pulse='Helbreder dig og allierede i nærheden straks.',
+            heal_pulse='Helbreder dig straks.',
             vital_strike='Et tungt slag, der helbreder dig, når det rammer.',
             purge='Fjerner lammelse, fald og blokering af dine færdigheder. Du tager mindre skade et stykke tid.',
             revive='Får en falden allieret på benene. Er ingen nede, helbreder den dig lidt efter lidt.',
@@ -1139,7 +1139,8 @@ return {
             window='%s forlænger det perfekte vindue med %d ms, ikke %d ms.',
             melee='%s: hvert nærkampsslag helbreder %s %% af maks. HP.',
             breaks='%s bryder %d %% af et skjold, %d %% hos en boss.',stuns='%s lammer også.',
-            tiers='%s varer op til %d s længere mod fjender fra niveau %d.'},
+            tiers='%s varer op til %d s længere mod fjender fra niveau %d.',
+            lifeline='mindst 1 HP, 5 s pr. 60 s.'},
         page_tools='Værktøjer',page_grenades='Granater',ready='%s: klar',left='%s: %d s',release='Slip: brug',
         why_wait='Værktøjet er klar igen om %d s.'},
     story_replay={again='Dette erstatter coop-plads 5 (en kopi gemmes). Skriv det igen inden for 10 s.',

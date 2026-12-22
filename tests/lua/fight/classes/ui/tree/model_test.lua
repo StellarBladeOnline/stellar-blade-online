@@ -28,10 +28,10 @@ F.clock=F.clock+1
 local cols=m.cols()
 assert(#cols==8 and cols[1].id=='heal_pulse' and cols[2].id=='vital_strike' and cols[5].id=='second_wind')
 assert(cols[1].nodes[0].state=='open' and cols[2].nodes[0].state=='open' and cols[5].nodes[0].state=='closed')
-assert(cols[1].nodes[0].sum==0 and cols[1].nodes[0].all==59 and not cols[1].nodes[0].price and cols[5].nodes[0].price==1000)
+assert(cols[1].nodes[0].sum==0 and cols[1].nodes[0].all==60 and not cols[1].nodes[0].price and cols[5].nodes[0].price==1000)
 assert(cols[1].nodes[7].kind=='variant' and cols[1].nodes[7].state=='variant_buy' and not cols[5].nodes[7])
 assert(table.concat(cols[5].rows,',')=='0,1,2,3' and cols[5].nodes[2].kind=='node' and cols[5].nodes[2].cap==0)
-assert(cols[1].nodes[1].icon=='cooldown' and cols[1].nodes[6].icon=='healing' and cols[1].nodes[6].sold==9)
+assert(cols[1].nodes[1].icon=='cooldown' and cols[1].nodes[6].icon=='healing' and cols[1].nodes[6].sold==10)
 -- a tier that cannot be read locks every node
 for _,col in ipairs(cols) do
     for rr,n in pairs(col.nodes) do if n.kind=='node' then assert(n.state=='locked' and n.n==0 and n.cap==0,col.id..' '..rr) end end

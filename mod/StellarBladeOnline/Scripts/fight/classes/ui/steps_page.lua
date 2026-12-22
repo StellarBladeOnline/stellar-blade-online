@@ -34,6 +34,7 @@ local SAYS={
 -- A skill with two such nodes has the second one by the name that stands in its last (skill_nodes.lua). later: the kind
 -- of a node that sells nothing yet, damage without it.
 local OWN={
+    heal_pulse={last={'time','lifeline'}},
     mending_field={heal={'healing','heals_second','percent',2}}, -- It heals every 0.5 s.
     sentry={last={'damage','two'}},
     shield_boost={again={'shield','refill','percent'}},

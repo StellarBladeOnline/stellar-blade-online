@@ -51,7 +51,7 @@ assert(next(left)==nil and #IDS==18)
 
 -- No step, then every sold step: cost, cooldown, reach, charges, then the skill's numbers.
 local WANT={
-    heal_pulse={'500 12 nil 1 heal=35 shield=0 later=0','500 9 nil 2 heal=103.005 shield=40 later=15'},
+    heal_pulse={'500 12 nil 1 heal=35 shield=0 later=0','500 9 nil 2 heal=109 shield=40 later=15'},
     vital_strike={'600 8 nil 1 rate=6 heal=15 shield=0','450 6 nil 1 rate=7.5 heal=38 shield=15'},
     mending_field={'600 15 nil 1 heal=2.5 shield=0 size=4 cover=0',
         '600 12 nil 2 heal=3.95125 shield=40 size=6 cover=10'},
@@ -97,7 +97,7 @@ for text,want in pairs({['4.0.0.0.0.0']={'cooldown',10.8},['10.5.0.0.0.0']={'hea
     assert(near(Steps.values('heal_pulse',list(text))[want[1]],want[2]),text)
 end
 -- Steps that are not sold give nothing, from a file that has them all the same.
-assert(near(Steps.values('heal_pulse',list('0.0.0.0.0.10')).heal,35+55*0.9))
+assert(near(Steps.values('mending_field',list('0.0.0.0.0.10')).heal,2.5+1.25*0.9))
 assert(show(Steps.values('counter_window',list('0.0.0.10.10.0')).time)=='8.72')
 
 -- The live fields: a number times its factor, one value a band, no field twice in all skills.
@@ -141,7 +141,8 @@ end
 local t,also=tool('vital_strike','10.10.10.10.10.9')
 assert(t.id=='vital_strike' and t.row==nil and t.active==0 and t.charges==1 and also=='')
 for _,c in ipairs({{'heal_pulse','10.10.0.0.0.0',''},{'heal_pulse','10.10.1.0.0.0','9101201'},
-        {'heal_pulse','10.10.10.1.0.0','9101201 9101112'},{'sentry','10.10.10.10.9.0',''},
+        {'heal_pulse','10.10.10.1.0.0','9101201 9101112'},{'heal_pulse','10.10.10.10.10.9','9101201 9101112'},
+        {'heal_pulse','10.10.10.10.10.10','9101201 9101112 9101320'},{'sentry','10.10.10.10.9.0',''},
         {'sentry','10.10.10.10.10.0','9101209'},{'stasis','10.10.10.10.0.0','9101224 9101225/9101226/9101227'},
         {'shield_breaker','10.10.10.10.10.10','9101229 9101228'},
         {'barrier','10.10.10.10.10.10','9101143 9101215 9101216'},
@@ -202,7 +203,7 @@ for _,id in ipairs(IDS) do
     for _,n in ipairs(Nodes[id].nodes) do if not n.to and n.sold~=0 then fillers=fillers+1 end end
     assert(fillers<=2 and (fillers==0)==(Nodes[id].more==nil),id)
 end
-assert(steps==977 and sum==1638200,steps..' steps, '..sum..' XP')
+assert(steps==978 and sum==1650200,steps..' steps, '..sum..' XP')
 -- The less damage of one class's skills together, at their highest.
 for _,c in ipairs(Classes.LIST) do
     local less=0
@@ -362,7 +363,8 @@ for _,c in ipairs({
     {'heal_pulse','0.0.0.0.0.0',1,1,500},{'heal_pulse','0.0.0.0.0.0',1,1,499,'xp',1},
     {'heal_pulse',nil,1,1,0,'xp',500},{'heal_pulse','10.0.0.0.0.0',1,1,0,'full'},
     {'heal_pulse','2.0.0.0.0.0',1,1,0,'tier',2},{'heal_pulse','0.0.0.0.0.0',2,1,500},
-    {'heal_pulse','8.0.0.0.0.0',1,1,9999,'tier',5},{'heal_pulse','10.10.10.10.10.9',6,6,99999,'later'},
+    {'heal_pulse','8.0.0.0.0.0',1,1,9999,'tier',5},{'mending_field','10.10.10.10.10.9',6,6,99999,'later'},
+    {'heal_pulse','10.10.10.10.10.9',6,6,12000},{'heal_pulse','10.10.10.10.10.9',6,6,11999,'xp',1},
     {'heal_pulse','10.10.10.10.10.8',6,6,10999,'xp',1},{'heal_pulse','10.10.10.10.10.8',6,4,99999,'tier',5},
     {'heal_pulse','0.0.0.0.0.0',6,1,3000},
     {'heal_pulse','0.0.0.0.0.0',1,nil,9999,'tier',1},{'heal_pulse','0.0.0.0.0.0',1,false,9999,'unread'},

@@ -837,7 +837,7 @@ return {
             tachyon='Łatwiejsze idealne parowanie i unik. Przypływ: silniejszy atak, ciosy leczą.',
             splicer='Spowalnia wroga do jednej dziesiątej. Łamie tarcze wokół ciebie.'},
         about={
-            heal_pulse='Od razu leczy ciebie i pobliskich sojuszników.',
+            heal_pulse='Od razu cię leczy.',
             vital_strike='Ciężki cios, który leczy cię, gdy trafi.',
             purge='Usuwa ogłuszenie, powalenie i blokadę umiejętności. Przez pewien czas otrzymujesz mniej obrażeń.',
             revive='Stawia na nogi powalonego sojusznika. Gdy nikt nie leży, stopniowo leczy ciebie.',
@@ -1144,7 +1144,8 @@ return {
             marks='%s: oznaczony wróg otrzymuje %d%% więcej obrażeń, nie %d%%.',
             window='%s wydłuża idealne okno o %d ms, nie o %d ms.',melee='%s: każdy cios wręcz leczy %s%% maks. PŻ.',
             breaks='%s łamie %d%% tarczy, u bossa %d%%.',stuns='%s także ogłusza.',
-            tiers='%s trwa do %d s dłużej na wrogach od poziomu %d wzwyż.'},
+            tiers='%s trwa do %d s dłużej na wrogach od poziomu %d wzwyż.',
+            lifeline='PŻ nie spada do 0 przez 5 s, raz na 60 s.'},
         page_tools='Narzędzia',page_grenades='Granaty',ready='%s: gotowe',left='%s: %d s',release='Puść: użyj',
         why_wait='To narzędzie będzie gotowe za %d s.'},
     story_replay={again='To zastąpi miejsce coop 5 (kopia zostaje). Wpisz to ponownie w ciągu 10 s.',

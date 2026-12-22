@@ -844,7 +844,7 @@ return {
             tachyon='Helpompi täydellinen torjunta ja väistö. Ryöppy: iskusi parantavat sinua.',
             splicer='Hidastaa vihollisen kymmenesosaan. Murtaa kilvet ympäriltäsi.'},
         about={
-            heal_pulse='Parantaa heti sinua ja lähellä olevia liittolaisia.',
+            heal_pulse='Parantaa sinut heti.',
             vital_strike='Raskas isku, joka parantaa sinua osuessaan.',
             purge='Poistaa tainnutuksen, kaatumisen ja taitojen eston. Otat hetken aikaa vähemmän vahinkoa.',
             revive='Nostaa kaatuneen liittolaisen pystyyn. Jos kukaan ei ole maassa, parantaa sinua vähitellen.',
@@ -1155,7 +1155,8 @@ return {
             window='%s pidentää täydellistä hetkeä %d ms, ei %d ms.',
             melee='%s: jokainen lyönti parantaa %s %% enimmäis-HP:stä.',
             breaks='%s murtaa %d %% kilvestä, pomon kilvestä %d %%.',stuns='%s myös tainnuttaa.',
-            tiers='%s kestää jopa %d s pidempään vihollisiin tasosta %d alkaen.'},
+            tiers='%s kestää jopa %d s pidempään vihollisiin tasosta %d alkaen.',
+            lifeline='vähintään 1 HP, 5 s 60 s välein.'},
         page_tools='Työkalut',page_grenades='Kranaatit',ready='%s: valmis',left='%s: %d s',release='Vapauta: käytä',
         why_wait='Tämä työkalu on valmis %d s:n päästä.'},
     story_replay={again='Tämä korvaa coop-paikan 5 (varmuuskopio säilyy). Kirjoita komento uudelleen 10 s:n sisällä.',

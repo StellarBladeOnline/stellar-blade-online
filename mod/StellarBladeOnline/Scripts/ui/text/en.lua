@@ -1012,7 +1012,7 @@ return {
         -- What each of the 64 skills does, in one line, without its numbers: the class tree's panel. field_dressing: the
         -- self-heal's line on the class screen.
         about={
-            heal_pulse='Heals you and nearby allies at once.',
+            heal_pulse='Heals you at once.',
             vital_strike='A heavy blow that heals you when it hits.',
             purge='Ends stuns, knockdowns and blocks on your skills. You take less damage for a while.',
             revive='Gets a downed ally back up. With nobody down, it heals you over time.',
@@ -1283,7 +1283,8 @@ return {
             marks='%s: the marked enemy takes %d%% more damage, not %d%%.',
             window='%s makes the perfect window %d ms longer, not %d ms.',
             melee='%s: each melee hit heals %s%% of max HP.',breaks="%s breaks %d%% of a shield, %d%% of a boss's.",
-            stuns='%s also stuns.',tiers='%s lasts up to %d s longer against enemies of tier %d and up.'},
+            stuns='%s also stuns.',tiers='%s lasts up to %d s longer against enemies of tier %d and up.',
+            lifeline='HP stays above 0 for 5 s, once every 60 s.'},
         page_tools='Tools',page_grenades='Grenades',ready='%s: ready',left='%s: %d s',release='Release: use',
         why_wait='This tool is ready again in %d s.'},
     -- Raid bosses (world/raids/raid.lua): near, the boss is up; paid, its kill paid; refund, the warp's price paid

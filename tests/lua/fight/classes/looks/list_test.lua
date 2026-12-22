@@ -160,8 +160,11 @@ for id,l in pairs(List.LOOKS) do
             assert(not mine[key],key..' is written for two skills')
             mine[key]=id
         end
-        if r.show=='move' then assert(first[Skills.ROW[id]]==row,row..' is not how '..id..' starts') end
+        if r.show=='move' then
+            assert(row==(first[Skills.ROW[id]] or Skills.CAST[id]),row..' is not how '..id..' starts')
+        end
     end
 end
 assert(mine['SBOClass_VitalCast.ShowPath']=='vital_strike' and mine['SBOClass_VitalHeal.ActiveShowPath'])
+assert(mine['SBOClass_PulseCast.ShowPath']=='heal_pulse' and mine['SBOClass_HealPulse.ActiveShowPath'])
 print('looks list_test ok')

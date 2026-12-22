@@ -822,7 +822,7 @@ return {
             tachyon='Lättare perfekt parering och undvikning. Svall: mer anfall, slag läker.',
             splicer='Bromsar en fiende till en tiondel. Bryter sköldarna runt dig.'},
         about={
-            heal_pulse='Läker dig och allierade i närheten direkt.',
+            heal_pulse='Läker dig direkt.',
             vital_strike='Ett tungt slag som läker dig när det träffar.',
             purge='Häver bedövning, fall och spärrade färdigheter. Du tar mindre skada en stund.',
             revive='Får en fallen allierad på benen. Är ingen nere läker den dig gradvis.',
@@ -1133,7 +1133,8 @@ return {
             window='%s förlänger det perfekta fönstret med %d ms, inte %d ms.',
             melee='%s: varje närstridsslag läker %s %% av max hälsa.',
             breaks='%s bryter %d %% av en sköld, %d %% hos en boss.',stuns='%s bedövar också.',
-            tiers='%s varar upp till %d s längre mot fiender från nivå %d.'},
+            tiers='%s varar upp till %d s längre mot fiender från nivå %d.',
+            lifeline='hälsan stannar över 0 i 5 s, en gång per 60 s.'},
         page_tools='Verktyg',page_grenades='Granater',ready='%s: klart',left='%s: %d s',release='Släpp: använd',
         why_wait='Verktyget är klart igen om %d s.'},
     story_replay={again='Detta ersätter coop-plats 5 (en kopia sparas). Skriv det igen inom 10 s.',

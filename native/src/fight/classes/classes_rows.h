@@ -5,9 +5,10 @@
 // The class skills' batch (kClassesRecipe): 11 TargetFilterTable rows, then 80 EffectTable rows, then the 11 rows of
 // the Burst skills, then one CharacterTable row, then the 2 EffectTable rows of Field dressing (9101234, 9101235), then
 // the 4 rows of Long Shot's drone shot (2 effects 9101236 and 9101237, a hit result 9102202, a projectile 9102401).
-// Last come the 17 EffectTable rows of the passives (9101300 to 9101316). The skills of fight/classes/classes.lua start
-// the first 45 effects (9101001 to 9101096) and Field. A skill is one row put on EVE (core/effect.lua). She is the
-// caster of every row it starts, so the damage counts as hers. The batch needs no pak and nothing of Survival Protocol.
+// Then come the 17 EffectTable rows of the passives (9101300 to 9101316). Last come the rows of the starter classes'
+// skills, one skill after the other, their effects from 9101320 on. The skills of fight/classes/classes.lua start the
+// first 45 effects (9101001 to 9101096) and Field. A skill is one row put on EVE (core/effect.lua). She is the caster
+// of every row it starts, so the damage counts as hers. The batch needs no pak and nothing of Survival Protocol.
 //
 // The node steps' rows: 35 effects (AfterGlow 9101112, Cover 9101143, 9101201 to 9101233), 6 filters (9101911 to
 // 9101916) and the CharacterTable row (9102301). fight/classes/progress/skill_nodes.lua names each field that Lua
@@ -26,7 +27,9 @@
 //
 // The Burst skills' rows: an effect (9101195), a hit result (9102201), 4 steps (9102101 to 9102104) and 5 skills
 // (9102001 to 9102005). SBOClass_Burst1 to 4 are one skill each for the four Burst buttons: the cast of EVE's own
-// MeleeCombatBuff and its end, with no blow and no buff. The class tool's effect is not in them. SBOClass_VitalStrike
+// MeleeCombatBuff and its end, with no blow and no buff. The class tool's effect is not in them. A skill of a starter
+// class has a cast of its own: a copy of SBOClass_BurstCast with the show of its move. Lua writes that cast into
+// FirstSkillActiveAlias (+0x100) of SBOClass_Burst1 to 4 (fight/classes/burst/slots.lua). SBOClass_VitalStrike
 // is her FinishAttack at 600 % without her upgrades. Its blow takes MeleeCombatBuff's hit result, since FinishAttack's
 // carries two of those. VitalHit heals EVE through VitalHeal and fills her shield through StrikeShield. Both are
 // Unique: a blow into five enemies does each once. A miss does neither, as 0x141c00f80 (a hit result applied) returns
@@ -74,6 +77,15 @@
 //   before it starts one. With Overlap 0 two at once both count.
 // 9101317 is kept for a potion of ours, should SB's own effect not start one.
 //
+// Heal Pulse's rows. Lifeline copies SB's Immortal: ActorState1 27 (Immortal), with which 0x141a64f60 takes no HP
+// below 1. Its flag is ours, so nothing that asks for SB's finds it. It puts LifelineRest on EVE, which does nothing
+// for 60 s. 0x141bd0810 refuses Lifeline while the body has LifelineRest (ConditionActive_CheckNoneEffectAliasArray),
+// so it comes once every 60 s. PulseCast is the cast of Heal Pulse.
+//
+// The looks. fight/classes/looks/shows.lua writes the show of a move into ShowPath (+0x160) of a cast and the show of a
+// glow into ActiveShowPath (+0x250) of an effect (fight/classes/looks/list.lua). Here such a field has the show of the
+// game that stands there until ours is made. rows/list.lua does not check it.
+//
 // Every template is a shipped row of build 26123051 or a row added earlier in this batch. What a shipped template
 // holds for its own job is written over: flags, shows, delays, end conditions, end chains, its potion upgrade. The
 // mending field's rows keep the healing grenade's flag and shows, the two BreakerStun rows what HitStun dispels. The
@@ -92,7 +104,7 @@
 //   104, MinimumHP 107, AdditiveJustActionTime 119;
 // - calculation (ESBEffectCalculationType): Static 0, MaxHPRate 4, StaticPercent 7, StaticPercentRate 8, HealMaxHPRate
 //   12;
-// - ActorState1 (ESBActorState, its entry at 0x145e27490): DisableTimeScale 36;
+// - ActorState1 (ESBActorState, its entry at 0x145e27490): Immortal 27, DisableTimeScale 36;
 // - Overlap: Change 1 (ends the one that runs), Unique 2 (a second one is refused while the first runs). LifeType:
 //   IndependentTime 2, Infinite 3 (no case of 0x141bc7f10 ends it by time);
 // - ConditionChainType (ESBEffectConditionChainType): HitTarget 1, HitMe 2, DeadTarget 5, DeadMe 6;
@@ -603,6 +615,17 @@ constexpr Patch kClassesPatches[] = {
     // SBOClass_PassiveEnd
     {0x020, Kind::names, 0,
      "SBOClass_Passive|SBOClass_Guard|SBOClass_Power|SBOClass_PowerGun|SBOClass_Speed"}, // DispelFlagsArray
+    // Heal Pulse's rows.
+    // SBOClass_Lifeline
+    {0x014, Kind::name, 0, "SBOClass_Lifeline"},      // Flag
+    {0x090, Kind::names, 0, "SBOClass_LifelineRest"}, // ConditionActive_CheckNoneEffectAliasArray
+    {0x19c, Kind::f32, 5.0f, nullptr},                // LifeTime
+    {0x1c0, Kind::names, 0, "SBOClass_LifelineRest"}, // ActiveTargetEffectAliasArray
+    // SBOClass_LifelineRest
+    {0x193, Kind::u8, 2, nullptr},      // Overlap
+    {0x19c, Kind::f32, 60.0f, nullptr}, // LifeTime
+    // SBOClass_PulseCast
+    {0x160, Kind::name, 0, "Test/T_Eve_Sword_Normal_TestBuff"}, // ShowPath
 };
 constexpr Row kClassesRecipe[] = {
     {Table::filter, "SBOClass_Area600", "Item_P_GrenadeArea_Target", 9101901u, 0, 1},
@@ -731,6 +754,9 @@ constexpr Row kClassesRecipe[] = {
     {Table::effect, "SBOClass_EliteTag", "SBOClass_Picked", 9101314u, 277, 5},
     {Table::effect, "SBOClass_KilledElite", "SBOClass_Picked", 9101315u, 282, 2},
     {Table::effect, "SBOClass_PassiveEnd", "T_Buff_Dispel", 9101316u, 284, 1},
+    {Table::effect, "SBOClass_Lifeline", "Immortal", 9101320u, 285, 4},
+    {Table::effect, "SBOClass_LifelineRest", "SBOClass_Picked", 9101321u, 289, 2},
+    {Table::step, "SBOClass_PulseCast", "SBOClass_BurstCast", 9102110u, 291, 1},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

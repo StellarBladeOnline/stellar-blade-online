@@ -863,7 +863,7 @@ return {
             tachyon='Parades et esquives parfaites plus faciles. Déferlante : attaque et soin.',
             splicer='Ralentit un ennemi à un dixième. Brise les boucliers autour de toi.'},
         about={
-            heal_pulse='Te soigne aussitôt, ainsi que les alliés proches.',
+            heal_pulse='Te soigne aussitôt.',
             vital_strike="Un coup lourd qui te soigne s'il touche.",
             purge='Met fin aux étourdissements, chutes et blocages de compétences. Tu subis moins de dégâts un moment.',
             revive="Relève un allié à terre. Si personne n'est à terre, te soigne peu à peu.",
@@ -1176,7 +1176,8 @@ return {
             window='%s allonge la fenêtre parfaite de %d ms, pas %d ms.',
             melee='%s : chaque coup au corps à corps rend %s %% des PV max.',
             breaks="%s brise %d %% d'un bouclier, %d %% pour un boss.",stuns='%s étourdit aussi.',
-            tiers="%s dure jusqu'à %d s de plus contre les ennemis de palier %d et plus."},
+            tiers="%s dure jusqu'à %d s de plus contre les ennemis de palier %d et plus.",
+            lifeline='1 PV au moins, 5 s par 60 s.'},
         page_tools='Outils',page_grenades='Grenades',ready='%s : prêt',left='%s : %d s',release='Relâcher : utiliser',
         why_wait='Cet outil est prêt dans %d s.'},
     story_replay={again="Ceci remplace l'emplacement coop 5 (une copie est gardée). Retapez la commande dans les 10 s.",

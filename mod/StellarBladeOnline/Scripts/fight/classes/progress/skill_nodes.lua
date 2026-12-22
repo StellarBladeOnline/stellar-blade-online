@@ -27,7 +27,7 @@ return {
         numbers={heal={35,'HealPulse.CalculationValue'},shield={0,'PulseShield.CalculationValue'},
             later={0,'AfterGlow.CalculationValue'}},
         nodes={{to={cooldown=9}},{to={heal=45}},{to={shield=40},also=9101201},{to={later=15},also=9101112},
-            {last={charges=2}},{to={heal=100},sold=9}}},
+            {last={charges=2}},{to={heal=100},last={also=9101320}}}},
     vital_strike={cost=600,cooldown=8,
         numbers={rate={6,'VitalStrike.AttackDamageRate','VitalStrike.ShieldAttackDamageRate'},
             heal={15,'VitalHeal.CalculationValue'},shield={0,'StrikeShield.CalculationValue'}},

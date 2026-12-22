@@ -60,10 +60,11 @@ local function cast(n) return skills['SBOClass_'..n].FirstSkillActiveAlias.text 
 -- no class: nothing written
 assert(pass({})=='' and s.id(1)==nil); shipped(1,2,3,4)
 assert(s.line()=='1 own, 2 own, 3 own, 4 own',s.line())
--- a class: Burst and cooldown, then the names
+-- a class: Burst, cooldown and cast, then the names
 local VITALIST=Skills.OF.vitalist
 assert(pass(VITALIST)==[[SBOClass_Burst1 CoolTime=12
 SBOClass_Burst1 UseEnergyAmount=500
+SBOClass_Burst1 FirstSkillActiveAlias=SBOClass_PulseCast
 P_Eve_Sword_Burst_SpinAttack1_1 SkillAlias=SBOClass_Burst1
 P_Eve_Sword_Burst_SpinAttack1_1 SkillPriorityAlias=None
 SBOClass_VitalStrike CoolTime=8
@@ -107,7 +108,8 @@ assert(cast('Burst1')=='SBOClass_WaveCast' and cast('Burst2')=='SBOClass_BurstCa
 own={shockwave={cast='SBOClass_NextCast'}}
 assert(pass(Skills.OF.descender)=='SBOClass_Burst1 FirstSkillActiveAlias=SBOClass_NextCast',table.concat(writes,'\n'))
 own={}; pass(Skills.OF.descender); assert(cast('Burst1')=='SBOClass_WaveCast')
-pass(VITALIST); assert(cast('Burst1')=='SBOClass_BurstCast' and cast('VitalStrike')=='SBOClass_VitalCast')
+pass(Skills.OF.lancer); assert(cast('Burst1')=='SBOClass_BurstCast')
+pass(VITALIST); assert(cast('Burst1')=='SBOClass_PulseCast' and cast('VitalStrike')=='SBOClass_VitalCast')
 Skills.CAST.shockwave=nil
 -- back: at once, with no pass
 s.tick({}); shipped(1,2,3,4); assert(s.id(1)==nil)
@@ -131,7 +133,7 @@ skills.SBOClass_Burst1.CoolTime=1; skills.SBOClass_Burst1.FirstSkillActiveAlias=
 commands[Skills.BUTTONS[2].command].SkillAlias=name('None')
 commands[Skills.BUTTONS[2].command].SkillPriorityAlias=name(Skills.BUTTONS[2].priority)
 for _=1,8 do pass(VITALIST) end
-assert(skills.SBOClass_Burst1.CoolTime==12 and cast('Burst1')=='SBOClass_BurstCast')
+assert(skills.SBOClass_Burst1.CoolTime==12 and cast('Burst1')=='SBOClass_PulseCast')
 assert(names(2)=='SBOClass_VitalStrike None')
 -- another mod's: left alone, one line; ours again once it is gone
 s.tick({}); logs={}

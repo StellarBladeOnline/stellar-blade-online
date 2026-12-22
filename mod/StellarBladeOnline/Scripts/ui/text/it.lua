@@ -863,7 +863,7 @@ return {
             tachyon='Parata e schivata perfette più facili. Impeto: più attacco, i colpi curano.',
             splicer='Rallenta un nemico a un decimo. Spezza gli scudi attorno a te.'},
         about={
-            heal_pulse='Cura subito te e gli alleati vicini.',
+            heal_pulse='Ti cura subito.',
             vital_strike='Un colpo pesante che ti cura se va a segno.',
             purge="Elimina stordimenti, atterramenti e blocchi delle abilità. Per un po' subisci meno danni.",
             revive='Rialza un alleato a terra. Se nessuno è a terra, ti cura nel tempo.',
@@ -1176,7 +1176,8 @@ return {
             window='%s allunga la finestra perfetta di %d ms, non %d ms.',
             melee='%s: ogni colpo ravvicinato cura il %s %% dei PS massimi.',
             breaks='%s spezza il %d %% di uno scudo, il %d %% di quello di un boss.',stuns='%s stordisce anche.',
-            tiers='%s dura fino a %d s in più contro nemici di livello %d o più.'},
+            tiers='%s dura fino a %d s in più contro nemici di livello %d o più.',
+            lifeline='almeno 1 PS, 5 s ogni 60 s.'},
         page_tools='Strumenti',page_grenades='Granate',ready='%s: pronto',left='%s: %d s',release='Rilascia: usa',
         why_wait='Questo strumento è pronto tra %d s.'},
     story_replay={again='Sostituisce lo slot coop 5 (resta una copia). Scrivilo di nuovo entro 10 s.',

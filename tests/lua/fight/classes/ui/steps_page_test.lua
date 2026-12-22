@@ -52,7 +52,7 @@ local function rows()
     return table.concat(out,'\n')
 end
 -- a new file: the first two skills are open, the third has its price
-local FOLDED='Class XP|0 / 25000\nHeal pulse|0 / 59\nVital strike|0 / 59\nSecond wind|Open: 1000 XP'
+local FOLDED='Class XP|0 / 25000\nHeal pulse|0 / 60\nVital strike|0 / 59\nSecond wind|Open: 1000 XP'
 assert(rows()==FOLDED,rows())
 -- in the tab
 local drawn,hovered={},nil
@@ -79,7 +79,7 @@ go('Heal pulse'); nav('select')
 assert(lit().label=='Heal pulse' and rows()==FOLDED:gsub('Vital','Upgrade 1: Cooldown|0 / 10 · Needs Dawn\n'
     ..'Upgrade 2: Healing|0 / 10 · Needs Dawn\nUpgrade 3: Shield|0 / 10 · Needs Dawn\n'
     ..'Upgrade 4: Healing|0 / 10 · Needs Dawn\nUpgrade 5: Charges|0 / 10 · Needs Dawn\n'
-    ..'Mastery: Healing|0 / 9 · Needs Dawn\nSlow pulse|60 grade points\n'
+    ..'Mastery: Healing|0 / 10 · Needs Dawn\nSlow pulse|60 grade points\n'
     ..'Vital'),rows())
 nav('select'); assert(lit().label=='Heal pulse' and rows()==FOLDED)
 nav('select'); go('Vital strike'); nav('select') -- One skill at a time: the rows above the focus go.
@@ -99,7 +99,7 @@ assert(drawn.detail==DOES..'Now 11.7 s, next step 11.4 s. 500 XP.' and writes==1
 assert(file==HEAD..'vitalist earned=1200 xp=700 heal_pulse=1.0.0.0.0.0\n' and lit().value=='1 / 10, 500 XP',file)
 for i,s in ipairs(drawn.specs) do if s.label=='Upgrade 1: Cooldown' then hovered=i end end
 nav('click'); hovered=nil
-assert(writes==2 and lit().value=='2 / 10 · Needs Dusk' and rows():find('^Class XP|200 / 25000\nHeal pulse|2 / 59\n'))
+assert(writes==2 and lit().value=='2 / 10 · Needs Dusk' and rows():find('^Class XP|200 / 25000\nHeal pulse|2 / 60\n'))
 -- each refusal, in words
 local function refused(label,why)
     go(label); nav('select')
@@ -179,9 +179,12 @@ local function says(id,bought,node,want,value)
     assert(not value or row==value,row)
 end
 says('heal_pulse','10.10.10.10.10.0',6,
-    'Heal pulse heals 100% of max HP, not 45%. Now 49.05%, next step 55.05%. 3000 XP. Its last step comes later.','Mastery: Healing|0 / 9, 3000 XP')
-says('heal_pulse','10.10.10.10.10.9',6,'Heal pulse heals 100% of max HP, not 45%. Its last step comes later.',
-    'Mastery: Healing|9 / 9')
+    'Heal pulse heals 100% of max HP, not 45%. The last one: HP stays above 0 for 5 s, once every 60 s. '
+    ..'Now 49.05%, next step 55.05%. 3000 XP.','Mastery: Healing|0 / 10, 3000 XP')
+says('heal_pulse','10.10.10.10.10.9',6,'Heal pulse heals 100% of max HP, not 45%. The last one: HP stays above 0 '
+    ..'for 5 s, once every 60 s. Now 103.01%, next step 109%. 12000 XP.','Mastery: Healing|9 / 10, 12000 XP')
+says('mending_field','10.10.10.10.10.9',6,
+    'Mending field heals 7.5% of max HP each second, not 5%. Its last step comes later.','Mastery: Healing|9 / 9')
 says('heal_pulse','10.0.0.0.0.0',1,DOES..'All steps are bought.','Upgrade 1: Cooldown|10 / 10')
 says('heal_pulse','10.10.10.10.3.0',5,
     'Each step makes Heal pulse 1% stronger. The last one: Heal pulse holds two charges. 1600 XP.',
