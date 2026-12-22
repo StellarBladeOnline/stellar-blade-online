@@ -411,7 +411,8 @@ end
 local tables={SkillCommandTable=data(commands),SkillTable=data(slot_skills),EffectTable=data(rows_of),
     TargetFilterTable=data(rows_of)}
 for _,r in ipairs(require('fight.classes.rows.list').ROWS) do
-    if r[1]=='SkillTable' then slot_skills[r[2]]={CoolTime=1.0,UseEnergyAmount=600.0}
+    if r[1]=='SkillTable' then
+        slot_skills[r[2]]={CoolTime=1.0,UseEnergyAmount=600.0,FirstSkillActiveAlias='SBOClass_BurstCast'}
     elseif r[1]~='CharacterTable' then rows_of[r[2]]={} end
 end
 local looks=0

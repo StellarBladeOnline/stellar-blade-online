@@ -4,9 +4,10 @@
 -- The class skills' rows (fight/classes/rows/list.lua) against native/src/fight/classes/classes_rows.h's
 -- kClassesRecipe and kClassesPatches: table, name and ID of each row, then the field, kind and value of each patch, in
 -- order. A patch is either checked or a number that Lua writes into the live row, with the same value before: one of
--- progress/skill_nodes.lua before any step, or what a give or a sum row of passives/list.lua holds. Every row that
--- fight/classes/classes.lua, a node or passives/list.lua names is one of them. Those of classes.lua last as long as the
--- class page says. No check names the two fields of a Burst skill that are left to Lua, its cooldown and its cost.
+-- progress/skill_nodes.lua before any step, or what a give or a sum row of passives/list.lua holds. The first step of a
+-- Burst skill that several skills share is Lua's too: SBOClass_BurstCast before. Every row that classes.lua, a node or
+-- passives/list.lua names is one of them. Those of classes.lua last as long as the class page says. No check names the
+-- two fields of a Burst skill that are left to Lua, its cooldown and its cost.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local L=require('fight.classes.rows.list')
 local f=assert(io.open('native/src/fight/classes/classes_rows.h'))
@@ -65,6 +66,7 @@ for t,name,donor,id,first,count in assert(src:match('constexpr Row kClassesRecip
         local p=patches[tonumber(first)+i]
         used=used+1
         local base=live[name..'.'..p.field]
+            or p.field=='FirstSkillActiveAlias' and name:find('^SBOClass_Burst%d$') and 'SBOClass_BurstCast'
         if base then
             written[name..'.'..p.field]=base
             assert(same(p.kind,base,p.value),name..' '..p.field..': '..base..', the header '..tostring(p.value))

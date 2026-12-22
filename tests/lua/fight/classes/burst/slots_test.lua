@@ -4,8 +4,8 @@
 -- fight/classes/burst/slots.lua over fake tables: the buttons of a class pointed at our rows, Burst and cooldown
 -- written before the names; every other button, and all four with none asked for, as shipped, also after a Lua reload;
 -- a skill that is held too dear to start; 3 s in the row of one with two charges or that a passive may make ready
--- sooner; a row another mod changed never written; a write that fails leaves the row as shipped; a pass with nothing
--- new writes nothing, a check every 2 s repairs.
+-- sooner; the cast of each skill in the row it shares; a row another mod changed never written; a write that fails
+-- leaves the row as shipped; a pass with nothing new writes nothing, a check every 2 s repairs.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Slots=require('fight.classes.burst.slots')
 local Skills=require('fight.classes.burst.skills')
@@ -25,7 +25,8 @@ for _,b in ipairs(Skills.BUTTONS) do
 end
 for _,n in ipairs({'Burst1','Burst2','Burst3','Burst4','VitalStrike'}) do
     n='SBOClass_'..n
-    skills[n]=row(n,{CoolTime=1.0,UseEnergyAmount=600.0})
+    skills[n]=row(n,{CoolTime=1.0,UseEnergyAmount=600.0,
+        FirstSkillActiveAlias=name(n=='SBOClass_VitalStrike' and 'SBOClass_VitalCast' or 'SBOClass_BurstCast')})
 end
 local function data(rows) -- A table as StaticFindObject gives it.
     return {type=function() return 'UObject' end,IsValid=function() return true end,
@@ -39,7 +40,7 @@ local Steps=require('fight.classes.progress.steps')
 local function button(id) -- As tools/use.lua's.
     local v,x=Steps.values(id),own[id] or {}
     return {cost=x.cost or v.cost,cooldown=x.cooldown or v.cooldown,charges=x.charges or 1,left=x.left or 1,
-        held=held[id]==true,soon=x.soon}
+        held=held[id]==true,soon=x.soon,cast=x.cast}
 end
 local function new()
     return Slots.new({button=button,clock=function() return now end,log=function(m) logs[#logs+1]=m end})
@@ -55,6 +56,7 @@ local SHIPPED={}
 for i in ipairs(Skills.BUTTONS) do SHIPPED[i]=names(i) end
 local function shipped(...) for _,i in ipairs({...}) do assert(names(i)==SHIPPED[i],i..': '..names(i)) end end
 local function cost(n) return skills['SBOClass_'..n].UseEnergyAmount end
+local function cast(n) return skills['SBOClass_'..n].FirstSkillActiveAlias.text end
 -- no class: nothing written
 assert(pass({})=='' and s.id(1)==nil); shipped(1,2,3,4)
 assert(s.line()=='1 own, 2 own, 3 own, 4 own',s.line())
@@ -95,6 +97,18 @@ pass(Skills.OF.overseer); shipped(3,4)
 assert(skills.SBOClass_Burst1.CoolTime==15 and skills.SBOClass_Burst2.CoolTime==12)
 pass(Skills.OF.tachyon)
 assert(skills.SBOClass_Burst1.CoolTime==15 and skills.SBOClass_Burst2.CoolTime==20)
+-- a skill with a cast of its own: in the row it shares, before the button is pointed. The next skill there gets its own
+-- or the common one back. A cast that the steps give goes first. A row of its own keeps the step it has
+Skills.CAST.shockwave='SBOClass_WaveCast'
+s.tick({})
+assert(pass(Skills.OF.descender):find([[SBOClass_Burst1 FirstSkillActiveAlias=SBOClass_WaveCast
+P_Eve_Sword_Burst_SpinAttack1_1 SkillAlias=SBOClass_Burst1]],1,true),table.concat(writes,'\n'))
+assert(cast('Burst1')=='SBOClass_WaveCast' and cast('Burst2')=='SBOClass_BurstCast')
+own={shockwave={cast='SBOClass_NextCast'}}
+assert(pass(Skills.OF.descender)=='SBOClass_Burst1 FirstSkillActiveAlias=SBOClass_NextCast',table.concat(writes,'\n'))
+own={}; pass(Skills.OF.descender); assert(cast('Burst1')=='SBOClass_WaveCast')
+pass(VITALIST); assert(cast('Burst1')=='SBOClass_BurstCast' and cast('VitalStrike')=='SBOClass_VitalCast')
+Skills.CAST.shockwave=nil
 -- back: at once, with no pass
 s.tick({}); shipped(1,2,3,4); assert(s.id(1)==nil)
 pass(VITALIST); assert(names(1)=='SBOClass_Burst1 None','pointed again after back')
@@ -103,13 +117,22 @@ commands[Skills.BUTTONS[2].command].SkillPriorityAlias=name(Skills.BUTTONS[2].pr
 s=new(); pass({}); shipped(1,2,3,4)
 -- or it takes them over
 pass(VITALIST); s=new(); assert(pass(VITALIST)=='' and s.id(2)=='vital_strike')
+-- a skill's own row on a button, one this load does not start there: ours all the same, in any case
+for _,alias in ipairs({'SBOClass_GuardSlam','sboclass_guardslam'}) do
+    commands[Skills.BUTTONS[4].command].SkillAlias=name(alias)
+    commands[Skills.BUTTONS[4].command].SkillPriorityAlias=name('None')
+    s=new(); pass({}); shipped(1,2,3,4)
+end
+pass(VITALIST)
 -- a name the game wrote in another case is the same name
 commands[Skills.BUTTONS[1].command].SkillAlias=name('sboclass_burst1'); now=now+2; assert(pass(VITALIST)=='')
 -- changed behind our back: repaired within 2 s
-skills.SBOClass_Burst1.CoolTime=1; commands[Skills.BUTTONS[2].command].SkillAlias=name('None')
+skills.SBOClass_Burst1.CoolTime=1; skills.SBOClass_Burst1.FirstSkillActiveAlias=name('None')
+commands[Skills.BUTTONS[2].command].SkillAlias=name('None')
 commands[Skills.BUTTONS[2].command].SkillPriorityAlias=name(Skills.BUTTONS[2].priority)
 for _=1,8 do pass(VITALIST) end
-assert(skills.SBOClass_Burst1.CoolTime==12 and names(2)=='SBOClass_VitalStrike None')
+assert(skills.SBOClass_Burst1.CoolTime==12 and cast('Burst1')=='SBOClass_BurstCast')
+assert(names(2)=='SBOClass_VitalStrike None')
 -- another mod's: left alone, one line; ours again once it is gone
 s.tick({}); logs={}
 commands[Skills.BUTTONS[1].command].SkillAlias=name('Other_Skill')
@@ -124,8 +147,9 @@ for _=1,9 do pass(VITALIST) end
 assert(s.id(1)=='heal_pulse')
 -- a write that fails: the row as shipped, one line, tried again every 2 s
 for _,field in ipairs({'P_Eve_Sword_Burst_SpinAttack1_1 SkillPriorityAlias','P_Eve_Sword_Burst_SpinAttack1_1 SkillAlias',
-        'SBOClass_Burst1 UseEnergyAmount','SBOClass_Burst1 CoolTime'}) do
+        'SBOClass_Burst1 UseEnergyAmount','SBOClass_Burst1 CoolTime','SBOClass_Burst1 FirstSkillActiveAlias'}) do
     s.tick({}); skills.SBOClass_Burst1.CoolTime=1; skills.SBOClass_Burst1.UseEnergyAmount=600
+    skills.SBOClass_Burst1.FirstSkillActiveAlias=name('None')
     logs,refuse={},{[field]=true}
     for _=1,20 do pass(VITALIST) end
     shipped(1,3,4); assert(s.id(1)==nil and s.id(2)=='vital_strike',field)

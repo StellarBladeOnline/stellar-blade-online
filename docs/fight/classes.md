@@ -387,13 +387,19 @@ not on the wheel.
   class.
 - A use in a fight gives 2 XP, from a button or from the wheel.
 
-`burst/slots.lua` writes the live rows. In SkillCommandTable the button's row gets `SkillAlias` = `SBOClass_Burst<n>` or
-`SBOClass_VitalStrike` and `SkillPriorityAlias` = None. The skill's own SkillTable row gets `CoolTime` and
-`UseEnergyAmount` before. `CoolTime` is the cooldown with the steps bought, or 3 s for a skill with two charges or
-one that an open passive may make ready sooner. While the skill may not start on the shared clock the amount is
-1,000,000, which the game refuses. The game's own cooldown is
-not enough: it can lose track when EVE's stance starts anew, as after a guard. A look every 2 s repairs the rows. A
-command row that another mod changed is left alone, with one log line.
+`burst/slots.lua` writes the live rows. In SkillCommandTable the button's row gets `SkillAlias` = `SBOClass_Burst<n>`
+and `SkillPriorityAlias` = None. A skill that `Skills.ROW` in `burst/skills.lua` names has a row of its own there, as
+`SBOClass_VitalStrike`. A button whose `SkillAlias` starts with `SBOClass_` is known as ours, also after a Lua reload.
+
+The skill's SkillTable row is written before the button points at it. `FirstSkillActiveAlias` of `SBOClass_Burst<n>` is
+the skill's first step, its cast. `Skills.CAST` names it. A skill without one has `SBOClass_BurstCast`. The game reads
+that field at each start, so skills that share a button's row can have a look each.
+
+`CoolTime` is the cooldown with the steps bought, or 3 s for a skill with two charges or one that an open passive may
+make ready sooner. `UseEnergyAmount` is the Burst. While the skill may not start on the shared clock the amount is
+1,000,000, which the game refuses. The game's own cooldown is not enough: it can lose track when EVE's stance starts
+anew, as after a guard. A look every 2 s repairs the rows. A command row that another mod changed is left alone, with
+one log line.
 
 `SBOClass_Burst1` to `4` are an animation with no blow. The effect comes from Lua. The native part
 (`native/src/fight/classes/burst/burst.h`) reads the four cooldowns through SB's own `FUN_141a511d0` each frame while
@@ -437,7 +443,7 @@ EVE, every 2 s at most and not while she is down or in a cutscene.
 | `fight/classes/passives/list.lua` | the passives, their triggers and their rows, data only |
 | `fight/classes/passives/engine.lua` | runs the passives and Field dressing: their rows on EVE, the triggers, the sums, their cooldowns, the end after `sbo off` |
 | `fight/classes/passives/give.lua` | the HP, the shield, the Burst and the Beta that a passive gives, within the limits |
-| `fight/classes/burst/skills.lua` | the skill of each Burst button by class, the skills with no button, the four command rows as shipped, data only |
+| `fight/classes/burst/skills.lua` | the skill of each Burst button by class, a skill's own row or first step, the skills with no button, the four command rows as shipped, data only |
 | `fight/classes/burst/slots.lua` | the four Burst buttons pointed at the class's skills and put back |
 | `fight/classes/burst/watch.lua` | the start of a skill on a Burst button, the closed gauge opened |
 | `fight/classes/progress/skill_nodes.lua` | every skill: its Burst, its button's cooldown, its numbers with the table fields that hold them, its nodes. Data only |
@@ -761,7 +767,8 @@ the chosen class, then those of a skill `sbo class burst` put on a button. Nothi
   be written in each pass.
 - A row that cannot be found or does not hold its number is logged once and tried again every 2 s.
 - The rows stay for the game run. After a Lua reload they still hold the last numbers. The [read-back](#the-skills-rows)
-  therefore leaves out every field that `skill_nodes.lua` names.
+  therefore leaves out every field that `skill_nodes.lua` names. It also leaves out the first step of `SBOClass_Burst1`
+  to `4`, which `burst/slots.lua` writes.
 
 `Steps.tool` gives `tools/use.lua` the rest: the running time, the range, the charges, the rows to ask with the skill.
 `Steps.values` gives `burst/slots.lua` the Burst and the cooldown.
@@ -769,7 +776,8 @@ the chosen class, then those of a skill `sbo class burst` put on a button. Nothi
 ### A new skill
 
 1. `burst/skills.lua`: its id in `OF` at the place of its button, or in `PASSIVE`. The first two ids of a class are open
-   from the start. Every later one is closed until it is bought.
+   from the start. Every later one is closed until it is bought. `CAST` names the first step of its own look. A skill
+   whose blow or target the shared row does not have gets a SkillTable row of its own in `ROW`.
 2. `progress/skill_nodes.lua`: one entry with its Burst, its cooldown, its numbers and its six nodes, or three with
    `passive=true`. The head of the file says what each field means. No two skills may name the same table field.
 3. `native/src/fight/classes/classes_rows.h` and `rows/list.lua`: its rows, each number with its value before any step. A
@@ -910,7 +918,7 @@ What sets these numbers:
 | `commands_test.lua` | `sbo class`, its `rifle`, `drone` and `events` words |
 | `own_test.lua` | a skill is its own class's alone: opened, improved, used and read from the file. Second wind is the Vitalist's |
 | `burst/skills_test.lua` | the skill of each button with its Burst and cooldown |
-| `burst/slots_test.lua` | the live rows written, repaired and put back, the 3 s of a skill with two charges and of one that a passive makes ready sooner |
+| `burst/slots_test.lua` | the live rows written, repaired and put back, the cast of each skill in the row it shares, the 3 s of a skill with two charges and of one that a passive makes ready sooner |
 | `burst/watch_test.lua` | the poll, a start, the gauge, a trigger of the passives, the poll for them with no button ours |
 | `passives/engine_test.lua` | made-up passives and Second wind: a row asked, put back and ended, each case in which nothing is asked, the triggers, the clocks, the sums and their limit, the end after `sbo off`. Field dressing: the 30 %, the 180 s over a change of the class, a pause, each case in which it does not start |
 | `passives/give_test.lua` | 8 % HP a second with the rest later, 400 Burst in 10 s, HP over the full bar to the shield, 0.25 s between two asks |

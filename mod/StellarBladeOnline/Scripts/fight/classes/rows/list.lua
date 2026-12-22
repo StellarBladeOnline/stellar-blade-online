@@ -5,7 +5,8 @@
 -- {table, name, ID, checks}, each check {field, kind, value, changed} (core/enemy.lua's kinds). Every check is one
 -- patch of the header and differs from the row's template, so reading it back proves the patch landed. A field that
 -- progress/skill_nodes.lua names is not here, nor the CalculationValue of a give or a sum row of passives/list.lua:
--- live.lua writes them into the live row, so a read-back after a Lua reload would differ.
+-- live.lua writes them into the live row, so a read-back after a Lua reload would differ. Nor is the first step of
+-- SBOClass_Burst1 to 4 here, which burst/slots.lua writes.
 -- tests/lua/fight/classes/rows/list_test.lua checks that it says what the header writes. The header says what each row
 -- is for. SPEED is its kStasisSpeed.
 local L={SPEED=0.1}
@@ -17,9 +18,10 @@ local function filter(...) return row('TargetFilterTable',...) end
 local function effect(...) return row('EffectTable',...) end
 local function step(...) return row('SkillActiveStepTable',...) end
 -- A Burst skill of EVE's made ours: its first step, no achievement, nothing she has to learn first. Its CoolTime and
--- UseEnergyAmount are not checked: they are for Lua to write into the live row.
+-- UseEnergyAmount are not checked: they are for Lua to write into the live row. first: nil where that is Lua's too.
 local function skill(name,id,first,more)
-    local checks={{'AchievementTags','N',''},{'FirstSkillActiveAlias','n',first},{'AcquisitionSkillAlias','n','None'}}
+    local checks={{'AchievementTags','N',''},{'AcquisitionSkillAlias','n','None'}}
+    if first then table.insert(checks,2,{'FirstSkillActiveAlias','n',first}) end
     for _,c in ipairs(more or {}) do checks[#checks+1]=c end
     return row('SkillTable',name,id,checks)
 end
@@ -181,10 +183,10 @@ L.ROWS={
         ..'{"Alias":"BlockMove_Step", "Time":0.3}, {"Alias":"BlockSkill_Step", "Time":0.3}]'}}),
     step('VitalCast',9102103,{{'NextStepAlias','n','SBOClass_VitalBlow'}}),
     step('VitalBlow',9102104,{{'SkillResultAlias','n','SBOClass_VitalHit'}}),
-    skill('Burst1',9102001,'SBOClass_BurstCast'),
-    skill('Burst2',9102002,'SBOClass_BurstCast'),
-    skill('Burst3',9102003,'SBOClass_BurstCast'),
-    skill('Burst4',9102004,'SBOClass_BurstCast'),
+    skill('Burst1',9102001),
+    skill('Burst2',9102002),
+    skill('Burst3',9102003),
+    skill('Burst4',9102004),
     skill('VitalStrike',9102005,'SBOClass_VitalCast',{
         {'ExpansionFromAcquisitionAlias1','n','None'},{'ExpansionType1','e',0},{'ExpansionValue1','s',''}}),
     -- The actor of the mending field.

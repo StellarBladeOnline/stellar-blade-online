@@ -3,9 +3,9 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/burst/skills.lua: the class skills on the game's four Burst buttons, data only. BUTTONS: the
 -- SkillCommandTable row of each command BurstSkill1 to BurstSkill4 with its SkillAlias and SkillPriorityAlias as
--- shipped on build 26123051. OF: by class, the skill on button 1, 2 and 3. A button with none, button 4 always, keeps
--- EVE's own skill. A skill is a tool of classes.lua by its id, or vital_strike, which is a row of rows/list.lua alone.
--- progress/skill_nodes.lua has its Burst, its cooldown and its steps.
+-- shipped on build 26123051. OF: by class, the skills on the buttons 1 to 4. A button with none keeps EVE's own skill.
+-- A skill is a tool of classes.lua by its id, or one with rows in rows/list.lua alone. progress/skill_nodes.lua has its
+-- Burst, its cooldown and its steps.
 local Skills={BUTTONS={
     {command='P_Eve_Sword_Burst_SpinAttack1_1',skill='None',priority='P_Eve_Sword_Burst_SpinAttack1_1'},
     {command='P_Eve_Sword_Burst_FinishAttack1_1',skill='None',priority='P_Eve_Sword_Burst_FinishAttack1_1'},
@@ -21,6 +21,11 @@ local Skills={BUTTONS={
     tachyon={'counter_window','surge'},
     splicer={'stasis','shield_breaker','slow_field'},
 }}
+-- ROW: the SkillTable row of a skill that has one of its own. Every other skill starts the row of its button,
+-- SBOClass_Burst1 to 4. slots.lua writes the skill's first step into that row. CAST names it. A skill that is not there
+-- has SBOClass_BurstCast.
+Skills.ROW={vital_strike='SBOClass_VitalStrike'}
+Skills.CAST={}
 -- The skills with no button. passives/list.lua says what each does.
 Skills.PASSIVE={vitalist={'second_wind'}}
 -- Every skill of a class: those of the buttons, then the passives.

@@ -109,7 +109,7 @@ assert(#c.asked==2)
 -- A row that reads back other than written: no tool this game run, whatever the line says later.
 for _,case in ipairs({{'SBOClass_Barrier','CalculationValue',1},{'SBOClass_Sentry','ChainEffectAliasArray',
     {'Item_Heal_Grenade_Suicide'}},{'SBOClass_SlowA','ActionValue1','{}'},{'SBOClass_One1500','FarDistance',325},
-    {'SBOClass_Burst2','FirstSkillActiveAlias','None'}}) do
+    {'SBOClass_VitalStrike','FirstSkillActiveAlias','None'}}) do
     spoil=case
     local d=new('classes=off\n')
     d.rows.title(true,true)
@@ -124,6 +124,10 @@ for _,case in ipairs({{'SBOClass_Barrier','CalculationValue',1},{'SBOClass_Sentr
     local _,times=table.concat(r.said,'\n'):gsub('class tools: rows read back other than written','')
     assert(not r.rows.ready() and times==1 and #r.asked==0,table.concat(r.said,' | '))
 end
+-- The first step of a Burst skill that several skills share is Lua's to write: another one there is fine.
+spoil={'SBOClass_Burst2','FirstSkillActiveAlias','SBOClass_WaveCast'}
+local w=new(IN)
+w.run(w.rows.ready)
 spoil=nil
 
 -- A refusal that stays or a fault: said once. A gate that stayed shut decides nothing.

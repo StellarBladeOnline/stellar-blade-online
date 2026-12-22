@@ -131,12 +131,14 @@ function Use.new(o)
     end
     -- The skill on a Burst button: cost, cooldown and charges with its steps, left the charges it has now, held whether
     -- it may not start yet: every charge is used or its effect has to end first, whoever started it. soon: o.soon's.
+    -- cast: the first step its steps give it, nil for that of burst/skills.lua.
     function self.button(id)
         now()
         local v,owed=Steps.values(id,o.bought(id)),o.cooldown.owed(id)
         return {cost=v.cost,cooldown=v.cooldown,charges=v.charges,
             left=math.max(0,v.charges-math.ceil(owed/v.cooldown)),
-            held=owed>(v.charges-1)*v.cooldown or o.cooldown.busy(id),soon=o.soon~=nil and o.soon(id)==true}
+            held=owed>(v.charges-1)*v.cooldown or o.cooldown.busy(id),soon=o.soon~=nil and o.soon(id)==true,
+            cast=v.cast}
     end
     return self
 end

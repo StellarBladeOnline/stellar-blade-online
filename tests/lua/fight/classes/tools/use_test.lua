@@ -217,6 +217,11 @@ g.id,g.steps='vitalist',nil; u.ready(); assert(u.use(1)); button('heal_pulse','5
 g.key='burst2'; button('heal_pulse','500 12 1/1')
 -- one that a passive may make ready sooner says so to its button
 g.soon='heal_pulse'; assert(u.button('heal_pulse').soon==true and u.button('vital_strike').soon==false); g.soon=nil
+-- the first step that the steps of a skill give it goes to its button too
+local Steps=require('fight.classes.progress.steps')
+local values=Steps.values
+Steps.values=function(...) local v=values(...) v.cast='SBOClass_NextCast' return v end
+assert(u.button('heal_pulse').cast=='SBOClass_NextCast'); Steps.values=values; assert(u.button('heal_pulse').cast==nil)
 -- a closed skill that sbo class burst put on a button starts as with no step
 g.closed='slow_field'; button('slow_field','600 18 1/1'); burst('slow_field','9101094')
 print('classes use_test ok')

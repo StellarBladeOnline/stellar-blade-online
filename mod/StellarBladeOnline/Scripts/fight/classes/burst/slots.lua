@@ -6,12 +6,15 @@
 -- * SkillCommandTable, the button's command row: SkillAlias (an FName at +0x18) names our skill and SkillPriorityAlias
 --   (an FName at +0x20) is None. FUN_141d2cce0 on build 26123051 reads both at each press. A priority list there would
 --   win over the skill.
--- * SkillTable, our skill's row: CoolTime (a float at +0x124) and UseEnergyAmount (a float at +0x130). The game stores
---   the first at each use (FUN_141d2f750). It refuses a press when the second is above the gauge (FUN_141c77800) and
---   takes nothing then, which is also the lock while the skill cools down or runs (held of tools/use.lua's button).
---   The game's own cooldown is not enough: FUN_141d2a710 fixes its key from the SkillAlias a stance starts with, so a
---   guard after the button was pointed can lose it. The skill exists and has its Burst before its cooldown starts
---   (FUN_141b17900), so the lock never meets a press still to be paid.
+-- * SkillTable, our skill's row: FirstSkillActiveAlias (an FName at +0x100) names the skill's cast, its first step. The
+--   game reads it at each start (FUN_141ad14a0 hands it to FUN_141beb420), so the skills that share a row have casts of
+--   their own.
+-- * The same row: CoolTime (a float at +0x124) and UseEnergyAmount (a float at +0x130). The game stores the first at
+--   each use (FUN_141d2f750). It refuses a press when the second is above the gauge (FUN_141c77800) and takes nothing
+--   then, which is also the lock while the skill cools down or runs (held of tools/use.lua's button). The game's own
+--   cooldown is not enough: FUN_141d2a710 fixes its key from the SkillAlias a stance starts with, so a guard after the
+--   button was pointed can lose it. The skill exists and has its Burst before its cooldown starts (FUN_141b17900), so
+--   the lock never meets a press still to be paid.
 -- The shipped values are constants (skills.lua), so a Lua reload can still put back what the last load wrote.
 local U=require('core.unreal')
 local Skills=require('fight.classes.burst.skills')
@@ -22,7 +25,6 @@ local Slots={
     LEAST=require('fight.classes.tools.cooldown').AGAIN, -- The CoolTime of a skill with two charges or soon ready.
     CHECK=2,        -- Seconds between two looks at rows that should not have changed.
 }
-local VITAL='SBOClass_VitalStrike'
 -- Names are compared in any case: the game keeps the case it saw first.
 local function reads(row,field,name) return U.text(row[field]):lower()==name:lower() end
 local function name(row,field,value)
@@ -40,7 +42,7 @@ end
 local function put(i,w)
     local b=Skills.BUTTONS[i]
     local row=row_of('SkillCommandTable',b.command)
-    local ours=reads(row,'SkillAlias','SBOClass_Burst'..i) or reads(row,'SkillAlias',VITAL)
+    local ours=U.text(row.SkillAlias):lower():find('^sboclass_')~=nil
     if not (ours or reads(row,'SkillAlias',b.skill)) or not (reads(row,'SkillPriorityAlias',b.priority)
         or ours and reads(row,'SkillPriorityAlias','None')) then return false end
     if not w then ship(row,b) return true end
@@ -48,6 +50,7 @@ local function put(i,w)
         local skill=row_of('SkillTable',w.row)
         number(skill,'CoolTime',w.cooldown)
         number(skill,'UseEnergyAmount',w.cost)
+        if w.cast then name(skill,'FirstSkillActiveAlias',w.cast) end
         name(row,'SkillAlias',w.row)
         name(row,'SkillPriorityAlias','None')
     end)
@@ -62,7 +65,7 @@ function Slots.new(o)
     local said={}  -- By button: why it could not be done, logged once.
     local checked=nil
     -- Each 250 ms pass. want: by button, the skill it starts; nil: EVE's own, so {} puts all four back as shipped. Rows
-    -- are written when the skill, its Burst, its cooldown or its lock changed. A look every CHECK s repairs
+    -- are written when the skill, its Burst, its cooldown, its cast or its lock changed. A look every CHECK s repairs
     -- them and tries again what failed.
     function self.tick(want)
         local now=o.clock()
@@ -72,9 +75,11 @@ function Slots.new(o)
             local id,w,key=want[i],nil,'own'
             if id then
                 local b=o.button(id)
-                w={id=id,row=id=='vital_strike' and VITAL or 'SBOClass_Burst'..i,cost=b.held and Slots.LOCKED or b.cost,
-                    cooldown=(b.charges>1 or b.soon) and Slots.LEAST or b.cooldown}
-                key=id..' '..w.cost..' '..w.cooldown
+                local own=Skills.ROW[id]
+                w={id=id,row=own or 'SBOClass_Burst'..i,cost=b.held and Slots.LOCKED or b.cost,
+                    cooldown=(b.charges>1 or b.soon) and Slots.LEAST or b.cooldown,
+                    cast=b.cast or Skills.CAST[id] or not own and 'SBOClass_BurstCast' or nil}
+                key=('%s %s %s %s'):format(id,w.cost,w.cooldown,w.cast)
             end
             if key~=asked[i] or due and (w or said[i]) then
                 asked[i]=key
