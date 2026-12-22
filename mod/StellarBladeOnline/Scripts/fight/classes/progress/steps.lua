@@ -33,7 +33,8 @@ local function walk(id,bought,see)
     for i,node in ipairs(Nodes[id].nodes) do see(node,math.min(bought and bought[i] or 0,sold(node))) end
 end
 
--- The skill's numbers by name, with cost (nil for a passive), cooldown, charges and near (nil: it needs no enemy).
+-- The skill's numbers by name, with cost (nil for a passive), cooldown, charges and near (nil: it needs no enemy). What
+-- a node's last holds is among them once its ten steps are bought, all but also.
 function Steps.values(id,bought)
     local e=Nodes[id]
     local v,filled={cost=e.cost,cooldown=e.cooldown,charges=1},0
@@ -49,7 +50,9 @@ function Steps.values(id,bought)
             from[name]=to
         end
         if not node.to then filled=filled+math.min(s,Steps.STEPS-1) end
-        if s==Steps.STEPS and node.last then v.charges=node.last.charges or v.charges end
+        for name,x in pairs(s==Steps.STEPS and node.last or {}) do
+            if name~='also' then v[name]=x end
+        end
     end)
     for _,name in ipairs(type(e.more)=='table' and e.more or {e.more}) do
         v[name]=map(v[name],function(x) return x*(1+filled/100) end)
@@ -74,7 +77,7 @@ function Steps.rows(id,bought)
     local v,out=Steps.values(id,bought),{}
     for name,n in pairs(Nodes[id].numbers) do
         for i=2,#n do
-            local row,field=n[i]:match('^(%w+)%.(%w+)$')
+            local row,field=n[i]:match('^(%w+)%.([%w_]+)$')
             local x=v[name]
             if type(x)=='table' then x=x[i-1] end
             out[#out+1]={'SBOClass_'..row,field,x*(n.factor or 1)}
@@ -83,9 +86,10 @@ function Steps.rows(id,bought)
     return out
 end
 
--- The skill for tools/use.lua: id, row, lock and shot as in classes.lua (neither for Vital Strike: the game does all of
--- it), near, active and charges now, renew, also (the rows asked with it, {row=}). cooldown is the wheel's.
--- For a passive it is the one its steps give.
+-- The skill for tools/use.lua: id, row, lock and shot as in classes.lua (one that is no tool there has the row of its
+-- entry, or none: the game does all of Vital Strike), near, active and charges now, renew, also (the rows asked with
+-- it, {row=}), third (a row asked with every third start). cooldown is the wheel's. For a passive it is the one its
+-- steps give.
 function Steps.tool(id,bought)
     local e,v,t=Nodes[id],Steps.values(id,bought),TOOLS[id] or {active=0}
     local also={}
@@ -93,8 +97,8 @@ function Steps.tool(id,bought)
         if s>0 and node.also then also[#also+1]={row=node.also} end
         if s==Steps.STEPS and node.last and node.last.also then also[#also+1]={row=node.last.also} end
     end)
-    return {id=id,row=t.row,lock=t.lock,shot=t.shot,cooldown=e.passive and v.cooldown or t.cooldown,near=v.near,
-        active=v[e.active] or t.active,charges=v.charges,renew=e.renew,also=also}
+    return {id=id,row=t.row or e.row,lock=t.lock,shot=t.shot,cooldown=e.passive and v.cooldown or t.cooldown,
+        near=v.near,active=v[e.active] or t.active,charges=v.charges,renew=e.renew,also=also,third=v.third}
 end
 
 -- The numbers that the words of a variant show, in order: for each change its times as a percentage more or less (none

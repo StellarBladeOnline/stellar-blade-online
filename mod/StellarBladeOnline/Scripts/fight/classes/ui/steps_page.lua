@@ -30,8 +30,9 @@ local SAYS={
     less={'less','cuts','percent'},cover={'less','inside','percent'},beta={'beta','gives'},
     after={'time','sooner','seconds',1000},longer={'time','window','seconds',1000},stun={'time','stuns','seconds'},
 }
--- The same where a skill says it in another way. last: the kind and the sentence of what the tenth step of a filler
--- adds. later: the kind of a node that sells nothing yet, damage without it.
+-- The same where a skill says it in another way. last: the kind and the sentence of what the tenth step of a node adds.
+-- A skill with two such nodes has the second one by the name that stands in its last (skill_nodes.lua). later: the kind
+-- of a node that sells nothing yet, damage without it.
 local OWN={
     mending_field={heal={'healing','heals_second','percent',2}}, -- It heals every 0.5 s.
     sentry={last={'damage','two'}},
@@ -78,12 +79,17 @@ local function raised(id,node)
         if s then return name,s end
     end
 end
+-- The kind and the sentence of what a node's tenth step adds, nil for one that adds nothing.
+local function tenth(id,node)
+    local own=OWN[id] or {}
+    for name in pairs(node.last or {}) do if own[name] then return own[name] end end
+    return node.last and (node.last.charges and {'charges','charges'} or own.last)
+end
 function Page.kind(id,node)
-    local own,_,s=OWN[id] or {},raised(id,node)
+    local _,s=raised(id,node)
     if s then return s[1] end
-    if node.sold==0 then return own.later or 'damage' end
-    if node.last then return node.last.charges and 'charges' or own.last[1] end
-    return SAYS[Nodes[id].more][1]
+    if node.sold==0 then return (OWN[id] or {}).later or 'damage' end
+    return (tenth(id,node) or SAYS[Nodes[id].more])[1]
 end
 local function say(t,word,id,...)
     local args={(ARGS[word] or function(to,from) return to,from end)(...)}
@@ -95,12 +101,11 @@ function Page.does(t,id,i)
     local x,node=t.steps,Nodes[id].nodes[i]
     if node.sold==0 then return x.why_later end
     local name,s=raised(id,node)
+    local text,last,times=x.filler:format(t.tools[id]),tenth(id,node),s and s[4] or 1
     if name then
-        local times=s[4] or 1
-        return say(t,s[2],id,at(id,name,i)*times,at(id,name,i-1)*times,function(n) return at(id,n,i) end)
+        text=say(t,s[2],id,at(id,name,i)*times,at(id,name,i-1)*times,function(n) return at(id,n,i) end)
     end
-    local text,last=x.filler:format(t.tools[id]),node.last
-    return last and join(text,x.last:format(say(t,last.charges and 'charges' or OWN[id].last[2],id))) or text
+    return last and join(text,x.last:format(say(t,last[2],id))) or text
 end
 -- What node i gives now and after its next step, as two texts, nil for a filler. Three values by tier band: what the
 -- last one gains from this node.

@@ -4,6 +4,7 @@
 -- fight/classes/progress/skill_nodes.lua: every class skill, its numbers and its nodes, data only. steps.lua turns the
 -- steps bought into numbers. A skill of burst/skills.lua, by its id:
 --   cost, cooldown  its Burst and the seconds between two starts from its button
+--   row       the row asked with a skill that is no tool of classes.lua. Without one the game does all of it
 --   numbers   by name {base, 'Row.Field', ...}: the fields of SBO's own rows that hold it, without SBOClass_. factor:
 --             the field holds the number times that (-1 for damage and the mark, 100 for metres). A base {a, b, c}, one
 --             value a tier band (tools/use.lua), has one field for each.
@@ -15,7 +16,9 @@
 --     to      what numbers, cost and cooldown are after it. Each step is a tenth of the way.
 --     (none)  a filler: each of its first 9 steps makes more 1 % larger
 --     also    a row asked with the skill from its first step on, {a, b, c} by tier band
---     last    charges and also that come with its tenth step
+--     last    what comes with its tenth step, also in a node with a to. Its also is a row asked with the skill.
+--             Anything else there is a value of the skill from then on: charges, third (a row asked with every third
+--             start), a mark that is true
 --     sold    how many of its steps can be bought, where the rest of it does not exist yet (nil: 10)
 -- No two skills name the same field.
 local SPEED=require('fight.classes.rows.list').SPEED -- A stasis row holds its seconds times this.

@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/progress/steps.lua over skill_nodes.lua: every skill with no step and with all its steps, the examples
 -- of the arithmetic, the limits (3 s, 18 % from fillers, healing, less damage), the prices and their sum, every reason
--- a step is refused, the tool use.lua starts, the skills of a class.
+-- a step is refused, the tool use.lua starts, the skills of a class. What a made-up node's tenth step brings.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Nodes=require('fight.classes.progress.skill_nodes')
 local Steps=require('fight.classes.progress.steps')
@@ -17,7 +17,7 @@ local function list(text) -- '10.5.0.0.0.0' as the file has it.
     return out
 end
 local function show(v) -- A value as text: the number names in order, lists with a slash.
-    if type(v)~='table' then return ('%.10g'):format(v) end
+    if type(v)=='number' then return ('%.10g'):format(v) elseif type(v)~='table' then return tostring(v) end
     local out={}
     for i,x in ipairs(v) do out[i]=show(x) end
     return table.concat(out,'/')
@@ -156,6 +156,22 @@ assert(tool('second_wind','10.5.0').cooldown==210 and tool('heal_pulse','10.10.1
 local renew={}
 for _,id in ipairs(IDS) do if Steps.tool(id).renew then renew[#renew+1]=id end end
 assert(table.concat(renew,' ')=='sentry shield_boost barrier scanner stasis',table.concat(renew,' '))
+
+-- What the last of a node holds comes with its tenth step, beside a number that the node raises too: a mark, a text, a
+-- number, a row of every third start, a second charge. Its also is a row to ask and no value. A skill that is no tool
+-- of classes.lua has its row in its entry. A field may have an underscore in its name.
+Nodes.made={row=9101002,cost=1,cooldown=4,numbers={x={1,'Made.ConditionActive_ActorStatCheckValue1'}},
+    nodes={{to={x=2},last={flag=true,cast='SBOClass_MadeCast',more=5,third=9101003,also=9101001}},{last={charges=2}}}}
+local nine,ten=Steps.values('made',{9}),Steps.values('made',{10})
+assert(near(nine.x,1.9) and nine.flag==nil and nine.cast==nil and nine.more==nil and nine.charges==1)
+assert(ten.x==2 and ten.flag==true and ten.cast=='SBOClass_MadeCast' and ten.more==5 and ten.also==nil)
+assert(ten.charges==1 and Steps.values('made',{10,10}).charges==2)
+t,also=tool('made','9')
+assert(t.row==9101002 and t.lock==nil and t.active==0 and t.third==nil and also=='')
+t,also=tool('made','10')
+assert(t.row==9101002 and t.third==9101003 and also=='9101001')
+assert(field('made',{10},'Made','ConditionActive_ActorStatCheckValue1')==2)
+Nodes.made=nil
 
 -- Every sold step changes a number, the tool or what it asks. No cooldown under 3 s. At every step the healing over
 -- time and from hits is 8 % of her HP a second at most: the field heals twice a second, a hit once in 0.4 s.

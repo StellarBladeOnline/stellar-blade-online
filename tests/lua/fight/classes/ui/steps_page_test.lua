@@ -5,8 +5,9 @@
 -- no title without a class; the rows and their values; a skill unfolds and folds under the focus, one at a time; one
 -- Select buys one step or opens a skill, by the menu's words (pad and keyboard give the same ones) or by click; each
 -- refusal says why; a second click on rows that moved buys nothing; a file that cannot be read is one row. What each
--- kind of node says, its delays as the rows have them. The variant row: its price, what it does, a purchase with grade
--- points, a switch, each refusal. Every refusal has its words.
+-- kind of node says, its delays as the rows have them, both sentences of one that raises a number and adds something.
+-- The variant row: its price, what it does, a purchase with grade points, a switch, each refusal. Every refusal has its
+-- words.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local StepsPage=require('fight.classes.ui.steps_page')
 local Nodes=require('fight.classes.progress.skill_nodes')
@@ -237,6 +238,25 @@ for _,c in ipairs({
     local text=note(c[1],c[2],c[3])
     assert(text:sub(1,#c[4])==c[4],c[1]..' '..c[3]..': '..text)
 end
+-- a node that raises a number and brings more with its tenth step says both and has the number's kind. What the tenth
+-- step brings is said by the name that stands in last, else by the skill's one sentence for it
+local function made(id,i,node,want,kind)
+    local was=Nodes[id].nodes[i]
+    Nodes[id].nodes[i]=node
+    local text=note(id,'10.10.10.10.10.0',i)
+    assert(text:sub(1,#want)==want and StepsPage.kind(id,node)==kind,id..' '..StepsPage.kind(id,node)..': '..text)
+    Nodes[id].nodes[i]=was
+end
+made('scanner',6,{to={mark=45},last={also=9101222}},'Scanner: the marked enemy takes 45% more damage, not 35%. '
+    ..'The last one: Scanner also affects a second enemy. Now 35%, next step 36%. 3000 XP.','damage')
+made('scanner',6,{to={mark=45},last={charges=2}},'Scanner: the marked enemy takes 45% more damage, not 35%. '
+    ..'The last one: Scanner holds two charges. Now 35%, next step 36%.','damage')
+made('shockwave',6,{last={again=true}},
+    'Each step makes Shockwave 1% stronger. The last one: Shockwave strikes again after 2 s. 3000 XP.','damage')
+-- every node whose tenth step brings something says so
+for id,e in pairs(Nodes) do for i,node in ipairs(e.nodes) do
+    assert((StepsPage.does(t,id,i):find('The last one: ',1,true)~=nil)==(node.last~=nil),id..' '..i)
+end end
 -- every step of every node that raises a number shows another number
 for id,e in pairs(Nodes) do for i,node in ipairs(e.nodes) do
     for step=0,node.to and (node.sold or 10)-1 or -1 do

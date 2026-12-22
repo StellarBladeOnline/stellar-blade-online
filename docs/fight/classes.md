@@ -639,7 +639,8 @@ A step moves each number of its node a tenth of the way. Heal pulse at node 2 go
 nodes that raise the same number each add their own part, so the order they are bought in changes nothing. An effect that the node adds starts with the first step at a tenth of its strength.
 
 Some nodes cannot be split, as a second charge. They are fillers: each of their first nine steps makes one number of the
-skill 1 % larger. The tenth step gives the node. Two fillers of one skill add up to 18 %.
+skill 1 % larger. The tenth step gives the node. Two fillers of one skill add up to 18 %. A node that raises a number
+can bring more with its tenth step too. The class tree says both then.
 
 Some nodes sell nine steps or none, since their last part does not exist yet. The page says "Later" there.
 
@@ -771,7 +772,8 @@ the chosen class, then those of a skill `sbo class burst` put on a button. Nothi
   to `4`, which `burst/slots.lua` writes.
 
 `Steps.tool` gives `tools/use.lua` the rest: the running time, the range, the charges, the rows to ask with the skill.
-`Steps.values` gives `burst/slots.lua` the Burst and the cooldown.
+`Steps.values` gives `burst/slots.lua` the Burst and the cooldown. What a node names in `last` is among these values
+from its tenth step on. Its `also` is no value: `Steps.tool` hands that row out.
 
 ### A new skill
 
@@ -922,7 +924,7 @@ What sets these numbers:
 | `burst/watch_test.lua` | the poll, a start, the gauge, a trigger of the passives, the poll for them with no button ours |
 | `passives/engine_test.lua` | made-up passives and Second wind: a row asked, put back and ended, each case in which nothing is asked, the triggers, the clocks, the sums and their limit, the end after `sbo off`. Field dressing: the 30 %, the 180 s over a change of the class, a pause, each case in which it does not start |
 | `passives/give_test.lua` | 8 % HP a second with the rest later, 400 Burst in 10 s, HP over the full bar to the shield, 0.25 s between two asks |
-| `progress/steps_test.lua` | each skill with no step and with all, the drone shot's wait, the limits, the prices and their sum, each reason a step is refused. Each variant: the numbers it changes after the steps, the limits at every sold step with it, the numbers of its words, its price |
+| `progress/steps_test.lua` | each skill with no step and with all, a made-up node whose tenth step brings more, the drone shot's wait, the limits, the prices and their sum, each reason a step is refused. Each variant: the numbers it changes after the steps, the limits at every sold step with it, the numbers of its words, its price |
 | `progress/store_test.lua` | the file and every wrong line, a file of the first format, a damaged and a held one, a purchase, the XP limits, the catch-up bonus, a variant's word, its purchase once with grade points, a switch and each refusal |
 | `progress/xp_test.lua` | each ledger line, skill XP, the story missions, the notice |
 | `rows/list_test.lua` | the Lua list against the native rows. A patch is checked or a number of `skill_nodes.lua` with the same value, never both |
@@ -932,7 +934,7 @@ What sets these numbers:
 | `tools/plain_test.lua` | with no step each tool has the row, the time and the cooldown of `classes.lua`, over 40,000 random steps |
 | `tools/use_test.lua` | each refusal, the band's row, the test words, a button's use with two charges, the rows the steps add, Long shot's drone shot rows on the nearest and the locked enemy |
 | `ui/page_test.lua` | the class page in the SBO menu's tab |
-| `ui/steps_page_test.lua` | the class tree page there over the real `store.lua`: a step by Select and by click, each refusal, the second click on rows that moved, a variant bought, switched and refused |
+| `ui/steps_page_test.lua` | the class tree page there over the real `store.lua`: a step by Select and by click, each refusal, the second click on rows that moved, a variant bought, switched and refused, both sentences of a node that raises a number and brings more |
 | `ui/wheel_test.lua` | the wheel's pages, its seconds, a choice, the grenades' rows |
 | `ui/screens.lua` | no test: the fake kit, keep, pictures and progress file that the tests of the two screens share |
 | `ui/art_test.lua` | every drawing listed is a file and every file is listed, each class has its painting, one drawing read a call, one a screen asked for first, the lines of a centred text |
