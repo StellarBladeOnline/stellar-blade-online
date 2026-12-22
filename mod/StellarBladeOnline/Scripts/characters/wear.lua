@@ -253,15 +253,16 @@ local function read_hair(c)
         rotation=r and {Pitch=r.Pitch,Yaw=r.Yaw,Roll=r.Roll} or nil,location=l and {X=l.X,Y=l.Y,Z=l.Z} or nil,
         mats=snapshot(c)}
 end
+-- Every row: Raven's heads are in the tries only (Roster.all).
 local function is_roster_hair(path)
-    for _,id in ipairs(Roster.list) do
+    for _,id in ipairs(Roster.all) do
         local h=Roster.get(id).hair
         if h and h.mesh==path then return true end
     end
     return false
 end
 local function is_roster_face(path)
-    for _,id in ipairs(Roster.list) do if Roster.get(id).face==path then return true end end
+    for _,id in ipairs(Roster.all) do if Roster.get(id).face==path then return true end end
     return false
 end
 -- SBHair's kept look h back, only while it wears a roster row's hair: a hair the game put on since stays. Raises when

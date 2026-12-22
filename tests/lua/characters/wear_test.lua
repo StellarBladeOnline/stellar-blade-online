@@ -1706,6 +1706,23 @@ w.c.event()
 wears(w,TACHY)
 ok=w.c.off()
 assert(ok and w.eve.Mesh.SkeletalMesh==w.assets[OWN],'EVE\'s look is what SB dressed last: off gives it back')
+-- A suit row (Raven in EVE's suits): SB's second dress within GRACE leaves her head on Mesh_Face. It is never read as
+-- EVE's own face, so off gives EVE's back.
+w=bunny_world()
+w.online=true
+w.c.put('raven_47')
+w.eve=nil
+tick(w)
+w.eve_new()
+tick(w,0.2)
+w.c.event()
+wears(w,BUNNY)
+w.eve.Mesh.SkeletalMesh=w.assets[OWN]
+w.c.event()
+wears(w,BUNNY)
+assert(w.file:match('^[^\t]*\t[^\t]*\t([^\t]*)')==FACE,'EVE\'s face in the file: '..w.file:sub(1,300))
+w.c.off()
+own_look(w)
 -- Three loads in 9 s, SB dressing each new EVE twice: one re-put per SB event, no stop line, no realm look 0.
 w=world()
 w.assets[SUIT_A]=obj(SUIT_A)
