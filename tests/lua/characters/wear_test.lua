@@ -1509,6 +1509,23 @@ do
         and path(p.eve.Mesh)==OWN,'off under plan C: the sword shown, nothing else written, the file kept')
     owns=false
     assert(p.c.worn()==nil,'Online: this wear\'s own answer')
+    -- A character picked in Online whose files come in after Online was left: plan C owns that EVE, so she does not go
+    -- on, nothing is written and nothing waits for the next Online save.
+    p=async(bunny_world())
+    owns,id,p.file=false,nil,nil
+    p.plan_c=function() return owns,id end
+    p.c=p.new()
+    assert(p.c.put('raven_47') and p.c.loading()=='raven_47')
+    owns=true
+    p.eve=nil
+    p.eve_new()
+    p.land()
+    p.c.frame()
+    own_look(p)
+    assert(p.file==nil and p.c.loading()==nil,'dropped, sbo-character.txt not written')
+    owns=false
+    p.c.frame()
+    own_look(p)
 end
 -- A cutscene sends the row aside: the sword shown at the next frame.
 w.status='theater=SBTheater'
