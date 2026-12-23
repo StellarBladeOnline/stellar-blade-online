@@ -216,7 +216,7 @@ with tempfile.TemporaryDirectory() as tmp:
                  for name in ('dawn', 'dusk', 'eclipse', 'abyss', 'void', 'extinction', 'squad')),
                # The arrival movie's title (tools/arrival_title.ps1's pictures).
                *(f'Scripts/online/arrival/ui/title/{name}.png'
-                 for name in ('S', 'T', 'E', 'L', 'A', 'R', 'B', 'D', 'upper', 'lower')),
+                 for name in ('S', 'T', 'E', 'L', 'A', 'R', 'B', 'L2', 'A2', 'D', 'E2', 'upper', 'lower')),
                # Stellar Closet's glyphs (tools/closet_icons/render.py's PNGs).
                *(f'Scripts/closet/ui/icons/{name}.png'
                  for name in ('band', 'belt', 'body', 'bottoms', 'bra', 'bracelet', 'camera_free', 'camera_region',

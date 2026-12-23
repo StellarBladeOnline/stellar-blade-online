@@ -112,7 +112,7 @@ assert(own[1].s==W.skip and own.icons[1].on); k.no_part=nil; k.go(0.25); assert(
 -- the title between the bars, for its seconds alone, its pictures one a frame before it
 local function title() -- What it reads: the letters or the halves seen, or its plain text.
     local v,s=k.views[G.name],''
-    for _,w in ipairs(v.back) do if w.o.on then s=s..w.o.t end end
+    for _,w in ipairs(v.back) do if w.o.on then s=s..w.o.t:sub(1,1) end end
     return s,v.plain.s
 end
 local PICTURES=require('online.arrival.ui.title.motion').PICTURES
@@ -212,8 +212,8 @@ assert(screen()=='arrival: the name in 2 s, the end after 30 s or by the skip')
 assert(M.open_screen()==M.arrival and kit_holder==G.hint and kit_input and kit_alone and kit_shown[G.hint])
 loops[1].f(); assert(from==47 and to==51 and earth,"the title's cut over Earth")
 assert(#asked==1 and asked[1]:find('\\Scripts\\online\\arrival\\ui\\title\\S.png',1,true),'the first frame, the first picture')
-for _=1,12 do loops[1].f() end
-assert(#asked==10); pass(2.1); assert(kit_shown[G.name] and kit_views[G.name].plain.s=='','the title over it')
+for _=1,15 do loops[1].f() end
+assert(#asked==13); pass(2.1); assert(kit_shown[G.name] and kit_views[G.name].plain.s=='','the title over it')
 local ok,why=M.commands.arrival('screen'); assert(not ok and why=='the movie is on',why)
 key('F5'); assert(M.arrival.is_open(),'menu_key does not end the movie')
 key('RETURN'); key('RIGHT_MOUSE_BUTTON'); key('RIGHT_MOUSE_BUTTON'); assert(M.arrival.is_open(),'nor Enter')

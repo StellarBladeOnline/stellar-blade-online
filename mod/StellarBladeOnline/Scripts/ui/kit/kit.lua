@@ -135,7 +135,7 @@ for _,class in ipairs({'/Script/Engine.PlayerController',STATICS,WIDGETS,LANGUAG
     CLASSES[#CLASSES+1]=class
 end
 -- Text styles: font and size in layout units (UI-DESIGN 3.2's typography).
-local STYLES={splash={'Bold',130},display={'Bold',78},title={'Bold',56},item={'Bold',40},name={'Bold',36},hint={'Bold',30},body={'Mideum',34},
+local STYLES={splash={'FZSHANGYTJW',130},display={'Bold',78},title={'Bold',56},item={'Bold',40},name={'Bold',36},hint={'Bold',30},body={'Mideum',34},
     status={'Mideum',30},head={'Mideum',28},num={'AGENCYB',30},label={'FZSHANGYTJW',30}}
 local VISIBLE,COLLAPSED,SELF_HIT=0,1,4 -- ESlateVisibility: hit, none, children only.
 -- Row height; tween seconds; slide units; rebuilds in a row for a root that left the viewport, then off; units an

@@ -11,7 +11,7 @@ local function seen(t)
     local p,n=Motion.at(t),{halves=0,letters='',signs=0,bars=0,lines=0,slash=0}
     for i,r in ipairs(p.back) do
         if r.a>0 and i<=6 then n.halves=n.halves+1 end
-        if r.a>0 and i>6 then n.letters=n.letters..r.picture end
+        if r.a>0 and i>6 then n.letters=n.letters..r.picture:sub(1,1) end
     end
     for _,r in ipairs(p.online) do if r.a>0 then n.signs=n.signs+1 end end
     for i,r in ipairs(p.front) do
@@ -34,12 +34,12 @@ assert(seen(0.99).signs==0 and seen(1.01).signs==1 and seen(1.3).signs==6)
 local _,p=seen(1.75); assert(word(p)=='ONLINE','it is right after 0.45 s'); _,p=seen(1.2); assert(word(p)~='ONLINE')
 -- a letter comes from the front to its place, the two halves stand where the letters were
 local far,close=Motion.at(0.02).back[7],Motion.at(0.45).back[7]
-assert(far.w>4*close.w and far.a<close.a and close.a==1); assert(math.abs(close.x+close.w/2-1920-(92.8-1272.5)*1.009)<3)
+assert(far.w>4*close.w and far.a<close.a and close.a==1); assert(math.abs(close.x+close.w/2-1920-(120.5-1379.5)*1.009)<3)
 local white=Motion.at(1.9).back
 near(white[5].x+white[5].w/2,1920); near(white[5].y,white[6].y,'whole'); near(white[5].x,white[6].x,'whole')
 -- the slash: from the left over the line, then the halves lie apart along it, at 2.5 whole again
 n,p=seen(1.93); assert(n.slash==0)
-n,p=seen(1.985); assert(n.slash==2); near(p.front[11].w,2300); near(p.front[11].x,-380); assert(p.front[11].turn<-3)
+n,p=seen(1.985); assert(n.slash==2); near(p.front[11].w,2300); near(p.front[11].x,-380); near(p.front[11].turn,-math.deg(math.atan(0.46*232,2759)),'along the cut')
 n,p=seen(2.3)
 local dx,dy=p.back[5].x-p.back[6].x,p.back[5].y-p.back[6].y
 assert(dx>180 and dy<-50 and n.slash==2,'the upper one to the right and up')
@@ -68,16 +68,16 @@ end
 -- as filmed: the prototype's motion at 2.3 s and 3.8 s, with the letters' sizes of 23 December 2026
 local function filmed(r,x,y,w,h,turn) near(r.x,x) near(r.y,y) near(r.w,w) near(r.h,h) near(r.turn,turn) end
 local at=Motion.at(2.3).back
-filmed(at[1],664.13,800.82,2662.07,308.57,0); filmed(at[5],684.13,802.82,2662.07,308.57,0)
+filmed(at[1],552.21,833.77,2885.91,242.67,0); filmed(at[5],572.21,835.77,2885.91,242.67,0)
 at=Motion.at(3.8)
-filmed(at.back[7],-949.64,580.24,525.52,738.22,-4.66); filmed(at.back[18],4229.16,506.09,557.00,917.96,-5.18)
-near(at.back[7].a,0.524); near(at.online[6].x,2934.80); near(at.online[6].y,1388.38); near(at.online[6].a,0.238)
+filmed(at.back[7],-1163.67,659.07,603.09,580.57,-4.66); filmed(at.back[18],4123.38,604.11,989.53,721.92,-5.18)
+near(at.back[7].a,0.524); near(at.online[6].x,3035.96); near(at.online[6].y,1328.38); near(at.online[6].a,0.238)
 
 -- its return: it builds up out of the dark letter by letter, whole at BUILT and until AWAY, then less and less of it
-local function bright(t) -- The white halves and letters, by opacity and width.
+local function bright(t) -- The white halves and letters, by opacity and width: 1 is all of the halves or all letters.
     local q,sum=Motion.back(t),0
-    for i,r in ipairs(q.back) do if i>=5 then sum=sum+r.a*(i<=6 and r.w/2 or r.w) end end
-    return sum/2545
+    for i,r in ipairs(q.back) do if i>=5 then sum=sum+r.a*(i<=6 and r.w/2/2759 or r.w/(7*241+5*318)) end end
+    return sum
 end
 local function mean(from,to) local sum=0 for k=0,59 do sum=sum+bright(from+(to-from)*k/60)/60 end return sum end
 local quarter,was=Motion.BUILT/4,-1

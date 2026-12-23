@@ -230,12 +230,13 @@ beat of half a second:
 | 63.8 | The name is whole, on a hit of the music |
 | 65.8 | The letters shimmer, flicker and drop out one by one while the picture comes. They are gone at 68.7 |
 
-- **Pictures.** The letters of STELLAR BLADE and the two halves of the line are ten pictures, white on alpha. A text
+- **Pictures.** The letters of STELLAR BLADE and the two halves of the line are 13 pictures, white on alpha. A text
   that changes its size has each sign drawn anew in each frame. ONLINE is text, because its size stays. The pictures are in
   `assets/sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/online/arrival/ui/title/` through Git LFS and ship
-  in the mod's folder. `tools/arrival_title.ps1` draws them with Rajdhani Bold, the font of the game's own menus. It is
-  under the SIL Open Font License 1.1. The script needs the font's file, which this repository does not hold. It prints
-  the numbers that `motion.lua` needs.
+  in the mod's folder. `tools/arrival_title.ps1` draws them in
+  FZShangYiTiS (`FZSHANGYTJW`), the font of the logo in the game's title menu, with the sizes and places of that logo. The
+  font is Founder's and comes with the game. The script needs its file, which this repository does not hold. It prints the
+  numbers that `motion.lua` needs. ONLINE is in the same font, from the game.
 - **Loading.** The pictures are read one a frame while the movie loads under black. `sbo arrival screen` reads them in the first
   frames before the title.
 - **Without them.** When a picture is missing or not in at second 47, the name stands in the middle as plain text for

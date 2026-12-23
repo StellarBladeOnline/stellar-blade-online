@@ -15,15 +15,17 @@ local Motion={LAST=4.05, -- s: how long the title shows.
     BACK=10.1, -- s: how long its return shows.
     BUILT=5.23, -- s of the return: it is whole.
     AWAY=7.23, -- s of the return: it starts to go.
-    PICTURES={'S','T','E','L','A','R','B','D','upper','lower'}} -- The files beside each other, in the order they load.
-local W,H=2545,295 -- The line's picture.
--- A letter, the width of its picture and its centre in the line, 12 px left of its place there, as in the film.
-local LETTERS={{'S',210,92.8},{'T',201,299.8},{'E',179,491.3},{'L',180,672.3},{'L',180,853.7},{'A',242,1066.0},
-    {'R',213,1294.8},{'B',207,1616.5},{'L',180,1811.5},{'A',242,2023.8},{'D',206,2249.3},{'E',179,2443.5}}
+    PICTURES={'S','T','E','L','A','R','B','L2','A2','D','E2','upper','lower'}} -- The files beside each other, in the order they load.
+local W,H=2759,232 -- The line's picture.
+-- A letter's picture, its width and its centre in the line. BLADE is larger than STELLAR, as in the game's logo: the
+-- letters of both words have a picture for each size.
+local LETTERS={{'S',241,120.5},{'T',241,298.7},{'E',241,475.1},{'L',241,659.7},
+    {'L',241,842.7},{'A',241,1017.4},{'R',241,1195.6},{'B',318,1515.6},
+    {'L2',318,1796.4},{'A2',318,2057.2},{'D',318,2322.8},{'E2',318,2600.5}}
 local STELLAR=7 -- Its letters, the first of LETTERS.
-local ONLINE={90,94,73,42,94,78} -- The widths of its signs.
+local ONLINE={142,142,145,48,142,145} -- The widths of its signs.
 local SIGNS='SBLADERXON0174#/<>=+' -- What they are before they are right, and in a glitch.
-local LINE_Y,ONLINE_Y=985,1275 -- The middle of each line on a screen of 3840 by 2160.
+local LINE_Y,ONLINE_Y=985,1215 -- The middle of each line on a screen of 3840 by 2160.
 local SLANT=-math.deg(math.atan(0.46*H,W)) -- The cut through the two pictures.
 local WHITE,GOLD={R=1,G=1,B=1},{R=0.73,G=0.49,B=0.16}
 local SIDES={{-1,{R=1,G=0.02,B=0.12}},{1,{R=0,G=0.85,B=1}},{0,WHITE}} -- The line's three: left, right, on its place.
@@ -35,7 +37,7 @@ do
     for i,w in ipairs(ONLINE) do
         w=w*1.083
         SIGN_X[i]=x+w/2
-        x=x+w+(i<#ONLINE and 105 or 0)
+        x=x+w+(i<#ONLINE and 75 or 0)
     end
     HALF=x/2
     for i in ipairs(ONLINE) do SIGN_X[i]=SIGN_X[i]-HALF end
