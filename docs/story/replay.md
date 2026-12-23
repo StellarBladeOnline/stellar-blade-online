@@ -49,19 +49,19 @@ together again.
 ## What the replay save holds
 
 `native/src/story/replay/replay.h` builds it from the bytes of the coop save. The map, the camp, EVE's place and the
-quest come from the mission's row in `native/src/story/replay/starts.h`. Missions 1, 2, 3, 5, 8, 10 and 11 have a row so far.
+quest come from the mission's row in `native/src/story/replay/starts.h`. Missions 1, 2, 3, 5, 7, 8, 10 and 11 have a row so far.
 A mission without a row has no start: nothing is built for it.
 
 | Part | In the replay save |
 |---|---|
 | Outfits, weapons, skills, gears, items, difficulty, New Game+ count | As in the source |
-| Zones, quests, play records, achievements and story flags | Left out |
+| Zones, quests, play records, achievements and story flags | Left out. A mission that starts past its quest's first step holds that quest ([The quest](#the-quest)) |
 | The skill menu's three tutorials (`Ach_UT_SkillUnlock_JustEvade_Complete`, `_Blink_Complete`, `_Repulse_Complete`) and the first camp's guide (`Ach_Guide_AcqSkill_JustEvade1`) | Done |
 | The hair salon's button in the equipment menu (`Ach_LV_Quest_Sub_031_Complete_Maintain`, `Ach_Equip_OpenFinishHair`), on the Online save only | Done |
 | `EQ_DED_Item_CraneAccessKey`, `EQ_Item_IED` | Left out, since conditions of the area test them |
-| What the story has given EVE by then (a row's `modes`) | Added when she lacks it, for the mission only. Mission 5: the rifle. Mission 8: rifle, burst, tachy and double jump |
-| Map and camp | Mission 1: `F02`, `DED10_EnvS_158`. Missions 2 and 3: `F02`, `DED20_EnvS_166`. Mission 5: `E05_GreatDesert_P`, `WLB_40_EnvS_002`. Mission 8: `E05_GreatDesert_P`, `WLB_10_EnvS_050`. Mission 10: `B07`, `SE_01_EnvS_049`. Mission 11: `B07`, `SE_07_EnvS_076` |
-| EVE's place | Mission 1: the landing spot of Eidos 7. Missions 2 and 3: where she leaves the monorail in Eidos 7. Mission 5: the Great Desert, before the tunnel into Matrix 11. Mission 8: the Tetrapod in the Great Desert. Mission 10: the way into Spire 4, where the story brings her. Mission 11: the cargo lift of Spire 4 |
+| What the story has given EVE by then (a row's `modes`) | Added when she lacks it, for the mission only. Mission 5: the rifle. Mission 7: rifle and burst. Mission 8: rifle, burst, tachy and double jump |
+| Map and camp | Mission 1: `F02`, `DED10_EnvS_158`. Missions 2 and 3: `F02`, `DED20_EnvS_166`. Mission 5: `E05_GreatDesert_P`, `WLB_40_EnvS_002`. Mission 7: `Matrix_XI`, `ME_06_EnvS_021`. Mission 8: `E05_GreatDesert_P`, `WLB_10_EnvS_050`. Mission 10: `B07`, `SE_01_EnvS_049`. Mission 11: `B07`, `SE_07_EnvS_076` |
+| EVE's place | Mission 1: the landing spot of Eidos 7. Missions 2 and 3: where she leaves the monorail in Eidos 7. Mission 5: the Great Desert, before the tunnel into Matrix 11. Mission 7: behind the sewer of Matrix 11. Mission 8: the Tetrapod in the Great Desert. Mission 10: the way into Spire 4, where the story brings her. Mission 11: the cargo lift of Spire 4 |
 
 | Mode | Mark written as done | Skills and items added |
 |---|---|---|
@@ -118,7 +118,7 @@ the DLL. Nothing is written in these cases.
 
 ## The quest
 
-The save holds no quest, so the game starts with none. On coop slot 5, with the mark of a replay save, the game thread
+Most starts hold no quest, so the game begins with none. On coop slot 5, with the mark of a replay save, the game thread
 looks every 250 ms. It does the same on the Online save while a mission's start is the save in play. It acquires the
 quest of that mission's row through the function the game's own zone events use. It does so once these held for a second:
 EVE plays in a zone of the table below, no scene plays, no menu or photo mode pauses the world, the quest is not held.
@@ -131,12 +131,19 @@ save's quest is always mission 1's.
 | 1 | `Quest_Epic_02` (ID 15) | Any zone whose name starts with `Zone_DED` |
 | 2, 3 | `Quest_Epic_02` (ID 15) | `Zone_DED20` |
 | 5 | `Quest_Epic_06` (ID 19) | `Zone_WLB_40` |
+| 7 | `Quest_Epic_06` (ID 19) | Never: the start holds it at step 2 of 3 |
 | 8 | `Quest_Epic_08` (ID 21) | Never: the first scene at the Tetrapod gives it. She starts inside its trigger |
 | 10 | `Quest_Epic_10` (ID 23) | Never: a trigger of `Zone_SE_01` gives it |
 | 11 | `Quest_Epic_10` (ID 23) | `Zone_SE_07`. She starts past mission 10's trigger |
 
-A row without a zone is never asked for: the mission's own zone gives the quest. The game thread asks once for each stay
-in the world. A load or the title ends a stay. `sbo off` and a fault in this part end it until the game restarts.
+A row without a zone is never asked for: the mission's own zone gives the quest or the start holds it. The game thread
+asks once for each stay in the world. A load or the title ends a stay. `sbo off` and a fault in this part end it until
+the game restarts.
+
+The game starts a quest at its first step only. A mission that begins later gets its quest written into the save, as the
+game saves a running one (`running()` in `replay.h`). Every step is listed in its order: those before hers done, hers
+running, the later ones without tasks. The game makes only what is listed and does not complain about a missing step.
+The quest's marker begins at the start of its path, so it can point behind her at first.
 
 A save that holds `Quest_Epic_01` (ID 14), finished or not, is not a replay save, whatever the mark says. A new game
 started in slot 5 is the usual case, since the mark stays beside it. The quest is not asked for there (`quest=other`)

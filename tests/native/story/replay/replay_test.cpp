@@ -6,8 +6,9 @@
 // camp and place set, every size and count fixed and the rest byte for byte. The expected save is written here from its
 // parts, not with the header's code. Eidos 7's two saves also keep the size and the checksum they had before their
 // start came from starts.h. Another row gives its own map, camp and place. A mission without a row gives nothing. A row
-// with modes adds their marks, the skills she lacks and the rifle's bullets. Nothing else changes. Then each refusal
-// with its word, and the read-back check on results with one wrong byte. No save of a player is in here.
+// with modes adds their marks, the skills she lacks and the rifle's bullets. A row past its quest's first step holds
+// the quest with every step in its order. Nothing else changes. Then each refusal with its word, and the read-back
+// check on results with one wrong byte. No save of a player is in here.
 #include "story/replay/replay.h"
 
 #include <cassert>
@@ -53,9 +54,51 @@ const std::vector<std::string> kObtained{"HP_Potion", "BS_56"};
 const std::string kItems = items({kGear, kPotion}, kObtained);
 std::string replayed(const std::string &map, const std::string &camp, const std::string &place, const std::string &turn,
                      const std::string &list, const std::string &held_items = kItems,
-                     const std::string &skills = kSkills) {
-  return wrap(gvas(kStart + actors(place, turn, place, turn, camp) + held_items + skills + list + strings(map, camp) +
-                   kSnapshot));
+                     const std::string &skills = kSkills, const std::string &quest = "") {
+  return wrap(gvas(kStart + actors(place, turn, place, turn, camp) + quest + held_items + skills + list +
+                   strings(map, camp) + kSnapshot));
+}
+// The quest a start holds, as a released-game save holds a running one: its steps S_M01 and on, those before `now`
+// done.
+std::string structs(const std::string &name, const std::string &of, int32_t count, const std::string &all) {
+  return tag(name, "ArrayProperty", fs("StructProperty"), i32(count) + raw(name, of, all));
+}
+std::string whole(const std::string &name, int32_t n) { return tag(name, "IntProperty", "", i32(n)); }
+std::string held_quest(const std::string &quest, int steps, int now) {
+  const std::string no_map = i32(0) + i32(0), names = fs("NameProperty"), numbers = fs("IntProperty");
+  std::string all;
+  for (int n = 1; n <= steps; ++n) {
+    const std::string step = quest + "_M0" + std::to_string(n), state = n < now ? "Complete" : "Progress";
+    const std::string task =
+        name_prop("TaskAlias", step + "_T01") + whole("CurrentValue", n < now ? 1 : 0) +
+        tag("TaskState", "ByteProperty", fs("ESBQuestTaskState"), fs("ESBQuestTaskState_" + state)) +
+        whole("CompleteOrder", -1) + tag("CustomIntMap", "MapProperty", names + numbers, no_map) +
+        tag("CustomFloatMap", "MapProperty", names + fs("FloatProperty"), no_map) +
+        tag("ChildTaskAliasList", "ArrayProperty", names, i32(0)) + kNone;
+    all += name_prop("TaskGroupAlias", step) +
+           tag("TaskGroupState", "ByteProperty", fs("ESBQuestTaskGroupState"),
+               fs("TaskGroup_" + (n > now ? "None" : state))) +
+           tag("TaskValueMap", "MapProperty", numbers + numbers, no_map);
+    if (n > now)
+      all += structs("TaskInfoList", "SBSaveGameData_QuestTaskInfo", 0, "") +
+             names_map("AllChildTaskList", "StructProperty", 0, "");
+    else
+      all += structs("TaskInfoList", "SBSaveGameData_QuestTaskInfo", 1,
+                     structs("TaskList", "SBSaveGameData_QuestTask", 1, task) + kNone) +
+             names_map("AllChildTaskList", "StructProperty", 1, fs(step + "_T01") + task);
+    all += whole("PathIndex", 0) + whole("PathNodeIndex", 0) + kNone;
+  }
+  const int64_t ticks = 639334944000000000;
+  const std::string entry =
+      name_prop("QuestAlias", quest) + whole("QuestState", 1) +
+      structs("QuestTaskGroupList", "SBSaveGameData_QuestTaskGroup", steps, all) + whole("PathIndex", 0) +
+      whole("PathNodeIndex", 0) +
+      tag("LastUpdateTimestamp", "Int64Property", "", std::string(reinterpret_cast<const char *>(&ticks), 8)) + kNone;
+  return names_map("DataMap_SBQuest", "StructProperty", 1,
+                   fs("Quest") + structs("ProgressQuestList", "SBSaveGameData_QuestObject", 1, entry) +
+                       structs("CompleteQuestList", "SBSaveGameData_QuestObject", 0, "") +
+                       structs("FailedQuestList", "SBSaveGameData_QuestObject", 0, "") +
+                       tag("TrackingQuestAliases", "ArrayProperty", names, i32(1) + fs(quest)) + kNone);
 }
 // The skill map as a save of the game holds it: a list of names.
 std::string learned(const std::vector<std::string> &skills) {
@@ -156,7 +199,7 @@ int main() {
     assert(s.mission >= 1 && s.mission <= 15 && rp::start_of(s.mission) == &s);
   for (int mission : {-1, 0, 16})
     assert(!rp::start_of(mission));
-  assert(rp::starts_line() == "mission_starts=111010010110000"); // The rows as Lua reads them.
+  assert(rp::starts_line() == "mission_starts=111010110110000"); // The rows as Lua reads them.
   std::string none = "left over";
   assert(rp::build(nullptr, source, none, done, true) == &rp::kNoStart && none.empty());
   // Another row's map, camp and place, also over a save that holds Eidos 7's.
@@ -199,19 +242,42 @@ int main() {
   armed(rp::kRifle, story(items({bullets(9, 9, "Bullet_Missile"), kPotion}, kObtained), learned({"Blaze1"})),
         items({bullets(9, 9, "Bullet_Missile"), kPotion, bullets(30, 30)}, kObtained), with_skills({"Blaze1"}, 1));
 
-  // Each mission's start on the Online save: its row's map, camp, place, yaw and modes, the salon's entries and no
-  // quest.
+  // A quest the start holds: every step of it, at the first, a middle and the last one. It takes the place of the
+  // save's quests. A save with no quests and no achievements gets both before its closing None.
+  for (int now = 1; now <= 3; ++now) {
+    const rp::Start start{7, "XI_Made", "Camp_1", {1, 2, 3}, 4, nullptr, 19, 0, {"Quest_Made", 3, now}};
+    std::string with, again;
+    assert(!rp::build(&start, source, with, done, true));
+    assert(with == replayed("XI_Made", "Camp_1", mode_place, mode_turn, kOnline, kItems, kSkills,
+                            held_quest("Quest_Made", 3, now)));
+    assert(!rp::build(&start, with, again, done, true) && again == with && done.left_out.empty());
+    assert(!rp::build(&start, wrap(gvas(kOldActors + kOldItems + kOldStrings)), with, done, true));
+    const std::string tail = kOnline + held_quest("Quest_Made", 3, now) + kNone + i32(0);
+    assert(with.compare(with.size() - 4 - tail.size(), tail.size(), tail) == 0);
+    assert(!rp::build(&start, with, again, done, true) && again == with && done.left_out.empty());
+    assert(rp::build(&start, wrap(gvas(kOldActors + kQuests + kQuests + kOldItems + kOldStrings)), with, done, true) ==
+           &rp::kTwice);
+  }
+  // A row asks for its quest, or the mission gives it, or the start holds it. Never two of them.
+  for (const rp::Start &s : rp::kStarts)
+    assert(!s.written.name || (!s.zone && s.written.now >= 1 && s.written.now <= s.written.steps));
+
+  // Each mission's start on the Online save: its row's map, camp, place, yaw and modes, the salon's entries. No quest
+  // but the one its row holds.
   struct Begins {
     int mission;
     const char *map, *camp;
     float x, y, z, yaw;
     unsigned modes = 0;
+    std::string quest = "";
   };
   const std::string saved = story(kOldItems, learned({"JustEvade1"}));
   for (const Begins &b :
        {Begins{2, "F02", "DED20_EnvS_166", 32409, -18635, 20721, 84.37499f},
         Begins{3, "F02", "DED20_EnvS_166", 32409, -18635, 20721, 84.37499f},
         Begins{5, "E05_GreatDesert_P", "WLB_40_EnvS_002", 11690.321f, 33577.133f, -19140.055f, -90.00012f, rp::kRifle},
+        Begins{7, "Matrix_XI", "ME_06_EnvS_021", 104730, -106800, -26303, -67.49995f, rp::kRifle | rp::kBurst,
+               held_quest("Quest_Epic_06", 3, 2)},
         Begins{8, "E05_GreatDesert_P", "WLB_10_EnvS_050", 41404.06f, -19094.875f, -19952.912f, -34.81776f,
                rp::kRifle | rp::kBurst | rp::kTachy | rp::kDoubleJump},
         Begins{10, "B07", "SE_01_EnvS_049", 13640.344f, -25483.516f, 4870.058f, 177.1877f},
@@ -219,7 +285,7 @@ int main() {
     std::string online, again;
     assert(!rp::build(rp::start_of(b.mission), saved, online, done, true));
     assert(online == replayed(b.map, b.camp, f3(b.x, b.y, b.z), f3(0, b.yaw, 0), online_list(b.modes),
-                              b.modes & rp::kRifle ? kLoaded : kItems, with_skills({"JustEvade1"}, b.modes)));
+                              b.modes & rp::kRifle ? kLoaded : kItems, with_skills({"JustEvade1"}, b.modes), b.quest));
     assert(!rp::build(rp::start_of(b.mission), online, again, done, true) && again == online && done.left_out.empty());
   }
 

@@ -17,14 +17,21 @@ constexpr int kMissions = 15; // In story/escalation/missions.h's order, as its 
 // What the story has given EVE by a mission. replay.h writes it into the start when the character lacks it. The hub is
 // written from the character's own record, so it does not stay with her.
 enum Mode : unsigned { kRifle = 1, kBurst = 2, kTachy = 4, kDoubleJump = 8 };
+// The quest a start holds already, with the story's earlier steps behind it. replay.h's running() writes it. Each step
+// is a task group <name>_M01, _M02 and so on with one task <group>_T01.
+struct Written {
+  const char *name = nullptr; // Its QuestTable row, null for none.
+  int steps = 0, now = 0;     // How many steps it has. The one she is at: those before it are done.
+};
 struct Start {
   int mission;            // 1 to kMissions.
   const char *map, *camp; // The save's MapName, the level of a WorldTable row. Its camp, a ZoneEnvSpawnTable row.
   float place[3], yaw;    // Where EVE stands (cm) and her yaw (degrees).
   const char *zone;       // The start of the name of each zone in which the quest is asked for. Null: never asked for,
-                          // the mission's own zone gives it.
+                          // the mission's own zone gives it or the start holds it (written).
   uint32_t quest;         // Its ID in QuestTable.
   unsigned modes = 0;     // The Mode bits it needs.
+  Written written = {};   // The same quest, when the start holds it.
 };
 inline constexpr Start kStarts[] = {
     // Eidos 7. The camp and the place are those a first-run save holds there: CampEnvSpawnAlias DED10_EnvS_158, and the
@@ -50,6 +57,20 @@ inline constexpr Start kStarts[] = {
      "Zone_WLB_40",
      19,
      kRifle},
+    // Matrix 11, behind the sewer. The camp ME_06_EnvS_021 is the save point there. The place and yaw are those of
+    // its TargetCamp ME06_Camp_02_SV in Matrix_XI_LD_Respawn. Quest_Epic_06 is at its second step of three here
+    // (QuestTable 19, QuestTaskGroupTable Quest_Epic_06_M01 to M03): she entered Matrix 11 and has not reached
+    // ME_06_ZTrigger_024, where Tachy appears. The game starts a quest at its first step only, so the start holds it.
+    // By now the story has given her rifle and burst.
+    {7,
+     "Matrix_XI",
+     "ME_06_EnvS_021",
+     {104730.0f, -106800.0f, -26303.0f},
+     -67.49995f,
+     nullptr,
+     19,
+     kRifle | kBurst,
+     {"Quest_Epic_06", 3, 2}},
     // Great Desert, at the Tetrapod. The camp WLB_10_EnvS_050 is the save point there. The place and yaw are those of
     // TeleportPoint_WLBTetrapod in E05_LD_Respawn, inside the box of WLB_10_ZTrigger_010. That trigger plays
     // Dialogue_WLB10_FirstEnter while WLB_10_EnvS_104 is in its first state A (WLB_10_Condition_027). The scene gives
