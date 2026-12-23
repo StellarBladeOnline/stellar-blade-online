@@ -58,9 +58,10 @@ function Ground.world(at,floor,p)
     return {X=at.X+c*p.ahead-s*p.right,Y=at.Y+s*p.ahead+c*p.right,Z=floor+p.up},at.yaw+p.turn
 end
 
--- o: at() her place while her body stands, else nil (aria.lua's place), game (game.lua's, or a fake: load(part) an
+-- o: at() her place while her body stands, else nil (aria.lua's place), talking() true while her talk is open: the
+-- hologram is out of sight then, as it stood between the camera and her (seen in game, 22 December 2026), game (game.lua's, or a fake: load(part) an
 -- object, false while it loads or nil, start(at, p, got) the actor with its root, add(d, p, got) one more prop, same(d),
--- remove(d), sweep(path, mesh)), store (core/link.lua's), log(m).
+-- show(d, on) the hologram seen or not, remove(d), sweep(path, mesh)), store (core/link.lua's), log(m).
 function Ground.new(o)
     local self={}
     local d,left=nil,nil -- The actor, and the props it still waits for.
@@ -97,6 +98,13 @@ function Ground.new(o)
         end
         return got
     end
+    local function show()
+        local on=not o.talking()
+        if not d or not d.foe or d.shown==on then return end
+        d.shown=on
+        local ok,why=pcall(o.game.show,d,on)
+        if not ok then once('aria: her hologram: '..tostring(why)) end
+    end
     -- Every 250 ms, after sbo off too.
     function self.tick()
         if not swept then
@@ -111,6 +119,7 @@ function Ground.new(o)
             left={}
             for i,p in ipairs(Ground.PROPS) do left[i]=p end
         end
+        show()
         for i,p in ipairs(left) do
             local got=parts(p)
             if got then

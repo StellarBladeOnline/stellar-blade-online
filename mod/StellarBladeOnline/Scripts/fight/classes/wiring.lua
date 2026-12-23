@@ -637,8 +637,10 @@ aria=Aria.new({me=me,skel=require('core.skeleton_size'),
 local yard=nil -- trainer/ground/game.lua, loaded at its first prop: it reads the engine (UEHelpers).
 local function ground_game() yard=yard or require('fight.classes.trainer.ground.game') return yard end
 local ground=require('fight.classes.trainer.ground.ground').new({at=function() return aria.place() end,
+    talking=function() return talk.is_open() or talk.waiting()~=nil end,
     game={load=function(p) return ground_game().load(p) end,start=function(...) return ground_game().start(...) end,
         add=function(...) return ground_game().add(...) end,same=function(d) return ground_game().same(d) end,
+        show=function(...) return ground_game().show(...) end,
         remove=function(d) return ground_game().remove(d) end,sweep=function(...) return ground_game().sweep(...) end},
     store=M.link and M.link.store('sbo-class-trainer-ground.txt') or {load=function() end,save=function() end},
     log=log})

@@ -82,6 +82,11 @@ local function foe(d,p,got)
     hologram(c,got.look)
     hologram(w,got.look)
     c:SetVisibility(true,true)
+    d.foe,d.shown=c,true
+end
+-- The hologram with its weapon, seen or not.
+function Game.show(d,on)
+    assert(valid(d.foe),'its body is gone'):SetVisibility(on,true)
 end
 -- One more prop on d. Raises with nothing of it left.
 function Game.add(d,p,got)

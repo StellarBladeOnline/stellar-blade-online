@@ -173,7 +173,7 @@ colour.
 
 In SBO Xion a small training ground stands around Lieutenant Aria: a light post over her, a hologram of SB's common
 infected soldier on a projector plate, a crate with a case, a cabinet and an ammunition dispenser. Every part is a mesh of
-SB on one plain actor with no collision. The hologram is no SB character. It has no row and no AI, so it cannot fight,
+SB on one plain actor with no collision. The hologram is out of sight while her talk is open. It is no SB character. It has no row and no AI, so it cannot fight,
 die or reach a save. The ground stands while her body stands and goes with it, also at `sbo off`. Its parts load off the
 game thread, one prop a pass. A part that is late or missing is said once in the log and the others stand without it.
 

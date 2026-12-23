@@ -9,8 +9,8 @@ local Ground=require('fight.classes.trainer.ground.ground')
 local N=#Ground.PROPS
 local f
 local function fake()
-    f={logs={},made={},alive=0,at={X=0,Y=0,Z=90,yaw=0}}
-    f.ground=Ground.new({at=function() return f.at end,log=function(m) f.logs[#f.logs+1]=m end,
+    f={logs={},made={},shows={},alive=0,at={X=0,Y=0,Z=90,yaw=0}}
+    f.ground=Ground.new({at=function() return f.at end,talking=function() return f.talking end,log=function(m) f.logs[#f.logs+1]=m end,
         store={load=function() return f.kept end,save=function(p) f.kept=p end},
         game={load=function(x)
                 if f.slow then return false end
@@ -26,7 +26,9 @@ local function fake()
                 assert(d.path and got[p.parts[1].key])
                 if f.raise==p.key then error('no look',0) end
                 f.made[#f.made+1]=p.key
+                if p.key=='foe' then d.foe,d.shown=true,true end
             end,
+            show=function(d,on) if f.no_show then error('gone',0) end f.shows[#f.shows+1]=on end,
             same=function() return not f.travelled end,remove=function() f.alive=f.alive-1 end,
             sweep=function(path,mesh) f.swept=path..' '..mesh end}})
 end
@@ -38,6 +40,12 @@ fake(); f.at=nil; passes(5); assert(f.alive==0 and f.ground.status()=='training 
 fake(); passes(1); assert(#f.made==1 and f.made[1]==Ground.PROPS[1].key and f.kept=='Actor 1')
 passes(N-1); assert(#f.made==N and f.ground.status()=='training ground: here' and #f.logs==1)
 passes(20); assert(#f.made==N and f.alive==1)
+-- her talk: the hologram is out of sight while it is open, asked once each way, also when it comes in during one
+f.talking=true; passes(3); assert(#f.shows==1 and f.shows[1]==false)
+f.talking=nil; passes(3); assert(#f.shows==2 and f.shows[2]==true)
+fake(); f.talking=true; passes(N+2); assert(#f.shows==1 and f.shows[1]==false)
+f.talking=nil; f.no_show=true; passes(5); assert(#f.logs==2 and f.logs[2]=='aria: her hologram: gone')
+fake(); passes(N)
 -- gone with her body, back with it
 local at=f.at
 f.at=nil; passes(1); assert(f.alive==0 and f.kept=='')
