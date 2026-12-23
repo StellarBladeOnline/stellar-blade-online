@@ -135,7 +135,7 @@ for _,class in ipairs({'/Script/Engine.PlayerController',STATICS,WIDGETS,LANGUAG
     CLASSES[#CLASSES+1]=class
 end
 -- Text styles: font and size in layout units (UI-DESIGN 3.2's typography).
-local STYLES={display={'Bold',78},title={'Bold',56},item={'Bold',40},name={'Bold',36},hint={'Bold',30},body={'Mideum',34},
+local STYLES={splash={'Bold',130},display={'Bold',78},title={'Bold',56},item={'Bold',40},name={'Bold',36},hint={'Bold',30},body={'Mideum',34},
     status={'Mideum',30},head={'Mideum',28},num={'AGENCYB',30},label={'FZSHANGYTJW',30}}
 local VISIBLE,COLLAPSED,SELF_HIT=0,1,4 -- ESlateVisibility: hit, none, children only.
 -- Row height; tween seconds; slide units; rebuilds in a row for a root that left the viewport, then off; units an
@@ -172,6 +172,7 @@ function Ui.kit(opts)
     local store=opts.store or {save=function() end,load=function() end,clear=function() end}
     local self,order,by,cache,found={},{},{},{},{} -- cache: asset name to {o=, full=} or false (not in this build).
     local built,pending,off,said,hidden,swept,lost,holder=nil,nil,false,nil,false,false,0,nil
+    local only=nil -- alone(): the names of the groups that draw; nil: every group.
     local veiled=false -- veil(): the root collapsed under SB's black while the lobby gets ready.
     local pointing=false -- The holder asked for the mouse cursor (the guide's, input's mouse).
     local retaking=false -- The holder asked for the input to be taken again (input's again: the character creator's).
@@ -198,6 +199,7 @@ function Ui.kit(opts)
     end
     local function clamp(pct) return math.max(75,math.min(150,tonumber(pct) or 100))/100 end
     local scale=clamp(opts.scale)
+    local function drawn(def) return def.shown and (only==nil or only[def.name]==true) end
     -- A group's scale at ui_scale s (the current one unless said): 1 for a fixed group, else s up to its most.
     local function scale_of(p,s) return p.fixed and 1 or math.min(s or scale,p.most or math.huge) end
     -- A widget record ({o=, name=, slot=, v=its visibility as last set}): its object while it is still ours.
@@ -387,14 +389,19 @@ function Ui.kit(opts)
             if g.hit then w.v,w.on=VISIBLE,VISIBLE; w.o:SetVisibility(VISIBLE) end
         end
         -- An image by asset name (nil: flat colour; missing: none, never a white square): show(on), tint(c),
-        -- turn(degrees, clockwise) around pivot (its own size's fraction; its centre unless said), texture(t) and
-        -- move(x, y).
+        -- turn(degrees, clockwise) around pivot (its own size's fraction; its centre unless said), texture(t),
+        -- move(x, y) and size(width, height).
         function b.image(x,y,width,height,tex,tint,pivot)
             tint=tint or THEME.white
             local w=image(x,y,width,height,tex,tint,nil,false)
             if pivot then w.o:SetRenderTransformPivot(pivot) end
             local angle=0
             return {show=function(on) show_w(w,on) end,move=mover(w,x,y),
+                size=function(wide,high)
+                    if wide==width and high==height then return end
+                    width,height=wide,high
+                    upd(w,function() w.slot:SetSize({X=wide,Y=high}) end)
+                end,
                 tint=function(c) if c~=tint then tint=c; upd(w,function(x2) x2:SetColorAndOpacity(c) end) end end,
                 turn=function(a)
                     if a~=angle then angle=a; upd(w,function(x2) x2:SetRenderTransformAngle(a) end) end
@@ -620,7 +627,7 @@ function Ui.kit(opts)
             g.o:SetRenderTransformPivot(p.pivot or {X=0,Y=0})
             local s=scale_of(p)
             if s~=1 then g.o:SetRenderScale({X=s,Y=s}) end
-            g.v=def.shown and g.on or COLLAPSED
+            g.v=drawn(def) and g.on or COLLAPSED
             g.o:SetVisibility(g.v)
             if def.alpha then g.o:SetRenderOpacity(def.alpha) end
             n.groups[def.name]=g
@@ -919,6 +926,28 @@ function Ui.kit(opts)
             if r then built.root.v=v; r:SetVisibility(v) end
         end)
     end
+    -- Only the groups of names ({name=true, ...}) draw until alone(nil) (the arrival's movie): every other group is
+    -- collapsed. show() is remembered for them, so each comes back as it should be by then. A group outside the names
+    -- that takes the game's input ends it (the sanction card), so its screen is seen.
+    function self.alone(names)
+        if names==only then return end
+        only=names
+        if off or not built then return end
+        for _,def in ipairs(order) do
+            local g=built.groups[def.name]
+            local v=drawn(def) and g and g.on or COLLAPSED
+            if g and g.v~=v then
+                tweens[def.name]=nil
+                g.v=v
+                upd(g,function(x)
+                    x:SetVisibility(v)
+                    if v==COLLAPSED then return end
+                    x:SetRenderOpacity(def.alpha or 1)
+                    x:SetRenderTranslation({X=0,Y=0})
+                end)
+            end
+        end
+    end
     -- Shown or hidden; with now (the 1 ms loop's clock), the open tween (160 ms: a slide from the left with a
     -- flicker) or the close one (120 ms).
     function self.show(name,on,now)
@@ -927,7 +956,7 @@ function Ui.kit(opts)
         if not def or def.shown==on then return end
         def.shown=on
         local g=built and built.groups[name]
-        if not g or off then return end
+        if not g or off or (only and not only[name]) then return end -- alone()'s end shows it.
         tweens[name]=now and {at=now,open=on,flick=0} or nil
         if not on and now then return end
         g.v=on and g.on or COLLAPSED
@@ -1081,6 +1110,7 @@ function Ui.kit(opts)
     function self.input(on,who,mouse,again)
         if on==true then
             if off or not self.ready() or (inputting and holder==who) then return end
+            if only and not (who and only[who]) then self.alone(nil) end
             holder,pointing,retaking=who,mouse==true,mouse==true and again==true
             local g=who and built.groups[who]
             run(input_mode,true,g and g.field)

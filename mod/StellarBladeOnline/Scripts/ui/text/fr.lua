@@ -680,6 +680,7 @@ return {
         solo='L\'ascenseur ne marche que sur les sauvegardes coop.',
         failed='L\'ascenseur est revenu.',
         arrival='L\'ascenseur n\'a pas pu amener EVE dans sa cabine.'},
+    arrival={name='STELLAR BLADE ONLINE',skip='Passer',again='Appuyez encore pour passer'},
     tour={title='Le guide de Lily',lily='Lily',says='%s : %s',now='MAINTENANT',list='QUÊTES',done='Fait',
         start='Lancer le guide',resume='Reprendre le guide',skip='Passer le guide',
         skip_step='Passer cette étape',confirm_yes='Oui, passer',confirm_no='Non, continuer',

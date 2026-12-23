@@ -1051,6 +1051,7 @@ function builder(group)
         local g={set=function() end,tint=function() end,turn=function() end}
         g.move=function(x,y) g.x,g.y=x,y end
         g.show=function(on) g.on=on end
+        g.size=function(w,h) g.w,g.h=w,h end
         g.texture=function(t) g.t=t; return true end -- The guide's art.
         return g
     end
@@ -1140,7 +1141,7 @@ package.loaded['ui.kit.kit']={kit=function(opts)
             return opts.uidev~=nil and opts.uidev()==2
         end,
         lost=function() local who=kit_lost; kit_lost=nil; return who~=nil,who end,
-        move=function() end,fade=function() end,
+        move=function() end,fade=function() end,alone=function(names) kit_alone=names end,
         -- The emote wheel's (ui/kit/wheel.lua): the viewport, the mouse there (wh.mouse) and its centring.
         screen=function() return kit_ready and not kit_off and {w=3840,h=2160,s=0.5} or nil end,
         pointer=function() return wh.mouse[1],wh.mouse[2] end,
@@ -1218,7 +1219,7 @@ USAGE='Use: sbo puppet | host [public|friends|invitation|closed] | invite | list
     ..'menu [protocol|rewards|jukebox|settings]] | '
     ..'tiers [on|off|pay|force <1-3|boss>] | '
     ..'raid [status|list|go <tier>|leave|spot|zones|try <boss> <tier>|try off|gap <0|1|2|auto>] | '
-    ..'arrival [status|shot <1-13>|shot off] | tour [status|here] | '
+    ..'arrival [status|shot <1-13>|shot off|screen] | tour [status|here] | '
     ..'class [status|pick <name|none>|tool <1-3>|wheel|ready|band <a|b|c|auto>] | difficulty [status] | '
     ..'recruiter [off] | '
     ..'gift [send <item> [count]|take [n]] | '

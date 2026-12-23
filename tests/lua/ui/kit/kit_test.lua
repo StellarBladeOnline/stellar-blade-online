@@ -433,6 +433,27 @@ local chevron=textured('chevron')[1]
 assert(chevron and stores[chevron].last.SetRenderTransformPivot[1].Y==2 and stores[chevron].brush.Tiling==0)
 card.arrow.turn(90); assert(stores[chevron].last.SetRenderTransformAngle[1]==90)
 n=#calls; card.arrow.turn(90); assert(#calls==n)
+-- size: an image's box, on change only (the arrival's splash).
+card.arrow.size(40,8)
+assert(size(chevron)=='40x8')
+n=#calls; card.arrow.size(40,8); assert(#calls==n)
+-- alone: every other group collapsed at once, a show of one kept for the end, a tween of one dropped; at the end each
+-- group as it should be by then. A group outside the names that takes the game's input ends it.
+k.show('menu',true,clock); frame(0.05)
+k.alone({menu=true})
+assert(vis(groups[1])==1 and vis(menu_canvas)==4,'only the menu draws')
+frame(0.2); k.show('menu',false); k.show('card',false); k.show('card',true); n=#calls
+k.show('card',false); k.show('card',true); assert(vis(groups[1])==1 and #calls==n,'no engine call for a hidden one')
+k.alone(nil)
+assert(vis(groups[1])==3 and stores[groups[1]].last.SetRenderOpacity[1]==0.45 and vis(menu_canvas)==1,'as they were')
+n=#calls; k.alone(nil); assert(#calls==n)
+k.show('menu',true,clock); frame(0.05); k.alone({card=true}); frame(0.2)
+assert(vis(menu_canvas)==1); k.alone(nil)
+assert(vis(menu_canvas)==4 and ms.last.SetRenderOpacity[1]==1 and ms.last.SetRenderTranslation[1].X==0,'in full')
+k.show('menu',false)
+k.alone({card=true}); k.show('menu',true); k.input(true,'card'); assert(vis(menu_canvas)==1,'its own input')
+k.input(true,'menu'); assert(vis(menu_canvas)==4,'the input of another one ends it')
+k.input(false,'menu'); k.show('menu',false)
 -- project: a world point's view for partner.place, in layout units (the viewport's pixels over its DPI scale): the
 -- player's camera, the viewport read once a second, and the engine's projection; the field of view when the engine
 -- gives no point (behind the camera, or an out-table left empty), and from then on once it raises (said once, the kit

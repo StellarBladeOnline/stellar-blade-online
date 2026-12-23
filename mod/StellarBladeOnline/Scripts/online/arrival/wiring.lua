@@ -6,7 +6,9 @@
 -- only. A character that had Lily's intro (online.tour's M.tour.intro.seen()) is not new. main/pass.lua ticks M.arrival
 -- every 250 ms, after sbo off too. main/frame.lua runs its frame. main/base.lua's open_screen asks it for the keys.
 -- The movie does not start by itself yet. sbo arrival shot plays one of its shots (movie/shots.lua) with the movie's
--- camera (movie/camera.lua). A shot counts as an open screen and leaves the game its input, so the console still works.
+-- camera (movie/camera.lua) between the bars. A shot counts as an open screen and leaves the game its input, so the
+-- console still works. sbo arrival screen plays shot 10 with the movie's screen (ui/screen.lua): the splash, the skip
+-- hint and the input held. The screen is made at the first tick with the kit, before the kit's first build.
 return {
 uses={'online.entry','online.tour'},
 exports={'arrival'},
@@ -34,15 +36,50 @@ local function in_xion()
     local m=me()
     return m~=nil and m.map==MAP
 end
-M.arrival={is_open=camera.is_on,frame=camera.frame,close=camera.stop,stop=camera.stop,nav=function() end,
+local screen=nil
+local function movie() return screen~=nil and screen.is_open() end
+-- Everything down: the view to EVE, the bars, the splash and the hint gone, the input back.
+local function stop()
+    camera.stop()
+    if screen then screen.stop() end
+end
+M.arrival={is_open=function() return camera.is_on() or movie() end,stop=stop,
+    -- menu_key and View held: they end a held shot, never the movie.
+    close=function() if not movie() then stop() end end,
+    nav=function(word,mouse) if screen then screen.nav(word,mouse) end end,
+    frame=function()
+        camera.frame()
+        if screen then screen.frame() end
+    end,
     tick=function()
-        if camera.is_on() and (M.off or not in_xion()) then camera.stop() end
+        if not screen and M.kit then
+            screen=require('online.arrival.ui.screen').new({kit=M.kit,words=M.words,log=log,now=os.clock})
+        end
+        if M.arrival.is_open() and (M.off or not in_xion()) then stop() end
         camera.tick()
+        if not screen then return end
+        if movie() and not camera.is_on() then screen.stop() end -- Something else took the view.
+        screen.bars(camera.is_on())
+        screen.tick()
     end}
-return require('online.arrival.commands').new({mark=mark,id=id,off=camera.stop,shot=function(points)
+local function play(points)
     if not in_xion() then return nil,'EVE is not in SBO Xion' end
     if (M.open_screen() or M.arrival)~=M.arrival then return nil,'another screen of SBO is open' end
+    if movie() then return nil,'the movie is on' end
     return camera.play(points)
+end
+local Shots=require('online.arrival.movie.shots')
+return require('online.arrival.commands').new({mark=mark,id=id,off=stop,shot=function(points)
+    local ok,why=play(points)
+    if ok and screen then screen.bars(true) end
+    return ok,why
+end,screen=function(splash,last)
+    if not screen then return nil,'the UI is not up' end
+    local ok,why=play(Shots.LIST[10])
+    if not ok then return nil,why end
+    ok,why=screen.open({splash=splash,last=last,done=camera.stop})
+    if not ok then stop() end
+    return ok,why
 end})
 end,
 }

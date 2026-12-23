@@ -639,6 +639,7 @@ return {
         solo='يعمل المصعد مع حفظات اللعب التعاوني فقط.',
         failed='عاد المصعد.',
         arrival='تعذّر على المصعد إيصال EVE إلى مقصورته.'},
+    arrival={name='STELLAR BLADE ONLINE',skip='تخطٍّ',again='اضغط مرة أخرى للتخطي'},
     tour={title='دليل Lily',lily='Lily',says='%s: %s',now='الآن',list='المهام',done='تمّ',
         start='ابدئي الدليل',resume='تابعي الدليل',skip='تخطّي الدليل',
         skip_step='تخطّي هذه الخطوة',confirm_yes='نعم، تخطّي',confirm_no='لا، تابعي',

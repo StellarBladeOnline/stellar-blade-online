@@ -666,6 +666,7 @@ return {
         solo='Asansör yalnızca ortak oyun kayıtlarında çalışır.',
         failed='Asansör geri döndü.',
         arrival='Asansör EVE\'i kabinine getiremedi.'},
+    arrival={name='STELLAR BLADE ONLINE',skip='Atla',again='Atlamak için yeniden bas'},
     tour={title="Lily'nin rehberi",lily='Lily',says='%s: %s',now='ŞİMDİ',list='GÖREVLER',done='Bitti',
         start='Rehberi başlat',resume='Rehbere devam et',skip='Rehberi atla',
         skip_step='Bu adımı atla',confirm_yes='Evet, atla',confirm_no='Hayır, devam et',

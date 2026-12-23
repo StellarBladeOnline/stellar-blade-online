@@ -1,8 +1,8 @@
 # Arrival
 
 Module `online.arrival`. It is a new character's first way into SBO Xion on the Online save. The tests pass. Nothing of
-it has run in the game yet. The mark and the camera shots of the movie exist so far. The movie does not start by itself.
-EVE is not moved.
+it has run in the game yet. The mark, the camera shots and the movie's screen exist so far. The movie does not start by
+itself. EVE is not moved.
 
 ## Which character has had it
 
@@ -45,6 +45,27 @@ Shot 2 is left out: in the game it showed a fence.
 A path is a list of points with a time, a place, a turn and a field of view (`movie/shots.lua`). Between two points
 everything moves with a soft start and end. Two points at one time are a cut.
 
+## The screen
+
+`sbo arrival screen` plays shot 10 with the movie's screen over it. The splash starts at second 2. The screen ends by
+the skip, or by itself after 30 s.
+
+- **Bars.** Two black bars leave a picture of 2.39 to 1. On a screen wider than that there are none. A held shot has the
+  bars too.
+- **Splash.** It takes 4 s. The bars open. Two thin gold lines draw outwards from the middle. The name comes in between
+  them. One flash follows. Then everything fades and the bars come back. It is made of kit images and one kit text.
+- **Skip.** The hint shows at the bottom right from second 2 on, with the game's own glyph for Back: Esc, or B on a
+  controller. Pressed once, it reads "Press again to skip". Pressed again within 3 s, it skips. A click on the hint counts
+  as a press. Enter, A, `menu_key`, the right mouse button and a click elsewhere do nothing.
+- **Input.** The screen holds the game's input with the mouse cursor, so EVE does not move and the game's pause menu does
+  not open. The game is never paused. The input comes back 0.15 s after the end. `sbo off`, `sbo ui reset` and a map
+  change give it back at once. After a Lua reload the kit gives it back.
+- **SBO's own HUD.** While the bars show, no other group of SBO draws: no menu hint, no notice, no partner card, no quest
+  line (`kit.alone` in `ui/kit/kit.lua`). They come back as they should be by then. When the sanction card takes the
+  input, the movie ends and the card shows.
+
+The texts are in `ui/text` under `arrival`.
+
 ## Files
 
 | File in `mod/StellarBladeOnline/Scripts/online/arrival/` | What it does |
@@ -54,6 +75,7 @@ everything moves with a soft start and end. Two points at one time are a cut.
 | `movie/path.lua` | Where the camera is at a time, no engine call |
 | `movie/shots.lua` | The points of each shot |
 | `movie/camera.lua` | The camera: the view taken, moved each frame, given back |
+| `ui/screen.lua` | The bars, the splash, the skip hint and the input |
 | `wiring.lua` | Builds them and sets `M.arrival`, which `main/pass.lua` ticks, `main/frame.lua` runs each frame and `main/base.lua` asks for the keys |
 
 ## Tests
@@ -62,5 +84,7 @@ everything moves with a soft start and end. Two points at one time are a cut.
 character, the two tries and `sbo arrival status`.
 `tests/lua/online/arrival/movie/path_test.lua` covers a path and the table of shots.
 `tests/lua/online/arrival/movie/camera_test.lua` covers the view, a map change, a Lua reload and `sbo arrival shot`.
+`tests/lua/online/arrival/ui/screen_test.lua` covers the bars, the splash, the skip with the keyboard, the mouse and the
+controller and the input that comes back.
 `tests/lua/online/arrival/off_test.lua` checks that a failure of this module at load turns this
 module off alone.

@@ -471,7 +471,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/notices/ui/banner', 'online/notices/ui/card',
                               'online/presence/commands', 'online/presence/place', 'online/presence/presence',
                               'online/arrival/commands', 'online/arrival/mark', 'online/arrival/movie/camera',
-                              'online/arrival/movie/path', 'online/arrival/movie/shots',
+                              'online/arrival/movie/path', 'online/arrival/movie/shots', 'online/arrival/ui/screen',
                               *(f'{module}/wiring' for module in ('online/partner', 'online/modes/nightop',
                                                                   'fight/bosses', 'online/group',
                                                                    'online/modes/race', 'eve', 'story/scenes',

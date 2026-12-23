@@ -667,6 +667,7 @@ return {
         solo='De lift werkt alleen met coopsaves.',
         failed='De lift is teruggegaan.',
         arrival='De lift kon EVE niet naar de cabine brengen.'},
+    arrival={name='STELLAR BLADE ONLINE',skip='Overslaan',again='Druk opnieuw om over te slaan'},
     tour={title="Lily's gids",lily='Lily',says='%s: %s',now='NU',list='QUESTS',done='Klaar',
         start='Start de gids',resume='Ga verder met de gids',skip='Sla de gids over',
         skip_step='Deze stap overslaan',confirm_yes='Ja, overslaan',confirm_no='Nee, doorgaan',

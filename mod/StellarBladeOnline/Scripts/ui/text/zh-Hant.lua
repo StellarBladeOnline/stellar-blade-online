@@ -534,6 +534,7 @@ return {
         solo='升降梯只能在合作存檔中使用。',
         failed='升降梯已返回。',
         arrival='升降梯沒能把EVE帶進轎廂。'},
+    arrival={name='STELLAR BLADE ONLINE',skip='跳過',again='再按一次即可跳過'},
     tour={title='Lily的指南',lily='Lily',says='%s：%s',now='現在',list='任務',done='完成',
         start='開始指南',resume='繼續指南',skip='跳過指南',
         skip_step='跳過這一步',confirm_yes='是，跳過',confirm_no='不，繼續',

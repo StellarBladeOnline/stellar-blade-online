@@ -652,6 +652,7 @@ return {
         solo='Hissen fungerar bara med coop-sparfiler.',
         failed='Hissen åkte tillbaka.',
         arrival='Hissen kunde inte föra in EVE i hisskorgen.'},
+    arrival={name='STELLAR BLADE ONLINE',skip='Hoppa över',again='Tryck igen för att hoppa över'},
     tour={title='Lilys guide',lily='Lily',says='%s: %s',now='NU',list='UPPDRAG',done='Klart',
         start='Starta guiden',resume='Fortsätt med guiden',skip='Hoppa över guiden',
         skip_step='Hoppa över det här steget',confirm_yes='Ja, hoppa över',confirm_no='Nej, fortsätt',

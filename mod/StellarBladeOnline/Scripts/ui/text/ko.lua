@@ -582,6 +582,7 @@ return {
         solo='리프트는 코옵 세이브에서만 작동합니다.',
         failed='리프트가 돌아왔습니다.',
         arrival='리프트가 EVE를 리프트 안으로 데려오지 못했습니다.'},
+    arrival={name='STELLAR BLADE ONLINE',skip='건너뛰기',again='한 번 더 누르면 건너뜁니다'},
     tour={title='Lily의 가이드',lily='Lily',says='%s: %s',now='지금',list='퀘스트',done='완료',
         start='가이드 시작',resume='가이드 계속',skip='가이드 건너뛰기',
         skip_step='이 단계 건너뛰기',confirm_yes='예, 건너뛰기',confirm_no='아니요, 계속',

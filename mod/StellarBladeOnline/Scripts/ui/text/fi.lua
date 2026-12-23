@@ -669,6 +669,7 @@ return {
         solo='Hissi toimii vain yhteistyötallennuksissa.',
         failed='Hissi palasi takaisin.',
         arrival='Hissi ei saanut EVEä hissikoriin.'},
+    arrival={name='STELLAR BLADE ONLINE',skip='Ohita',again='Ohita painamalla uudelleen'},
     tour={title='Lilyn opas',lily='Lily',says='%s: %s',now='NYT',list='TEHTÄVÄT',done='Valmis',
         start='Aloita opas',resume='Jatka opasta',skip='Ohita opas',
         skip_step='Ohita tämä vaihe',confirm_yes='Kyllä, ohita',confirm_no='Ei, jatka',

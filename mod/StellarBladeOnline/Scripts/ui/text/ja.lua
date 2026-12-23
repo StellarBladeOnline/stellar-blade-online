@@ -584,6 +584,7 @@ return {
         solo='リフトは協力プレイ用セーブでのみ動きます。',
         failed='リフトが戻りました。',
         arrival='リフトはEVEをかごに乗せられませんでした。'},
+    arrival={name='STELLAR BLADE ONLINE',skip='スキップ',again='もう一度押すとスキップします'},
     tour={title='Lilyのガイド',lily='Lily',says='%s：%s',now='今',list='クエスト',done='完了',
         start='ガイドを始める',resume='ガイドを続ける',skip='ガイドをスキップ',
         skip_step='このステップをスキップ',confirm_yes='はい、スキップ',confirm_no='いいえ、続ける',

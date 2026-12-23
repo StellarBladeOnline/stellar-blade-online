@@ -658,6 +658,7 @@ return {
         solo='Heisen virker bare med coop-lagringer.',
         failed='Heisen kjørte tilbake.',
         arrival='Heisen kunne ikke få EVE inn i heiskabinen.'},
+    arrival={name='STELLAR BLADE ONLINE',skip='Hopp over',again='Trykk igjen for å hoppe over'},
     tour={title='Lilys guide',lily='Lily',says='%s: %s',now='NÅ',list='QUESTER',done='Ferdig',
         start='Start guiden',resume='Fortsett med guiden',skip='Hopp over guiden',
         skip_step='Hopp over dette trinnet',confirm_yes='Ja, hopp over',confirm_no='Nei, fortsett',

@@ -661,6 +661,7 @@ return {
         solo='Winda działa tylko na zapisach coop.',
         failed='Winda wróciła.',
         arrival='Winda nie mogła przenieść EVE do kabiny.'},
+    arrival={name='STELLAR BLADE ONLINE',skip='Pomiń',again='Naciśnij ponownie, aby pominąć'},
     tour={title='Przewodnik Lily',lily='Lily',says='%s: %s',now='TERAZ',list='ZADANIA',done='Gotowe',
         start='Zacznij przewodnik',resume='Kontynuuj przewodnik',skip='Pomiń przewodnik',
         skip_step='Pomiń ten krok',confirm_yes='Tak, pomiń',confirm_no='Nie, kontynuuj',

@@ -658,6 +658,7 @@ return {
         solo='Elevatoren virker kun med coop-gemte spil.',
         failed='Elevatoren kørte tilbage.',
         arrival='Elevatoren kunne ikke bringe EVE ind i kabinen.'},
+    arrival={name='STELLAR BLADE ONLINE',skip='Spring over',again='Tryk igen for at springe over'},
     tour={title='Lilys guide',lily='Lily',says='%s: %s',now='NU',list='QUESTS',done='Færdig',
         start='Start guiden',resume='Fortsæt guiden',skip='Spring guiden over',
         skip_step='Spring dette trin over',confirm_yes='Ja, spring over',confirm_no='Nej, fortsæt',

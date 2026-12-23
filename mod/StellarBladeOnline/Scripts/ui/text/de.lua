@@ -684,6 +684,7 @@ return {
         solo='Der Aufzug funktioniert nur mit Koop-Spielständen.',
         failed='Der Aufzug ist zurückgefahren.',
         arrival='Der Aufzug konnte EVE nicht in seine Kabine bringen.'},
+    arrival={name='STELLAR BLADE ONLINE',skip='Überspringen',again='Zum Überspringen erneut drücken'},
     tour={title='Lilys Guide',lily='Lily',says='%s: %s',now='JETZT',list='QUESTS',done='Erledigt',
         start='Guide starten',resume='Guide fortsetzen',skip='Guide überspringen',
         skip_step='Diesen Schritt überspringen',confirm_yes='Ja, überspringen',confirm_no='Nein, weitermachen',

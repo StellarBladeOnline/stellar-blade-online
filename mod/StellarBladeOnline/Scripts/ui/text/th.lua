@@ -619,6 +619,7 @@ return {
         solo='ลิฟต์ใช้ได้กับเซฟโคออปเท่านั้น',
         failed='ลิฟต์กลับมาแล้ว',
         arrival='ลิฟต์พา EVE เข้าห้องโดยสารไม่ได้'},
+    arrival={name='STELLAR BLADE ONLINE',skip='ข้าม',again='กดอีกครั้งเพื่อข้าม'},
     tour={title='ไกด์ของ Lily',lily='Lily',says='%s: %s',now='ตอนนี้',list='ภารกิจ',done='เสร็จแล้ว',
         start='เริ่มไกด์',resume='ทำไกด์ต่อ',skip='ข้ามไกด์',
         skip_step='ข้ามขั้นตอนนี้',confirm_yes='ใช่ ข้าม',confirm_no='ไม่ ทำต่อ',

@@ -674,6 +674,7 @@ return {
         solo='O elevador só funciona nos jogos guardados cooperativos.',
         failed='O elevador voltou.',
         arrival='O elevador não conseguiu levar a EVE até à cabina.'},
+    arrival={name='STELLAR BLADE ONLINE',skip='Saltar',again='Prime de novo para saltar'},
     tour={title='O guia da Lily',lily='Lily',says='%s: %s',now='AGORA',list='MISSÕES',done='Feito',
         start='Começar o guia',resume='Continuar o guia',skip='Saltar o guia',
         skip_step='Saltar este passo',confirm_yes='Sim, saltar',confirm_no='Não, continuar',

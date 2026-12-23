@@ -804,6 +804,8 @@ return {
     -- Lily's guide (online/tour/). lily: her name, also the hint at her place. says: her line on screen (her name, the
     -- words). paid: the seeds, the new total. quests: each quest's row, what Lily says when she gives it and the row's
     -- detail line.
+    -- The arrival's movie (online/arrival/ui/screen.lua): the splash, the skip hint and its label after one press.
+    arrival={name='STELLAR BLADE ONLINE',skip='Skip',again='Press again to skip'},
     tour={title="Lily's guide",lily='Lily',says='%s: %s',now='NOW',list='QUESTS',done='Done',
         start='Start the guide',resume='Go on with the guide',skip='Skip the guide',
         skip_step='Skip this step',confirm_yes='Yes, skip',confirm_no='No, keep going',

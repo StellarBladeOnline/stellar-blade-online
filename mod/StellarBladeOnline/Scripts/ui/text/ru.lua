@@ -661,6 +661,7 @@ return {
         solo='Лифт работает только с кооперативными сохранениями.',
         failed='Лифт вернулся.',
         arrival='Лифт не смог доставить EVE в кабину.'},
+    arrival={name='STELLAR BLADE ONLINE',skip='Пропустить',again='Нажмите ещё раз, чтобы пропустить'},
     tour={title='Гид Lily',lily='Lily',says='%s: %s',now='СЕЙЧАС',list='ЗАДАНИЯ',done='Готово',
         start='Начать гид',resume='Продолжить гид',skip='Пропустить гид',
         skip_step='Пропустить этот шаг',confirm_yes='Да, пропустить',confirm_no='Нет, продолжить',

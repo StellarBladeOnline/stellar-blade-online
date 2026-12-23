@@ -335,7 +335,7 @@ if M.settings then
                 if M.wheel.is_open() then M.wheel.nav('tab_right')
                 elseif M.approval.is_open() then M.approval.nav('back')
                 elseif M.lobby.is_open() then M.lobby.nav('back')
-                elseif M.open_screen() then M.open_screen().nav('back') end
+                elseif M.open_screen() then M.open_screen().nav('back','mouse') end -- The arrival's movie: never.
             end)
         end
     end)
