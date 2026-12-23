@@ -9,20 +9,21 @@
 -- tests/tools/matchmaking_scan_test.py allows this one console call as it stands: one name, a whole number.
 local POOL='r.RenderTargetPoolMin'
 local Targets={KEEP=2000}
--- o: unreal (core/unreal.lua). Gives hold(on).
+-- o: unreal (core/unreal.lua). Gives hold(on). It answers the MB the pool got on top, 0 without any.
 function Targets.new(o)
     local was=nil -- The game's own value while ours is set.
     return function(on)
-        if on==(was~=nil) then return end
+        if on==(was~=nil) then return 0 end
         local pc=assert(o.unreal.controller(),'no controller')
         local library=o.unreal.find('/Script/Engine.Default__KismetSystemLibrary')
-        local value=was
+        local value,own=was,nil
         if on then
             was=library:GetConsoleVariableIntValue(POOL)
             -- shortcut: a Lua reload in the movie forgets it, so the larger pool stays until the game is closed.
-            value=math.max(was,Targets.KEEP)
+            own,value=was,math.max(was,Targets.KEEP)
         else was=nil end
         library:ExecuteConsoleCommand(pc,POOL..' '..math.floor(value),pc)
+        return own and value-own or 0
     end
 end
 return Targets

@@ -177,12 +177,14 @@ end,function(who,yaw)
     if b then b.actor:K2_SetActorRotation({Pitch=0,Yaw=yaw or b.yaw,Roll=0},true) end
 end)
 local Movie=require('online.arrival.movie.movie')
+local targets=require('online.arrival.movie.targets').new({unreal=unreal})
+local textures=require('online.arrival.movie.textures').new({unreal=unreal})
 cinema=Movie.new({log=log,now=os.clock,mark=mark,camera=camera,music=music,pods=pods,
     space=space,landing=landing,night=function(on)
         local d=daynight()
         if d then d.hold(on and NIGHT or nil) end
     end,city=require('online.arrival.movie.city').new({player=player,unreal=unreal}),
-    targets=require('online.arrival.movie.targets').new({unreal=unreal}),acts=acts,faces=faces,
+    targets=function(on) textures(on,targets(on)) end,acts=acts,faces=faces,
     screen=function() return screen end,lifted=lifted,
     stands=function() return stand.own() or pods.is_on() end,
     free=function() return free() and not (M.kit.paused() or M.kit.menu_held()) end})
