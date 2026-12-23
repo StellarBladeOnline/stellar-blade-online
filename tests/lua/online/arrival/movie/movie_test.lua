@@ -125,7 +125,11 @@ assert(story()=='play')
 fake(); f.no_view=true; ticks(5); f.t=f.t+Movie.LOAD; ticks(1); story(); go(1); assert(not f.movie.is_open())
 -- pods that are late or missing: it plays without them
 fake(); f.pods_ready=false; ticks(9); story(); f.t=f.t+Movie.LOAD; ticks(1); assert(story()=='play'); go(51.1)
-assert(story()=='clear'); go(10); assert(ended():find('land, done'))
+assert(story()=='clear' and table.concat(f.logs,'|'):find('no pod falls',1,true))
+go(10); assert(ended():find('land, done'))
+-- late ones that come while it plays still fall
+fake(); f.pods_ready=false; ticks(9); f.t=f.t+Movie.LOAD; ticks(1); assert(f.logs[#f.logs]:find('its pods still load'))
+go(20); f.pods_ready=true; story(); go(31.1); assert(story()=='fall')
 fake(); ticks(1); f.pods=nil; f.did={}; f.movie.tick(true); f.pods_ready=false; ticks(2); f.pods=nil; ticks(1); f.up.skip()
 
 -- another map, sbo off: all given back, EVE stays, the try stays

@@ -6,7 +6,10 @@
 -- of the closed one. Only this player sees them. No collision (core/actors.lua).
 -- Everything is there before the first pod moves. The assets load off the game thread (load.lua). Then each pass makes
 -- one actor, hidden, with its effects asleep. So the fall itself loads and makes nothing: it moves, shows and wakes.
--- An effect that does not load is left out. Without a mesh nothing falls. Each is said once.
+-- The wiring has the assets kept (core/keep.lua) from the start of the game, because a load asked for at the arrival
+-- waits behind the map's. While the pods are only made ready, one that is late is asked for again until LATE. After
+-- that, or in a fall that is asked for already, an effect is left out and without a mesh nothing falls. Each is said
+-- once.
 -- After the fall the pods stand until clear(), which the wiring calls once stand.lua's stand in their place. The paths
 -- of the actors stay in the store, so the next Lua load removes the ones this one left.
 local Fall=require('online.arrival.pods.fall')
@@ -16,12 +19,20 @@ local MESH,FX='/Game/Art/Character/ETC/Droppod/','/Game/Art/FX/Enviroment/Beach/
 -- and _02). The trail hangs on the pod's top as SB's own BP_FarDropPod has it: 526 cm up, turned by 90 degrees. Its
 -- fixed bounds reach 50 m along its +X. All its emitters and those of the fire are in local space, so they fly with
 -- the pod at any speed.
-local Pods={CLOSED=named(MESH..'DropPod_Static'),OPEN=named(MESH..'DropPod_Open_Static'),
+-- LATE: s from prepare() on. The movie needs the pods FALL s after its start (movie/movie.lua), so the rest is enough
+-- to make them.
+local Pods={LATE=30,CLOSED=named(MESH..'DropPod_Static'),OPEN=named(MESH..'DropPod_Open_Static'),
     FX={ -- z: cm over the pod's origin. hit: it starts at the landing. The others end there.
         {path=named(FX..'NS_A_Dropshuttle_Thruster_Far'),z=526,pitch=90},
         {path=named(FX..'NS_A_PodonFire'),z=24,pitch=0},
         {path=named(FX..'NS_A_PodCollision'),z=24,pitch=0,hit=true},
     }}
+-- Every asset of the pods.
+function Pods.paths()
+    local paths={Pods.CLOSED,Pods.OPEN}
+    for _,f in ipairs(Pods.FX) do paths[#paths+1]=f.path end
+    return paths
+end
 -- The actors in the order they are made.
 local MAKE={}
 for _,p in ipairs(Fall.PODS) do
@@ -43,6 +54,7 @@ function Pods.new(o)
     local got,missing={},{} -- The assets by path; the effects that are not on this PC.
     local made={} -- By MAKE's index: {d= core/actors.lua's spawn, fx= its effects, down=, shown=}.
     local wanted,playing,began=false,false,nil
+    local since=0 -- When prepare() first asked.
     local swept,said=false,{}
     local function once(m)
         if not said[m] then o.log('pods: '..m) end
@@ -72,6 +84,10 @@ function Pods.new(o)
         local function ask(path,need)
             if missing[path] then return end
             local a=o.load(path)
+            if a==nil and not playing and o.now()-since<Pods.LATE then
+                once(path:match('[^.]+$')..' is late, asked for again')
+                a=false
+            end
             if a==nil then
                 if need then error(path:match('[^.]+$')..' did not load, no pod falls',0) end
                 once(path:match('[^.]+$')..' did not load, the pods fall without it')
@@ -113,7 +129,10 @@ function Pods.new(o)
         make(eve,MAKE[#made+1])
     end
     -- The pods made ready, hidden, for a later play().
-    function self.prepare() wanted=true end
+    function self.prepare()
+        if not wanted then since=o.now() end
+        wanted=true
+    end
     function self.ready() return #made==#MAKE end
     local function start()
         if not playing or began or not self.ready() then return end

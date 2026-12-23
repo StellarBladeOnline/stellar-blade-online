@@ -4,7 +4,8 @@
 -- online.arrival's copy of story/adam/body/load.lua, cut to assets without a skeleton. Load.engine is its copy of the
 -- calls in story/adam/body/game.lua.
 -- online/arrival/pods/load.lua: the pods' meshes and effects loaded off the game thread. A load on it stalls the game.
--- Nothing holds an asset between two passes. Who asks makes its actor in the pass that gets the object.
+-- Nothing here holds an asset between two passes (core/keep.lua does, unless it is off). Who asks
+-- makes its actor in the pass that gets the object.
 local U=require('core.unreal')
 -- WAIT: s until an asset asked for counts as not on this PC. Its load may wait behind a map's. IDLE: s without a call
 -- after which it is asked for again.

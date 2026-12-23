@@ -85,7 +85,11 @@ function Movie.new(o)
         if phase=='play' then
             if t>=Movie.FALL and not fell then
                 fell=true
-                if o.pods.ready() then o.pods.play() else o.pods.clear() end
+                if o.pods.ready() then o.pods.play()
+                else
+                    o.pods.clear()
+                    o.log('movie: no pod falls')
+                end
             end
             if t>=Movie.LAND and not landed then land() end
             if t>=Movie.GIVE and not given then
@@ -188,7 +192,8 @@ function Movie.new(o)
         local ok,why=o.camera.play(Shots.MOVIE)
         if ok then
             go('play')
-            o.log('movie: plays'..(o.pods.ready() and '' or ' without falling pods'))
+            o.log('movie: plays'..(o.pods.ready() and '' or o.pods.is_on() and ', its pods still load'
+                or ' without falling pods'))
         elseif late then leave(tostring(why)) end
     end
     -- Every 250 ms. there: EVE stands in SBO Xion. off: after sbo off, which ends this stay's movie.

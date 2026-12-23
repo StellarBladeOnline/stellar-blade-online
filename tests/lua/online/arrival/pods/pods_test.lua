@@ -4,7 +4,8 @@
 -- online/arrival/pods/fall.lua and pods.lua with a fake engine. The path: it comes out of the crack, the pod's top points
 -- back along it, it ends upright on its place. The fall: everything is made hidden and one actor a pass before the
 -- first pod moves, the effects start with the fall and at the landing, the own pod is open after it; a mesh or an effect
--- that does not load, a second fall, clear, a map change, a Lua reload in the middle and an error in a frame.
+-- that does not load or comes late, a second fall, clear, a map change, a Lua reload in the middle and an error in
+-- a frame.
 -- Then through main.lua: sbo arrival pods, clear, the map change and sbo off.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Fall=require('online.arrival.pods.fall')
@@ -41,7 +42,7 @@ assert(opens==1 and Fall.OVER==last+Fall.REST)
 -- the fall
 FName=function(s) return s end
 local f
-local function fake(stored)
+local function fake(stored,loader) -- loader: in place of the load below.
     f={stored=stored,logs={},made={},swept={},t=100,mem={},eve={GetWorld=function() return 'world' end}}
     local function alive(a,path)
         for _,d in ipairs(f.made) do if d.actor==a and d.path==path and not d.gone then return a end end
@@ -61,7 +62,7 @@ local function fake(stored)
             assert(p=='/Script/Niagara.Default__NiagaraFunctionLibrary',p)
             return library
         end},
-        load=function(path)
+        load=loader or function(path)
             if path==f.missing then return nil end
             if f.mem[path] then return {path=path} end
             f.mem[path]=true
@@ -124,6 +125,25 @@ fake(); f.missing=Pods.FX[1].path; start()
 assert(#f.logs==2 and f.logs[1]:find('NS_A_Dropshuttle_Thruster_Far did not load',1,true) and #f.made[1].mesh.fx==2)
 go(3); f.missing=nil; start(); assert(#f.logs==3 and #f.made[6].mesh.fx==2)
 fake(); f.no_effect=true; start(); go(5.4); assert(f.made[2].mesh.shown,'effects that do not start stop nothing')
+-- late assets, with the real loader: while the pods are only made ready they are asked for again
+local Load=require('online.arrival.pods.load')
+local function slow(at) -- at(path): the second the asset is in memory from.
+    fake(nil,Load.new({clock=function() return f.t end,ask=function() end,loaded=function() return true end,
+        find=function(path) return f.t-100>=at(path) and {path=path} or nil end}))
+end
+local function wait(s) for _=1,s*4 do f.t=f.t+0.25 f.pods.tick() end end
+slow(function() return 11 end); f.pods.prepare(); wait(11); f.pods.prepare(); wait(2)
+assert(f.pods.ready() and f.made[1].mesh.fx[3] and #f.logs==5 and f.logs[1]:find('DropPod_Static is late',1,true),
+    f.logs[1])
+f.pods.play(); assert(f.logs[6]=='pods: they fall')
+-- past LATE an effect is left out, a mesh ends it; all long before the movie needs them
+assert(Pods.LATE+Load.WAIT+5<require('online.arrival.movie.movie').FALL)
+slow(function(path) return path==Pods.FX[2].path and math.huge or 0 end); f.pods.prepare(); wait(Pods.LATE-1)
+assert(#f.made==0 and f.pods.is_on()); wait(Load.WAIT+4); assert(f.pods.ready() and #f.made[1].mesh.fx==2)
+slow(function(path) return path==Pods.OPEN and math.huge or 0 end); f.pods.prepare(); wait(Pods.LATE+Load.WAIT+4)
+assert(not f.pods.is_on() and #f.made==0 and f.logs[#f.logs]:find('DropPod_Open_Static did not load',1,true))
+-- a fall that is asked for does not wait so long
+slow(function() return math.huge end); f.pods.play(); wait(Load.WAIT+1); assert(not f.pods.is_on())
 -- the map went in the middle: no call on the actors, all forgotten
 fake(); start(); go(1); for _,d in ipairs(f.made) do d.gone=true end
 go(1.2); assert(not f.pods.is_on() and f.stored==nil and #f.logs==1,f.logs[2])
@@ -146,7 +166,10 @@ Pods.new=function(o)
         over=function() return made.over==true end,frame=function() made.frames=made.frames+1 end,
         tick=function() made.ticks=made.ticks+1 end,clear=function() made.on=false end}
 end
+local Keep=require('core.keep')
 load_main(true)
+for _,p in ipairs(Pods.paths()) do assert(Keep.wanted(p),p..' is asked for at the start of the game') end
+assert(#Pods.paths()==5)
 local function arrival(...) return M.commands.arrival(...) end
 bt.me={map='/game/x',at={X=0,Y=0,Z=0}}
 local ok,why=arrival('pods'); assert(not ok and why=='EVE is not in SBO Xion' and not made.on)

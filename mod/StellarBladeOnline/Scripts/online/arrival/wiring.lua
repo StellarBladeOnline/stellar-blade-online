@@ -40,6 +40,7 @@ local camera=require('online.arrival.movie.camera').new({log=log,now=os.clock,ac
     store=M.link and M.link.store('sbo-arrival-camera.txt')
         or {load=function() end,save=function() end,clear=function() end}})
 local load=require('online.arrival.pods.load').engine(player)
+require('core.keep').want(require('online.arrival.pods.pods').paths()) -- In memory before EVE arrives.
 local pods=require('online.arrival.pods.pods').new({log=log,now=os.clock,actors=require('core.actors'),player=player,
     unreal=require('core.unreal'),load=load,
     store=M.link and M.link.store('sbo-arrival-pods.txt')
