@@ -115,10 +115,16 @@ function Pods.new(o)
     -- The pods made ready, hidden, for a later play().
     function self.prepare() wanted=true end
     function self.ready() return #made==#MAKE end
-    -- The fall from its start, as soon as they are ready.
+    local function start()
+        if not playing or began or not self.ready() then return end
+        began=o.now()
+        o.log('pods: they fall')
+    end
+    -- The fall from its start: now when they are ready, else as soon as they are.
     function self.play()
         if began then self.clear() end -- Again: made anew, the effects of the last fall may still run.
         wanted,playing=true,true
+        start()
     end
     function self.is_on() return wanted end
     -- Every landing had its rest: the pods only stand now.
@@ -164,10 +170,7 @@ function Pods.new(o)
         guard(sweep)
         if not wanted then return end
         guard(build)
-        if playing and not began and self.ready() then
-            began=o.now()
-            o.log('pods: they fall')
-        end
+        start()
     end
     return self
 end

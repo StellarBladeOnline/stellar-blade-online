@@ -32,4 +32,17 @@ Shots.LIST={
     [13]={point(0,-17900,17250,600,2,144,60),point(1.5,-17900,17250,600,2,144,60),
         point(1.5,-18536,17914,740,-6,-44,75),point(3,-18536,17914,740,-6,-44,75)},
 }
+-- The whole movie as one path: the shots in this order, each as long as its own path, 60 s in all. STARTS: each shot's
+-- first second. CUTS: the seconds at which one shot ends and the next starts at another place.
+Shots.ORDER={1,3,4,5,6,7,8,9,10,11,12,13}
+Shots.MOVIE,Shots.STARTS,Shots.CUTS={},{},{}
+local at,was=0,nil
+for _,n in ipairs(Shots.ORDER) do
+    local s=Shots.LIST[n]
+    local a=s[1].at
+    if not (was and was.X==a.X and was.Y==a.Y and was.Z==a.Z) then Shots.CUTS[#Shots.CUTS+1]=at end
+    Shots.STARTS[n]=at
+    for _,p in ipairs(s) do Shots.MOVIE[#Shots.MOVIE+1]=point(at+p.t,p.at.X,p.at.Y,p.at.Z,p.pitch,p.yaw,p.fov) end
+    at,was=at+s[#s].t,s[#s].at
+end
 return Shots

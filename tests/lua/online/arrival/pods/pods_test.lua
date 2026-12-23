@@ -115,7 +115,8 @@ f.pods.play(); assert(left()==0 and not f.pods.over()); ticks(7); f.began=f.t; g
 f.pods.clear(); assert(left()==0 and f.stored==nil and not f.pods.is_on()); go(1); ticks(2); assert(#f.made==10)
 -- made ready ahead of the fall
 fake(); f.pods.prepare(); ticks(9); assert(f.pods.ready() and #f.logs==0 and not f.pods.over())
-f.pods.play(); ticks(1); assert(f.logs[1]=='pods: they fall' and #f.made==5)
+f.pods.play(); assert(f.logs[1]=='pods: they fall' and #f.made==5,'at once, not at the next pass'); f.began=f.t
+ticks(1); go(0.1); assert(#f.logs==1 and f.made[3].mesh.shown)
 -- a mesh that is missing: nothing falls. An effect: said once, they fall without it, and it is not waited for again
 fake(); f.missing=Pods.OPEN; f.pods.play(); ticks(5)
 assert(#f.made==0 and not f.pods.is_on() and #f.logs==1 and f.logs[1]:find('DropPod_Open_Static did not load',1,true))

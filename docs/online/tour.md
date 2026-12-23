@@ -66,9 +66,9 @@ then stays on the screen.
 
 Once a character slot, when EVE has arrived in SBO Xion and Lily stands there too, Lily speaks her intro as subtitles.
 It starts as the loading screen lifts (`warp=idle` in the DLL's engine line). Her parts are held in memory from the
-title on (`core/keep.lua`), so she stands there by then. The intro waits 10 s at most for the loading screen and her
-body. It also waits while a screen of SBO's is open. It shows her name and the line low in the middle of the screen. Six
-lines in four beats, each advanced with A, Enter or a left click. Back skips nothing: the intro cannot be skipped. While
+title on (`core/keep.lua`), so she stands there by then. The intro waits for a new character's
+[arrival movie](arrival.md). It waits 10 s at most for the loading screen and her body. It also waits while a screen of
+SBO's is open. It shows her name and the line low in the middle of the screen. Six lines in four beats, each advanced with A, Enter or a left click. Back skips nothing: the intro cannot be skipped. While
 it shows, it holds the game's input (UI-only input mode), so EVE does not move and the camera does not turn. Under the
 last line two rows:
 Show me around and Later, reached with the D-pad or arrow keys and Select, or with a mouse click. Show me around plays

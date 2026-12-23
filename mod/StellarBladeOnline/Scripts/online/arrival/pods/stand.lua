@@ -50,6 +50,8 @@ function Stand.new(o)
         end
         return all
     end
+    -- Whether the own pod, the open one, stands.
+    function self.own() return made[1]~=nil end
     -- Every 250 ms. at: EVE's place while they are wanted, else nil. True when nothing is left to do: all stand, or she
     -- is far away.
     function self.tick(at)

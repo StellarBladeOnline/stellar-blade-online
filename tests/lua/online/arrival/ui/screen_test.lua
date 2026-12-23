@@ -9,7 +9,8 @@
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FText,FName=function(s) return s end,function(s) return s end
 local Screen=require('online.arrival.ui.screen')
-local G,W=Screen.GROUPS,require('ui.text').en.arrival
+local EN=require('ui.text').en
+local G,W=Screen.GROUPS,EN.arrival
 local t,k
 local function fake()
     t=100
@@ -43,7 +44,7 @@ local function fake()
             return k.part
         end,alive=function(rec) return rec and rec==k.part and rec or nil end,
         drop=function(rec) if rec==k.part then k.part=nil end end}
-    k.screen=Screen.new({kit=k.kit,words=function() return {arrival=W} end,now=function() return t end})
+    k.screen=Screen.new({kit=k.kit,words=function() return EN end,now=function() return t end})
     k.why={}
     k.open=function(splash,last)
         return k.screen.open({splash=splash,last=last or 60,done=function(why) k.why[#k.why+1]=why end})
@@ -133,6 +134,25 @@ fake(); k.open(nil); k.ready=false; k.go(0.25); assert(k.why[1]=='lost' and k.al
 fake(); k.off=true; assert(not k.open(nil) and not k.screen.is_open())
 fake(); k.ready=false; assert(not k.open(nil))
 fake(); k.gone=true; assert(select(2,k.open(nil))=='the input was not given' and up()==0 and k.alone==nil)
+
+-- the movie's screen: its own clock and black, the name of the place for 3 s, a skip that is only told and then muted,
+-- the end by close
+fake()
+local at,dark,skips=-1,1,0
+assert(k.screen.open({clock=function() return at end,black=function() return dark end,place=4,splash=47,
+    skip=function() skips=skips+1 k.screen.mute() end,done=function(why) k.why[#k.why+1]=why end}))
+assert(k.shown[G.black] and k.alpha[G.black]==1); k.go(9); assert(label()==nil and not k.shown[G.place],'it loads')
+k.screen.nav('back'); assert(label()==W.again,'the skip works while it loads'); k.go(4)
+at,dark=3.9,0.25; k.go(0.1); assert(k.alpha[G.black]==0.25 and label()==W.skip and not k.shown[G.place])
+dark,at=0,4.6; k.go(0.1); assert(not k.shown[G.black] and k.shown[G.place] and k.alpha[G.place]==1)
+assert(k.views[G.place].text.s=='Xion' and Screen.place(0)==0 and Screen.place(2.4)==1 and Screen.place(3)==0)
+at=7; k.go(0.1); assert(not k.shown[G.place]); at=48.5; k.go(0.1); assert(k.shown[G.name] and k.shown[G.lines])
+at=1e6; k.go(0.1); assert(k.screen.is_open(),'no end of its own')
+k.screen.nav('back'); t=t+1; k.screen.nav('back')
+assert(skips==1 and k.screen.is_open() and k.holder==G.hint and label()==nil and #k.why==0,'told, the screen stays')
+k.screen.nav('back'); t=t+1; k.screen.nav('back'); assert(skips==1 and label()==nil,'no more presses')
+k.screen.close(); assert(k.why[1]=='end' and up()==0 and k.alone==nil); k.go(0.3); assert(k.holder==nil)
+k.screen.close(); k.screen.mute(); assert(#k.why==1)
 
 -- main.lua's wiring
 dofile('tests/lua/main/fixture.lua')

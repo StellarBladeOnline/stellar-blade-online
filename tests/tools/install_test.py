@@ -471,7 +471,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/notices/ui/banner', 'online/notices/ui/card',
                               'online/presence/commands', 'online/presence/place', 'online/presence/presence',
                               'online/arrival/commands', 'online/arrival/landing', 'online/arrival/mark',
-                              'online/arrival/movie/camera',
+                              'online/arrival/movie/camera', 'online/arrival/movie/movie',
                               'online/arrival/movie/path', 'online/arrival/movie/shots', 'online/arrival/ui/screen',
                               'online/arrival/pods/fall', 'online/arrival/pods/load', 'online/arrival/pods/pods',
                               'online/arrival/pods/stand',

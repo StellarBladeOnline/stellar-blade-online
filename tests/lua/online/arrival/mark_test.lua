@@ -58,14 +58,14 @@ local function line(...)
     assert(ok,l)
     return l
 end
-assert(line()=='arrival: character c-1, mark movie (never started, the movie is due)',line())
+assert(line()=='arrival: character c-1, mark movie (never started, the movie is due), movie off',line())
 files[FILE]='v1 try=1\n'
-assert(line('status')=='arrival: character c-1, mark again (started once, the movie is due again)',line())
+assert(line('status')=='arrival: character c-1, mark again (started once, the movie is due again), movie off',line())
 files={['sbo-tour-intro-c-1.txt']='v1 seen\n'}
-assert(line()=='arrival: character c-1, mark seen (over)','an old character: '..line())
+assert(line()=='arrival: character c-1, mark seen (over), movie off','an old character: '..line())
 files={}
 status='slot=coop index=2 marker=none saves=coop\n'
-assert(line()=='arrival: character none, mark none (no character)','a coop save: '..line())
+assert(line()=='arrival: character none, mark none (no character), movie off','a coop save: '..line())
 status='slot=online index=0 marker=none saves=online\n'
 played='../x'; assert(line():find('character none',1,true),'an id that is no file name: '..line())
 played='c-1'
@@ -73,8 +73,8 @@ M.off_modules['online.tour']='test'
 assert(line():find("mark none (Lily's guide does not answer)",1,true),'online.tour off: '..line())
 M.off_modules['online.tour']=nil
 local ok,l=M.commands.arrival('nope')
-assert(not ok and l=='Use: sbo arrival [status|shot <1-13>|shot off|screen|pods [clear]|land]',l)
+assert(not ok and l=='Use: sbo arrival [status|play|skip|shot <1-13>|shot off|screen|pods [clear]|land]',l)
 ok,l=M.commands.arrival('status','x')
-assert(not ok and l=='Use: sbo arrival [status|shot <1-13>|shot off|screen|pods [clear]|land]',l)
+assert(not ok and l=='Use: sbo arrival [status|play|skip|shot <1-13>|shot off|screen|pods [clear]|land]',l)
 assert(M.arrival.is_open()==false and M.open_screen()~=M.arrival,'no movie by itself')
 print('arrival_mark_test ok')

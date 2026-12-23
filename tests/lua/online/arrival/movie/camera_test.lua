@@ -58,6 +58,14 @@ assert(f.cam.play(B) and #f.made==1 and #f.blends==1 and c.x==900 and c.fov==50 
 f.cam.stop(); assert(f.view=='eve' and f.blends[2]==0 and #f.removed==0 and f.stored=='Cam 1' and not f.cam.is_on())
 f.cam.tick(); assert(f.removed[1]=='Cam 1' and f.stored==nil); f.cam.tick(); assert(#f.removed==1,'once')
 assert(f.cam.play(A) and f.view==f.made[2].actor,'made anew the next time')
+-- a blend back to EVE: the camera stays until it is over; a stop or a shot in the middle of it cuts
+fake(); f.cam.play(A); f.cam.stop(1.2); assert(f.view=='eve' and f.blends[2]==1.2 and not f.cam.is_on())
+f.t=f.t+1.1; f.cam.tick(); assert(#f.removed==0 and #f.blends==2,'left alone in the blend')
+f.t=f.t+0.2; f.cam.tick(); assert(#f.removed==1 and #f.blends==2)
+fake(); f.cam.play(A); local mid=f.view; f.cam.stop(1.2); f.view=mid; f.cam.stop()
+assert(f.view=='eve' and f.blends[3]==0,'at once'); f.cam.tick(); assert(#f.removed==1)
+fake(); f.cam.play(A); f.cam.stop(1.2); assert(f.cam.play(B) and f.view==f.made[1].actor); f.t=f.t+9; f.cam.tick()
+assert(f.view==f.made[1].actor and #f.removed==0)
 -- a cutscene has the view: never taken
 fake(); f.view={}; local theirs=f.view
 local ok,why=f.cam.play(A)
@@ -107,7 +115,8 @@ ok,why=arrival('shot','4'); assert(not ok and why=='EVE is not in SBO Xion',why)
 bt.me.map='/game/sbo_world/xion_p'
 ok,why=arrival('shot','2'); assert(not ok and why=='shot 2 is left out: it showed a fence',why)
 for _,n in ipairs({'0','14','1.5','x'}) do
-    ok,why=arrival('shot',n); assert(not ok and why=='Use: sbo arrival [status|shot <1-13>|shot off|screen|pods [clear]|land]',why)
+    ok,why=arrival('shot',n)
+    assert(not ok and why=='Use: sbo arrival [status|play|skip|shot <1-13>|shot off|screen|pods [clear]|land]',why)
 end
 assert(not arrival('shot') and not arrival('shot','1','x') and not made.on)
 assert(M.open_screen()==nil)

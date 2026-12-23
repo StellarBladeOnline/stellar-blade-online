@@ -9,8 +9,8 @@
 -- view, or the camera went with its map, the play ends and nothing is touched. After stop() the view goes back to EVE.
 -- The camera is removed only once the view is hers. Its path stays in the store, so the next Lua load gives the view
 -- back and removes a camera this one left.
--- shortcut: one camera for every shot, so the engine may blend a few frames over a cut; a second one, or the movie's
--- black over each cut, when that shows in the game.
+-- shortcut: one camera for every shot, so the engine may blend a few frames over a cut. The movie is black over each
+-- cut between two shots (movie.lua). The cut inside shot 13 is open: a second camera when that shows in the game.
 local Path=require('online.arrival.movie.path')
 local Camera={}
 -- o: actors (core/actors.lua), player (core/player.lua), unreal (core/unreal.lua), store (core/link.lua's store),
@@ -21,6 +21,7 @@ function Camera.new(o)
     local cam=nil -- core/actors.lua's spawn.
     local points,began,fov=nil,0,nil -- The path that plays, its start, the camera's field of view.
     local swept,failed=false,nil
+    local hers_at=0 -- When the last blend back to EVE is over: the camera stays until then.
     local function alive()
         if cam and not actors.same(cam.actor,cam.path) then cam=nil end -- Gone with its map.
         return cam
@@ -94,21 +95,25 @@ function Camera.new(o)
         points=nil
         o.log('camera: the view is not ours any more: stopped')
     end
-    -- The view back to EVE while our camera has it, then the camera gone.
-    local function give()
-        if not alive() then return end
+    -- The view back to EVE while our camera has it, over blend s, then the camera gone.
+    local function give(blend)
+        if o.now()<hers_at or not alive() then return end
         local pc,eve,view=engine()
         if not pc then return end
-        if ours(view) then return pc:SetViewTargetWithBlend(eve,0,0,0,false) end
+        if ours(view) then
+            hers_at=o.now()+(blend or 0)
+            return pc:SetViewTargetWithBlend(eve,blend or 0,0,0,false)
+        end
         if U.address(view)~=U.address(eve) then return end -- A cutscene's: it may give the view back to our camera.
         local gone=cam
         cam=nil
         actors.remove(gone)
         o.store.clear()
     end
-    function self.stop()
-        points=nil
-        guard(give)
+    -- blend: s, or nil for a cut, also in the middle of a blend.
+    function self.stop(blend)
+        points,hers_at=nil,0
+        guard(function() give(blend) end)
     end
     -- Every 250 ms, after sbo off too.
     function self.tick()

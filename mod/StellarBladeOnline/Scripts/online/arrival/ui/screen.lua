@@ -3,11 +3,13 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Its input hold and give-back are a copy of online/tour/ui/intro_box.lua's.
 -- online/arrival/ui/screen.lua: what lies over the picture of the arrival's movie, on the Uplink kit (ui/kit/kit.lua):
--- two black bars, the splash with the name and the skip hint. While it is up, no other group of SBO draws (kit.alone):
--- no menu hint, no notice, no partner card. They come back as they should be by then.
+-- two black bars, the black over a cut, the name of the place, the splash and the skip hint. While it is up, no other
+-- group of SBO draws (kit.alone): no menu hint, no notice, no partner card. They come back as they should be by then.
 -- - bars(true): the bars alone, for one held shot. The game keeps its input.
 -- - open(o): the movie's screen. It holds the game's input with the mouse cursor (kit.input), so EVE does not move and
 --   SB's pause menu cannot open. The game is not paused. The splash starts at o.splash. It ends by itself at o.last.
+--   The movie (movie/movie.lua) brings its own clock and its black and ends it with close(). A skip is told to it, and
+--   the screen stays up until then.
 -- The skip: the hint shows at the bottom right from HINT s on, with SB's own glyph of the button for Back (Esc, or B on
 -- a pad: ui/kit/parts.lua). Back once, or a click on the hint: "Press again to skip". The same again within AGAIN s
 -- skips. A first press before HINT shows the hint at once. Enter, A, the arrows and a click elsewhere do nothing.
@@ -18,8 +20,10 @@ local THEME=require('ui.kit.kit').THEME
 local Parts=require('ui.kit.parts')
 local Screen={HINT=2,AGAIN=3,TWICE=0.2,BACK=0.15, -- s. TWICE: two presses closer than this are one.
     SPLASH=4, -- s: the splash's length.
+    PLACE=3, -- s: how long the name of the place shows.
     WIDE=2.39, -- The picture between the bars, its width by its height.
-    GROUPS={bars='arrival_bars',lines='arrival_splash',name='arrival_name',flash='arrival_flash',hint='arrival_hint'}}
+    GROUPS={black='arrival_black',bars='arrival_bars',place='arrival_place',
+        lines='arrival_splash',name='arrival_name',flash='arrival_flash',hint='arrival_hint'}}
 local G=Screen.GROUPS
 local NAMES={}
 for _,name in pairs(G) do NAMES[name]=true end
@@ -37,6 +41,8 @@ function Screen.look(t)
     return {open=soft(ramp(t,0,0.5))*soft(out),draw=soft(ramp(t,0.3,1.1)),lines=out,name=soft(ramp(t,0.9,1.5))*out,
         flash=ramp(t,1.5,1.56)*(1-soft(ramp(t,1.56,2.2)))*0.85}
 end
+-- The opacity of the place's name t s after it came.
+function Screen.place(t) return soft(ramp(t,0,0.6))*(1-soft(ramp(t,Screen.PLACE-0.6,Screen.PLACE))) end
 -- The height of one bar on a screen of w by h.
 function Screen.bar(w,h) return math.max(0,(h-w/Screen.WIDE)/2) end
 -- o: kit, words() (ui/text's table), log(line), now() in s.
@@ -46,11 +52,16 @@ function Screen.new(o)
     local P,hint_parts=Parts.new(kit,log,'arrival'),{} -- SB's key hint.
     kit.warm_part(Parts.ASSET.hint)
     local shot=false -- bars(true).
-    local run=nil -- open()'s: {at= its start, splash=, last=, done=, words=, armed= the first press, hint=, label=}.
+    -- open()'s: {at= its start, what it was given, words=, city=, armed= the first press, hint=, label=, mute=}.
+    local run=nil
     local held,back_at=false,nil
     local pressed_at=-math.huge
+    kit.add(G.black,FULL,function(b) b.image(-1920,-1080,7680,4320,nil,BLACK) return {} end)
     kit.add(G.bars,FULL,function(b)
         return {top=b.image(-1920,0,7680,0,nil,BLACK),bottom=b.image(-1920,2160,7680,0,nil,BLACK)}
+    end)
+    kit.add(G.place,FULL,function(b) -- At the left, over the lower bar.
+        return {text=b.text(200,1800,'','display',THEME.white,{X=0,Y=1},{shadow={3,3,0,0,0,0.6}})}
     end)
     kit.add(G.lines,FULL,function(b)
         return {b.image(1920,1080-LINE_UP,0,LINE_H,nil,GOLD),b.image(1920,1080+LINE_UP,0,LINE_H,nil,GOLD)}
@@ -90,10 +101,25 @@ function Screen.new(o)
         end
         name.text.set(run.words.name)
     end
+    local function draw_place(t,s)
+        local a=run.place and Screen.place(t-run.place) or 0
+        kit.fade(G.place,a)
+        kit.show(G.place,a>0)
+        if a<=0 then return end
+        kit.move(G.place,0,s.h-2160)
+        local v=kit.view(G.place)
+        if v then v.text.set(run.city) end
+    end
+    local function draw_black(s)
+        local a=run.black and run.black() or 0
+        kit.fade(G.black,a)
+        kit.show(G.black,a>0)
+        kit.move(G.black,(s.w-3840)/2,(s.h-2160)/2)
+    end
     -- On a new label, and at each tick (a part that went is made again).
     local function draw_hint(s,again)
         local v,w=kit.view(G.hint),run.words
-        local label=run.hint and (run.armed and w.again or w.skip) or nil
+        local label=run.hint and not run.mute and (run.armed and w.again or w.skip) or nil
         if not v or (label==run.label and not again) then return end
         run.label=label
         kit.move(G.hint,s.w-3840,s.h-2160)
@@ -104,11 +130,13 @@ function Screen.new(o)
     end
     -- One frame of what is up. again: from the tick.
     local function draw(again)
-        local t=run and now()-run.at
+        local t=run and run.clock()
         local look=run and run.splash and Screen.look(t-run.splash) or nil
         local s=draw_bars(look and look.open or 0)
         draw_splash(look,s)
         if not run then return end
+        draw_place(t,s)
+        draw_black(s)
         run.hint=run.hint or t>=Screen.HINT
         if run.armed and now()-run.armed>Screen.AGAIN then run.armed=nil end
         draw_hint(s,again)
@@ -122,9 +150,9 @@ function Screen.new(o)
     local function finish(why,at_once)
         local was=run
         run,shot=nil,false
-        hide()
         back_at=not at_once and now()+Screen.BACK or nil
         if at_once and held then kit.input(false,G.hint) held=false end
+        hide()
         log('screen: '..why)
         if was.done then was.done(why) end
     end
@@ -138,21 +166,32 @@ function Screen.new(o)
         kit.show(G.bars,true)
         draw()
     end
-    -- p: {splash= s after now or nil, last= s after now, done(why)}. True once it is up with the input held; nil and
-    -- why.
+    -- p: splash and place, the seconds they start at, or nil; last, the second it ends at, or nil; done(why) after its
+    -- end. The movie's: clock() its second in place of the time since now, black() the black over the picture from 0
+    -- to 1, skip() in place of the end by the skip. True once it is up with the input held; nil and why.
     function self.open(p)
         if run then return nil,'the screen is open already' end
         if kit.off() or not kit.view(G.hint) then return nil,'the UI is not up' end
         kit.input(true,G.hint,true,true)
         if not kit.holding(G.hint) then return nil,'the input was not given' end
         held,back_at,pressed_at,shot=true,nil,-math.huge,false
-        run={at=now(),splash=p.splash,last=p.last,done=p.done,words=o.words().arrival}
+        local at,words=now(),o.words()
+        run={splash=p.splash,place=p.place,last=p.last or math.huge,done=p.done,black=p.black,skip=p.skip,
+            clock=p.clock or function() return now()-at end,words=words.arrival,city=words.weather.regions.xion}
         kit.alone(NAMES)
         kit.show(G.bars,true)
         kit.show(G.hint,true)
         draw()
         return true
     end
+    -- The movie's end came early: no more skip and no hint, what is left is its black.
+    function self.mute()
+        if not run then return end
+        run.mute=true
+        draw()
+    end
+    -- The movie is over.
+    function self.close() if run then finish('end') end end
     -- sbo off, sbo ui reset, a map change: down now, the input back at once.
     function self.stop()
         if run then return finish('stopped',true) end
@@ -167,6 +206,7 @@ function Screen.new(o)
         if again then return end
         if run.armed and t-run.armed<=Screen.AGAIN then
             kit.sound('select')
+            if run.skip then return run.skip() end
             return finish('skip')
         end
         kit.sound('move')
@@ -175,7 +215,7 @@ function Screen.new(o)
     end
     -- A key, a pad button or a mouse button, as main/keys.lua and main/input.lua give them. mouse: the right button.
     function self.nav(word,mouse)
-        if not run or mouse then return end
+        if not run or run.mute or mouse then return end
         if word=='back' then return press() end
         if word~='click' or not run.hint then return end
         local v=kit.view(G.hint)
@@ -185,7 +225,7 @@ function Screen.new(o)
     function self.frame()
         if not (run or shot) then return end
         draw()
-        if run and now()-run.at>=run.last then finish('end') end
+        if run and run.clock()>=run.last then finish('end') end
     end
     -- Every 250 ms: the guard and the input back once due.
     function self.tick()

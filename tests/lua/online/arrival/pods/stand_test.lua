@@ -35,7 +35,8 @@ local function ticks(n,at) local r for _=1,n do r=f.stand.tick(at) end return r 
 assert(Stand.NEAR==15000 and Stand.FAR==16000)
 fake()
 assert(ticks(9,off(15001))==true and f.asks==0 and #f.made==0,'far away it costs nothing')
-for i=1,4 do assert(ticks(1,off(14999))==false and #f.made==i,'one a pass') end
+assert(not f.stand.own())
+for i=1,4 do assert(ticks(1,off(14999))==false and #f.made==i and f.stand.own(),'one a pass, the own one first') end
 assert(ticks(1,off(14999))==true and #f.made==4)
 for i,p in ipairs(Fall.PODS) do
     local d=f.made[i]
@@ -44,7 +45,7 @@ end
 assert(select(2,f.stored:gsub('Pod','Pod'))==4)
 local asks=f.asks
 assert(ticks(9,off(15999))==true and left()==4 and f.asks==asks,'they stay up to 160 m')
-assert(ticks(1,off(16001))==true and left()==0 and f.stored==nil)
+assert(ticks(1,off(16001))==true and left()==0 and f.stored==nil and not f.stand.own())
 ticks(5,off(15500)); assert(#f.made==4,'150 m again'); ticks(5,off(0)); assert(left()==4 and #f.made==8)
 assert(ticks(1,nil)==false and left()==0)
 -- a late mesh holds back its own pod only; said once
@@ -74,7 +75,7 @@ Pods.new=function()
         clear=function() fall.on,fall.over,fall.clears=false,false,fall.clears+1 end}
 end
 local at,all
-Stand.new=function() return {tick=function(x) at=x return x~=nil and all end} end
+Stand.new=function() return {tick=function(x) at=x return x~=nil and all end,own=function() return at~=nil end} end
 load_main(true)
 local online=true
 M.online=function() return online end

@@ -5,14 +5,16 @@
 -- which character had it. The key is the played character's id (online.entry's entry_flow.played()) on the Online save
 -- only. A character that had Lily's intro (online.tour's M.tour.intro.seen()) is not new. main/pass.lua ticks M.arrival
 -- every 250 ms, after sbo off too. main/frame.lua runs its frame. main/base.lua's open_screen asks it for the keys.
--- The movie does not start by itself yet. sbo arrival shot plays one of its shots (movie/shots.lua) with the movie's
--- camera (movie/camera.lua) between the bars. A shot counts as an open screen and leaves the game its input, so the
--- console still works. sbo arrival screen plays shot 10 with the movie's screen (ui/screen.lua): the splash, the skip
--- hint and the input held. The screen is made at the first tick with the kit, before the kit's first build. sbo arrival
--- pods lets the arrival pods fall (pods/pods.lua). sbo arrival land puts EVE at her landing (landing.lua), declared
--- through online.mmo's realm_travel, read late: off, no declaration, the put still runs. The landed pods stand on the
--- gate road for every player on the Online save (pods/stand.lua), except while a fall is on. After it they take the
--- place of the fallen ones. sbo arrival pods clear takes them away until the next fall or another map.
+-- The movie (movie/movie.lua) plays by itself at a character's first login. Once it is due it counts as an open
+-- screen, so online.tour's intro of Lily waits. sbo arrival play plays it again and leaves the mark. sbo arrival shot
+-- plays one of its shots (movie/shots.lua) with the movie's camera (movie/camera.lua) between the bars. A shot counts
+-- as an open screen and leaves the game its input, so the console still works. sbo arrival screen plays shot 10 with
+-- the movie's screen (ui/screen.lua): the splash, the skip hint and the input held. The screen is made at the first
+-- tick with the kit, before the kit's first build. sbo arrival pods lets the arrival pods fall (pods/pods.lua). sbo
+-- arrival land puts EVE at her landing (landing.lua), declared through online.mmo's realm_travel, read late: off, no
+-- declaration, the put still runs. The landed pods stand on the gate road for every player on the Online save
+-- (pods/stand.lua), except while a fall is on. After it they take the place of the fallen ones. sbo arrival pods clear
+-- takes them away until the next fall or another map.
 return {
 uses={'online.entry','online.tour','online.mmo'},
 exports={'arrival'},
@@ -63,17 +65,30 @@ local function stand_tick()
     if stand.tick(shown and me().at or nil) and pods.over() then pods.clear() end
 end
 local function movie() return screen~=nil and screen.is_open() end
--- Everything down: the view to EVE, the bars, the splash and the hint gone, the input back.
+local cinema=nil -- movie/movie.lua's, made below.
+-- Everything down: the view to EVE, the bars, the splash and the hint gone, the input back. The movie hears of it
+-- from its screen and puts EVE at her landing.
 local function stop()
     camera.stop()
     if screen then screen.stop() end
 end
-M.arrival={is_open=function() return camera.is_on() or movie() end,stop=stop,
+-- SB's loading screen is gone: it covers the map until SB's warp ends (warp=busy in the DLL's engine line).
+local function lifted()
+    local line=('\n'..(M.link and M.link.status() or '')):match('\nengine=([^\r\n]*)') or ''
+    return line:find(' warp=idle',1,true)~=nil
+end
+local function free() return (M.open_screen() or M.arrival)==M.arrival end
+cinema=require('online.arrival.movie.movie').new({log=log,now=os.clock,mark=mark,camera=camera,pods=pods,
+    landing=landing,screen=function() return screen end,lifted=lifted,
+    stands=function() return stand.own() or pods.is_on() end,
+    free=function() return free() and not (M.kit.paused() or M.kit.menu_held()) end})
+M.arrival={is_open=function() return camera.is_on() or movie() or cinema.is_open() end,stop=stop,
     -- menu_key and View held: they end a held shot, never the movie.
-    close=function() if not movie() then stop() end end,
+    close=function() if not (movie() or cinema.is_open()) then stop() end end,
     nav=function(word,mouse) if screen then screen.nav(word,mouse) end end,
     frame=function()
         camera.frame()
+        cinema.frame() -- Before the screen: its black is up in the frame that moves the view.
         if screen then screen.frame() end
         pods.frame()
     end,
@@ -81,7 +96,9 @@ M.arrival={is_open=function() return camera.is_on() or movie() end,stop=stop,
         if not screen and M.kit then
             screen=require('online.arrival.ui.screen').new({kit=M.kit,words=M.words,log=log,now=os.clock})
         end
+        cinema.tick(in_xion(),M.off)
         if M.arrival.is_open() and (M.off or not in_xion()) then stop() end
+        if cinema.is_open() then cleared=false end
         camera.tick()
         if pods.is_on() and (M.off or not in_xion()) then pods.clear() end
         pods.tick()
@@ -89,18 +106,28 @@ M.arrival={is_open=function() return camera.is_on() or movie() end,stop=stop,
         if M.off or not in_xion() then landing.stop() end
         landing.tick()
         if not screen then return end
+        if cinema.is_on() then return cinema.guard(screen.tick) end -- Its draw fails here too when a frame's did.
         if movie() and not camera.is_on() then screen.stop() end -- Something else took the view.
         screen.bars(camera.is_on())
         screen.tick()
     end}
 local function play(points)
     if not in_xion() then return nil,'EVE is not in SBO Xion' end
-    if (M.open_screen() or M.arrival)~=M.arrival then return nil,'another screen of SBO is open' end
-    if movie() then return nil,'the movie is on' end
+    if not free() then return nil,'another screen of SBO is open' end
+    if movie() or cinema.is_open() then return nil,'the movie is on' end
     return camera.play(points)
 end
 local Shots=require('online.arrival.movie.shots')
-return require('online.arrival.commands').new({mark=mark,id=id,off=stop,shot=function(points)
+return require('online.arrival.commands').new({mark=mark,id=id,state=cinema.state,skip=cinema.skip,play=function()
+    if not in_xion() then return nil,'EVE is not in SBO Xion' end
+    if not free() then return nil,'another screen of SBO is open' end
+    if movie() and not cinema.is_on() then return nil,'sbo arrival screen is on' end
+    return cinema.play()
+end,off=function()
+    if cinema.is_open() then return nil,'the movie is on: sbo arrival skip' end
+    stop()
+    return true
+end,shot=function(points)
     local ok,why=play(points)
     if ok and screen then screen.bars(true) end
     return ok,why
