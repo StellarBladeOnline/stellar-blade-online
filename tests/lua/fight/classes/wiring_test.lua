@@ -52,6 +52,9 @@ assert(files['sbo-class-7656-2.txt']=='v1 class=lancer\n')
 local Keep,shows=require('core.keep'),require('fight.classes.classes').SHOWS
 assert(#shows==13)
 for _,p in ipairs(shows) do assert(Keep.path_ok(p) and Keep.wanted(p),p) end
+for _,p in ipairs(require('fight.classes.trainer.aria').PARTS) do
+    assert(Keep.path_ok(p.path) and Keep.wanted(p.path),p.path..' is kept: Aria stands when EVE arrives')
+end
 assert(not table.concat(printed,'|'):find('paths kept already',1,true),'The keep has room for them')
 -- the page stands on the Modes tab
 local modes

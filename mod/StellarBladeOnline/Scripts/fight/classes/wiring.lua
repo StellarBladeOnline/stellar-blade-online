@@ -528,6 +528,9 @@ local aria
 local Gestures=require('fight.classes.trainer.gestures')
 local Keep=require('core.keep')
 Keep.want(Gestures.paths())
+-- Her parts too, as Lily's (online/tour/wiring.lua). Asked for at the arrival her hair's class came too late: she stood
+-- 34 s after EVE, in the middle of the movie that shows her (game log of 23 December 2026).
+for _,p in ipairs(require('fight.classes.trainer.aria').PARTS) do Keep.want({p.path}) end
 local slot -- The engine's name of the gestures' slot, made once.
 local gestures=Gestures.new({clip=Keep.get,anim=function() return U.valid(aria.anim()) end,
     fname=function(s) slot=slot or FName(s) return slot end})
