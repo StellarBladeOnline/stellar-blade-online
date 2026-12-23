@@ -55,7 +55,7 @@ local function animate(mesh,stand)
     end
     mesh:PlayAnimation(stand,true)
 end
--- The parts as one actor: {actor=, path=, mesh=, anim= (animate's)}. Raises with nothing left behind.
+-- The parts as one actor: {actor=, path=, mesh=, face=, anim= (animate's)}. Raises with nothing left behind.
 function Body.spawn(got,at,yaw)
     local eve=assert(valid(UE.GetPlayer()),'no EVE in the world')
     local d=Actors.spawn(eve:GetWorld(),{X=at.X,Y=at.Y,Z=at.Z-down(eve)},{Pitch=0,Yaw=yaw,Roll=0},
@@ -63,7 +63,7 @@ function Body.spawn(got,at,yaw)
     local ok,why=pcall(function()
         d.mesh.VisibilityBasedAnimTickOption=ONLY_WHEN_RENDERED
         d.anim=animate(d.mesh,got.stand)
-        follow(d.actor,d.mesh,got.face)
+        d.face=follow(d.actor,d.mesh,got.face)
         local hair=follow(d.actor,d.mesh,got.hair,Aria.HAIR.socket)
         hair:K2_SetRelativeRotation(Aria.HAIR.rotation,false,{},false)
         hair:K2_SetRelativeLocation(Aria.HAIR.location,false,{},false)

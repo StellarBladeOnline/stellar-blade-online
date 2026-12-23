@@ -532,7 +532,8 @@ local slot -- The engine's name of the gestures' slot, made once.
 local gestures=Gestures.new({clip=Keep.get,anim=function() return U.valid(aria.anim()) end,
     fname=function(s) slot=slot or FName(s) return slot end})
 M.classes.greet=function() return gestures.show('arms') end -- For the camera of Lily's intro (online.tour).
-M.classes.gesture=gestures.show -- For the arrival's movie (online.arrival).
+M.classes.gesture=gestures.show -- For the arrival's movie (online.arrival), as body: her actor, her face, her yaw.
+M.classes.body=function() return aria.body() end
 -- Lieutenant Aria's talk (trainer/talk.lua): her press starts it; Change class opens the class screen, Class tree the
 -- class tree screen (Back only closes it); once they closed, classes.tick calls back() for the closing talk.
 talk=require('fight.classes.trainer.talk').new({words=M.words,state=M.classes.state,

@@ -48,6 +48,7 @@ assert(f.slots[1].parent=='MI_Holograms_Face_05' and tex(f,0,'BaseColor')=='CH_N
 assert(f.slots[2].parent=='MI_Holograms_Face_01' and next(f.slots[2].tex)==nil,'SB\'s hologram eye as it is')
 assert(f.slots[5].parent=='MI_Holograms_Hair_1' and tex(f,4,'Alpha')=='CH_NPC_Adam_01_Hair_Alpha' and f.slots[6].parent==f.slots[5].parent)
 assert(f.slots[4].parent=='MI_Holograms_Face_03' and tex(f,3,'BaseColor')=='CH_NPC_Adam_01_Eyebrow_Alpha','beard and brows share one sheet')
+assert(Holo.SLOTS.MA_TeethOcculusion_Adam.tex.Alpha:find('T_A_DefaultBlack',1,true),'a thin sheet is not seen: an empty opacity picture')
 for _,c in ipairs({b,f}) do for i,m in ipairs(c.slots) do assert(type(m)=='table','slot '..(i-1)..' kept its own material') end end
 -- another mod's Adam: its material is no slot of ours, nothing changes
 local was=BODY[2]; BODY[2]='MI_Other'

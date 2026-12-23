@@ -33,7 +33,7 @@ local function fake()
                 assert(got.body and got.face and got.stand)
                 f.at=at
                 f.made,f.alive,f.yaw=f.made+1,f.alive+1,yaw
-                return {path='Actor '..f.made}
+                return {path='Actor '..f.made,actor='actor',face='face'}
             end,
             holo=function(d,got)
                 assert(d.path=='Actor '..f.made and got.holo_cloth and got.holo_head)
@@ -83,8 +83,9 @@ end
 passes(1); assert(f.looks==1,'in its own look')
 f.asked=0; passes(20); assert(f.asked==0 and f.pods==1 and f.looks==1,'nothing more to load')
 assert(f.s.yaw()==0,'the way he faces, for the intro\'s camera')
+local b=f.s.body(); assert(b.actor=='actor' and b.face=='face' and b.yaw==0,"for the arrival's movie")
 f.swept=nil; passes(5); assert(f.made==1 and f.swept==nil,'one body, one sweep')
-f.me.at.X=A.X+Stand.FAR+1; passes(1); assert(f.alive==0 and f.kept=='' and f.s.yaw()==nil,'gone beyond FAR')
+f.me.at.X=A.X+Stand.FAR+1; passes(1); assert(f.alive==0 and f.kept=='' and f.s.yaw()==nil and f.s.body()==nil,'gone beyond FAR')
 assert(f.pods==0 and f.kept_pod=='','the pod goes with him')
 f.me.at.X=A.X+Stand.NEAR+1; passes(3); assert(f.made==1,'not made again between NEAR and FAR')
 f.me.at.X=A.X+500; passes(1); assert(f.made==2 and f.alive==1,'made again near him')

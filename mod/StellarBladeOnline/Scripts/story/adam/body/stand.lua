@@ -179,6 +179,10 @@ function Stand.new(o)
     end
     -- The way he faces, nil while he has no body.
     function self.yaw() return body and yaw or nil end
+    -- For the arrival's movie: his actor, his face and the way he faces while he stands, else nil.
+    function self.body()
+        if body and o.game.same(body) then return {actor=body.actor,face=body.face,yaw=yaw} end
+    end
     -- A part of his body while he stands ('face', 'anim': game.lua's spawn), else nil.
     function self.part(key) return body and o.game.same(body) and body[key] or nil end
     function self.status() return 'body: '..(body and 'here' or failed and 'none' or 'away') end

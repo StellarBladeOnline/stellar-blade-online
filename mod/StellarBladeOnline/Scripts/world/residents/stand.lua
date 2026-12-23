@@ -47,9 +47,10 @@ function Stand.new(o)
         end
         local mesh=o.game.load(r.mesh,r.static)
         local idle=not r.idle or o.game.load(r.idle,true)
-        if mesh==nil or idle==nil then return off(r,'not loaded yet or missing on this PC') end
-        if not (mesh and idle) then return end
-        local ok,d=pcall(o.game.spawn,r,{mesh=mesh,idle=idle})
+        local face=not r.face or o.game.load(r.face)
+        if mesh==nil or idle==nil or face==nil then return off(r,'not loaded yet or missing on this PC') end
+        if not (mesh and idle and face) then return end
+        local ok,d=pcall(o.game.spawn,r,{mesh=mesh,idle=idle,face=face})
         if not ok then return off(r,d) end
         here[r.key]={d=d,gestures=r.idle and o.gestures(d),turn=0}
         again[r.key]=nil
@@ -101,6 +102,11 @@ function Stand.new(o)
         end
     end
     function self.stands(key) return here[key]~=nil end
+    -- Its actor, its face (nil without one of its own) and the way it faces while it stands, else nil.
+    function self.body(key)
+        local s=here[key]
+        return s and o.game.same(s.d) and {actor=s.d.actor,face=s.d.face,yaw=Cast.of(key).yaw} or nil
+    end
     -- One of its acts by name, now. Nothing for one that does not stand or has no such act.
     function self.act(key,name)
         local s,r=here[key],Cast.of(key)

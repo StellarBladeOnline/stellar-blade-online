@@ -15,7 +15,7 @@ for _,r in ipairs(Cast.LIST) do
     assert((r.idle==nil)==(r.static==true),r.key..': an idle for each body, none for a prop')
 end
 local paths=Cast.clips()
-for _,r in ipairs(Cast.LIST) do paths[#paths+1]=r.mesh; paths[#paths+1]=r.idle end
+for _,r in ipairs(Cast.LIST) do paths[#paths+1]=r.mesh; paths[#paths+1]=r.idle; paths[#paths+1]=r.face end
 for _,p in ipairs(paths) do
     local file,name=p:match('/([^/.]+)%.([^/.]+)$')
     assert(p:sub(1,6)=='/Game/' and file==name and file,p)
@@ -35,10 +35,10 @@ local stand=Stand.new({me=function() return f.me end,online=function() return f.
     talking=function(key) return key=='nova' and f.talking end,
     game={load=function(p) if f.missing[p] then return nil end return not f.loading[p] and p end,
         spawn=function(r,got)
-            assert(got.mesh==r.mesh and (not r.idle or got.idle==r.idle))
+            assert(got.mesh==r.mesh and got.face==(r.face or true) and (not r.idle or got.idle==r.idle))
             if f.fault==r.key then error('no room') end
             made=made+1
-            local d={path='/Game/Map.Map:PersistentLevel.Actor_'..made}
+            local d={path='/Game/Map.Map:PersistentLevel.Actor_'..made,actor='actor',face=r.face and 'face'}
             alive[d.path]=r.key
             return d
         end,
@@ -71,16 +71,18 @@ at('nova',300); run(3); assert(#shown==1 and shown[1]=='N_Scavenger_Stand_WaveHa
 at('nova',900); run(1); at('nova',300); run(1); assert(#shown==1,'Not again after a few steps')
 at('nova',1300); run(1); at('nova',300); run(1); assert(#shown==2,'Again after she was away')
 -- what the arrival's movie (online/arrival/movie/acts.lua) shows
-for who,names in pairs({kasim={'proud','laugh'},kaya={'laugh','clap'},nova={'praise','clap','wave'}}) do
+for who,names in pairs({kasim={'proud'},kaya={'laugh','think'}}) do
     for _,n in ipairs(names) do
         local clip=Cast.of(who).acts[n]; local kept=false
         for _,p in ipairs(Cast.clips()) do kept=kept or p==clip end
         assert(kept,who..' '..n)
     end
 end
-stand.act('nova','praise'); assert(#shown==3 and shown[3]=='N_Scavenger_Stand_Praise')
-stand.act('nova','x'); stand.act('kaya','clap'); stand.act('raid desk','clap'); stand.act('nobody','x')
-assert(#shown==3,'no such act, not there, no person'); shown[3]=nil
+stand.act('kasim','proud'); assert(#shown==(stand.stands('kasim') and 3 or 2))
+shown[3]=nil; stand.act('nova','x'); stand.act('kaya','laugh'); stand.act('raid desk','clap'); stand.act('nobody','x')
+assert(#shown==2,'no such act, not there, no person')
+local b=stand.body('nova'); assert(b.actor=='actor' and not b.face and b.yaw==Cast.of('nova').yaw)
+assert(stand.body('kaya')==nil and stand.body('nobody')==nil)
 -- her talk: a clip after the other
 f.talking=true
 run(1); busy=true; run(3); busy=false; run(1); f.talking=false
@@ -96,7 +98,7 @@ local before=#f.logs
 run(Stand.SOON+Stand.RETRY+10)
 local said=0 for i=before+1,#f.logs do if f.logs[i]:find('^no kaya') then said=said+1 end end
 assert(said==1 and not stand.stands('kaya') and stand.stands('kasim'),said)
-f.missing={}; run(Stand.RETRY+2); assert(stand.stands('kaya') and shown[#shown]=='N_Kaya_Wavehand',tostring(stand.stands('kaya'))..' '..tostring(shown[#shown]))
+f.missing={}; run(Stand.RETRY+2); assert(stand.stands('kaya') and stand.body('kaya').face=='face' and shown[#shown]=='N_Kaya_Wavehand',tostring(stand.stands('kaya'))..' '..tostring(shown[#shown]))
 -- a build that raises: said, tried again
 f.me=nil; run(1); assert(count()==0,'No EVE: gone')
 f.fault='kaya'; at('kaya'); run(5); assert(not stand.stands('kaya')); f.fault=nil; run(Stand.SOON+3); assert(stand.stands('kaya'))

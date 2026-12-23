@@ -26,7 +26,7 @@ local function fake(at)
             spawn=function(got,_,yaw)
                 assert(got.body and got.face and got.hair and got.hair_anim and got.stand)
                 f.made,f.alive,f.yaw=f.made+1,f.alive+1,yaw
-                return {path='Actor '..f.made}
+                return {path='Actor '..f.made,actor='actor',face='face'}
             end,
             same=function() return true end,remove=function() f.alive=f.alive-1 end,
             sweep=function(path) f.swept=path end},
@@ -49,7 +49,8 @@ fake(A); at(14000); passes(N+1)
 assert(f.made==1 and f.alive==1 and f.painted==1 and f.claims==1 and f.yaw==A.yaw and f.kept=='Actor 1')
 passes(10); assert(f.made==1 and f.painted==1)
 assert(f.aria.place()==A,'her place while she stands')
-at(17000); passes(1); assert(f.alive==0 and f.claims==0 and f.kept=='' and f.aria.place()==nil)
+local b=f.aria.body(); assert(b.actor=='actor' and b.face=='face' and b.yaw==A.yaw,"for the arrival's movie")
+at(17000); passes(1); assert(f.alive==0 and f.claims==0 and f.kept=='' and f.aria.place()==nil and f.aria.body()==nil)
 -- the spot: 2 m gives her hint and a press opens her page once; 3 m none
 at(200)
 assert(f.aria.hint().say(W)==W.classes.trainer.hint and f.aria.press()==true and f.opened==1)

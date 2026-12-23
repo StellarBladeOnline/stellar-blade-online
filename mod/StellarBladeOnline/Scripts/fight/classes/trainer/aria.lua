@@ -137,6 +137,10 @@ function Aria.new(o)
     function self.place() return body and at or nil end
     -- The AnimBP's instance of her body while she stands on it (body.lua's spawn), else nil.
     function self.anim() return body and o.game.same(body) and body.anim or nil end
+    -- For the arrival's movie: her actor, her face and the way she faces while she stands, else nil.
+    function self.body()
+        if body and o.game.same(body) then return {actor=body.actor,face=body.face,yaw=at.yaw} end
+    end
     function self.status()
         return 'aria: '..(not at and 'no place' or body and 'here' or failed and 'no body' or 'away')
     end

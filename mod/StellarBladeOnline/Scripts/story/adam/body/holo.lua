@@ -9,8 +9,7 @@
 -- Read from the game's pakchunk0 on 21 Dec 2026 (retoc to-legacy, UAssetGUI):
 --   MI_Holograms_03 is the suit's (BaseColor, AORM, Normal). Face_05 is the head's, with the same three. Face_01 is the
 --   eye's with an eye picture of its own (T_eye_Map_edit). Face_04 is the teeth's. Face_03 takes its opacity from
---   BaseColor (static switch UseBaseColoToAlpha) and is the brows'. Face_02 has a black BaseColor: the slots with no
---   picture. Hair_1 takes its opacity from Alpha. All are translucent and unlit; MA_Holograms is cooked for skinned
+--   BaseColor (static switch UseBaseColoToAlpha) and is the brows'. Hair_1 takes its opacity from Alpha. All are translucent and unlit; MA_Holograms is cooked for skinned
 --   meshes (bUsedWithSkeletalMesh, bUsedWithMorphTargets).
 --   Adam's slots and their textures: the material imports of CH_NPC_Adam_01_Body and CH_NPC_Adam_01_Face_Jali, and
 --   those of each material. CH_NPC_Adam_01_Beard_A and _Eyebrow_Alpha hold the same strands at the same places.
@@ -25,7 +24,7 @@ local ORAL='/Game/Art/Character/Generic/GlobalMasterMaterials/Oral/CH_MaleOral_0
 local function named(path) return path..'.'..path:match('[^/]+$') end
 Holo.PARTS={}
 for _,l in ipairs({{'cloth','03'},{'head','Face_05'},{'eyes','Face_01'},{'teeth','Face_04'},{'strands','Face_03'},
-    {'none','Face_02'},{'hair','Hair_1'}}) do
+    {'hair','Hair_1'}}) do
     Holo.PARTS[#Holo.PARTS+1]={key='holo_'..l[1],asset=true,path=named(RAVEN..l[2])}
 end
 -- look, and its textures: base, a, orm and n are the names a set of SB's textures ends with.
@@ -33,7 +32,11 @@ local function set(look,base,a,orm,n)
     return {look='holo_'..look,tex={BaseColor=named(base..a),AORM=orm and named(base..orm),Normal=n and named(base..n)}}
 end
 local NEW,OLD=ADAM..'Renewal/Textures/',ADAM..'Textures/CH_NPC_Adam_01_'
-local none={look='holo_none',tex={}}
+-- The thin sheets of the face (tears, lashes, the shadow over the eyes and the teeth) are not seen. Raven's Face_02
+-- draws them black: a bar over his mouth and his eyes (seen in game on 23 December 2026). Hair_1 with an empty opacity
+-- picture draws nothing.
+local EMPTY='/Game/Art/FX/Tex/Default/T_A_DefaultBlack.T_A_DefaultBlack'
+local none={look='holo_hair',tex={Alpha=EMPTY,AORM=EMPTY}}
 Holo.SLOTS={ -- By the name of the material SB has on the slot.
     Adam_1=set('cloth',NEW..'Cloth','_A','_ORM','_N'),
     Adam_2=set('cloth',NEW..'Cross_Backpack','_A','_ORM','_N'),
@@ -46,7 +49,7 @@ Holo.SLOTS={ -- By the name of the material SB has on the slot.
     MI_CH_NPC_Adam_01_Eyebrow=set('strands',OLD,'Eyebrow_Alpha'),
     -- Hair_1's own AORM is laid out for Raven's hair.
     MI_CH_NPC_Adam_HR={look='holo_hair',tex={Alpha=named(OLD..'Hair_Alpha'),
-        AORM='/Game/Art/FX/Tex/Default/T_A_DefaultBlack.T_A_DefaultBlack'}},
+        AORM=EMPTY}},
     MI_CH_NPC_Adam_01_Tearline=none,MI_CH_NPC_Zion_Female_01_Eyelashes_4=none,MI_CH_NPC_Adam_01_Eyeshadow=none,
     MA_TeethOcculusion_Adam=none,
 }

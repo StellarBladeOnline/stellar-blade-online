@@ -8,7 +8,7 @@
 -- too, so they leave.
 return {
 uses={'world.raids'},
-exports={'residents_tick','residents_act','salon_spot'},
+exports={'residents_tick','residents_act','residents_body','salon_spot'},
 new=function(M)
 local log=function(m) M.print('[SBO][XION] residents: '..tostring(m)..'\n') end
 local me=require('core.where').me
@@ -31,6 +31,7 @@ local stand=require('world.residents.stand').new({me=me,
     store=M.link and M.link.store('sbo-residents.txt') or {load=function() end,save=function() end},log=log})
 M.residents_tick=stand.tick
 M.residents_act=function(key,name) if not M.off then stand.act(key,name) end end -- For the arrival's movie.
+M.residents_body=stand.body
 local open_salon=nil -- The native part's sbo_salon_open, loaded at its first use; false: none.
 local Salon=require('world.residents.salon')
 M.salon_spot=Salon.new({me=me,shown=function() return M.off~=true and M.online()==true end,

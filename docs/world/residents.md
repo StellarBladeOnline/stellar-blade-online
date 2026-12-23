@@ -12,6 +12,9 @@ the game's Xion has for them or beside one of SBO's own spots.
 | Nova | By the raid post, between Lieutenant Aria and Adam near the Tetrapod | Online | Her talk, see [Raid bosses](raids.md) |
 | The raid post | A command desk and a terminal beside Nova, with a cool light | Any | The raid page, off the Online save |
 
+Kaya's body and her face are two meshes of the game. The face follows the body's pose, so the [arrival
+movie](../online/arrival.md) can move it.
+
 Kaya's shop and the raid page need Survival Protocol. Without it Kaya stands there with no prompt.
 
 Each one greets EVE once when she comes within 4 m. The greeting plays again after she was 12 m away. Nova moves her

@@ -21,7 +21,7 @@ local function fake(kept)
                 if f.raise then error('no actor',0) end
                 assert(got.body and got.face and got.hair and got.hair_anim and got.stand)
                 f.made,f.alive,f.yaw=f.made+1,f.alive+1,yaw
-                return {path='Actor '..f.made}
+                return {path='Actor '..f.made,actor='actor',face='face'}
             end,
             same=function() return not f.lost end,remove=function() f.alive=f.alive-1 end,
             sweep=function(path,mesh) f.swept=path; assert(mesh==Lily.PARTS[1].path) end},
@@ -39,11 +39,12 @@ passes(1); assert(f.swept=='Actor old' and f.loads==1,'one part at a time')
 passes(N-1); assert(f.made==0); passes(1)
 assert(f.made==1 and f.kept=='Actor 1' and f.claims==1 and f.yaw==A.yaw,'she faces her place\'s yaw')
 passes(20); assert(f.made==1 and f.loads==N)
+local b=f.lily.body(); assert(b.actor=='actor' and b.face=='face' and b.yaw==A.yaw,"for the arrival's movie")
 -- she stays while EVE walks away on the map
 f.me.at={X=A.X+6000,Y=A.Y,Z=A.Z}; passes(20); assert(f.made==1 and f.alive==1 and f.claims==1)
 f.me.at={X=A.X,Y=A.Y,Z=A.Z}
 -- the map loaded again, another map, sbo off
-f.lost=true; passes(1); f.lost=false; passes(N+1); assert(f.made==2 and f.claims==1)
+f.lost=true; assert(f.lily.body()==nil,'the actor is gone'); passes(1); f.lost=false; passes(N+1); assert(f.made==2 and f.claims==1)
 f.me.map='/game/x'; passes(1); assert(f.alive==0 or f.claims==0)
 f.me.map=Lily.MAP; passes(N+1); local made=f.made
 f.off=true; passes(3); assert(f.claims==0 and f.made==made and not f.lily.status():find('here',1,true)); f.off=nil

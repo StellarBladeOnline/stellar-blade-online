@@ -13,7 +13,7 @@ local Load=require('world.residents.load')
 local Gestures=require('world.residents.gestures')
 local valid,find=U.valid,U.find
 local Game={}
-local ONLY_WHEN_RENDERED,MOVABLE,CANDELAS=3,2,1
+local KEEP_RELATIVE,ONLY_WHEN_RENDERED,MOVABLE,CANDELAS=0,3,2,1
 -- Off the game thread (load.lua). Found by core/unreal.lua's object_at: no walk of the object array.
 local uuid=3300000 -- LatentInfo UUIDs of their own (closet: from 1, 1000000 and 2000000; Lily 3000000; Aria 3100000;
 -- Adam 3200000).
@@ -39,6 +39,18 @@ local function animate(mesh,idle)
     mesh:PlayAnimation(montage,true) -- Looped for good, at full weight at once.
     return anim
 end
+-- A second mesh on the body that follows its pose (story/adam/body/game.lua's follow).
+local function follow(actor,body,mesh)
+    local identity=find('/Script/Engine.Default__KismetMathLibrary'):MakeTransform({X=0,Y=0,Z=0},
+        {Pitch=0,Yaw=0,Roll=0},{X=1,Y=1,Z=1})
+    local c=assert(valid(actor:AddComponentByClass(find('/Script/Engine.SkeletalMeshComponent'),false,identity,false)),
+        'a face could not be added')
+    c:K2_AttachToComponent(body,FName('None'),KEEP_RELATIVE,KEEP_RELATIVE,KEEP_RELATIVE,false)
+    c:SetCollisionEnabled(0)
+    c:SetSkeletalMesh(mesh,true)
+    c:SetMasterPoseComponent(body,false)
+    return c
+end
 local function light(d,def)
     local identity=find('/Script/Engine.Default__KismetMathLibrary'):MakeTransform({X=0,Y=0,Z=0},
         {Pitch=0,Yaw=0,Roll=0},{X=1,Y=1,Z=1})
@@ -53,7 +65,7 @@ local function light(d,def)
     l:K2_SetWorldLocationAndRotation(def.at,{Pitch=0,Yaw=0,Roll=0},false,{},true)
     l:SetAttenuationRadius(def.reach)
 end
--- One of cast.lua's as an actor: {actor=, path=, mesh=, idle=, anim= (animate's)}. Raises with nothing left behind.
+-- One of cast.lua's as an actor: {actor=, path=, mesh=, face=, idle=, anim= (animate's)}. Raises with nothing left behind.
 function Game.spawn(r,got)
     local eve=assert(valid(UE.GetPlayer()),'no EVE in the world')
     local d=Actors.spawn(eve:GetWorld(),r.at,{Pitch=0,Yaw=r.yaw,Roll=0},{path=r.mesh,static=r.static})
@@ -63,6 +75,7 @@ function Game.spawn(r,got)
             d.idle=got.idle
             d.anim=animate(d.mesh,got.idle)
         end
+        if r.face then d.face=follow(d.actor,d.mesh,got.face) end
         if r.light then light(d,r.light) end
     end)
     if not ok then

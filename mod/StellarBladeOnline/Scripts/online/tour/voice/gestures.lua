@@ -11,7 +11,7 @@ Gestures.CLIPS={joy='P_EVE_Talk_Joy',determined='Social/Social_New/P_EVE_Talk_De
     explain='Social/Social_New/P_EVE_Talk_explanation',relaxed='Social/Social_New/P_EVE_Talk_Relaxed_Loop',
     hand='Social/P_EVE_Talk_Hand',smile='P_EVE_Talk_Smile',
     nod='Social/Social_New/P_EVE_Talk_Affirm02',ask='Social/P_EVE_Talk_question',
-    amazed='Social/P_EVE_Talk_Amazing'} -- The arrival's movie shows her so.
+    up='event/Common/Cine_Common_Walk_End_Lookup'} -- She looks up to the sky in the arrival's movie.
 -- A line's key (voice.lua's keys) to its gesture. Her radio lines have none.
 Gestures.LINES={intro_01='joy',intro_02='relaxed',intro_03='hand',intro_04='explain',intro_05='smile',intro_06='ask',
     answer_tour='determined',answer_later='smile'}

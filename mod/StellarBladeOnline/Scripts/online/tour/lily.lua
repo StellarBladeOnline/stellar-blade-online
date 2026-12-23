@@ -123,6 +123,10 @@ function Lily.new(o)
     end
     -- A part of her body while she stands ('face', 'anim': online/tour/body.lua's spawn), else nil.
     function self.part(key) return body and o.game.same(body) and body[key] or nil end
+    -- For the arrival's movie: her actor, her face and the way she faces while she stands, else nil.
+    function self.body()
+        if body and o.game.same(body) then return {actor=body.actor,face=body.face,yaw=at.yaw} end
+    end
     -- For the intro's camera (intro/pan.lua's place): her feet and the way she faces while she stands, else nil.
     function self.at()
         if body and o.game.same(body) then return {feet={X=at.X,Y=at.Y,Z=at.Z-Lily.DOWN},yaw=at.yaw} end
