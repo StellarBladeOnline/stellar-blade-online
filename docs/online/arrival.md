@@ -109,7 +109,7 @@ It needs the pak `zSBO_Arrival_P` in `~mods/SBOArrival`. Without it, or when its
 found, the movie runs with the game's own music and the log says so once.
 
 - **The title's sounds** are in the wave: a shimmer of metal and glass as the letters come together at second 47 and from
-  59 to 63.8, and as they go from 65.8 on. They are generated with ElevenLabs, as the music is.
+  59 to 63.8, and as they go from 65.8 on. They are generated with ElevenLabs.
 - **Two waves** under `/Game/Sound/SBO/Arrival/Music`. `Arrival_movie` starts with second 0. Its first 57.8 s belong to
   the picture. Its hits are measured on the wave: `BEATS` in `movie/shots.lua`. The cuts are on them. Then the third part begins with its first round. After 121.8 s `Arrival_loop` takes over. It is one
   round of the third part and loops. A late frame starts it that much into itself. `Arrival_movie` ends with the loop's
