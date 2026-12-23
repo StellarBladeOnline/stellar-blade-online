@@ -8,12 +8,18 @@
 -- into words (main/collide_test tests the ghost's collision during a session). Then the lobby screens
 -- (online/lobby/ui/lobby.lua stubbed by the fixture, online/lobby/ui/lobby_test tests them): their view and act, the
 -- input routed to them (keys, pad, mouse), the arrival, the countdown feed, the round's start line and the focus
--- watchdog. Last, the arrival's hold under SB's black.
+-- watchdog, SB's HUD hidden for online.arrival's movie. Last, the arrival's hold under SB's black.
 dofile('tests/lua/main/fixture.lua')
 local T=require('ui.text')
 local OFF='the SBO lobby is off in sbo-settings.txt (sbo_lobby=off)'
 local USE='Use: sbo lobby enter | leave | status | hop | back | view [set] | seq <alias> | parts'
 settings_text='sbo_lobby=on\n'
+local M -- main.lua's state table.
+do
+    local Loader=require('main.loader')
+    local run=Loader.run
+    Loader.run=function(state,list) M=state; return run(state,list) end
+end
 load_main(true)
 assert(sb.o and sb.o.settings.sbo_lobby==true and sb.o.link==fake_link and sb.o.recruiter and sb.o.nightop)
 assert(type(sb.o.fight)=='function' and type(sb.o.say)=='function' and type(sb.o.log)=='function')
@@ -234,6 +240,17 @@ lb.o.act({close='room'})
 assert(table.concat(lb.calls,',')=='close,room true' and sb.to_rooms==1,table.concat(lb.calls,','))
 quarter(); quarter()
 assert(hud()=='hud hide off,hud hide on,hud hide off',hud())
+-- The arrival's movie or a shot of it (online.arrival) hides SB's HUD too, once, and gives it back when it is down, also
+-- with no lobby screen near; with that module off nothing asks.
+local movie,shown,asks=false,M.arrival.is_open,#huds
+M.arrival.is_open=function() return movie end
+quarter(); assert(#huds==asks,'no movie: nothing asked')
+movie=true; quarter(); quarter(); assert(#huds==asks+1 and huds[#huds]=='hud hide on','the movie: hidden')
+movie=false; quarter(); quarter(); assert(#huds==asks+2 and huds[#huds]=='hud hide off','its end or a skip: back')
+local ours=M.arrival
+M.arrival=require('main.loader').STUB
+quarter(); assert(#huds==asks+2,'online.arrival off: nothing asked')
+M.arrival=ours; M.arrival.is_open=shown
 -- menu_key in the lobby world opens B with the menu camera; open, it goes back to the room.
 key('F5')
 assert(lb.screen=='menu' and sb.to_menus==2 and not kit_shown.sbo_menu)

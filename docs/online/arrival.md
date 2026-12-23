@@ -50,19 +50,26 @@ everything moves with a soft start and end. Two points at one time are a cut.
 `sbo arrival screen` plays shot 10 with the movie's screen over it. The splash starts at second 2. The screen ends by
 the skip, or by itself after 30 s.
 
-- **Bars.** Two black bars leave a picture of 2.39 to 1. On a screen wider than that there are none. A held shot has the
-  bars too.
-- **Splash.** It takes 4 s. The bars open. Two thin gold lines draw outwards from the middle. The name comes in between
-  them. One flash follows. Then everything fades and the bars come back. It is made of kit images and one kit text.
+- **Bars.** Two black bars leave a picture of 2.39 to 1. On a screen wider than that there are none. A held shot has
+  the bars too.
+- **Splash.** It takes 4 s. The bars open. Two thin gold lines draw outwards from the middle. The name comes in
+  between them. One flash follows. Then everything fades and the bars come back. It is made of kit images and one kit
+  text.
 - **Skip.** The hint shows at the bottom right from second 2 on, with the game's own glyph for Back: Esc, or B on a
-  controller. Pressed once, it reads "Press again to skip". Pressed again within 3 s, it skips. A click on the hint counts
-  as a press. Enter, A, `menu_key`, the right mouse button and a click elsewhere do nothing.
-- **Input.** The screen holds the game's input with the mouse cursor, so EVE does not move and the game's pause menu does
-  not open. The game is never paused. The input comes back 0.15 s after the end. `sbo off`, `sbo ui reset` and a map
-  change give it back at once. After a Lua reload the kit gives it back.
-- **SBO's own HUD.** While the bars show, no other group of SBO draws: no menu hint, no notice, no partner card, no quest
-  line (`kit.alone` in `ui/kit/kit.lua`). They come back as they should be by then. When the sanction card takes the
-  input, the movie ends and the card shows.
+  controller. Pressed once, it reads "Press again to skip". Pressed again within 3 s, it skips. A click on the hint
+  counts as a press. Enter, A, `menu_key`, the right mouse button and a click elsewhere do nothing.
+- **Input.** The screen holds the game's input with the mouse cursor, so EVE does not move and the game's pause menu
+  does not open. The game is never paused. The input comes back 0.15 s after the end. `sbo off`, `sbo ui reset` and a
+  map change give it back at once. After a Lua reload the kit gives it back.
+- **SBO's own HUD.** While the bars show, no other group of SBO draws: no menu hint, no notice, no partner card, no
+  quest line (`kit.alone` in `ui/kit/kit.lua`). They come back as they should be by then. When the sanction card takes
+  the input, the movie ends and the card shows.
+- **The game's HUD.** It is hidden while the movie or a held shot is up. `online.lobby` owns that request
+  (`M.hud_pass` in `online/lobby/wiring.lua`), so it is asked there: `hud hide on` within 250 ms, `hud hide off` after
+  the end. The native part passes its own key to the game's keyed HUD request, as the game's photo mode and menus do
+  with theirs ([Architecture](../dev/architecture.md)). `sbo off` takes the key out. After a Lua reload the first pass
+  asks `off`. `sbo-link.log` says "for the lobby" for the movie too. While `online.lobby` is off, the game's HUD
+  stays.
 
 The texts are in `ui/text` under `arrival`.
 
@@ -86,5 +93,7 @@ character, the two tries and `sbo arrival status`.
 `tests/lua/online/arrival/movie/camera_test.lua` covers the view, a map change, a Lua reload and `sbo arrival shot`.
 `tests/lua/online/arrival/ui/screen_test.lua` covers the bars, the splash, the skip with the keyboard, the mouse and the
 controller and the input that comes back.
+`tests/lua/online/lobby/wiring_test.lua` covers the game's HUD: hidden with the movie, back after it, nothing asked
+while `online.arrival` is off.
 `tests/lua/online/arrival/off_test.lua` checks that a failure of this module at load turns this
 module off alone.

@@ -3,9 +3,9 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The SBO lobby's wiring (online/lobby/): the lobby, its hall rows, its arrivals, its passes and its screens. The lobby
 -- menu's score attack rows read online.modes.scoreattack's round (its pick and cycle) while that module is on, its Doro
--- race rows online.modes.race's match round the same way.
+-- race rows online.modes.race's match round the same way. SB's HUD is hidden for online.arrival's movie too (hud_pass).
 return {
-uses={'online.modes.nightop','eve','online.session','online.modes.scoreattack','online.modes.race'},
+uses={'online.modes.nightop','eve','online.session','online.modes.scoreattack','online.modes.race','online.arrival'},
 exports={'sbo','halls','lobby_room','lobby_key','seat_hint','arrival_pass','lobby_pass','hud_pass','lobby',
     'lobby_last','match_hour'},
 new=function(M)
@@ -198,13 +198,15 @@ if M.link then
         end
     end
     -- SB's HUD hidden while B, C or the leave question shows, through SB's own keyed request (the native part's hud
-    -- hide); each way they close comes back here. Also under the arrival's hold once in the lobby world, so the hide is
-    -- asked before the lift and SB's HUD does not show through the black's fade-out. nil until the first pass of a Lua
-    -- load, which sends off. A request that cannot be written is asked again at each pass and logged once (hud_refused:
-    -- its line).
+    -- hide); each way they close comes back here. Also under the arrival's hold once in the lobby world, so the hide
+    -- is asked before the lift and SB's HUD does not show through the black's fade-out. And while the arrival's movie
+    -- or one of its shots is up (online.arrival's M.arrival), on any map: one owner of the request. nil until the
+    -- first pass of a Lua load, which sends off. A request that cannot be written is asked again at each pass and
+    -- logged once (hud_refused: its line).
     local hud_hidden,hud_refused=nil,nil
     function M.hud_pass()
         local hide=M.lobby.is_open()~=nil or (arrival.held() and M.sbo.in_lobby())
+            or M.arrival.is_open()==true
         if hide==hud_hidden then return end
         local line=hide and 'hud hide on' or 'hud hide off'
         local ok,why=M.link.request(line)

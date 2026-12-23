@@ -316,7 +316,8 @@ file is written in full beside its final name and then renamed over it, so the r
   go, come in `sbo-chat.txt` as `gift <payload>` ([Cut mailbox](../cutmenus/menus-internals.md#cut-mailbox)).
 - Another member's camp rest comes in `sbo-chat.txt` as `rest <zone> <SteamID>`. `main/input.lua` hands it to the
   group module ([Rests between members](../online/group-internals.md#rests-between-members)).
-- The SBO lobby's screens (the lobby menu, its settings and the Leave question) hide Stellar Blade's HUD. Every 250 ms
+- The SBO lobby's screens (the lobby menu, its settings and the Leave question) and the
+  [arrival's movie](../online/arrival.md) hide Stellar Blade's HUD. Every 250 ms
   `online/lobby/wiring.lua` asks `hud hide on` when one of them has opened and `hud hide off` when the last one has
   closed, and `hud hide off` once after each Lua load. On the game thread the native part passes its own key,
   `SBOLobby`, to the game's keyed HUD request (`FUN_141fca0f0` on build 26123051). The game hides the HUD while any key
