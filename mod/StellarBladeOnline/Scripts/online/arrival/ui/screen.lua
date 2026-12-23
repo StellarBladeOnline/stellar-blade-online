@@ -21,7 +21,8 @@ local THEME=require('ui.kit.kit').THEME
 local Parts=require('ui.kit.parts')
 local Title=require('online.arrival.ui.title.view')
 local Motion=require('online.arrival.ui.title.motion')
-local Screen={HINT=2,AGAIN=3,TWICE=0.2,BACK=0.15, -- s. TWICE: two presses closer than this are one.
+local Screen={CORNER=0.999, -- Of the picture's width and height: only the tip of the mouse cursor shows there.
+    HINT=2,AGAIN=3,TWICE=0.2,BACK=0.15, -- s. TWICE: two presses closer than this are one.
     PLACE=2.7, -- s: how long the name of the place shows.
     WIDE=2.39, -- The picture between the bars, its width by its height.
     GROUPS={black='arrival_black',bars='arrival_bars',place='arrival_place',
@@ -155,6 +156,8 @@ function Screen.new(o)
         if kit.off() or not kit.view(G.hint) then return nil,'the UI is not up' end
         kit.input(true,G.hint,true,true)
         if not kit.holding(G.hint) then return nil,'the input was not given' end
+        -- The game leaves the mouse cursor in the middle of the picture. It waits in the corner until she moves it.
+        kit.centre_pointer(Screen.CORNER,Screen.CORNER)
         held,back_at,pressed_at,shot=true,nil,-math.huge,false
         local at,words=now(),o.words()
         run={splash=p.splash,again=p.again,place=p.place,last=p.last,done=p.done,black=p.black,bars=p.bars,skip=p.skip,

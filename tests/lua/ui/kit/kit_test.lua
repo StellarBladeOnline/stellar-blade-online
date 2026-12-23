@@ -1813,6 +1813,9 @@ assert(px==100 and py==-50)
 assert(k.centre_pointer()==true)
 local moved=stores[pc].last.SetMouseLocation
 assert(moved[1]==960 and moved[2]==540,'In pixels')
+assert(k.centre_pointer(0.75,0.1)==true)
+moved=stores[pc].last.SetMouseLocation
+assert(moved[1]==1440 and moved[2]==108,'Or at a part of its width and height')
 local said=#logs
 raise['WidgetLayoutLibrary.GetMousePositionOnViewport']='no mouse here'
 assert(k.pointer()==nil and #logs==said+1 and logs[#logs]:find('no mouse here',1,true) and k.ready())

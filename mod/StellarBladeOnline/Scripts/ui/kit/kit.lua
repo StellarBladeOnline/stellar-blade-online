@@ -1017,13 +1017,14 @@ function Ui.kit(opts)
         if ok and p and tonumber(p.X) and tonumber(p.Y) then return p.X,p.Y end
         mouse_refused('the mouse read',ok and 'no position' or p)
     end
-    -- The mouse put at the viewport's centre (PlayerController's SetMouseLocation, in pixels): true once done. A
-    -- refused call only degrades, said once.
-    function self.centre_pointer()
+    -- The mouse put at the viewport's centre, or at the part x, y of its width and height (PlayerController's
+    -- SetMouseLocation, in pixels): true once done. A refused call only degrades, said once.
+    function self.centre_pointer(x,y)
         local v=self.screen()
         if not v then return false end
         local ok,why=pcall(function()
-            need(controller(),'no player controller'):SetMouseLocation(math.floor(v.w*v.s/2),math.floor(v.h*v.s/2))
+            need(controller(),'no player controller'):SetMouseLocation(math.floor(v.w*v.s*(x or 0.5)),
+                math.floor(v.h*v.s*(y or 0.5)))
         end)
         if not ok then mouse_refused('the mouse move',why) end
         return ok

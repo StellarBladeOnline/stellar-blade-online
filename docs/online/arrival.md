@@ -197,7 +197,8 @@ on then. The screen ends by the skip, or by itself after 30 s.
   controller. Pressed once, it reads "Press again to skip". Pressed again within 3 s, it skips. A click on the hint
   counts as a press. Enter, A, `menu_key`, the right mouse button and a click elsewhere do nothing.
 - **Input.** The screen holds the game's input with the mouse cursor, so EVE does not move and the game's pause menu
-  does not open. The game is never paused. The input comes back 0.15 s after the end. `sbo off`, `sbo ui reset` and a
+  does not open. The cursor waits in the bottom right corner until the player moves the mouse. The game is never
+  paused. The input comes back 0.15 s after the end. `sbo off`, `sbo ui reset` and a
   map change give it back at once. After a Lua reload the kit gives it back.
 - **SBO's own HUD.** While the bars show, no other group of SBO draws: no menu hint, no notice, no partner card, no
   quest line (`kit.alone` in `ui/kit/kit.lua`). They come back as they should be by then. When the sanction card takes

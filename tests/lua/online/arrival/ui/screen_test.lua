@@ -32,6 +32,7 @@ local function fake()
         show=function(name,on) k.shown[name]=on or nil end,fade=function(name,a) k.alpha[name]=a end,
         move=function(name,x) k.moved[name]=x end,alone=function(names) k.alone=names end,
         screen=function() return k.ready and k.size or nil end,sound=function(n) k.sounds[#k.sounds+1]=n end,
+        centre_pointer=function(x,y) k.mouse={x,y} end,
         input=function(on,who,mouse,again)
             if k.gone then return end
             if on then assert(mouse and again) k.holder=who elseif k.holder==who then k.holder=nil end
@@ -64,13 +65,16 @@ fake()
 k.screen.bars(true)
 local bars=k.views[G.bars]
 local high=(2160-3840/2.39)/2
-assert(up()==1 and k.shown[G.bars] and k.holder==nil and not k.screen.is_open(),'no input for a held shot')
+assert(k.mouse==nil and up()==1 and k.shown[G.bars] and k.holder==nil and not k.screen.is_open(),'no input for a held shot')
 assert(bars.top.y==0 and bars.top.h==high and bars.bottom.h==high and bars.bottom.y==2160-high and bars.top.w>=3840)
 assert(k.alone[G.bars] and k.alone[G.hint] and k.alone.feed==nil,'every other group of SBO is out')
 k.screen.nav('back'); k.screen.nav('back'); assert(k.shown[G.bars],'no key ends a shot')
 k.size={w=5040,h=2160}; k.screen.frame(); assert(bars.top.h==(2160-5040/2.39)/2,'a wide screen: thin bars')
 k.size={w=6000,h=2160}; k.screen.frame(); assert(bars.top.h==0,'wider than the picture: none')
 k.screen.bars(false); assert(up()==0 and k.alone==nil,'all back')
+
+-- the mouse cursor waits in the corner, out of the picture
+fake(); assert(k.open()); assert(k.mouse[1]>0.99 and k.mouse[1]<1 and k.mouse[2]>0.99 and k.mouse[2]<1)
 
 -- the movie's screen: the input held, the hint from second 2 with SB's Back glyph
 fake()
