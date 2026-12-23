@@ -17,6 +17,9 @@
 // that wait for a skill already learned (kTutorialsDone), and added when the save has none. A mission's start on the
 // Online save adds the hair salon's menu button (kOnlineOpen).
 //
+// Added for a row with modes (starts.h): their marks to that list (kModeMarks), their skills to
+// DataMap_SBAcquisitionSkill (kModeSkills) and, for the rifle, its bullets to the Inventory (bullets()).
+//
 // Set from the row: DataMap_FString's MapName and CampAlias, and five fields of DataMap_SBActor's PlayerActor.
 // 0x141cf03d0 puts EVE where that struct's ActorLocation (+0x10) and ActorRotation (+0x1c) say and gives her its
 // CampEnvSpawnAlias (+0xc8), CampInteractActorLocation (+0xd0) and CampInteractActorRotation (+0xdc).
@@ -74,20 +77,57 @@ constexpr const char *kTutorialsDone[] = {"Ach_UT_SkillUnlock_JustEvade_Complete
 // quest, which stays open. Read in AchievementTable, WB_Equip_MainTab and SB-Win64-Shipping.exe of build 26123051,
 // 2026-12-18.
 constexpr const char *kOnlineOpen[] = {"Ach_LV_Quest_Sub_031_Complete_Maintain", "Ach_Equip_OpenFinishHair"};
-// SBAchievement with kTutorialsDone and nothing else (then kOnlineOpen when online), each entry as the game writes a
-// completed one (a released-game save read with tools/save_read.py): the struct SBSaveGameData_Achievement, whose
-// AchievementList is an array of SBSaveGameData_AchievementObject {AchievementAlias, ProgressValue 1, bCompleted true,
-// bRecievedReward false}.
-inline std::string tutorials_done(bool online = false) {
-  auto tag = [](const char *name, const char *type, const std::string &extra, const std::string &value) {
-    return twins::fstring(name) + twins::fstring(type) + shortcut::i32(int32_t(value.size())) + shortcut::i32(0) +
-           extra + '\0' + value;
-  };
+// What a row's modes add. The marks are AchievementTable's OpenMode_TPS (3001), OpenMode_Burst (3000) and
+// OpenMode_Tachy (3002). The skills are the CompleteAcquisitionSkillArray of each row. An entry written as done was
+// not seen to give its skills, so both are written. With OpenMode_TPS the zones drop bullets and the camps sell them
+// (ConditionTable TPSMode_Opened). With OpenMode_Burst SB's repair of a loaded save opens a door in ME_03
+// (0x1421e8e20). It looks only at zones the save lists, so it does nothing here. The double jump gets its skill alone:
+// its mark Ach_SkillUnlock_DoubleJump (3007) has the guide window Guide_DoubleJumpSkill_Unlock. No zone reads that
+// mark. None of the marks moves another achievement or a trophy. Read in the exported AchievementTable,
+// AcquisitionSkillTable and ConditionTable, 2026-12-22.
+struct Lent {
+  unsigned mode;
+  const char *name;
+};
+constexpr Lent kModeMarks[] = {{kRifle, "OpenMode_TPS"}, {kBurst, "OpenMode_Burst"}, {kTachy, "OpenMode_Tachy"}};
+constexpr Lent kModeSkills[] = {{kRifle, "P_Eve_ModeOpen_TPS"},
+                                {kBurst, "P_Eve_ModeOpen_Burst"},
+                                {kTachy, "P_Eve_ModeOpen_Tachy"},
+                                {kTachy, "TachyMode1"},
+                                {kTachy, "TachyMode_LightAttack1"},
+                                {kTachy, "TachyMode_StrongAttack1"},
+                                {kTachy, "TachyMode_DashAttack1"},
+                                {kTachy, "TachyMode_Air_LightAttack1"},
+                                {kTachy, "TachyMode_Air_StrongAttack1"},
+                                {kTachy, "TachyMode_ChainStab1"},
+                                {kTachy, "TachyMode_ScrewAttack1"},
+                                {kTachy, "TachyMode_Guard1"},
+                                {kTachy, "TachyMode_Evade1"},
+                                {kDoubleJump, "DoubleJump1"}};
+// The rifle's bullets (ItemTable 30) and how many a start gives: the most a new character carries, CharacterTable
+// Player's StackBullet1, which the row names for both its amount and its charge.
+constexpr char kBullets[] = "Bullet_Normal";
+constexpr int32_t kBulletCount = 30;
+
+// A property as a save holds it: name, type, the value's size, index 0, the type's own words, no GUID, the value.
+inline std::string property(const char *name, const char *type, const std::string &extra, const std::string &value) {
+  return twins::fstring(name) + twins::fstring(type) + shortcut::i32(int32_t(value.size())) + shortcut::i32(0) + extra +
+         '\0' + value;
+}
+// SBAchievement with kTutorialsDone and nothing else (then kOnlineOpen when online, then the marks of the start's
+// modes), each entry as the game writes a completed one (a released-game save read with tools/save_read.py): the struct
+// SBSaveGameData_Achievement, whose AchievementList is an array of SBSaveGameData_AchievementObject {AchievementAlias,
+// ProgressValue 1, bCompleted true, bRecievedReward false}.
+inline std::string tutorials_done(bool online = false, const Start *start = nullptr) {
+  const auto &tag = property;
   const std::string guid(16, '\0'), none = twins::fstring("None");
   std::string list;
   std::vector<const char *> aliases(std::begin(kTutorialsDone), std::end(kTutorialsDone));
   if (online)
     aliases.insert(aliases.end(), std::begin(kOnlineOpen), std::end(kOnlineOpen));
+  for (const Lent &m : kModeMarks)
+    if (start && start->modes & m.mode)
+      aliases.push_back(m.name);
   for (const char *alias : aliases)
     list += tag("AchievementAlias", "NameProperty", "", twins::fstring(alias)) +
             tag("ProgressValue", "UInt32Property", "", shortcut::i32(1)) +
@@ -119,6 +159,7 @@ inline constexpr Refusal kTwice{"twice", "it holds a property twice that a save 
 inline constexpr Refusal kNoMap{"map", "it has no DataMap_FString with a MapName and a CampAlias"};
 inline constexpr Refusal kNoPlayer{"player", "it has no PlayerActor with a place and a camp"};
 inline constexpr Refusal kNoItems{"items", "it has no DataMap_SBItem with an inventory that parses"};
+inline constexpr Refusal kNoSkills{"skills", "it has no DataMap_SBAcquisitionSkill with a skill list that parses"};
 inline constexpr Refusal kNamed{"named", "it still names a key item of the area outside the inventory"};
 inline constexpr Refusal kResult{"result", "the replay save does not read back as it should"};
 
@@ -238,8 +279,43 @@ inline bool edit_player(const Start &start, const std::string &b, const Tag &map
   resize(b, edits, first, map.size_at);
   return std::all_of(seen, seen + 5, [](int n) { return n == 1; });
 }
-// DataMap_SBItem: the key items out of every Inventory and ItemOtaineSet.
-inline bool edit_items(const std::string &b, const Tag &map, Edits &edits, Done &done) {
+// An inventory element with the rifle's bullets. It is written whole, not copied from another one: SB leaves a field of
+// value 0 out of a save, so the other one may lack ItemChargeCount. ItemCount is what she holds, ItemChargeCount what
+// the rifle can shoot. Both are 30 in a mission save after a rest at a camp. The two Guids only have to be the
+// element's own.
+inline std::string bullets() {
+  const std::string none = twins::fstring("None"), guid = twins::fstring("Guid") + std::string(16, '\0');
+  auto number = [](const char *name, int32_t n) { return property(name, "UInt32Property", "", shortcut::i32(n)); };
+  return property("ItemAlias", "NameProperty", "", none) + property("ItemCount", "IntProperty", "", shortcut::i32(0)) +
+         property("ItemInstance", "StructProperty", twins::fstring("SBItemInstance") + std::string(16, '\0'),
+                  property("SavedGuid", "StructProperty", guid, "sbo rifle saved.") +
+                      property("PocketGuid", "StructProperty", guid, "sbo rifle pocket") +
+                      property("ItemAlias", "NameProperty", "", twins::fstring(kBullets)) + number("StatLevel", 1) +
+                      number("ItemCount", kBulletCount) + number("ItemChargeCount", kBulletCount) +
+                      property("Equiped", "BoolProperty", std::string(1, '\0'), "") + none) +
+         none;
+}
+// What the rifle can shoot of an inventory element that parses: its ItemChargeCount, 0 without the field, -1 when the
+// element is not the rifle's bullets.
+inline int32_t charge_of(const std::string &b, size_t at, size_t end) {
+  int32_t charge = 0;
+  bool mine = false;
+  for (Tag t; shortcut::tag(b, at, end, t) && t.name != "None";) {
+    size_t in = t.value;
+    for (Tag i; t.name == "ItemInstance" && shortcut::tag(b, in, t.end, i) && i.name != "None";) {
+      std::string item;
+      size_t v = i.value;
+      if (i.name == "ItemAlias" && shortcut::text(b, v, i.end, &item))
+        mine = shortcut::same_name(item, kBullets);
+      else if (i.name == "ItemChargeCount")
+        shortcut::get32(b, i.value, i.end, charge);
+    }
+  }
+  return mine ? charge : -1;
+}
+// DataMap_SBItem: the key items out of every Inventory and ItemOtaineSet. rifle: the rifle's bullets in the Inventory,
+// in place of hers when they are fewer.
+inline bool edit_items(const std::string &b, const Tag &map, Edits &edits, Done &done, bool rifle) {
   const size_t first = edits.size();
   int inventories = 0;
   if (!entries(b, map, [&](const std::string &, const Tag &t) {
@@ -254,6 +330,7 @@ inline bool edit_items(const std::string &b, const Tag &map, Edits &edits, Done 
           ++inventories;
           at = list.value;
           left = count;
+          bool loaded = !rifle;
           for (int32_t i = 0; i < count; ++i) {
             const size_t next = shortcut::list_end(b, at, t.end);
             if (!next)
@@ -266,11 +343,18 @@ inline bool edit_items(const std::string &b, const Tag &map, Edits &edits, Done 
               done.items.push_back(*hit);
               edits.push_back({at, next, {}});
               --left;
+            } else if (const int32_t charge = rifle ? charge_of(b, at, next) : -1; charge >= kBulletCount) {
+              loaded = true;
+            } else if (charge >= 0) {
+              edits.push_back({at, next, {}});
+              --left;
             }
             at = next;
           }
           if (at != t.end)
             return false;
+          if (!loaded)
+            edits.push_back({at, at, bullets()}), ++left;
           resize(b, edits, from, list.size_at);
           edits.push_back({t.value, t.value + 4, shortcut::i32(left)});
         } else if (t.name == "ItemOtaineSet" && t.type == "SetProperty" && t.inner == "NameProperty") {
@@ -303,6 +387,54 @@ inline bool edit_items(const std::string &b, const Tag &map, Edits &edits, Done 
   return inventories > 0;
 }
 
+// DataMap_SBAcquisitionSkill: the skills of the start's modes that she has not learned, at the end of her list.
+inline bool edit_skills(const Start &start, const std::string &b, const Tag &map, Edits &edits) {
+  const size_t first = edits.size();
+  int lists = 0;
+  if (!entries(b, map, [&](const std::string &, const Tag &t) {
+        if (t.name != "AcquisitionSkillList")
+          return true;
+        int32_t count = 0;
+        Tag list; // The elements' own tag, as an Inventory's.
+        size_t at = t.value + 4;
+        if (t.type != "ArrayProperty" || t.inner != "StructProperty" || !shortcut::get32(b, t.value, t.end, count) ||
+            count < 0 || !shortcut::tag(b, at, t.end, list) || list.type != "StructProperty" || list.end != t.end)
+          return false;
+        ++lists;
+        at = list.value;
+        std::vector<std::string> learned;
+        for (int32_t i = 0; i < count; ++i) {
+          for (Tag alias; alias.name != "None";) {
+            if (!shortcut::tag(b, at, t.end, alias))
+              return false;
+            size_t v = alias.value;
+            if (alias.name == "AcquisitionSkillAlias" && !shortcut::text(b, v, alias.end, &learned.emplace_back()))
+              return false;
+          }
+        }
+        if (at != t.end)
+          return false;
+        std::string added;
+        for (const Lent &s : kModeSkills) {
+          const auto same = [&](const std::string &have) { return shortcut::same_name(have, s.name); };
+          if (!(start.modes & s.mode) || std::any_of(learned.begin(), learned.end(), same))
+            continue;
+          ++count;
+          added +=
+              property("AcquisitionSkillAlias", "NameProperty", "", twins::fstring(s.name)) + twins::fstring("None");
+        }
+        const size_t from = edits.size();
+        edits.push_back({at, at, added});
+        resize(b, edits, from, list.size_at);
+        edits.push_back({t.value, t.value + 4, shortcut::i32(count)});
+        resize(b, edits, from, t.size_at);
+        return true;
+      }))
+    return false;
+  resize(b, edits, first, map.size_at);
+  return lists == 1;
+}
+
 // The edits that make a GVAS body a replay's at that start, in order, or the refusal. A replay's own body gives edits
 // that change nothing, which proven() uses. online: the start on the Online save (tutorials_done(true)).
 inline const Refusal *plan(const Start &start, const std::string &b, Edits &edits, Done &done, bool online = false) {
@@ -313,17 +445,18 @@ inline const Refusal *plan(const Start &start, const std::string &b, Edits &edit
     return &kTags;
   if (parts.cls != shortcut::kClass)
     return &kClass;
-  const Tag *map = nullptr, *player = nullptr, *items = nullptr, *flags = nullptr;
+  const Tag *map = nullptr, *player = nullptr, *items = nullptr, *flags = nullptr, *skills = nullptr;
   for (const Tag &t : parts.tags) {
     if (std::any_of(std::begin(kLeftOut), std::end(kLeftOut), [&](const char *n) { return t.name == n; })) {
       done.left_out.emplace_back(t.name, t.end - t.start);
       edits.push_back({t.start, t.end, {}});
     }
-    const Tag **slot = t.name == "DataMap_FString"   ? &map
-                       : t.name == "DataMap_SBActor" ? &player
-                       : t.name == "DataMap_SBItem"  ? &items
-                       : t.name == "SBAchievement"   ? &flags
-                                                     : nullptr;
+    const Tag **slot = t.name == "DataMap_FString"              ? &map
+                       : t.name == "DataMap_SBActor"            ? &player
+                       : t.name == "DataMap_SBItem"             ? &items
+                       : t.name == "DataMap_SBAcquisitionSkill" ? &skills
+                       : t.name == "SBAchievement"              ? &flags
+                                                                : nullptr;
     if (slot && *slot)
       return &kTwice;
     if (slot)
@@ -332,7 +465,7 @@ inline const Refusal *plan(const Start &start, const std::string &b, Edits &edit
   // The achievement list: the tutorials' alone, in place of the save's own, or before the closing None when it has
   // none.
   // A list that already is the tutorials' stays, so a replay save plans no change.
-  const std::string tutorials = tutorials_done(online);
+  const std::string tutorials = tutorials_done(online, &start);
   if (!flags)
     edits.push_back({parts.tags.back().start, parts.tags.back().start, tutorials});
   else if (b.compare(flags->start, flags->end - flags->start, tutorials)) {
@@ -343,8 +476,10 @@ inline const Refusal *plan(const Start &start, const std::string &b, Edits &edit
     return &kNoMap;
   if (!player || !edit_player(start, b, *player, edits))
     return &kNoPlayer;
-  if (!items || !edit_items(b, *items, edits, done))
+  if (!items || !edit_items(b, *items, edits, done, start.modes & kRifle))
     return &kNoItems;
+  if (start.modes && (!skills || !edit_skills(start, b, *skills, edits)))
+    return &kNoSkills;
   std::sort(edits.begin(), edits.end(), [](const Edit &a, const Edit &c) { return a.at < c.at; });
   return nullptr;
 }

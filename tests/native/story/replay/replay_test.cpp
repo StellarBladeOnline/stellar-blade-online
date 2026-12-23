@@ -5,8 +5,9 @@
 // achievement list made the skill menu's tutorials' alone, the two key items out of Inventory and ItemOtaineSet, map,
 // camp and place set, every size and count fixed and the rest byte for byte. The expected save is written here from its
 // parts, not with the header's code. Eidos 7's two saves also keep the size and the checksum they had before their
-// start came from starts.h. Another row gives its own map, camp and place. A mission without a row gives nothing. Then
-// each refusal with its word, and the read-back check on results with one wrong byte. No save of a player is in here.
+// start came from starts.h. Another row gives its own map, camp and place. A mission without a row gives nothing. A row
+// with modes adds their marks, the skills she lacks and the rifle's bullets. Nothing else changes. Then each refusal
+// with its word, and the read-back check on results with one wrong byte. No save of a player is in here.
 #include "story/replay/replay.h"
 
 #include <cassert>
@@ -48,10 +49,67 @@ const std::string kTutorials = done_list(4, kDone);
 const std::string kOnline = done_list(6, kDone + done_entry("Ach_LV_Quest_Sub_031_Complete_Maintain") +
                                              done_entry("Ach_Equip_OpenFinishHair"));
 // kSource as the replay save of a start, written from its parts.
+const std::vector<std::string> kObtained{"HP_Potion", "BS_56"};
+const std::string kItems = items({kGear, kPotion}, kObtained);
 std::string replayed(const std::string &map, const std::string &camp, const std::string &place, const std::string &turn,
-                     const std::string &list) {
-  return wrap(gvas(kStart + actors(place, turn, place, turn, camp) + items({kGear, kPotion}, {"HP_Potion", "BS_56"}) +
-                   kSkills + list + strings(map, camp) + kSnapshot));
+                     const std::string &list, const std::string &held_items = kItems,
+                     const std::string &skills = kSkills) {
+  return wrap(gvas(kStart + actors(place, turn, place, turn, camp) + held_items + skills + list + strings(map, camp) +
+                   kSnapshot));
+}
+// The skill map as a save of the game holds it: a list of names.
+std::string learned(const std::vector<std::string> &skills) {
+  std::string all;
+  for (const std::string &s : skills)
+    all += name_prop("AcquisitionSkillAlias", s) + kNone;
+  return names_map(
+      "DataMap_SBAcquisitionSkill", "StructProperty", 1,
+      fs("AcquisitionSkill") +
+          tag("AcquisitionSkillList", "ArrayProperty", fs("StructProperty"),
+              i32(int32_t(skills.size())) + raw("AcquisitionSkillList", "SBSaveGameData_AcquisitionSkillObject", all)) +
+          tag("SkillSlotMap", "MapProperty", fs("ByteProperty") + fs("UInt32Property"), i32(0) + i32(0)) + kNone);
+}
+// What a mode gives, from the tables: its mark, "" for none, and its skills.
+struct Gives {
+  unsigned mode;
+  std::string mark;
+  std::vector<std::string> skills;
+};
+const std::vector<Gives> kGives = {
+    {rp::kRifle, "OpenMode_TPS", {"P_Eve_ModeOpen_TPS"}},
+    {rp::kBurst, "OpenMode_Burst", {"P_Eve_ModeOpen_Burst"}},
+    {rp::kTachy,
+     "OpenMode_Tachy",
+     {"P_Eve_ModeOpen_Tachy", "TachyMode1", "TachyMode_LightAttack1", "TachyMode_StrongAttack1",
+      "TachyMode_DashAttack1", "TachyMode_Air_LightAttack1", "TachyMode_Air_StrongAttack1", "TachyMode_ChainStab1",
+      "TachyMode_ScrewAttack1", "TachyMode_Guard1", "TachyMode_Evade1"}},
+    {rp::kDoubleJump, "", {"DoubleJump1"}}};
+// The Online save's list with the marks of the modes.
+std::string online_list(unsigned modes) {
+  int32_t count = 6;
+  std::string all =
+      kDone + done_entry("Ach_LV_Quest_Sub_031_Complete_Maintain") + done_entry("Ach_Equip_OpenFinishHair");
+  for (const Gives &g : kGives)
+    if (modes & g.mode && !g.mark.empty())
+      all += done_entry(g.mark), ++count;
+  return done_list(count, all);
+}
+std::string with_skills(std::vector<std::string> skills, unsigned modes) {
+  for (const Gives &g : kGives)
+    if (modes & g.mode)
+      skills.insert(skills.end(), g.skills.begin(), g.skills.end());
+  return learned(skills);
+}
+// An inventory element of the rifle's bullets. charge < 0: no ItemChargeCount, as SB leaves a field of value 0 out.
+std::string number(const std::string &name, int32_t n) { return tag(name, "UInt32Property", "", i32(n)); }
+std::string bullets(int32_t count, int32_t charge, const std::string &alias = "Bullet_Normal") {
+  return name_prop("ItemAlias", "None") + tag("ItemCount", "IntProperty", "", i32(0)) +
+         raw("ItemInstance", "SBItemInstance",
+             raw("SavedGuid", "Guid", "sbo rifle saved.") + raw("PocketGuid", "Guid", "sbo rifle pocket") +
+                 name_prop("ItemAlias", alias) + number("StatLevel", 1) + number("ItemCount", count) +
+                 (charge < 0 ? "" : number("ItemChargeCount", charge)) + tag("Equiped", "BoolProperty", kNo, "") +
+                 kNone) +
+         kNone;
 }
 // A save's size and its last four bytes, the game's checksum over the whole body.
 bool sums(const std::string &save, size_t size, uint32_t crc) {
@@ -109,6 +167,38 @@ int main() {
     assert(other == replayed("E03_Made_P", "WLA_10_EnvS_001", f3(-1.5f, 20.25f, -300), f3(0, -71.75f, 0), kOnline));
   }
 
+  // The modes of a row, each alone and all of them. A skill she has, in any case, is not written twice.
+  const std::string mode_place = f3(1, 2, 3), mode_turn = f3(0, 4, 0);
+  const auto armed = [&](unsigned modes, const std::string &from, const std::string &items_then,
+                         const std::string &skills_then) {
+    const rp::Start start{5, "E05_Made_P", "Camp_1", {1, 2, 3}, 4, nullptr, 19, modes};
+    std::string with, again;
+    assert(!rp::build(&start, from, with, done, true));
+    assert(with ==
+           replayed("E05_Made_P", "Camp_1", mode_place, mode_turn, online_list(modes), items_then, skills_then));
+    assert(!rp::build(&start, with, again, done, true) && again == with && done.left_out.empty() && done.items.empty());
+  };
+  const std::string kLoaded = items({kGear, kPotion, bullets(30, 30)}, kObtained);
+  for (unsigned modes = 0; modes < 16; ++modes)
+    armed(modes, story(kOldItems, learned({"JustEvade1", "Blaze1"})), modes & rp::kRifle ? kLoaded : kItems,
+          with_skills({"JustEvade1", "Blaze1"}, modes));
+  armed(rp::kRifle, story(kOldItems, learned({})), kLoaded, learned({"P_Eve_ModeOpen_TPS"}));
+  armed(rp::kRifle | rp::kDoubleJump, story(kOldItems, learned({"doublejump1", "Blaze1", "P_Eve_ModeOpen_TPS"})),
+        kLoaded, learned({"doublejump1", "Blaze1", "P_Eve_ModeOpen_TPS"}));
+  // Bullets she holds stay when they are enough. Fewer, or without a charge field, give way to the start's.
+  for (const auto &[held, then] :
+       std::vector<std::pair<std::string, std::string>>{{bullets(60, 60), bullets(60, 60)},
+                                                        {bullets(30, 30), bullets(30, 30)},
+                                                        {bullets(60, 4), bullets(30, 30)},
+                                                        {bullets(60, -1), bullets(30, 30)},
+                                                        {bullets(4, 4, "bullet_normal"), bullets(30, 30)}}) {
+    const std::string from = story(items({kGear, held}, kObtained), learned({"P_Eve_ModeOpen_TPS"}));
+    armed(rp::kRifle, from, items({kGear, then}, kObtained), learned({"P_Eve_ModeOpen_TPS"}));
+    armed(rp::kBurst, from, items({kGear, held}, kObtained), with_skills({"P_Eve_ModeOpen_TPS"}, rp::kBurst));
+  }
+  armed(rp::kRifle, story(items({bullets(9, 9, "Bullet_Missile"), kPotion}, kObtained), learned({"Blaze1"})),
+        items({bullets(9, 9, "Bullet_Missile"), kPotion, bullets(30, 30)}, kObtained), with_skills({"Blaze1"}, 1));
+
   // Each mission's start on the Online save: its row's map, camp, place and yaw, the salon's entries and no quest.
   struct Begins {
     int mission;
@@ -127,6 +217,18 @@ int main() {
 
   // Every refusal, each with its own word.
   const std::string good = kOldActors + kOldItems + kOldStrings;
+  // Modes need a skill list to write into. Without modes it is not looked at.
+  const auto no_skills = [&](const std::string &skills) {
+    const rp::Start start{5, "E05_Made_P", "Camp_1", {1, 2, 3}, 4, nullptr, 19, rp::kBurst};
+    std::string left = "left over";
+    assert(word_of(good + skills).empty());
+    return rp::build(&start, wrap(gvas(good + skills)), left, done, true) == &rp::kNoSkills && left.empty();
+  };
+  std::string more = learned({"Blaze1"});
+  // This list says one skill more than it holds.
+  more[more.find(fs("ArrayProperty")) + fs("ArrayProperty").size() + 8 + fs("StructProperty").size() + 1] = 2;
+  assert(no_skills("") && no_skills(kSkills) && no_skills(more) && !no_skills(learned({"Blaze1"})));
+  assert(word_of(good + kSkills + kSkills) == "twice");
   assert(word_of(good).empty());
   // A save with no achievement list gets the tutorials' before its closing None.
   assert(!rp::build(&rp::kEidos7, wrap(gvas(good)), out, done) && out.size() > kTutorials.size() &&
@@ -187,7 +289,7 @@ int main() {
   assert(word_of(good + name_prop("ItemAlias", "EQ_Item_IED2")).empty());
   std::set<std::string> words;
   for (const rp::Refusal *r : {&rp::kNoStart, &rp::kHeader, &rp::kChecksum, &rp::kTags, &rp::kClass, &rp::kTwice,
-                               &rp::kNoMap, &rp::kNoPlayer, &rp::kNoItems, &rp::kNamed, &rp::kResult})
+                               &rp::kNoMap, &rp::kNoPlayer, &rp::kNoItems, &rp::kNoSkills, &rp::kNamed, &rp::kResult})
     assert(words.insert(r->word).second && *r->text);
 
   // The read-back check: the right result passes. One other byte anywhere, a missing edit or a byte more fails.

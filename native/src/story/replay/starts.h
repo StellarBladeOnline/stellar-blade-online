@@ -14,6 +14,9 @@
 namespace sbo::replay {
 
 constexpr int kMissions = 15; // In story/escalation/missions.h's order, as its kMissions.
+// What the story has given EVE by a mission. replay.h writes it into the start when the character lacks it. The hub is
+// written from the character's own record, so it does not stay with her.
+enum Mode : unsigned { kRifle = 1, kBurst = 2, kTachy = 4, kDoubleJump = 8 };
 struct Start {
   int mission;            // 1 to kMissions.
   const char *map, *camp; // The save's MapName, the level of a WorldTable row. Its camp, a ZoneEnvSpawnTable row.
@@ -21,6 +24,7 @@ struct Start {
   const char *zone;       // The start of the name of each zone in which the quest is asked for. Null: never asked for,
                           // the mission's own zone gives it.
   uint32_t quest;         // Its ID in QuestTable.
+  unsigned modes = 0;     // The Mode bits it needs.
 };
 inline constexpr Start kStarts[] = {
     // Eidos 7. The camp and the place are those a first-run save holds there: CampEnvSpawnAlias DED10_EnvS_158, and the

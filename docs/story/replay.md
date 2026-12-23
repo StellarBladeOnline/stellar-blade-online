@@ -59,8 +59,19 @@ A mission without a row has no start: nothing is built for it.
 | The skill menu's three tutorials (`Ach_UT_SkillUnlock_JustEvade_Complete`, `_Blink_Complete`, `_Repulse_Complete`) and the first camp's guide (`Ach_Guide_AcqSkill_JustEvade1`) | Done |
 | The hair salon's button in the equipment menu (`Ach_LV_Quest_Sub_031_Complete_Maintain`, `Ach_Equip_OpenFinishHair`), on the Online save only | Done |
 | `EQ_DED_Item_CraneAccessKey`, `EQ_Item_IED` | Left out, since conditions of the area test them |
+| What the story has given EVE by then (a row's `modes`) | Added when she lacks it, for the mission only. No row has modes yet |
 | Map and camp | Mission 1: `F02`, `DED10_EnvS_158`. Missions 2 and 3: `F02`, `DED20_EnvS_166`. Mission 10: `B07`, `SE_01_EnvS_049`. Mission 11: `B07`, `SE_07_EnvS_076` |
 | EVE's place | Mission 1: the landing spot of Eidos 7. Missions 2 and 3: where she leaves the monorail in Eidos 7. Mission 10: the way into Spire 4, where the story brings her. Mission 11: the cargo lift of Spire 4 |
+
+| Mode | Mark written as done | Skills and items added |
+|---|---|---|
+| Rifle | `OpenMode_TPS` | `P_Eve_ModeOpen_TPS`, 30 `Bullet_Normal` with a charge of 30 |
+| Burst | `OpenMode_Burst` | `P_Eve_ModeOpen_Burst` |
+| Tachy | `OpenMode_Tachy` | `P_Eve_ModeOpen_Tachy` and the ten `TachyMode` skills |
+| Double jump | None: its mark has a guide window | `DoubleJump1` |
+
+A skill she has is not written twice. Bullets she holds stay when the rifle can shoot 30 or more of them. Fewer give way
+to the 30. The hub is written from the character's own record, so the modes do not stay with her.
 
 Mission 3 begins where mission 2 begins. She fights the Corrupter again on the way to Gigas. A start past the Corrupter
 needs the game's play records, which every start leaves out.
