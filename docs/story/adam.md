@@ -14,7 +14,9 @@ end of SB's story.
 - `body/stand.lua` puts his body at the spot while EVE is near it in Xion on the Online save. It takes the body away
   otherwise and on `sbo off`.
 - `body/holo.lua` gives his body SB's own hologram materials, the ones SB draws Raven's hologram with. Each slot keeps
-  his own textures. He stands in his normal look until all of them are loaded.
+  his own textures. He stands in his normal look until all of them are loaded. His meshes write custom depth. Without it
+  his eyeballs, his teeth and the far side of his head show through his face. The bands that run over him tear 4 cm
+  sideways in place of SB's 30.
 - The pod is SB's open drop pod (`DropPod_Open_Static`), 2 to 3 m behind him, without collision. Its open side faces the
   place EVE arrives at. Nothing starts at the pod itself: his talk opens the missions screen.
 - He does not wait for the materials and the pod. SB's own load of the city can hold them back for more than 10 s. One
