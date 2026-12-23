@@ -9,8 +9,10 @@
 -- whole length (seen in the game on 22 December 2026).
 local Fall={YAW=-5,PITCH=40,
     SPEED=11000, -- cm a second down the line.
-    LIT=32, -- The flames start.
-    START=53.25, -- They come out of the crack. Before it they are over Earth, but for SKY.
+    LIT=30, -- The flames start, out of the picture: they need a moment to grow.
+    SLOW=0.1, -- The speed of the flames in SKY, as if the shot were in slow motion.
+    GROW=2, -- s after its start that a flame may be slow.
+    START=53.31, -- They come out of the crack. Before it they are over Earth, but for SKY.
     LEAD=6000, -- cm a second of their landings apart: how far they are ahead of each other in SKY.
     OPEN=0.95, -- s after the own pod's landing: it is open. In the movie the picture is black then.
     REST=8, -- s after the last landing: the time its effects have to end.
@@ -29,12 +31,12 @@ local Fall={YAW=-5,PITCH=40,
 -- What the city sees of them, high up on their line, in the movie's shots of the sky: from this second to that one, how
 -- far the own one is up the line at first (cm), its speed, and how many times its size it is: 200 m away a pod with its
 -- fire is a thread of light. Over 40000 cm the rock hides them.
-Fall.SKY={{32,35,36000,2000,3},{35,41.11,34000,2700,5},{41.11,47,31000,2800,7}}
+Fall.SKY={{32,35,36000,2000,3},{35,41.06,34000,2700,5},{41.06,47,31000,2800,7}}
 Fall.PODS={
     {at={X=-18600,Y=17725,Z=504},yaw=-126,lean={107,80},hit=56.03,off={0,0,0},spin=70,opens=true},
-    {at={X=-19040,Y=17680,Z=548},yaw=20,lean={-20,71},hit=55.61,off={14,-6,3},spin=140},
-    {at={X=-19520,Y=18220,Z=553},yaw=140,lean={12,69},hit=55.4,off={30,9,5},spin=210},
-    {at={X=-20600,Y=18220,Z=669},yaw=75,lean={-45,73},hit=55.15,off={52,-14,9},spin=280},
+    {at={X=-19040,Y=17680,Z=548},yaw=20,lean={-20,71},hit=55.56,off={14,-6,3},spin=140},
+    {at={X=-19520,Y=18220,Z=553},yaw=140,lean={12,69},hit=55.31,off={30,9,5},spin=210},
+    {at={X=-20600,Y=18220,Z=669},yaw=75,lean={-45,73},hit=55.06,off={52,-14,9},spin=280},
 }
 Fall.OVER=0 -- When the last landing has had its REST.
 Fall.TURN=0 -- When the own pod is open and each one takes its yaw.
@@ -84,6 +86,10 @@ function Fall.size(t)
     for _,s in ipairs(Fall.SKY) do if t>=s[1] and t<s[2] then return s[5] end end
     return 1
 end
+-- The speed of a pod's flames at second t, lit: when they started.
+function Fall.rate(t,lit)
+    return t>=lit+Fall.GROW and Fall.size(t)>1 and Fall.SLOW or 1
+end
 -- A pod's place and turn at the movie's second t, and whether it stands.
 function Fall.at(pod,t)
     if t>=pod.hit then
@@ -100,18 +106,18 @@ function Fall.at(pod,t)
         if t>=s[1] and t<s[2] then
             local p=Fall.line(s[3]-s[4]*(t-s[1])-Fall.LEAD*(Fall.PODS[1].hit-pod.hit))
             local own=Fall.PODS[1].at
-            return {X=p.X+pod.at.X-own.X,Y=p.Y+pod.at.Y-own.Y,Z=p.Z+pod.at.Z-own.Z},lean(Fall.YAW,Fall.PITCH,pod.spin+t*30),false
+            return {X=p.X+pod.at.X-own.X,Y=p.Y+pod.at.Y-own.Y,Z=p.Z+pod.at.Z-own.Z},lean(Fall.YAW,Fall.PITCH,pod.spin+t*8),false
         end
     end
     local a,r,d=pod.off[1],pod.off[2],pod.off[3]
     if t<4 then return Fall.over(20+a-t*0.8,r,-6-d*0.6+t*0.1),lean(60,35+t*1.5,t*4+pod.spin),false end
     if t<47 then return Fall.over(18+a,r-2,-6.5-d*0.6),lean(60,35+t*1.5,t*4+pod.spin),false end
-    if t<51.1 then -- Away from the title, faster and faster.
+    if t<51.06 then -- Away from the title, faster and faster.
         local s=(t-47)^2
         return Fall.over(16+a+s*9,r*1.2,-2-d*0.4-s*4),lean(60,22,pod.spin),false
     end
     local yaw=pod.spin+t*30
-    if t<52.23 then return Fall.over(9+a*0.8,r-1,-1-d),lean(60,30,yaw),false end
-    return Fall.over(7+a*0.25,r*0.8,-16-a*0.9-(t-52.23)*14),lean(60,72,yaw),false
+    if t<52.06 then return Fall.over(9+a*0.8,r-1,-1-d),lean(60,30,yaw),false end
+    return Fall.over(7+a*0.25,r*0.8,-16-a*0.9-(t-52.06)*14),lean(60,72,yaw),false
 end
 return Fall

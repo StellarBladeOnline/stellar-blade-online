@@ -15,7 +15,7 @@
 -- one is a map change, a Lua reload or sbo off: all is given back, EVE stays, the try stays on the disk, so the
 -- movie is due at the next login.
 local Shots=require('online.arrival.movie.shots')
-local Movie={PLACE=7.3,SPLASH=47,LAND=56.05,RETURN=58.6,LIFT=61,GIVE=71.5,END=Shots.CUTS.ends, -- s of the movie.
+local Movie={PLACE=7.3,SPLASH=47,LAND=56.05,RETURN=58.6,LIFT=61,GIVE=74.5,END=Shots.CUTS.ends, -- s of the movie.
     FADE=0.8,DIP=9.5, -- s: the picture comes out of the first black, and out of the landing's.
     DARK=0.3, -- s: after a skip it stays black this long at least and comes back over the same.
     ARRIVE=4,LATE=40, -- 250 ms passes: before the start, then until it goes on without what is not there.
@@ -32,7 +32,7 @@ function Movie.black(t)
     return left*left*(3-2*left)
 end
 -- o: mark (mark.lua's), camera (camera.lua's), music (music.lua's), pods (pods/pods.lua's), space (space.lua's),
--- landing (landing.lua's), acts (acts.lua's), faces (faces.lua's), night(on) the city held at night or let go, city(on) its blocks held or let
+-- landing (landing.lua's), acts (acts.lua's), faces (faces.lua's), stumble (stumble.lua's), night(on) the city held at night or let go, city(on) its blocks held or let
 -- go, targets(on) the engine's render targets kept or not, screen() (ui/screen.lua's or nil while the UI is not up),
 -- stands() whether an open pod is on the road, lifted() SB's loading screen is gone, free() no other screen and no menu
 -- is open, log(m), now() in s.
@@ -62,20 +62,25 @@ function Movie.new(o)
         part(o.acts.stop)
         part(o.faces.stop)
         part(o.space.clear)
+        part(o.stumble.stop)
         hold(false)
     end
     local function land()
         landed=true
         strike()
+        local there=false
         part(function()
             local ok,why=o.landing.land()
+            there=ok
             if not ok then o.log('movie: landing: '..tostring(why)) end
         end)
         if first and not o.mark.done() then o.log('movie: the mark was not written') end
+        return there
     end
     -- Her view at once and EVE at her landing, if the movie had not come that far.
     local function home()
         part(o.camera.stop)
+        part(o.stumble.stop)
         if landed then return end
         part(o.pods.clear) -- The standing pods take their place.
         part(land)
@@ -103,6 +108,7 @@ function Movie.new(o)
     end
     local function over()
         phase=nil
+        part(o.stumble.stop)
         part(function() o.screen().close() end)
         shut()
         o.log('movie: over')
@@ -145,7 +151,10 @@ function Movie.new(o)
                 part(o.acts.frame,t)
                 part(o.faces.frame,t)
             end
-            if t>=Movie.LAND and not landed then land() end
+            if t>=Movie.LAND and not landed then
+                if land() then part(o.stumble.play) end -- Not in the city, if the game refused her landing.
+            end
+            if t>=Movie.LAND then part(o.stumble.frame,t) end
             if t>=Movie.GIVE and not given then
                 given=true
                 o.camera.stop(Movie.END-Movie.GIVE)

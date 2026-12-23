@@ -24,6 +24,8 @@ Shots.LOOKS={
     cold=look(0.45,1.35,{0.7,0.95,1.4},{0.95,1,1.08},1.5,0.9,0.5,1.2),
     dusk=look(0.95,1.3,{0.6,0.85,1.3},{1.15,0.95,0.8},1.2,0.9,0.5,2.2),
     mono=look(0,1.6,1,1.1,0,1.1,0.9,1.4),
+    -- Lily's own colours: a harder one took them away (MotherSphere, 23 December 2026).
+    lily=look(1.12,1.12,{0.95,1,1.08},{1.06,1,0.96},0,0.5,0.15,1),
     hot=look(1.2,1.35,{1.3,0.8,0.8},{1.25,0.95,0.7},3.5,1,0.6,2),
     magenta=look(1.5,1.25,{1.6,0.6,2},{0.95,1.1,1.05},4,0.9,0.4,1.8),
 }
@@ -82,10 +84,11 @@ end
 -- Lily turns to the sky the pods come from (acts.lua): the yaw from her to their line.
 Shots.TO_SKY=8
 local SKY=Shots.TO_SKY
--- The hits of the music (arrival_v7.wav of 22 December 2026), measured on the wave. The cuts are on them.
+-- The hits of the music (arrival_v8a.wav of 23 December 2026), measured on the wave. The cuts are on them. From 41.06
+-- on it has 120 beats a minute.
 local BEATS={14.05,16.05,18.07,20.06,22.07,24.07,25.07,26.07,27.07,28.07,29.07,30.08,30.8,33.05,34.05,36.06,37.06,37.56,
-    38.05,41.11,41.57,42.02,42.48,42.93,43.38,43.83,44.29,44.75,45.2,45.55,46,46.46,47.01,47.41,47.85,48.34,48.76,49.13,
-    49.67,50.13,50.59,51.1,51.42,51.98,52.23,52.9,53.25,53.59,53.99,54.25,54.72,55.15,55.4,55.61}
+    38.05}
+for i=0,28 do BEATS[#BEATS+1]=41.06+0.5*i end -- To 55.06.
 -- Each cut: its second, its two points, its look, its shake (from 0.5 on a hard one), its punch (the part by which the
 -- field of view is wider at first) and its kick (stops of light at first). Never more than three kicks in one second,
 -- for players whom flashing light harms. ease: the camera starts and ends at a stand. jump: see below.
@@ -101,7 +104,7 @@ local LIST={
     {10,V(-8000,1200,5200,-26,-84,60,2),V(-8000,-600,4200,-24,-78,55,2),'neon',0.1,0.03,rack=true},
     {12,V(-8110,-1240,40,16,-97,62,2,-7),V(-8080,-1420,70,17,-94,55,2,4),'neon',0.2,0.05},
     -- Its people: a long way in, a sign, low from below, round her, over the counter, round him.
-    {14.05,F('lily',300,8,-30,50,1.4),F('lily',125,18,-10,44,1.3),'neon',0.15,0.05,ease=true},
+    {14.05,F('lily',300,8,-30,50,1.4),F('lily',125,18,-10,44,1.3),'lily',0.15,0.05,ease=true},
     {16.05,V(-12150,14250,240,9,-118,60,2),V(-11850,13850,300,9,-108,55,2),'neon',0.2,0.03,jump=true},
     {18.07,V(-6575,1545,495,12,-121,50,2.4,8),V(-6480,1420,520,11,-116,46,2.4,-2),'neon',0.3,0.05},
     {19.5,F('kasim',250,-42,-95,52,1.2,-4),F('kasim',170,-24,-70,46,1.2,2),'cold',0.2,0.05},
@@ -114,36 +117,39 @@ local LIST={
     -- The beat stops. A light over the city.
     {32,V(-10974,9853,60,4,18,66,1.2),A(-10974,9853,60,30000,62,0.8,0,0,-4),'dusk',0.05,ease=true},
     -- Silence: Lily's smile goes, she looks up, the camera goes up with her look.
-    {34.6,F('lily',78,-18,4,38,1.4),F('lily',62,-12,8,36,1.4),'cold',0.08},
-    {36.06,B('lily',SKY,150,42,-14,2,62,1.1),BA('lily',SKY,120,34,-40,25000,58,0.6,0,7,2),'dusk',0.1,0.04,ease=true},
-    {39.45,F('lily',36,14,3,30,2,0,SKY,4),F('lily',30,10,3,27,2,0,SKY,4),'cold',0.05},
+    {34.6,F('lily',78,-18,4,38,1.5),F('lily',62,-12,8,36,1.5),'lily',0.08},
+    {36.06,B('lily',SKY,150,42,-14,2,62,1.3),BA('lily',SKY,120,34,-40,25000,58,0.6,0,7,2),'lily',0.1,0.04,ease=true},
+    {39.45,F('lily',36,14,3,30,1.7,0,SKY,4),F('lily',30,10,3,27,1.7,0,SKY,4),'lily',0.05},
     -- From hit to hit: one after the other looks up, the lights come nearer.
-    {41.11,F('aria',95,-16,22,44,0.9,-3),F('aria',82,-12,20,42,0.9,-3),'neon',0.25,0.06,0.5},
-    {41.57,A(-8110,-1240,40,25000,64,1,-6),A(-8110,-1240,40,24000,58,1,-4),'dusk',0.35,0.08},
-    {42.02,F('kaya',112,14,8,46,1,4),F('kaya',98,12,6,44,1,4),'neon',0.35,0.08,0.5},
-    {42.48,A(-8000,1200,5200,24000,70,1,-6,-8,-10),A(-8100,1500,5150,23000,64,1,-3,-4,-7),'dusk',0.4,0.08},
-    {42.93,F('adam',105,-46,16,44,1),F('adam',92,-40,14,42,1),'cold',0.4,0.08,0.5},
-    {43.38,B('lily',SKY,560,60,-90,8,50,1.1,4),BA('lily',SKY,520,40,-90,20500,64,0.7,-2,5,-5),'dusk',0.45,0.1,ease=true},
-    {44.29,F('aria',40,-8,4,32,0.9,6,nil,2.5),F('aria',36,-6,4,30,0.9,6,nil,2.5),'hot',0.5,0.12,0.8},
-    {44.75,A(-10974,9853,60,18500,48,0.9,10),A(-10974,9853,60,17800,38,0.9,5),'dusk',0.6,0.12},
-    {45.2,F('kaya',66,8,2,38,1,-6),F('kaya',60,6,2,36,1,-6),'magenta',0.6,0.15,0.8},
-    {45.55,A(-12222,18440,150,17500,60,0.7,-12,8,-6),A(-12222,18440,150,16500,50,0.7,-6,6,-6),'dusk',0.7,0.15},
-    {46,F('adam',100,-42,10,42,1,8),F('adam',90,-38,10,40,1,8),'mono',0.8,0.15,0.8},
-    {46.46,F('lily',27,6,2,25,2.1,-6,SKY,4),F('lily',25,6,2,23,2.1,-6,SKY,4),'hot',0.3,0.2},
+    {41.06,F('aria',95,-16,22,44,0.9,-3),F('aria',82,-12,20,42,0.9,-3),'neon',0.25,0.06,0.5},
+    {41.56,A(-8110,-1240,40,25000,64,1,-6),A(-8110,-1240,40,24000,58,1,-4),'dusk',0.35,0.08},
+    {42.06,F('kaya',112,14,8,46,1,4),F('kaya',98,12,6,44,1,4),'neon',0.35,0.08,0.5},
+    {42.56,A(-8000,1200,5200,24000,70,1,-6,-8,-10),A(-8100,1500,5150,23000,64,1,-3,-4,-7),'dusk',0.4,0.08},
+    {43.06,F('adam',105,-46,16,44,1),F('adam',92,-40,14,42,1),'cold',0.4,0.08,0.5},
+    {43.56,B('lily',SKY,560,60,-90,8,50,1.2,4),BA('lily',SKY,520,40,-90,20500,64,0.7,-2,5,-5),'lily',0.45,0.1,ease=true},
+    {44.56,F('aria',40,-8,4,32,0.9,6,nil,2.5),F('aria',36,-6,4,30,0.9,6,nil,2.5),'hot',0.5,0.12,0.8},
+    {45.06,A(-10974,9853,60,18500,48,0.9,10),A(-10974,9853,60,17800,38,0.9,5),'dusk',0.6,0.12},
+    {45.56,F('kaya',66,8,2,38,1,-6),F('kaya',60,6,2,36,1,-6),'magenta',0.6,0.15,0.8},
+    {46.06,A(-12222,18440,150,17500,60,0.7,-12,8,-6),A(-12222,18440,150,16500,50,0.7,-6,6,-6),'dusk',0.7,0.15},
+    {46.31,F('adam',100,-42,10,42,1,8),F('adam',90,-38,10,40,1,8),'mono',0.8,0.15,0.8},
+    {46.56,F('lily',27,6,2,25,1.7,-6,SKY,4),F('lily',25,6,2,23,1.7,-6,SKY,4),'lily',0.3,0.2},
     -- The title over Earth, then the pods dive.
     {47,S(-10,0,5,-19,240,70,1.5),S(6,0,6,-25,240,62,1.5),'hot',0.5,0.25,3},
-    {51.1,S(0,-7,3,-22,262,72,1.3,-14),S(3,-7,2,-26,266,64,1.3,10),'hot',2.2,0.2,3},
-    {52.23,S(0,0,2,-62,240,95,0.9,-25),S(0,0,2,-74,240,125,2.2,40),'hot',3.2,0.2,1.5},
+    {51.06,S(0,-7,3,-22,262,72,1.3,-14),S(3,-7,2,-26,266,64,1.3,10),'hot',2.2,0.2,3},
+    {52.06,S(0,0,2,-62,240,95,0.9,-25),S(0,0,2,-74,240,125,2.2,40),'hot',3.2,0.2,1.5},
     -- Down the crack in the rock, over the heads of the people, then the hits on the gate road, each nearer.
-    {53.25,L(204,-5,6,-41,171,84,1.8,-10),L(146,-5,6,-38.5,172,77,1.8,1),'hot',1.4,0.15,3},
-    {54.25,B('aria',186,150,-52,-40,26,100,1.6,5),B('aria',186,130,-46,-40,19,92,1.6,-3),'hot',1,0.12,1},
-    {54.87,V(-17720,17094,618,8,141,66,1.8),V(-17900,17250,600,2,144,60,1.8),'hot',0.6,0.1,1},
-    -- EVE at her landing from the front, slowly (black until movie.lua's LIFT). Then behind her right side: the gate
-    -- bridge and the city before her.
-    {56.05,V(-17820,17190,575,3,144,58),V(-17950,17287,620,1,144,62)},
-    {66.83,V(-18590,17966,765,-7,-44,72,1),V(-18536,17914,740,-6,-44,75,1),ease=true},
+    {53.31,L(204,-5,6,-41,171,84,1.8,-10),L(146,-5,6,-38.5,172,77,1.8,1),'hot',1.4,0.15,3},
+    {54.06,B('aria',186,150,-52,-40,26,100,1.6,5),B('aria',186,130,-46,-40,19,92,1.6,-3),'hot',1,0.12,1},
+    {54.81,V(-17720,17094,618,8,141,66,1.8),V(-17900,17250,600,2,144,60,1.8),'hot',0.6,0.1,1},
+    -- EVE comes out of the smoke of her pod (stumble.lua), from the front (black until movie.lua's LIFT). Then behind her
+    -- right side: the gate bridge and the city before her. The light goes to 0, the game's own there (measured on
+    -- pictures of 23 December 2026), and stays so while her own camera takes over (movie.lua's GIVE). A light that
+    -- ends with the movie flips the picture.
+    {56.05,V(-17830,17200,590,2,144,50,1.6),V(-18080,17385,632,-1,144,52,1.1),ease=true},
+    {71,V(-18590,17966,765,-7,-44,72,1),V(-18536,17914,740,-6,-44,75,0),ease=true},
+    {74.5,V(-18536,17914,740,-6,-44,75,0),V(-18536,17914,740,-6,-44,75,0)},
 }
-local ENDS=73.5
+local ENDS=76.5
 
 -- A cut with jump= jumps for its last second: closer, and tilted to the other side.
 -- hits: when a pod hits the road and how hard that shakes the camera. The own pod, the nearest, the most.

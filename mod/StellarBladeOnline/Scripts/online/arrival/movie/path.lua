@@ -48,7 +48,7 @@ function Path.at(cuts,t,held)
         post.SceneFringeIntensity=look.SceneFringeIntensity+pulse*(t<26 and 4 or 5)
         if a.focus then
             post.DepthOfFieldFocalDistance=mix('focus')
-            post.DepthOfFieldFstop=a.focus<70 and 5 or 1.6
+            post.DepthOfFieldFstop=a.focus<70 and 5 or 2.4
             post.DepthOfFieldSensorWidth=36
         elseif c.rack and e<0.6 then -- The focus pulled from near to far.
             local k=e/0.6

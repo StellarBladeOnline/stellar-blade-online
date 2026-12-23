@@ -142,8 +142,14 @@ function Pods.new(o)
             if got[f.path] then -- KeepRelative, no auto destroy, not active, no pool, no pre-cull.
                 local c=U.valid(library:SpawnSystemAttached(got[f.path],d.mesh,FName('None'),{X=0,Y=0,Z=f.z},
                     {Pitch=f.pitch,Yaw=0,Roll=0},0,false,false,0,false))
-                if c then m.fx[#m.fx+1]={c=c,hit=f.hit}
-                else once(f.path:match('[^.]+$')..' could not be started') end
+                if c then
+                    m.fx[#m.fx+1]={c=c,hit=f.hit}
+                    -- Its own clock, so that CustomTimeDilation counts (names 0x1459ac5c8 and 0x1459acbc0, the float at
+                    -- UNiagaraComponent +0x6c8, record 0x1459aef28). On one that burns it starts the flame anew.
+                    if not f.hit then c:SetForceSolo(true) end
+                else
+                    once(f.path:match('[^.]+$')..' could not be started')
+                end
             end
         end
     end
@@ -226,8 +232,16 @@ function Pods.new(o)
                         m.d.mesh:SetVisibility(true,false)
                     end
                     if not m.lit and t>=Fall.LIT then
-                        m.lit=true
+                        m.lit=t
                         wake(m)
+                    end
+                    local rate=m.lit and not m.hit and Fall.rate(t,m.lit) or 1
+                    if rate~=(m.rate or 1) then
+                        m.rate=rate
+                        for _,f in ipairs(m.fx) do
+                            local c=not f.hit and U.valid(f.c)
+                            if c then c.CustomTimeDilation=rate end
+                        end
                     end
                     if down and not m.hit then
                         m.hit=true

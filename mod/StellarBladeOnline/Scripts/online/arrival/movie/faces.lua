@@ -32,7 +32,7 @@ Faces.CUES={
     {13.4,'lily','happy'},{34.5,'lily','smile'},{35.05,'lily','worry'},{35.7,'lily','awe'},{46.2,'lily','fear'},
     {21.9,'aria','warm'},{40.7,'aria','alert'},
     {25.4,'kaya','smile'},{26.6,'kaya','laugh'},{41.3,'kaya','awe'},{45,'kaya','fear'},
-    {29.4,'adam','smile'},{42.2,'adam','awe'},{45.6,'adam','grave'},
+    {29.4,'adam','smile'},{42.4,'adam','awe'},{45.6,'adam','grave'},
 }
 table.sort(Faces.CUES,function(a,b) return a[1]<b[1] end)
 Faces.LIDS={'upLid_down_L','upLid_down_R'}

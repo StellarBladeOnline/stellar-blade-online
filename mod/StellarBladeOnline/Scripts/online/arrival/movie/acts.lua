@@ -14,7 +14,7 @@ Acts.CUES={
     {19,'kasim','proud'},
     {21.6,'aria','reach'},{40.4,'aria','sky'},{53.5,'aria','sky'},
     {25.4,'kaya','laugh'},{41.6,'kaya','think'},
-    {29.2,'adam','talk'},{42.7,'adam','raise'},
+    {29.2,'adam','talk'},{42.83,'adam','raise'},
 }
 table.sort(Acts.CUES,function(a,b) return a[1]<b[1] end)
 -- act(who,name): the person does it. turn(who,yaw): faces that way, nil: as the module stands them.

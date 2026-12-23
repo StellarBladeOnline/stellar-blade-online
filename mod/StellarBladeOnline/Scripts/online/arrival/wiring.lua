@@ -177,10 +177,13 @@ end,function(who,yaw)
     if b then b.actor:K2_SetActorRotation({Pitch=0,Yaw=yaw or b.yaw,Roll=0},true) end
 end)
 local Movie=require('online.arrival.movie.movie')
+local Stumble=require('online.arrival.movie.stumble')
+require('core.keep').want(Stumble.paths())
 local targets=require('online.arrival.movie.targets').new({unreal=unreal})
 local textures=require('online.arrival.movie.textures').new({unreal=unreal})
 cinema=Movie.new({log=log,now=os.clock,mark=mark,camera=camera,music=music,pods=pods,
-    space=space,landing=landing,night=function(on)
+    space=space,landing=landing,stumble=Stumble.new({log=log,player=player,unreal=unreal,
+        at=require('online.arrival.landing').AT,get=load,ask=function(line) return M.link and M.link.request(line) end}),night=function(on)
         local d=daynight()
         if d then d.hold(on and NIGHT or nil) end
     end,city=require('online.arrival.movie.city').new({player=player,unreal=unreal}),

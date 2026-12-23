@@ -51,7 +51,7 @@ for i,p in ipairs(Fall.PODS) do
         local at=Fall.at(p,t)
         local step=math.sqrt((at.X-was.X)^2+(at.Y-was.Y)^2+(at.Z-was.Z)^2)
         local cut=false
-        for _,c in ipairs({4,32,35,41.11,47,51.1,52.23}) do cut=cut or t>c-0.005 and t<c+0.015 end
+        for _,c in ipairs({4,32,35,41.06,47,51.06,52.06}) do cut=cut or t>c-0.005 and t<c+0.015 end
         local sky=t>=32 and t<47 -- Up on their line over Xion.
         assert(cut or step<100 and (at.Z>7100000)==not sky,'pod '..i..' at '..t)
         was=at
@@ -61,11 +61,11 @@ end
 assert(opens==1 and near(Fall.TURN,56.98) and last==56.03 and Fall.PODS[1].hit==last and Fall.OVER==last+Fall.REST)
 -- as filmed: the own pod at second 2 and 53, a frame's two frames of reference
 local at=Fall.at(Fall.PODS[1],2); assert(near(at.X,6000000-920,0.1) and near(at.Y,-1593.49,0.1) and near(at.Z,7149420))
-at=Fall.at(Fall.PODS[1],53.03); assert(near(at.X,6000000-350,0.1) and near(at.Z,7150000-1600-1120,0.1))
+at=Fall.at(Fall.PODS[1],53.03); assert(near(at.X,6000000-350,0.1) and near(at.Z,7150000-1600-1358,0.1))
 -- in the sky: up the line, nearer and larger from shot to shot, the own one the last, before the rock hides them
 local size=1
 for i,s in ipairs(Fall.SKY) do
-    assert(s[1]==(i==1 and Fall.LIT or Fall.SKY[i-1][2]) and s[5]>size and Fall.size(s[1])==s[5]); size=s[5]
+    assert(s[1]==(i==1 and Fall.LIT+Fall.GROW or Fall.SKY[i-1][2]) and s[5]>size and Fall.size(s[1])==s[5]); size=s[5]
     local own,first=Fall.at(Fall.PODS[1],s[1]),Fall.at(Fall.PODS[4],s[1])
     assert(own.Z>first.Z and own.Z<504+40000*math.sin(math.rad(Fall.PITCH)))
     local line=Fall.line(s[3]); assert(near(own.X,line.X) and near(own.Y,line.Y) and near(own.Z,line.Z))
@@ -88,6 +88,7 @@ local function fake(loader) -- loader: in place of the load below.
         local c={name=system.path:match('[^.]+$'),z=at.Z,pitch=turn.Pitch}
         c.Activate=function(_,reset) assert(reset==true); c.on,c.ran=true,true end
         c.Deactivate=function() c.on=false end
+        c.SetForceSolo=function(_,on) assert(on==true and not c.ran); c.solo=true end
         mesh.fx[#mesh.fx+1]=c
         return c
     end}
@@ -154,18 +155,21 @@ assert(f.craters[2].on and not f.craters[1].on,'its crater with the hit')
 first.fx[3].ran=false
 go(2.6); assert(not first.fx[3].ran,'one hit'); assert(own.shown and first.turn.Yaw==Fall.PODS[2].spin and not open.shown and not hit.on)
 go(2.79); assert(own.at.X==Fall.PODS[1].at.X and hit.on and not trail.on and own.shown and not open.shown)
-go(3.7); assert(not open.shown,'open only once the picture is black')
+go(3.64); assert(not open.shown,'open only once the picture is black')
 go(3.74); assert(open.shown and not own.shown and hit.on and open.moves==0,'the open one in its place, the hit goes on')
 assert(first.turn.Yaw==Fall.PODS[2].yaw and first.shown); local moves=first.moves
 go(4); assert(first.moves==moves,'one that stands is not moved any more')
 assert(open.at.Z==Fall.PODS[1].at.Z-Fall.SUNK and open.turn.Yaw==Fall.PODS[1].yaw)
 assert(not f.pods.over()); go(Fall.OVER-Fall.START+0.01)
 assert(f.pods.over() and f.pods.is_on() and left()==5,'they stand until clear')
--- the movie's: over Earth from its second on, the flames at 32; late pods are where they should be by then
+-- the movie's: over Earth from its second on, the flames at 30; late pods are where they should be by then
 fake(); f.pods.prepare(); ticks(7); f.pods.play(0); f.began=f.t; go(3); own,trail=f.made[1].mesh,f.made[1].mesh.fx[1]
-assert(own.shown and own.at.X>5000000 and not trail.on and not own.fx[3].on); go(31.9); assert(not trail.on and not own.sizes)
-go(32); assert(trail.on and own.fx[2].on and not own.fx[3].on and own.size==Fall.size(32)); go(34); assert(own.sizes==1,'written once a size')
-go(47); assert(own.size==1); go(56.04); assert(own.fx[3].on and not trail.on)
+assert(own.shown and own.at.X>5000000 and not trail.on and not own.fx[3].on); go(29.9); assert(not trail.on and not own.sizes)
+assert(trail.solo and own.fx[2].solo and not own.fx[3].solo,'the flames have their own clock')
+go(30); assert(trail.on and own.fx[2].on and not own.fx[3].on and not own.sizes and not trail.CustomTimeDilation)
+go(32.01); assert(own.size==Fall.size(32) and trail.CustomTimeDilation==Fall.SLOW and own.fx[2].CustomTimeDilation==Fall.SLOW,'slow motion')
+assert(not own.fx[3].CustomTimeDilation); go(34); assert(own.sizes==1,'written once a size')
+go(47); assert(own.size==1 and trail.CustomTimeDilation==1 and own.fx[2].CustomTimeDilation==1); go(56.04); assert(own.fx[3].on and not trail.on)
 -- drawn first under the movie's black: the closed ones at second 0, no flames
 fake(); f.pods.prepare(); f.pods.show(); ticks(7); f.pods.show(); own=f.made[1].mesh; at=Fall.at(Fall.PODS[1],0)
 assert(own.shown and f.craters[1].on and near(own.at.X,at.X) and not own.fx[1].on and not f.made[2].mesh.shown and #f.logs==0)
