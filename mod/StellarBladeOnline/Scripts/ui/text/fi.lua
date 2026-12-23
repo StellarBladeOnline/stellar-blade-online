@@ -178,7 +178,7 @@ return {
         ['world.areas']='Alueet',['world.markers']='Tehtävämerkit',['world.mapmarks']='Karttamerkit',
         ['world.residents']='Xionin asukkaat',
         ['online.notices']='Tiedotteet ja ilmoitukset',
-        ['online.presence']='Läsnäolo'},
+        ['online.presence']='Läsnäolo',['online.arrival']='Saapuminen'},
     fight={on='Jaetut viholliset päällä: %d vihollista yhdistetty.',
         one='Jaetut viholliset päällä: 1 vihollinen yhdistetty.',
         scale='Vihollisten HP %d %%, tasapaino %d %% (isännän asetus).',

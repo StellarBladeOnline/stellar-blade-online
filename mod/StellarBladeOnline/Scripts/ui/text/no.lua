@@ -179,7 +179,7 @@ return {
         ['world.areas']='Områder',['world.markers']='Oppdragsmarkører',['world.mapmarks']='Kartmerker',
         ['world.residents']='Xions innbyggere',
         ['online.notices']='Kunngjøringer og varsler',
-        ['online.presence']='Tilstedeværelse'},
+        ['online.presence']='Tilstedeværelse',['online.arrival']='Ankomst'},
     fight={on='Delte fiender slått på: %d fiender koblet sammen.',one='Delte fiender slått på: 1 fiende koblet sammen.',
         scale='Fiende-HP %d %%, balanse %d %% (vertens innstilling).',
         off='Delte fiender slått av. sbo-link.log sier hvorfor.',

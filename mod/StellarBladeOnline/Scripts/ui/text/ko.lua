@@ -166,7 +166,7 @@ return {
         ['world.areas']='지역',['world.markers']='퀘스트 마커',['world.mapmarks']='지도 표시',
         ['world.residents']='자이온 주민',
         ['online.notices']='공지와 알림',
-        ['online.presence']='상태 표시'},
+        ['online.presence']='상태 표시',['online.arrival']='도착'},
     fight={on='적 공유 켜짐: 적 %d마리 연결.',one='적 공유 켜짐: 적 1마리 연결.',
         scale='적 생명력 %d%%, 균형 %d%%(호스트 설정).',
         off='적 공유 꺼짐. 이유는 sbo-link.log 참고.',

@@ -116,6 +116,7 @@ if M.link then
         -- next tick.
         M.guarded('escalation',M.escalation.tick)
         M.guarded('raid',M.raid.tick)
+        M.guarded('online arrival',M.arrival.tick) -- A new character's arrival: after sbo off too, before Lily's intro.
         M.guarded('tour',M.tour.tick) -- Lily's guide: after sbo off too, her body leaves.
         M.guarded('areas',M.areas_tick) -- Lily's radio line in a closed area (world/areas/lines.lua).
         M.guarded('adam',M.adam_talk.tick) -- Adam's talk box: after sbo off too, it closes.

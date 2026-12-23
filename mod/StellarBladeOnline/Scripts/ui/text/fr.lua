@@ -182,7 +182,7 @@ return {
         ['world.areas']='Zones',['world.markers']='Marqueurs de quête',['world.mapmarks']='Repères de carte',
         ['world.residents']='Habitants de Xion',
         ['online.notices']='Annonces et avis',
-        ['online.presence']='Présence'},
+        ['online.presence']='Présence',['online.arrival']='Arrivée'},
     fight={on='Ennemis partagés actifs : %d ennemis liés.',one='Ennemis partagés actifs : 1 ennemi lié.',
         scale="PV des ennemis %d %%, équilibre %d %% (réglage de l'hôte).",
         off='Ennemis partagés coupés. sbo-link.log dit pourquoi.',

@@ -159,7 +159,7 @@ return {
         ['world.areas']='區域',['world.markers']='任務標記',['world.mapmarks']='地圖標記',
         ['world.residents']='曦安居民',
         ['online.notices']='公告與通知',
-        ['online.presence']='線上狀態'},
+        ['online.presence']='線上狀態',['online.arrival']='抵達'},
     fight={on='共享敵人已開啟：已連結%d個敵人。',one='共享敵人已開啟：已連結1個敵人。',
         scale='敵人生命值%d%%，平衡%d%%（主機設定）。',
         off='共享敵人已關閉。原因請見sbo-link.log。',

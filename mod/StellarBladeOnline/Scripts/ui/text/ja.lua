@@ -169,7 +169,7 @@ return {
         ['world.areas']='エリア',['world.markers']='クエストマーカー',['world.mapmarks']='マップマーク',
         ['world.residents']='ザイオンの住人',
         ['online.notices']='お知らせと通知',
-        ['online.presence']='ステータス表示'},
+        ['online.presence']='ステータス表示',['online.arrival']='到着'},
     fight={on='敵の共有：オン。%d体の敵をリンク中。',one='敵の共有：オン。1体の敵をリンク中。',
         scale='敵のHP%d%%、バランス%d%%（ホストの設定）。',
         off='敵の共有：オフ。理由はsbo-link.logにあります。',

@@ -179,7 +179,7 @@ return {
         ['world.areas']='Bölgeler',['world.markers']='Görev işaretleri',['world.mapmarks']='Harita işaretleri',
         ['world.residents']='Xion sakinleri',
         ['online.notices']='Duyurular ve bildirimler',
-        ['online.presence']='Durum'},
+        ['online.presence']='Durum',['online.arrival']='Varış'},
     fight={on='Ortak düşmanlar açık: %d düşman bağlandı.',one='Ortak düşmanlar açık: 1 düşman bağlandı.',
         scale='Düşman canı %%%d, denge %%%d (ev sahibinin ayarı).',
         off='Ortak düşmanlar kapandı. Nedeni sbo-link.log dosyasında.',

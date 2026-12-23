@@ -179,7 +179,7 @@ return {
         ['world.areas']='Gebieden',['world.markers']='Missiemarkeringen',['world.mapmarks']='Kaartmarkeringen',
         ['world.residents']='Bewoners van Xion',
         ['online.notices']='Aankondigingen en berichten',
-        ['online.presence']='Aanwezigheid'},
+        ['online.presence']='Aanwezigheid',['online.arrival']='Aankomst'},
     fight={on='Gedeelde vijanden aan: %d vijanden gekoppeld.',one='Gedeelde vijanden aan: 1 vijand gekoppeld.',
         scale='HP vijanden %d %%, balans %d %% (instelling van de host).',
         off='Gedeelde vijanden uit. sbo-link.log zegt waarom.',

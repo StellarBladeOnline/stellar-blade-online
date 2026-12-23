@@ -181,7 +181,7 @@ return {
         ['world.areas']='Áreas',['world.markers']='Marcadores de missão',['world.mapmarks']='Marcas do mapa',
         ['world.residents']='Moradores de Xion',
         ['online.notices']='Anúncios e avisos',
-        ['online.presence']='Presença'},
+        ['online.presence']='Presença',['online.arrival']='Chegada'},
     fight={on='Inimigos compartilhados ativados: %d inimigos vinculados.',
         one='Inimigos compartilhados ativados: 1 inimigo vinculado.',
         scale='PV dos inimigos %d %%, equilíbrio %d %% (configuração do anfitrião).',

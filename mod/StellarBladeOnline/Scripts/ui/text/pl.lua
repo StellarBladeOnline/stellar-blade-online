@@ -179,7 +179,7 @@ return {
         ['world.areas']='Obszary',['world.markers']='Znaczniki zadań',['world.mapmarks']='Znaki na mapie',
         ['world.residents']='Mieszkańcy Xionu',
         ['online.notices']='Ogłoszenia i powiadomienia',
-        ['online.presence']='Obecność'},
+        ['online.presence']='Obecność',['online.arrival']='Przybycie'},
     fight={on='Wspólni wrogowie: włączono, połączono %d wrogów.',one='Wspólni wrogowie: włączono, połączono 1 wroga.',
         scale='PŻ wrogów %d%%, równowaga %d%% (ustawienie hosta).',
         off='Wspólni wrogowie: wyłączono. sbo-link.log podaje powód.',

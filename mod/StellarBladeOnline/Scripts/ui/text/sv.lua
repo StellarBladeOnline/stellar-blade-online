@@ -174,7 +174,7 @@ return {
         ['world.areas']='Områden',['world.markers']='Uppdragsmarkörer',['world.mapmarks']='Kartmarkeringar',
         ['world.residents']='Xions invånare',
         ['online.notices']='Meddelanden och notiser',
-        ['online.presence']='Närvaro'},
+        ['online.presence']='Närvaro',['online.arrival']='Ankomst'},
     fight={on='Delade fiender på: %d fiender länkade.',one='Delade fiender på: 1 fiende länkad.',
         scale='Fiendernas hälsa %d %%, balans %d %% (värdens inställning).',
         off='Delade fiender av. sbo-link.log säger varför.',

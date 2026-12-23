@@ -161,7 +161,7 @@ return {
         ['world.areas']='区域',['world.markers']='任务标记',['world.mapmarks']='地图标记',
         ['world.residents']='希雍居民',
         ['online.notices']='公告与通知',
-        ['online.presence']='在线状态'},
+        ['online.presence']='在线状态',['online.arrival']='抵达'},
     fight={on='共享敌人已启用：已关联%d个敌人。',one='共享敌人已启用：已关联1个敌人。',
         scale='敌人生命%d%%，平衡%d%%（房主的设置）。',
         off='共享敌人已关闭。原因见sbo-link.log。',

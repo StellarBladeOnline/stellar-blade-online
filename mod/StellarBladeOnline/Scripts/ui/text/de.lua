@@ -183,7 +183,7 @@ return {
         ['world.areas']='Gebiete',['world.markers']='Questmarkierungen',['world.mapmarks']='Kartensymbole',
         ['world.residents']='Xions Bewohner',
         ['online.notices']='Ankündigungen und Hinweise',
-        ['online.presence']='Präsenz'},
+        ['online.presence']='Präsenz',['online.arrival']='Ankunft'},
     fight={on='Gemeinsame Gegner aktiv: %d Gegner verbunden.',one='Gemeinsame Gegner aktiv: 1 Gegner verbunden.',
         scale='LP der Gegner %d %%, Gleichgewicht %d %% (Einstellung des Hosts).',
         off='Gemeinsame Gegner aus. Der Grund steht in sbo-link.log.',
