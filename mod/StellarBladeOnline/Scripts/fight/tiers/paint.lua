@@ -2,17 +2,18 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Copies Survival Protocol's tier tint (SurvivalProtocol ue4ss_RoguelikeMode/Scripts/main.lua lua491: TIERS colours,
--- BASE_TINT/GLOW_*, BASE_TINT_BOOST, hasBaseTint and applyTier's tint block). Schizo allowed the copy; it falls under
--- the SBO License.
+-- BASE_TINT/GLOW_*, hasBaseTint and applyTier's tint block). Schizo allowed the copy; it falls under the SBO License.
 -- fight/tiers/paint.lua: the colours of world tiers' raised enemies, ticked every 250 ms by tiers.lua on the game
 -- thread (main/pass.lua's loop). The native part finds each kept actor's ASBCharacter on the game thread and lists its
 -- address in the status line's tc= (native/src/fight/tiers/tiers_game.inc). This file matches those addresses against
 -- the SBCharacter actors of EVE's world (core/unreal.lua's actors_of, one scan a second at most) and colours them as SP
--- does: tier n gets SP's TIERS[n] colour, a boss its tier's. A class with a body tint gets the tint x 3, the glow
--- colour and glow power 20; any other class the glow colour at glow power 20. SP uses x 1.8 and power 4 (and no power
--- on a body tint class): too faint to see a tier enemy in daylight (Schizo, 2026-12-09). The first colour of a class
--- logs its path (base tint and glow, or glow) and its number of placeholder slots. A placeholder slot has no glow mask
--- of its own: it gets the tint x 3 and no glow, whatever its class.
+-- does: tier n gets SP's TIERS[n] colour, a boss its tier's. A class with a body tint gets the body tint, the glow
+-- colour and glow power 8; any other class the glow colour at glow power 8. The body tint goes 0.35 of the way from
+-- white to the colour (body_tint below), so no channel falls under 0.65. Schizo picked both values in a comparison in
+-- the game (2026-12-22). The tint x 3 at glow power 20 was too strong. SP's x 1.8 at power 4 was too faint in
+-- daylight (Schizo, 2026-12-09). The first colour of a class logs its path (base tint and glow, or glow) and its
+-- number of placeholder slots. A placeholder slot has no glow mask of its own: it gets the body tint and no glow,
+-- whatever its class.
 -- SB makes each slot a MaterialInstanceDynamic on the first call. The slot materials are saved before the
 -- first paint: off, faulted or stop() (sbo off) set them back at once,
 -- an actor that left the list gets them back 8 s later (SB pools bodies). While a dead one's body still lies there
@@ -42,8 +43,10 @@ local Paint={
     RESTORE_AFTER=8,  -- seconds after an actor left the list, or its body went
     SLOW_MS=8,        -- a pass slower than this is logged, once a minute at most
 }
-local BASE_TINT,GLOW_COLOR,GLOW_PARAM,GLOW_POWER='Base Color Tint','EmissiveColor','EmissivePower',20.0
-local BASE_TINT_BOOST=3.0
+local BASE_TINT,GLOW_COLOR,GLOW_PARAM,GLOW_POWER='Base Color Tint','EmissiveColor','EmissivePower',8.0
+local TINT_SHARE=0.35
+-- One channel of the body tint: 1 (white) leaves the texture as it is.
+local function body_tint(c) return 1+(c-1)*TINT_SHARE end
 local HAS_BASE_TINT={
     CH_M_NA_03_BP_C=true,CH_M_NA_03_Var01_BP_C=true,CH_M_NA_03_Var02_BP_C=true,CH_M_NA_07_02_Blueprint_C=true,
     CH_M_NA_09_Blueprint_C=true,CH_M_NA_29_Blueprint_C=true,CH_M_NA_29_Var1_Blueprint_C=true,
@@ -100,10 +103,9 @@ function Paint.new(o)
         end)
         if not ok or not mask then return nil end
         if mask~='DefaultTexture_RGB' then return false end
-        local b=BASE_TINT_BOOST
         m:SetScalarParameterValue(FName(GLOW_PARAM),0.0)
         m:SetVectorParameterValue(FName(GLOW_COLOR),{R=0,G=0,B=0,A=0})
-        m:SetVectorParameterValue(FName(BASE_TINT),{R=col.X*b,G=col.Y*b,B=col.Z*b,A=1})
+        m:SetVectorParameterValue(FName(BASE_TINT),{R=body_tint(col.X),G=body_tint(col.Y),B=body_tint(col.Z),A=1})
         return true
     end
     -- SP's tint block on one actor; the slot materials saved first when there is no record yet.
@@ -128,8 +130,8 @@ function Paint.new(o)
             rec=r
             local col={X=colour[1],Y=colour[2],Z=colour[3]}
             if HAS_BASE_TINT[class_of(actor)] then
-                local b=BASE_TINT_BOOST
-                mesh:SetVectorParameterValueOnMaterials(FName(BASE_TINT),{X=col.X*b,Y=col.Y*b,Z=col.Z*b})
+                mesh:SetVectorParameterValueOnMaterials(FName(BASE_TINT),
+                    {X=body_tint(col.X),Y=body_tint(col.Y),Z=body_tint(col.Z)})
             end
             mesh:SetVectorParameterValueOnMaterials(FName(GLOW_COLOR),col)
             mesh:SetScalarParameterValueOnMaterials(FName(GLOW_PARAM),GLOW_POWER)
@@ -142,9 +144,9 @@ function Paint.new(o)
             -- Beside a body-tinted slot those would glow at their mask alone: Abaddon (CH_M_NA_39) was green from the
             -- hips down with his own colours above. They get the body tint too.
             if tinted>0 then
-                local b=BASE_TINT_BOOST
                 for _,slot in ipairs(own) do
-                    slot:SetVectorParameterValue(FName(BASE_TINT),{R=col.X*b,G=col.Y*b,B=col.Z*b,A=1})
+                    slot:SetVectorParameterValue(FName(BASE_TINT),
+                        {R=body_tint(col.X),G=body_tint(col.Y),B=body_tint(col.Z),A=1})
                 end
             end
         end)

@@ -2755,9 +2755,10 @@ local dumpedClass, dumpedFuncs = {}, false
 -- closet/colour.lua's dynamic instance code: CreateDynamicMaterialInstance with the slot's own material and
 -- FName('None'), each value read once before its first write, SetMaterial with the material from before.
 -- The colours are world tiers' (a copy of fight/tiers/paint.lua's, Schizo, 2026-12-13): every slot of the mesh
---   gets the glow colour at glow power 20. A class with a body tint (hasBaseTint above) also gets the colour x 3;
+--   gets the glow colour at glow power 8. A class with a body tint (hasBaseTint above) also gets the body tint: 0.35
+--   of the way from white to the colour, 1 + (colour - 1) * 0.35 a channel (Schizo, 2026-12-22);
 --   a slot whose material has no glow mask of its own samples its master's placeholder DefaultTexture_RGB, a picture of
---     words: the text-like marks players saw on the skin. It gets no glow and the colour x 3 as body tint.
+--     words: the text-like marks players saw on the skin. It gets no glow and the body tint.
 -- A slot that already held an instance of the game's keeps its own glow power: only the two colours are written there.
 -- The first body of a class logs one TINT line. Each slot's material is saved before the first write. reset() writes
 -- the values from before back on a game's instance and puts each saved material back, so a pooled body comes back plain.
@@ -2789,7 +2790,7 @@ local dumpedClass, dumpedFuncs = {}, false
 --     instance's own texture, else its parent's, else null (fight/tiers/paint.lua's reading).
 -- The parameter names and the classes with a body tint are SP's, from the game's material data (hasBaseTint above).
 RL_TINT = {
-    BOOST = 3.0, GLOW_POWER = 20.0, MASK = "Emissive", PLACEHOLDER = "DefaultTexture_RGB",
+    SHARE = 0.35, GLOW_POWER = 8.0, MASK = "Emissive", PLACEHOLDER = "DefaultTexture_RGB",
     BASE = "Base Color Tint", GLOW = "EmissiveColor", POWER = "EmissivePower",
     OLD_POWER = 4.0, OLD_BOOST = 1.8,
     SWITCHES = { "tintoff", "tintold", "tintnoboost", "tintnoglow", "tintbaseonly", "tintglowonly" },
@@ -2859,17 +2860,19 @@ function rlTintNew(o)
         if not (ok and name) then return nil end
         return name == Tint.PLACEHOLDER
     end
+    local function bodyTint(mid, col)
+        local function part(c) return 1 + (c - 1) * Tint.SHARE end
+        mid:SetVectorParameterValue(o.FName(Tint.BASE), { R = part(col[1]), G = part(col[2]), B = part(col[3]), A = 1 })
+    end
     -- one slot; true when it is a placeholder slot
     local function colour(s, base, col)
-        local mid, b = s.mid, Tint.BOOST
+        local mid = s.mid
         -- shortcut: the glow power of the game's own instance is not read, so it is not written; read it in Ghidra
         -- (K2_GetScalarParameterValue) if such a slot looks too faint.
         local own = U.address(mid) == U.address(s.original)
         if own then read(s, Tint.BASE); read(s, Tint.GLOW) end
         local bare = placeholder(mid)
-        if base or bare then
-            mid:SetVectorParameterValue(o.FName(Tint.BASE), { R = col[1] * b, G = col[2] * b, B = col[3] * b, A = 1 })
-        end
+        if base or bare then bodyTint(mid, col) end
         mid:SetVectorParameterValue(o.FName(Tint.GLOW), bare and { R = 0, G = 0, B = 0, A = 0 }
             or { R = col[1], G = col[2], B = col[3], A = 1 })
         if not own then mid:SetScalarParameterValue(o.FName(Tint.POWER), bare and 0.0 or Tint.GLOW_POWER) end
@@ -2910,10 +2913,7 @@ function rlTintNew(o)
         -- beside a body-tinted slot a slot with a mask of its own gets the body tint too (Abaddon was green from the hips
         -- down with his own colours above)
         if bare > 0 then
-            local b = Tint.BOOST
-            for _, mid in ipairs(own) do
-                mid:SetVectorParameterValue(o.FName(Tint.BASE), { R = col[1] * b, G = col[2] * b, B = col[3] * b, A = 1 })
-            end
+            for _, mid in ipairs(own) do bodyTint(mid, col) end
         end
         if not shown[cls] then
             shown[cls] = true
