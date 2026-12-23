@@ -56,7 +56,8 @@ It plays once a character, by the mark. Only this player sees it. The world runs
   has no shapes. At the landing and at each other end every shape is 0 again.
 - **EVE.** `movie/limp.lua` has her clips, the smoke and the seconds of both. The clips are SB's own and go through
   the native part (`anim play`), as the emotes do. They do not move her. So she starts 150 cm behind
-  her landing and is moved along at 50 cm a second, the pace of the walk, until 130 cm past it. A skip ends it.
+  her landing and is moved along at 50 cm a second, the pace of the walk, until 130 cm past it. Then her own
+  time is slowed (`PACE`), so that she takes about 3 s to stand upright. A skip ends all of it.
   When the game refuses her landing there is no limp.
 - **Light at the end.** The last hard cut also ends the movie's light and colours (`own` in `movie/shots.lua`). The engine
   drops them in the last frame of the blend to her camera, so any that is left flips the picture. A fade to a number cannot
