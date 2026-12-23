@@ -7,8 +7,8 @@
 -- Everything is there before the first pod moves. The assets load off the game thread (load.lua). Then each pass makes
 -- one actor, hidden, with its effects asleep. So the fall itself loads and makes nothing: it moves, shows and wakes.
 -- An effect that does not load is left out. Without a mesh nothing falls. Each is said once.
--- After the fall the pods stand until clear(), which the wiring calls once stand.lua's stand in their place. The paths of the actors stay in the store, so the next Lua load removes
--- the ones this one left.
+-- After the fall the pods stand until clear(), which the wiring calls once stand.lua's stand in their place. The paths
+-- of the actors stay in the store, so the next Lua load removes the ones this one left.
 local Fall=require('online.arrival.pods.fall')
 local function named(path) return path..'.'..path:match('[^/]+$') end
 local MESH,FX='/Game/Art/Character/ETC/Droppod/','/Game/Art/FX/Enviroment/Beach/OrbitDrop/'
