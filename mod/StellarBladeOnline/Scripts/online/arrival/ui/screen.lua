@@ -3,13 +3,14 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Its input hold and give-back are a copy of online/tour/ui/intro_box.lua's.
 -- online/arrival/ui/screen.lua: what lies over the picture of the arrival's movie, on the Uplink kit (ui/kit/kit.lua):
--- two black bars, the black, the name of the place, the name of the game and the skip hint. While it is up, no other
--- group of SBO draws (kit.alone): no menu hint, no notice, no partner card. They come back as they should be by then.
+-- two black bars, the black, the name of the place, the title (title/view.lua) and the skip hint. While it is up, no
+-- other group of SBO draws (kit.alone): no menu hint, no notice, no partner card. They come back as they should be by then.
 -- - bars(true): the bars alone, for one held shot. The game keeps its input.
 -- - open(o): the movie's screen. It holds the game's input with the mouse cursor (kit.input), so EVE does not move and
---   SB's pause menu cannot open. The game is not paused. The game's name shows from o.splash on. It ends by
---   itself at o.last. The movie (movie/movie.lua) brings its own clock and its black and ends it with close(). A skip
---   is told to it. The screen stays up until then.
+--   SB's pause menu cannot open. The game is not paused. The title shows from o.splash on. Its pictures load
+--   before that, one a frame. Without them it is plain text. The screen ends by itself at o.last. The movie
+--   (movie/movie.lua) brings its own clock and its black and ends it with close(). A skip is told to it. The screen
+--   stays up until then.
 -- The skip: the hint shows at the bottom right from HINT s on, with SB's own glyph of the button for Back (Esc, or B on
 -- a pad: ui/kit/parts.lua). Back once, or a click on the hint: "Press again to skip". The same again within AGAIN s
 -- skips. A first press before HINT shows the hint at once. Enter, A, the arrows and a click elsewhere do nothing.
@@ -18,8 +19,9 @@
 -- The screen closes when its groups or the input go to something else (the sanction card, photo mode).
 local THEME=require('ui.kit.kit').THEME
 local Parts=require('ui.kit.parts')
+local Title=require('online.arrival.ui.title.view')
+local LAST=require('online.arrival.ui.title.motion').LAST
 local Screen={HINT=2,AGAIN=3,TWICE=0.2,BACK=0.15, -- s. TWICE: two presses closer than this are one.
-    SPLASH=4.05, -- s: how long the game's name shows.
     PLACE=2.7, -- s: how long the name of the place shows.
     WIDE=2.39, -- The picture between the bars, its width by its height.
     GROUPS={black='arrival_black',bars='arrival_bars',place='arrival_place',
@@ -36,14 +38,15 @@ local function soft(p) return p*p*(3-2*p) end
 function Screen.place(t) return soft(ramp(t,0,0.6))*(1-soft(ramp(t,Screen.PLACE-0.6,Screen.PLACE))) end
 -- The height of one bar on a screen of w by h.
 function Screen.bar(w,h) return math.max(0,(h-w/Screen.WIDE)/2) end
--- o: kit, words() (ui/text's table), log(line), now() in s.
+-- o: kit, words() (ui/text's table), log(line), now() in s, import(name) the title's (title/view.lua).
 function Screen.new(o)
     local kit,now,log=o.kit,o.now or os.clock,o.log or function() end
     local self={}
     local P,hint_parts=Parts.new(kit,log,'arrival'),{} -- SB's key hint.
     kit.warm_part(Parts.ASSET.hint)
     local shot=false -- bars(true).
-    -- open()'s: {at= its start, what it was given, words=, city=, armed= the first press, hint=, label=, mute=}.
+    -- open()'s: {at= its start, what it was given, words=, city=, armed= the first press, hint=, label=, mute=,
+    -- plain= the title is plain text to its end}.
     local run=nil
     local held,back_at=false,nil
     local pressed_at=-math.huge
@@ -54,9 +57,7 @@ function Screen.new(o)
     kit.add(G.place,FULL,function(b) -- At the left, over the lower bar.
         return {text=b.text(200,1800,'','display',THEME.white,{X=0,Y=1},{shadow={3,3,0,0,0,0.6}})}
     end)
-    kit.add(G.name,FULL,function(b)
-        return {text=b.text(1920,1080,'','splash',THEME.white,{X=0.5,Y=0.5},{shadow={3,3,0,0,0,0.6}})}
-    end)
+    local title=Title.new({kit=kit,group=G.name,place=FULL,import=o.import})
     kit.add(G.hint,{x=0,y=0,w=3840,h=2160,fixed=true,hit=true},function(b)
         return {zone=b.zone(HINT_X-20,HINT_Y-20,ZONE_W,ZONE_H),own=b.hints(HINT_X,HINT_Y,0,{{'escape',''}})}
     end)
@@ -69,13 +70,17 @@ function Screen.new(o)
         v.bottom.move(-1920,s.h-high)
         return s
     end
-    local function draw_name(t,s)
-        local on=run.splash~=nil and t>=run.splash and t<run.splash+Screen.SPLASH
+    local function draw_title(t,s)
+        t=run.splash and t-run.splash or -1
+        local on=t>=0 and t<LAST
         kit.show(G.name,on)
         if not on then return end
         kit.move(G.name,(s.w-3840)/2,(s.h-2160)/2)
-        local v=kit.view(G.name)
-        if v then v.text.set(run.words.name) end
+        if not (run.plain or title.ready()) then
+            run.plain=true
+            log('screen: the title is plain text, its pictures are not in')
+        end
+        title.draw(t,run.plain and run.words.name or nil)
     end
     local function draw_place(t,s)
         local a=run.place and Screen.place(t-run.place) or 0
@@ -109,7 +114,7 @@ function Screen.new(o)
         local t=run and run.clock()
         local s=draw_bars()
         if not run then return end
-        draw_name(t,s)
+        draw_title(t,s)
         draw_place(t,s)
         draw_black(s)
         run.hint=run.hint or t>=Screen.HINT
@@ -199,6 +204,7 @@ function Screen.new(o)
     -- Each frame while something is up.
     function self.frame()
         if not (run or shot) then return end
+        if run and run.splash and run.clock()<run.splash then title.load() end
         draw()
         if run and run.last and run.clock()>=run.last then finish('end') end
     end

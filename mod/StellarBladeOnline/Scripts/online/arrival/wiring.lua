@@ -9,7 +9,7 @@
 -- screen, so online.tour's intro of Lily waits. sbo arrival play plays it again and leaves the mark. sbo arrival shot
 -- plays one of its cuts (movie/shots.lua) with the movie's camera (movie/camera.lua) between the bars. A shot counts
 -- as an open screen and leaves the game its input, so the console still works. sbo arrival screen plays the title's cut
--- with the movie's screen (ui/screen.lua): the name, the skip hint and the input held. Earth (movie/space.lua) stands
+-- with the movie's screen (ui/screen.lua): the title, the skip hint and the input held. Earth (movie/space.lua) stands
 -- while one of them needs it. The movie holds the hour at NIGHT through world.daynight's daynight, read late: off, it
 -- plays in the light there is. The screen is made at the first
 -- tick with the kit, before the kit's first build. sbo arrival pods lets the arrival pods fall (pods/pods.lua). sbo
@@ -74,6 +74,20 @@ local function in_xion()
     return m~=nil and m.map==MAP
 end
 local screen=nil
+local unreal=require('core.unreal')
+-- A picture of the title (ui/title/), imported with the engine's ImportFileAsTexture2D as story.adam imports its
+-- emblems. nil without a controller yet, false when it did not load.
+local function import(name)
+    local pc=unreal.controller()
+    if not (pc and M.folder) then return nil end
+    local ok,got=pcall(function()
+        return unreal.valid(unreal.find('/Script/Engine.Default__KismetRenderingLibrary'):ImportFileAsTexture2D(pc,
+            M.folder..'\\Scripts\\online\\arrival\\ui\\title\\'..name..'.png'))
+    end)
+    if ok and got then return got end
+    log('title: '..name..'.png did not load ('..tostring(ok and 'no texture' or got)..'), it is plain text')
+    return false
+end
 local function stand_tick()
     if not in_xion() then cleared=false end
     local shown=not cleared and not M.off and in_xion() and M.online()==true and (not pods.is_on() or pods.over())
@@ -81,7 +95,7 @@ local function stand_tick()
 end
 local function movie() return screen~=nil and screen.is_open() end
 local cinema=nil -- movie/movie.lua's, made below.
--- Everything down: the view to EVE, Earth, the bars, the name and the hint gone, the input back. The movie hears of it
+-- Everything down: the view to EVE, Earth, the bars, the title and the hint gone, the input back. The movie hears of it
 -- from its screen and puts EVE at her landing.
 local function stop()
     camera.stop()
@@ -139,7 +153,8 @@ M.arrival={is_open=function() return camera.is_on() or movie() or cinema.is_open
     end,
     tick=function()
         if not screen and M.kit then
-            screen=require('online.arrival.ui.screen').new({kit=M.kit,words=M.words,log=log,now=os.clock})
+            screen=require('online.arrival.ui.screen').new({kit=M.kit,words=M.words,log=log,now=os.clock,
+                import=import})
         end
         music.tick(in_xion(),M.off,cinema.is_open()) -- First: it clears an earlier Lua load's before a movie is due.
         cinema.tick(in_xion(),M.off)

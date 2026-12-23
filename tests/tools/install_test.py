@@ -214,6 +214,9 @@ with tempfile.TemporaryDirectory() as tmp:
                # The emblems of Adam's missions screen (story/adam/ui/missions/art.lua's EMBLEMS).
                *(f'Scripts/story/adam/ui/missions/emblems/{name}.png'
                  for name in ('dawn', 'dusk', 'eclipse', 'abyss', 'void', 'extinction', 'squad')),
+               # The arrival movie's title (tools/arrival_title.ps1's pictures).
+               *(f'Scripts/online/arrival/ui/title/{name}.png'
+                 for name in ('S', 'T', 'E', 'L', 'A', 'R', 'B', 'D', 'upper', 'lower')),
                # Stellar Closet's glyphs (tools/closet_icons/render.py's PNGs).
                *(f'Scripts/closet/ui/icons/{name}.png'
                  for name in ('band', 'belt', 'body', 'bottoms', 'bra', 'bracelet', 'camera_free', 'camera_region',
@@ -473,7 +476,8 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/arrival/commands', 'online/arrival/landing', 'online/arrival/mark',
                               'online/arrival/movie/camera', 'online/arrival/movie/movie', 'online/arrival/movie/music',
                               'online/arrival/movie/path', 'online/arrival/movie/shots', 'online/arrival/movie/space',
-                              'online/arrival/ui/screen',
+                              'online/arrival/ui/screen', 'online/arrival/ui/title/motion',
+                              'online/arrival/ui/title/view',
                               'online/arrival/pods/fall', 'online/arrival/pods/load', 'online/arrival/pods/pods',
                               'online/arrival/pods/stand',
                               *(f'{module}/wiring' for module in ('online/partner', 'online/modes/nightop',

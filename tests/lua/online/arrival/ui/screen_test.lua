@@ -4,7 +4,7 @@
 -- online/arrival/ui/screen.lua with a fake kit: the bars of a held shot without the input; the movie's screen with the
 -- input held; the skip hint from second 2; Esc or B twice within 3 s, a late second press, a doubled press, a press
 -- before the hint, a click on the hint and one elsewhere; Enter, the arrows and the right button do nothing; the
--- seconds of the game's name; the end; the input back after a delay, after a map change and at once on stop; the screen lost to
+-- seconds of the title, its pictures one a frame before it, plain text without them; the end; the input back after a delay, after a map change and at once on stop; the screen lost to
 -- another holder. Then through main.lua: the keys, the mouse and the pad, sbo arrival screen, the map, sbo off.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FText,FName=function(s) return s end,function(s) return s end
@@ -14,13 +14,15 @@ local G,W=Screen.GROUPS,EN.arrival
 local t,k
 local function fake()
     t=100
-    k={shown={},alpha={},views={},sounds={},ready=true,size={w=3840,h=2160}}
+    k={shown={},moved={},alpha={},views={},sounds={},ready=true,size={w=3840,h=2160}}
     local function view(x,y,w,h)
         local v={x=x,y=y,w=w,h=h,on=true}
         v.size=function(a,b) v.w,v.h=a,b end
         v.move=function(a,b) v.x,v.y=a,b end
         v.show=function(on) v.on=on end
         v.set=function(s) v.s=s end
+        v.tint,v.color,v.turn=function() end,function() end,function() end
+        v.texture=function(t) v.t=t return true end
         v.hovered=function() return k.over==true end
         return v
     end
@@ -28,7 +30,7 @@ local function fake()
     k.kit={add=function(name,_,build) k.views[name]=build(b) end,
         view=function(name) return k.ready and k.views[name] or nil end,off=function() return k.off==true end,
         show=function(name,on) k.shown[name]=on or nil end,fade=function(name,a) k.alpha[name]=a end,
-        move=function(name,x,y) k.at={name,x,y} end,alone=function(names) k.alone=names end,
+        move=function(name,x) k.moved[name]=x end,alone=function(names) k.alone=names end,
         screen=function() return k.ready and k.size or nil end,sound=function(n) k.sounds[#k.sounds+1]=n end,
         input=function(on,who,mouse,again)
             if k.gone then return end
@@ -44,7 +46,10 @@ local function fake()
             return k.part
         end,alive=function(rec) return rec and rec==k.part and rec or nil end,
         drop=function(rec) if rec==k.part then k.part=nil end end}
-    k.screen=Screen.new({kit=k.kit,words=function() return EN end,now=function() return t end})
+    k.logs,k.asked,k.none={},{},false
+    k.screen=Screen.new({kit=k.kit,words=function() return EN end,now=function() return t end,
+        log=function(m) k.logs[#k.logs+1]=m end,
+        import=function(name) k.asked[#k.asked+1]=name return not k.none and name end})
     k.why={}
     k.open=function(splash,last)
         return k.screen.open({splash=splash,last=last or 60,done=function(why) k.why[#k.why+1]=why end})
@@ -104,11 +109,35 @@ fake(); k.no_part=true; k.open(nil); k.go(2)
 local own=k.views[G.hint].own
 assert(own[1].s==W.skip and own.icons[1].on); k.no_part=nil; k.go(0.25); assert(own[1].s=='' and not own.icons[1].on)
 
--- the game's name between the bars, for its seconds alone
-fake(); k.open(2,30); k.go(1.9); assert(not k.shown[G.name])
+-- the title between the bars, for its seconds alone, its pictures one a frame before it
+local function title() -- What it reads: the letters or the halves seen, or its plain text.
+    local v,s=k.views[G.name],''
+    for _,w in ipairs(v.back) do if w.o.on then s=s..w.o.t end end
+    return s,v.plain.s
+end
+local PICTURES=require('online.arrival.ui.title.motion').PICTURES
+fake(); k.open(2,30); k.go(0.1); assert(#k.asked==1); k.go(0.1); assert(#k.asked==2 and not k.shown[G.name])
+for _=1,17 do k.go(0.1) end
+assert(#k.asked==#PICTURES and not k.shown[G.name])
 bars=k.views[G.bars]
-k.go(0.2); assert(k.shown[G.name] and k.views[G.name].text.s=='STELLAR BLADE ONLINE' and bars.top.h==high)
-k.go(3.9); assert(k.shown[G.name]); k.go(0.1); assert(not k.shown[G.name] and k.shown[G.bars])
+k.go(0.2); assert(k.shown[G.name] and title()=='STEL' and select(2,title())=='' and bars.top.h==high)
+k.go(0.6); assert(title()=='STELLARBLADE')
+k.go(3.3); assert(k.shown[G.name]); k.go(0.1); assert(not k.shown[G.name] and k.shown[G.bars])
+local log=table.concat(k.logs,'|'); assert(not log:find('plain'),log)
+-- a wide screen: in its middle
+fake(); k.size={w=5040,h=2160}; k.open(2,30); for _=1,24 do k.go(0.1) end
+assert(k.moved[G.name]==600)
+k.screen.stop()
+-- a picture is missing, or they are not all in: plain text to its end, said once, nothing loads any more
+for _,how in ipairs({'missing','late'}) do
+    fake(); k.none=how=='missing'; k.open(2,30)
+    if how=='late' then k.go(0.1) k.go(2) else for _=1,21 do k.go(0.1) end end
+    assert(k.shown[G.name] and title()=='' and select(2,title())=='STELLAR BLADE ONLINE',how)
+    assert(#k.asked==1); k.go(2); assert(select(2,title())=='STELLAR BLADE ONLINE' and #k.asked==1)
+    assert(#k.logs==1 and k.logs[1]=='screen: the title is plain text, its pictures are not in',k.logs[1])
+    k.go(2); assert(not k.shown[G.name])
+end
+fake(); k.open(2,30); k.go(6.2)
 -- the end by itself
 k.go(23.9); assert(k.why[1]=='end' and not k.screen.is_open() and up()==0); k.go(1); assert(k.holder==nil)
 
@@ -163,6 +192,14 @@ require('online.arrival.movie.space').new=function()
         ready=function() return earth end,clear=function() earth=false end}
 end
 load_main(true)
+local U,asked=require('core.unreal'),{} -- The pictures asked of the engine.
+local real_find,real_valid=U.find,U.valid
+U.find=function(p)
+    if p~='/Script/Engine.Default__KismetRenderingLibrary' then return real_find(p) end
+    return {ImportFileAsTexture2D=function(_,_,file) asked[#asked+1]=file return 'picture' end}
+end
+U.valid=function(x) return x=='picture' and x or real_valid(x) end
+U.controller=function() return {} end
 in_world,kit_ready=true,true
 bt.me={map='/game/sbo_world/xion_p',at={X=0,Y=0,Z=0}}
 quarter()
@@ -170,8 +207,10 @@ local function screen() local ok,why=M.commands.arrival('screen') assert(ok,why)
 local function pass(s) clock=clock+s loops[1].f() quarter() end
 assert(screen()=='arrival: the name in 2 s, the end after 30 s or by the skip')
 assert(M.open_screen()==M.arrival and kit_holder==G.hint and kit_input and kit_alone and kit_shown[G.hint])
-assert(from==47 and to==51 and earth,"the title's cut over Earth")
-pass(2.1); assert(kit_shown[G.name],'the name over it')
+loops[1].f(); assert(from==47 and to==51 and earth,"the title's cut over Earth")
+assert(#asked==1 and asked[1]:find('\\Scripts\\online\\arrival\\ui\\title\\S.png',1,true),'the first frame, the first picture')
+for _=1,12 do loops[1].f() end
+assert(#asked==10); pass(2.1); assert(kit_shown[G.name] and kit_views[G.name].plain.s=='','the title over it')
 local ok,why=M.commands.arrival('screen'); assert(not ok and why=='the movie is on',why)
 key('F5'); assert(M.arrival.is_open(),'menu_key does not end the movie')
 key('RETURN'); key('RIGHT_MOUSE_BUTTON'); key('RIGHT_MOUSE_BUTTON'); assert(M.arrival.is_open(),'nor Enter')

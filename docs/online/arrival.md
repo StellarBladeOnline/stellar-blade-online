@@ -161,12 +161,12 @@ game on, as the pods' do. They are gone with the landing, the skip, each other e
 
 ## The screen
 
-This lies over the picture of the movie. `sbo arrival screen` plays cut 50 with it alone. The name shows from second 2
+This lies over the picture of the movie. `sbo arrival screen` plays cut 50 with it alone. The title shows from second 2
 on then. The screen ends by the skip, or by itself after 30 s.
 
 - **Bars.** Two black bars leave a picture of 2.39 to 1. On a screen wider than that there are none. A held shot has
   the bars too.
-- **Name.** STELLAR BLADE ONLINE stands in the middle for 4 s, as plain text.
+- **Title.** STELLAR BLADE ONLINE, from second 47 on for 4.05 s: [The title](#the-title).
 - **Skip.** The hint shows at the bottom right from second 2 on, with the game's own glyph for Back: Esc, or B on a
   controller. Pressed once, it reads "Press again to skip". Pressed again within 3 s, it skips. A click on the hint
   counts as a press. Enter, A, `menu_key`, the right mouse button and a click elsewhere do nothing.
@@ -185,6 +185,32 @@ on then. The screen ends by the skip, or by itself after 30 s.
 
 The texts are in `ui/text` under `arrival`. The name of the city is the one of the weather forecast
 (`weather.regions.xion`).
+
+## The title
+
+`ui/title/motion.lua` says where each part is at a time. `ui/title/view.lua` draws it on the kit. It follows the music's
+beat of half a second:
+
+| Second of the movie | What happens |
+|---|---|
+| 47.0 | STELLAR slams in, a letter each 0.03 s |
+| 47.5 | BLADE does the same |
+| 48.0 | ONLINE comes out of other signs. Each sign is right after 0.45 s |
+| 49.0 | A slash parts the line along its slant |
+| 49.5 | The line is whole again |
+| 48.5, 49.5, 50.0 | A glitch of 0.12 s |
+| 50.6 | The letters fly at the camera. They are gone at 51.02 |
+
+- **Pictures.** The letters of STELLAR BLADE and the two halves of the line are ten pictures, white on alpha. A text
+  that changes its size has each sign drawn anew in each frame. ONLINE is text, because its size stays. The pictures are in
+  `assets/sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/online/arrival/ui/title/` through Git LFS and ship
+  in the mod's folder. `tools/arrival_title.ps1` draws them with the Windows font Bahnschrift. It prints the numbers that
+  `motion.lua` needs.
+- **Loading.** The pictures are read one a frame while the movie loads under black. `sbo arrival screen` reads them in the first
+  frames before the title.
+- **Without them.** When a picture is missing or not in at second 47, the name stands in the middle as plain text for
+  the same time. The log names the picture.
+- **Chance.** The signs, the bars and the shake look random but come from the time alone. So each showing is the same.
 
 ## The landing
 
@@ -246,7 +272,9 @@ that came long ago. Each player's own mod makes the same four, so nothing is sen
 | `pods/pods.lua` | The pods of the movie: made, moved each frame, taken away |
 | `pods/stand.lua` | The pods that stay on the gate road for everybody |
 | `pods/load.lua` | The pods' assets, loaded off the game thread |
-| `ui/screen.lua` | The bars, the black, the name of the city, the name of the game, the skip hint and the input |
+| `ui/screen.lua` | The bars, the black, the name of the city, the time of the title, the skip hint and the input |
+| `ui/title/motion.lua` | The title: where each part is at a time, no engine call |
+| `ui/title/view.lua` | The title: its pictures read, its parts drawn, the plain text without them |
 | `wiring.lua` | Builds them and sets `M.arrival`, which `main/pass.lua` ticks, `main/frame.lua` runs each frame and `main/base.lua` asks for the keys |
 
 ## Tests
@@ -269,8 +297,10 @@ gone, late, missing.
 `sbo arrival pods`. `tests/lua/online/arrival/pods/load_test.lua` covers the loader.
 `tests/lua/online/arrival/pods/stand_test.lua` covers the standing pods: the two distances, a late mesh, a Lua reload
 and the change from the fallen ones.
-`tests/lua/online/arrival/ui/screen_test.lua` covers the bars, the name, the skip with the keyboard, the mouse and the
-controller and the input that comes back.
+`tests/lua/online/arrival/ui/screen_test.lua` covers the bars, the title's seconds, its plain text, the skip with the
+keyboard, the mouse and the controller and the input that comes back.
+`tests/lua/online/arrival/ui/title/motion_test.lua` covers the title by the second and places as they were filmed.
+`tests/lua/online/arrival/ui/title/view_test.lua` covers its pictures: the files, one a frame, a new root, a missing one.
 `tests/lua/online/lobby/wiring_test.lua` covers the game's HUD: hidden with the movie, back after it, nothing asked
 while `online.arrival` is off.
 `tests/lua/online/arrival/off_test.lua` checks that a failure of this module at load turns this
