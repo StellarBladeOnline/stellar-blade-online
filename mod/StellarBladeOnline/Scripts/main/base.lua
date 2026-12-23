@@ -107,7 +107,9 @@ end
 -- names. The ghost, the Steam link and every other command are never locked to it. online true lets the Online save
 -- in too (slot=online: StellarBladeOnln, written again from the SBO server at each connection), for SBO Xion where the
 -- title's Online flow warps: the player's own saves (slot=main) stay out.
-function M.slot_line() return ('\n'..(M.link and M.link.status() or '')):match('\n(slot=[^\r\n]*)') end
+-- Asked several times a frame: the text is searched as it is. A copy with a newline before it made 3 MB of garbage a
+-- second (23 December 2026).
+function M.slot_line() local t=M.link and M.link.status() or '' return t:match('^slot=[^\r\n]*') or t:match('\n(slot=[^\r\n]*)') end
 function M.sbo_slot(what,online)
     local line=M.slot_line()
     if line and (line:find('^slot=coop ') or online and line:find('^slot=online ')) then return true end

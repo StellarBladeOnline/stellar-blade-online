@@ -74,7 +74,8 @@ end
 -- The account's key on the Online save: <SteamID>-online; nil off the Online save.
 local function key()
     if not (M.link and (M.slot_line() or ''):find('^slot=online ')) then return nil end
-    local id=('\n'..M.link.status()):match('\nmod=[^\r\n]* steamid=([1-9]%d*)')
+    local text=M.link.status() -- Searched as it is, with no copy (main/base.lua's slot_line).
+    local id=text:match('^mod=[^\r\n]* steamid=([1-9]%d*)') or text:match('\nmod=[^\r\n]* steamid=([1-9]%d*)')
     return id and id..'-online' or nil
 end
 local function file(k) return 'sbo-tour-'..k..'.txt' end
