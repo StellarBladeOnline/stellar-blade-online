@@ -3,12 +3,13 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/tour/body.lua: the engine calls of Lily's body (online/tour/lily.lua), on the game thread. spawn puts
 -- the parts as online/mmo/bodies/build.lua does: the body alone plays, the face follows its pose, the hair hangs at its
--- socket on its own AnimBP.
+-- socket on its own AnimBP. Each of the three is lit as EVE's own Mesh (online/tour/light.lua).
 local U=require('core.unreal')
 local Actors=require('core.actors')
 local UE=require('UEHelpers')
 local Lily=require('online.tour.lily')
 local Load=require('online.tour.load')
+local Light=require('online.tour.light')
 local Keep=require('core.keep')
 local Gestures=require('online.tour.voice.gestures')
 local valid,find=U.valid,U.find
@@ -54,7 +55,8 @@ local function animate(mesh,stand)
     end
     mesh:PlayAnimation(stand,true)
 end
--- The parts as one actor: {actor=, path=, mesh=, face=, anim= (animate's)}. Raises with nothing left behind.
+-- The parts as one actor: {actor=, path=, mesh=, face=, anim= (animate's), lit= (words on her light for the log)}.
+-- Raises with nothing left behind.
 function Body.spawn(got,at,yaw)
     local eve=assert(valid(UE.GetPlayer()),'no EVE in the world')
     local d=Actors.spawn(eve:GetWorld(),{X=at.X,Y=at.Y,Z=at.Z-down(eve)},{Pitch=0,Yaw=yaw,Roll=0},
@@ -67,6 +69,14 @@ function Body.spawn(got,at,yaw)
         hair:K2_SetRelativeRotation(Lily.HAIR.rotation,false,{},false)
         hair:K2_SetRelativeLocation(Lily.HAIR.location,false,{},false)
         hair:SetAnimClass(got.hair_anim)
+        -- Without it she still stands, lit as before.
+        local lit,said=pcall(function()
+            local her=assert(valid(eve.Mesh),'EVE has no Mesh')
+            Light.look(d.face,her)
+            Light.look(hair,her)
+            return Light.look(d.mesh,her)
+        end)
+        d.lit=(lit and 'lit as EVE: ' or 'not lit as EVE: ')..tostring(said)
     end)
     if not ok then
         Actors.remove(d)
