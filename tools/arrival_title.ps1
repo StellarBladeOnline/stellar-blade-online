@@ -4,18 +4,21 @@
 # Draws the pictures of the arrival movie's title (online/arrival/ui/title/): one for each letter of STELLAR BLADE
 # (S.png, T.png and so on) and the whole line cut along its slant in two, upper.png and lower.png. White on alpha with
 # a light band. Prints the size of the line, then each letter with its width and the centre of its shape in the line:
-# the numbers of online/arrival/ui/title/motion.lua. Needs Windows with its font Bahnschrift. The pictures go through
-# Git LFS: after a change, renew their lines in assets/manifest.json. Installs nothing.
-#   powershell -ExecutionPolicy Bypass -File tools/arrival_title.ps1 [-Out <folder>]
-param([string]$Out = (Join-Path $PSScriptRoot ('..\assets\sbo\SB\Binaries\Win64\ue4ss\Mods\StellarBladeOnline\' +
+# the numbers of online/arrival/ui/title/motion.lua. The font is Rajdhani Bold, the one of the game's own menus
+# (/Game/Art/Font/Bold). Indian Type Foundry gives it under the SIL Open Font License 1.1. -Font is its file: this
+# repository has no copy. The pictures go through Git LFS: after a change, renew their lines in assets/manifest.json.
+# Installs nothing. Needs Windows.
+#   powershell -ExecutionPolicy Bypass -File tools/arrival_title.ps1 -Font <Rajdhani-Bold.ttf> [-Out <folder>]
+param([Parameter(Mandatory = $true)][string]$Font, [string]$Out = (Join-Path $PSScriptRoot ('..\assets\sbo\SB\Binaries\Win64\ue4ss\Mods\StellarBladeOnline\' +
     'Scripts\online\arrival\ui\title')))
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
-$Font = 'Bahnschrift SemiBold SemiConden'  # As Windows names it: cut at 31 characters.
 $Size, $Pad, $Gap, $Space = 420.0, 12, 26.0, 110  # px: the font, around a picture, between letters, between words.
 $Left, $Right = 0.74, 0.28  # The cut's height at each end of the line, as a part of the picture's.
-$family = New-Object System.Drawing.FontFamily($Font)
-if ($family.Name -ne $Font) { throw "No font ${Font}: Windows gave $($family.Name)" }
+$fonts = New-Object System.Drawing.Text.PrivateFontCollection
+$fonts.AddFontFile((Resolve-Path $Font).Path)
+$family = $fonts.Families[0]
+if ($family.Name -ne 'Rajdhani Bold') { throw "$Font is $($family.Name), not Rajdhani Bold" }
 $Out = (New-Item -ItemType Directory -Force $Out).FullName
 
 function New-Shape([string]$text) {

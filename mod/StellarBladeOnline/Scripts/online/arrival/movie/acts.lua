@@ -10,7 +10,7 @@ local Acts={LATE=1} -- s after its time that an act is still worth its start.
 -- cut to them or away from them only. up and raise lift the head, sky holds it up for 12.9 s (measured
 -- in game on 23 December 2026). Their bodies move only while they are in the picture: an act waits for its cut.
 Acts.CUES={
-    {13.6,'lily','joy'},{34.4,'lily','up'},{36.04,'lily',turn=Shots.TO_SKY},{39,'lily','sky'},
+    {13.6,'lily','smile'},{34.4,'lily','up'},{36.04,'lily',turn=Shots.TO_SKY},{39,'lily','sky'},
     {19,'kasim','proud'},
     {21.6,'aria','reach'},{40.4,'aria','sky'},{53.5,'aria','sky'},
     {25.4,'kaya','laugh'},{41.6,'kaya','think'},

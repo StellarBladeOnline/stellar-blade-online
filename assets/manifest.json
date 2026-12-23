@@ -895,53 +895,53 @@
     "version": "2026.12.22"
   },
   "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/online/arrival/ui/title/A.png": {
-    "sha256": "90c9cda3fe2489f7a893df14994a4cc9839342ea3d4b41aead212453ed355d30",
-    "size": 8010,
+    "sha256": "53b326eb7735407cd7642dbb916211a6200212fd1a4a53a8e65b5538632cbb52",
+    "size": 6401,
     "version": "2026.12.23"
   },
   "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/online/arrival/ui/title/B.png": {
-    "sha256": "691731e2c30ff83504ca8044cafb3e3eb1ecfb0d3384e4115d115f5090a8f9ca",
-    "size": 6659,
+    "sha256": "1473cc467605c44f2f088e5eaa7affc84dafc8e9d5905e77cf6090242469d1b4",
+    "size": 5464,
     "version": "2026.12.23"
   },
   "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/online/arrival/ui/title/D.png": {
-    "sha256": "b5a7787394cbb6ac0014846f6c6fa7c73ad3698e33682e70f6dee50d4b1da614",
-    "size": 6053,
+    "sha256": "10d13c98416a22a380e808f12190543515073a53e5f267294f62ed3780f6aa22",
+    "size": 4898,
     "version": "2026.12.23"
   },
   "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/online/arrival/ui/title/E.png": {
-    "sha256": "d9677d29160c3860841563f34bde3272bee6826d4e6f587f2c1472673431e1d8",
-    "size": 3694,
+    "sha256": "2ba05946c0fae74446cec0e52d1d7a0603cc4bccae427eb972eb32ca4be791cc",
+    "size": 3110,
     "version": "2026.12.23"
   },
   "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/online/arrival/ui/title/L.png": {
-    "sha256": "938131b1e086f4e71a4ad7514a3762bbce8ca06ce1bf78861f894de7b22aec7e",
-    "size": 2981,
+    "sha256": "ddbe987a0123fd30ae14d8c0f8ed34556f69e4d3e8451dfeb225ad98586adbcc",
+    "size": 2876,
     "version": "2026.12.23"
   },
   "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/online/arrival/ui/title/R.png": {
-    "sha256": "dc62e3c1f830b86d2d93d8e3a8db4ba3569545c339d95f8f81cd4fdb9a475529",
-    "size": 7133,
+    "sha256": "4f1db0ccaa3e608896e734f196f992b0696e2c81209c671687cb5201fc1f7756",
+    "size": 5578,
     "version": "2026.12.23"
   },
   "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/online/arrival/ui/title/S.png": {
-    "sha256": "22e6ace6229e3e150b2149fb11d9bc538c7af13c96a05b943dbf74eed85ffcfc",
-    "size": 6912,
+    "sha256": "95ba3188b022864f9cedf56410fd0cc3366b7b48e727c576f3b71a123106b3e9",
+    "size": 6125,
     "version": "2026.12.23"
   },
   "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/online/arrival/ui/title/T.png": {
-    "sha256": "6116a20b876b3cfa568cc4550ffe797dfe4369083321b83cee7360cdf019315b",
-    "size": 2986,
+    "sha256": "f60731cdf6ad489484b433ca3ab46d6ae589b62efca98dff3e6af707a90d5505",
+    "size": 2914,
     "version": "2026.12.23"
   },
   "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/online/arrival/ui/title/lower.png": {
-    "sha256": "6f2431ef9af1987d1084cd08151a7c9e98157d2388b21e01549f03c5d78b03b1",
-    "size": 33881,
+    "sha256": "135a459bf9b85b889473ee04d33085335ff9b79b180809e7d7c092a1fbe279ad",
+    "size": 26378,
     "version": "2026.12.23"
   },
   "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/online/arrival/ui/title/upper.png": {
-    "sha256": "693c922dadf3c52e5a9132a5a436cc4c42b8fcbe04083d271c02fc8c054a31dc",
-    "size": 27732,
+    "sha256": "37faab9bf49d6f0bfb7f17e5502f0a3065293eeb6b15cb51d6c0773f196e9a5d",
+    "size": 24549,
     "version": "2026.12.23"
   },
   "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/missions/emblems/abyss.png": {

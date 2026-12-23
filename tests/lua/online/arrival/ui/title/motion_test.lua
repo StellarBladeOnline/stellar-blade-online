@@ -34,7 +34,7 @@ assert(seen(0.99).signs==0 and seen(1.01).signs==1 and seen(1.3).signs==6)
 local _,p=seen(1.75); assert(word(p)=='ONLINE','it is right after 0.45 s'); _,p=seen(1.2); assert(word(p)~='ONLINE')
 -- a letter comes from the front to its place, the two halves stand where the letters were
 local far,close=Motion.at(0.02).back[7],Motion.at(0.45).back[7]
-assert(far.w>4*close.w and far.a<close.a and close.a==1); assert(math.abs(close.x+close.w/2-1920-(92-1287)*1.009)<3)
+assert(far.w>4*close.w and far.a<close.a and close.a==1); assert(math.abs(close.x+close.w/2-1920-(92.8-1272.5)*1.009)<3)
 local white=Motion.at(1.9).back
 near(white[5].x+white[5].w/2,1920); near(white[5].y,white[6].y,'whole'); near(white[5].x,white[6].x,'whole')
 -- the slash: from the left over the line, then the halves lie apart along it, at 2.5 whole again
@@ -65,19 +65,19 @@ for i=0,404 do
         end
     end
 end
--- as filmed: places of the prototype at 2.3 s and 3.8 s
+-- as filmed: the prototype's motion at 2.3 s and 3.8 s, with the letters' sizes of 23 December 2026
 local function filmed(r,x,y,w,h,turn) near(r.x,x) near(r.y,y) near(r.w,w) near(r.h,h) near(r.turn,turn) end
 local at=Motion.at(2.3).back
-filmed(at[1],648.96,786.17,2692.40,337.86,0); filmed(at[5],668.96,788.17,2692.40,337.86,0)
+filmed(at[1],664.13,800.82,2662.07,308.57,0); filmed(at[5],684.13,802.82,2662.07,308.57,0)
 at=Motion.at(3.8)
-filmed(at.back[7],-980.95,545.21,520.51,808.29,-4.66); filmed(at.back[18],4236.81,462.53,585.01,1005.09,-5.18)
+filmed(at.back[7],-949.64,580.24,525.52,738.22,-4.66); filmed(at.back[18],4229.16,506.09,557.00,917.96,-5.18)
 near(at.back[7].a,0.524); near(at.online[6].x,2934.80); near(at.online[6].y,1388.38); near(at.online[6].a,0.238)
 
 -- its return: it builds up out of the dark letter by letter, whole at BUILT and until AWAY, then less and less of it
 local function bright(t) -- The white halves and letters, by opacity and width.
     local q,sum=Motion.back(t),0
     for i,r in ipairs(q.back) do if i>=5 then sum=sum+r.a*(i<=6 and r.w/2 or r.w) end end
-    return sum/2574
+    return sum/2545
 end
 local function mean(from,to) local sum=0 for k=0,59 do sum=sum+bright(from+(to-from)*k/60)/60 end return sum end
 local quarter,was=Motion.BUILT/4,-1

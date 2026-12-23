@@ -103,8 +103,9 @@ local LIST={
     {7,V(-16000,16000,20000,-60,-45,50,2),V(-15000,15000,16000,-62,-20,50,2,14),'neon',0.1,0.03},
     {10,V(-8000,1200,5200,-26,-84,60,2),V(-8000,-600,4200,-24,-78,55,2),'neon',0.1,0.03,rack=true},
     {12,V(-8110,-1240,40,16,-97,62,2,-7),V(-8080,-1420,70,17,-94,55,2,4),'neon',0.2,0.05},
-    -- Its people: a long way in, a sign, low from below, round her, over the counter, round him.
-    {14.05,F('lily',300,8,-30,50,1.4),F('lily',125,18,-10,44,1.3),'lily',0.15,0.05,ease=true},
+    -- Its people: Lily, a sign, low from below, round her, over the counter, round him.
+    -- Lily close by, slowly nearer: what is behind her stays as blurred as it is all along.
+    {14.05,F('lily',165,20,-4,38,1.35),F('lily',145,12,-4,38,1.35),'lily',0.05},
     {16.05,V(-12150,14250,240,9,-118,60,2),V(-11850,13850,300,9,-108,55,2),'neon',0.2,0.03,jump=true},
     {18.07,V(-6575,1545,495,12,-121,50,2.4,8),V(-6480,1420,520,11,-116,46,2.4,-2),'neon',0.3,0.05},
     {19.5,F('kasim',250,-42,-95,52,1.2,-4),F('kasim',170,-24,-70,46,1.2,2),'cold',0.2,0.05},

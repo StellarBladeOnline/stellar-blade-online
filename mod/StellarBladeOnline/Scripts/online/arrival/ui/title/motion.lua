@@ -16,10 +16,10 @@ local Motion={LAST=4.05, -- s: how long the title shows.
     BUILT=5.23, -- s of the return: it is whole.
     AWAY=7.23, -- s of the return: it starts to go.
     PICTURES={'S','T','E','L','A','R','B','D','upper','lower'}} -- The files beside each other, in the order they load.
-local W,H=2574,323 -- The line's picture.
+local W,H=2545,295 -- The line's picture.
 -- A letter, the width of its picture and its centre in the line, 12 px left of its place there, as in the film.
-local LETTERS={{'S',208,92.0},{'T',205,300.4},{'E',188,498.4},{'L',185,686.4},{'L',185,873.4},{'A',242,1088.7},
-    {'R',213,1318.1},{'B',202,1637.3},{'L',185,1832.6},{'A',242,2048.0},{'D',202,2271.6},{'E',188,2467.8}}
+local LETTERS={{'S',210,92.8},{'T',201,299.8},{'E',179,491.3},{'L',180,672.3},{'L',180,853.7},{'A',242,1066.0},
+    {'R',213,1294.8},{'B',207,1616.5},{'L',180,1811.5},{'A',242,2023.8},{'D',206,2249.3},{'E',179,2443.5}}
 local STELLAR=7 -- Its letters, the first of LETTERS.
 local ONLINE={90,94,73,42,94,78} -- The widths of its signs.
 local SIGNS='SBLADERXON0174#/<>=+' -- What they are before they are right, and in a glitch.

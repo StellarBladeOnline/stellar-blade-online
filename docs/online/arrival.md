@@ -108,6 +108,8 @@ Then the music of the game comes back.
 It needs the pak `zSBO_Arrival_P` in `~mods/SBOArrival`. Without it, or when its wave is not
 found, the movie runs with the game's own music and the log says so once.
 
+- **The title's sounds** are in the wave: a shimmer of metal and glass as the letters come together at second 47 and from
+  59 to 63.8, and as they go from 65.8 on. They are generated with ElevenLabs, as the music is.
 - **Two waves** under `/Game/Sound/SBO/Arrival/Music`. `Arrival_movie` starts with second 0. Its first 57.8 s belong to
   the picture. Its hits are measured on the wave: `BEATS` in `movie/shots.lua`. The cuts are on them. Then the third part begins with its first round. After 121.8 s `Arrival_loop` takes over. It is one
   round of the third part and loops. A late frame starts it that much into itself. `Arrival_movie` ends with the loop's
@@ -231,8 +233,9 @@ beat of half a second:
 - **Pictures.** The letters of STELLAR BLADE and the two halves of the line are ten pictures, white on alpha. A text
   that changes its size has each sign drawn anew in each frame. ONLINE is text, because its size stays. The pictures are in
   `assets/sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/online/arrival/ui/title/` through Git LFS and ship
-  in the mod's folder. `tools/arrival_title.ps1` draws them with the Windows font Bahnschrift. It prints the numbers that
-  `motion.lua` needs.
+  in the mod's folder. `tools/arrival_title.ps1` draws them with Rajdhani Bold, the font of the game's own menus. It is
+  under the SIL Open Font License 1.1. The script needs the font's file, which this repository does not hold. It prints
+  the numbers that `motion.lua` needs.
 - **Loading.** The pictures are read one a frame while the movie loads under black. `sbo arrival screen` reads them in the first
   frames before the title.
 - **Without them.** When a picture is missing or not in at second 47, the name stands in the middle as plain text for
