@@ -211,10 +211,10 @@ it at Confirm.
   - The world's camp process type (world +0x1c4): a rise to 2, the death screen's respawn request, declares
     `respawn` with no target.
   - A session opened on another map than the last one declares `load` first.
-  - Lua: SBO Xion's put (the recovery and the Tetrapod door), the move onto her parked bike (`put` with the target)
-    and each map load of the title's Online flow (`load`), through online.mmo's `realm_travel` export
-    (`realm travel <kind> [<x> <y> <z>]`). Nothing is asked while the realm is off. `sbo realm travel` is refused
-    from the console in Online.
+  - Lua: SBO Xion's put (the recovery and the Tetrapod door), the arrival's landing, the move onto her
+    parked bike (`put` with the target) and each map load of the title's Online flow (`load`), through
+    online.mmo's `realm_travel` export (`realm travel <kind> [<x> <y> <z>]`). Nothing is asked while the
+    realm is off. `sbo realm travel` is refused from the console in Online.
   A declaration made with no live session is logged as not declared. The staff teleport (`sbo gm tp`) is declared
   by sbo-api. A `load` names no target. The relay records it. How the SBO server judges a move is its own rule,
   kept in the server's private docs. Most of the Online flow's loads come before the realm turns on in SBO Xion, so

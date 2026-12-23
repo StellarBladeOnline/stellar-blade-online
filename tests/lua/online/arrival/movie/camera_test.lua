@@ -107,7 +107,7 @@ ok,why=arrival('shot','4'); assert(not ok and why=='EVE is not in SBO Xion',why)
 bt.me.map='/game/sbo_world/xion_p'
 ok,why=arrival('shot','2'); assert(not ok and why=='shot 2 is left out: it showed a fence',why)
 for _,n in ipairs({'0','14','1.5','x'}) do
-    ok,why=arrival('shot',n); assert(not ok and why=='Use: sbo arrival [status|shot <1-13>|shot off|screen|pods [clear]]',why)
+    ok,why=arrival('shot',n); assert(not ok and why=='Use: sbo arrival [status|shot <1-13>|shot off|screen|pods [clear]|land]',why)
 end
 assert(not arrival('shot') and not arrival('shot','1','x') and not made.on)
 assert(M.open_screen()==nil)

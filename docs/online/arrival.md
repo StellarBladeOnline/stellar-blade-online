@@ -1,8 +1,8 @@
 # Arrival
 
 Module `online.arrival`. It is a new character's first way into SBO Xion on the Online save. The tests pass. Nothing of
-it has run in the game yet. The mark, the camera shots, the movie's screen and the falling pods exist so far. The movie
-does not start by itself. EVE is not moved.
+it has run in the game yet. The mark, the camera shots, the movie's screen, the falling pods and the landing exist so
+far. The movie does not start by itself.
 
 ## Which character has had it
 
@@ -73,6 +73,14 @@ the skip, or by itself after 30 s.
 
 The texts are in `ui/text` under `arrival`.
 
+## The landing
+
+`sbo arrival land` puts EVE at her landing beside her pod: (-18438, 17607, 637), facing the gate bridge and the city.
+She can walk from there to Lily, Aria and Adam. The place is in `landing.lua`.
+
+In Online the move is declared to the SBO relay first, as each put of EVE (`docs/online/mmo.md`). The game can refuse
+the spot. Then one more try follows after 250 ms. Refused twice, she stays where she is and the log names why.
+
 ## The pods
 
 `sbo arrival pods` lets four of SB's drop pods fall onto the gate road, once. It moves no camera: hold shot 11 or 12
@@ -100,6 +108,7 @@ first to see them. `sbo arrival pods clear` takes them away. Only this player se
 | `movie/path.lua` | Where the camera is at a time, no engine call |
 | `movie/shots.lua` | The points of each shot |
 | `movie/camera.lua` | The camera: the view taken, moved each frame, given back |
+| `landing.lua` | EVE put at her landing, declared first |
 | `pods/fall.lua` | The fall's numbers and where a pod is at a time, no engine call |
 | `pods/pods.lua` | The falling pods: made, moved each frame, taken away |
 | `pods/load.lua` | The pods' assets, loaded off the game thread |
@@ -112,6 +121,7 @@ first to see them. `sbo arrival pods clear` takes them away. Only this player se
 character, the two tries and `sbo arrival status`.
 `tests/lua/online/arrival/movie/path_test.lua` covers a path and the table of shots.
 `tests/lua/online/arrival/movie/camera_test.lua` covers the view, a map change, a Lua reload and `sbo arrival shot`.
+`tests/lua/online/arrival/landing_test.lua` covers the landing: declared first, refused once and twice.
 `tests/lua/online/arrival/pods/pods_test.lua` covers the path, the fall, a missing asset, a map change, a Lua reload and
 `sbo arrival pods`. `tests/lua/online/arrival/pods/load_test.lua` covers the loader.
 `tests/lua/online/arrival/ui/screen_test.lua` covers the bars, the splash, the skip with the keyboard, the mouse and the

@@ -9,9 +9,10 @@
 -- camera (movie/camera.lua) between the bars. A shot counts as an open screen and leaves the game its input, so the
 -- console still works. sbo arrival screen plays shot 10 with the movie's screen (ui/screen.lua): the splash, the skip
 -- hint and the input held. The screen is made at the first tick with the kit, before the kit's first build. sbo arrival
--- pods lets the arrival pods fall (pods/pods.lua).
+-- pods lets the arrival pods fall (pods/pods.lua). sbo arrival land puts EVE at her landing (landing.lua), declared
+-- through online.mmo's realm_travel, read late: off, no declaration, the put still runs.
 return {
-uses={'online.entry','online.tour'},
+uses={'online.entry','online.tour','online.mmo'},
 exports={'arrival'},
 new=function(M)
 local MAP='/game/sbo_world/xion_p' -- SBO Xion's map, as core/where.lua reads it.
@@ -38,6 +39,12 @@ local pods=require('online.arrival.pods.pods').new({log=log,now=os.clock,actors=
     unreal=require('core.unreal'),load=require('online.arrival.pods.load').engine(player),
     store=M.link and M.link.store('sbo-arrival-pods.txt')
         or {load=function() end,save=function() end,clear=function() end}})
+local travel=require('main.loader').get(M,'online.mmo','realm_travel')
+local landing=require('online.arrival.landing').new({log=log,player=player,unreal=require('core.unreal'),
+    travel=function(...)
+        local t=travel()
+        if t then return t(...) end
+    end})
 local function in_xion()
     local m=me()
     return m~=nil and m.map==MAP
@@ -66,6 +73,8 @@ M.arrival={is_open=function() return camera.is_on() or movie() end,stop=stop,
         camera.tick()
         if pods.is_on() and (M.off or not in_xion()) then pods.clear() end
         pods.tick()
+        if M.off or not in_xion() then landing.stop() end
+        landing.tick()
         if not screen then return end
         if movie() and not camera.is_on() then screen.stop() end -- Something else took the view.
         screen.bars(camera.is_on())
@@ -93,6 +102,11 @@ end,pods=function()
     if not in_xion() then return nil,'EVE is not in SBO Xion' end
     pods.play()
     return true
-end,clear=pods.clear})
+end,clear=pods.clear,land=function()
+    if not in_xion() then return nil,'EVE is not in SBO Xion' end
+    local ok,why=landing.land()
+    if ok then return true end
+    return nil,'landing: '..why..', one more try follows'
+end})
 end,
 }

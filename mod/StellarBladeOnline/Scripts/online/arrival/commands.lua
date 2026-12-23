@@ -5,15 +5,16 @@
 -- one shot of the movie (movie/shots.lua) and holds its last point. shot off gives the view back to EVE. screen plays
 -- shot 10 with the movie's screen: the splash at SPLASH s, the skip hint, the input held, its end after LAST s. pods
 -- lets the arrival pods fall (pods/pods.lua), without a camera: hold shot 11 or 12 to see them. pods clear takes them
--- away.
+-- away. land puts EVE at her landing (landing.lua), without the movie.
 local Shots=require('online.arrival.movie.shots')
 local Commands={}
-local USE='Use: sbo arrival [status|shot <1-13>|shot off|screen|pods [clear]]'
+local USE='Use: sbo arrival [status|shot <1-13>|shot off|screen|pods [clear]|land]'
 local SPLASH,LAST=2,30
 local SAYS={movie='never started, the movie is due',again='started once, the movie is due again',
     place='started twice, EVE is put at her landing',seen='over'}
 -- o: mark (mark.lua's), id() the played character's id or nil, shot(points) and
--- screen(splash, last) true or nil and why, off(), pods() true or nil and why, clear() the pods.
+-- screen(splash, last) true or nil and why, off(), pods() true or nil and why, clear() the pods,
+-- land() true, or false and why.
 function Commands.new(o)
     local self={}
     local function shot(n)
@@ -39,6 +40,11 @@ function Commands.new(o)
         if sub=='pods' and n=='clear' and extra==nil then
             o.clear()
             return true,'arrival: the pods are gone'
+        end
+        if sub=='land' and n==nil then
+            local ok,why=o.land()
+            if not ok then return false,why end
+            return true,'arrival: EVE is at her landing'
         end
         if n~=nil or (sub~=nil and sub~='status' and sub~='screen') then return false,USE end
         if sub=='screen' then
