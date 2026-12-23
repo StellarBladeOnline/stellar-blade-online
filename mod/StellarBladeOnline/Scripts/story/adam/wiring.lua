@@ -135,6 +135,7 @@ M.adam={
     end,
     seen=seen,
     greet=function() return gestures.show('notice') end, -- For the camera of Lily's intro (online.tour).
+    gesture=gestures.show, -- For the arrival's movie (online.arrival).
     -- His place for the guide's world marker and its intro's camera (online.tour): his spot's at() with the way his body
     -- faces (yaw, nil without one). nil off the Online save.
     at=function()

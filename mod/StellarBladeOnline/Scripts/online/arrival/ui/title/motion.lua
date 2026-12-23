@@ -5,9 +5,13 @@
 -- beats twice a second. STELLAR slams in letter by letter, BLADE on the second beat. ONLINE comes out of other signs
 -- on the third. At 2.0 a slash parts the line along its slant. At 2.5 it is whole again. From 3.6 on the letters fly
 -- at the camera. The same t gives the same picture.
+-- back(t) is its return on the black after the crash: it flickers on as a broken sign does, stands with a twitch, and
+-- from AWAY on each letter flickers, shimmers and goes at its own time, out of SIGNS for ONLINE.
 -- From 0.75 to 3.6 the line is two pictures, over and under the slant, each three times: red, blue and white. Else it
 -- is its letters. The pictures are tools/arrival_title.ps1's, and so are the numbers of LETTERS, W and H.
 local Motion={LAST=4.05, -- s: how long the title shows.
+    BACK=5, -- s: how long its return shows.
+    AWAY=2.2, -- s of the return: it starts to go.
     PICTURES={'S','T','E','L','A','R','B','D','upper','lower'}} -- The files beside each other, in the order they load.
 local W,H=2574,323 -- The line's picture.
 -- A letter, the width of its picture and its centre in the line, 12 px left of its place there, as in the film.
@@ -127,6 +131,74 @@ function Motion.at(t,p)
     local across,thick=4600*math.max(0,math.min(1,run)),run<1 and 14 or 14*a+1
     put(p.front[11],across/2-380,LINE_Y,across,thick,a,SLANT)
     put(p.front[12],across/2-380,LINE_Y,across,thick*7,a*0.35,SLANT)
+    return p
+end
+-- The parts t s after the title's return came, 0 to BACK. p as in at().
+function Motion.back(t,p)
+    p=p or Motion.parts()
+    for _,list in ipairs({p.back,p.online,p.front}) do for _,r in ipairs(list) do r.a=0 end end
+    local frame=math.floor(t*30)
+    local go=math.max(0,math.min(1,(t-Motion.AWAY)/(Motion.BACK-Motion.AWAY)))
+    -- On at the third try: no more flashes in a second, for players whom flashing light harms. One twitch later.
+    local lit=t>=0.42 or t>=0 and t<0.07 or t>=0.2 and t<0.29
+    local twitch=t<0.55 or t>=1.35 and t<1.47
+    local glitch=twitch or go>0 and rnd(frame,22)<0.55-go*0.25
+    local grow=1.04+0.012*t
+    local fringe=glitch and 14+rnd(frame,23)*46 or 5
+    local dx=glitch and (rnd(frame,24)-0.5)*50 or 0
+    if go==0 then
+        for s,side in ipairs(SIDES) do
+            local a=not lit and 0 or side[1]==0 and 1 or glitch and 0.8 or 0.35
+            for n=1,2 do
+                put(p.back[s*2-2+n],1920+dx+side[1]*fringe+(glitch and (rnd(n,frame,4)-0.5)*150 or 0),
+                    LINE_Y+side[1]*fringe*0.1,W*grow,H*grow,a)
+            end
+        end
+    end
+    -- What is left of a part that goes at its own time (key 0 to 1): a wave of light runs over it, then it drops out.
+    local function left(key,i)
+        if go==0 then return 0 end
+        local own=math.max(0,math.min(1,(go-key*0.55)/0.45))
+        if own>=1 or own>0 and rnd(i,frame,25)<own*0.8 then return 0 end
+        return (1-own)*(1-go*0.5*(0.5+0.5*math.sin(t*22-i*1.3))),own
+    end
+    for i,l in ipairs(LETTERS) do
+        local a,own=left(rnd(i,26),i)
+        if a>0 then
+            local jump=own>0 and rnd(i,frame,27)<0.4 and (rnd(i,frame,28)-0.5)*170*own or 0
+            put(p.back[#SIDES*2+i],1920+(l[3]-W/2)*grow+dx+jump,LINE_Y-own*own*40,l[2]*grow,
+                H*grow*(1-own*0.25*rnd(i,frame,29)),a)
+        end
+    end
+    for i,r in ipairs(p.online) do
+        r.sign=('ONLINE'):sub(i,i)
+        r.x,r.y=1920+SIGN_X[i]*(grow+0.04)+dx,ONLINE_Y
+        if go==0 then r.a=lit and t>=0.2 and 1 or 0
+        else
+            local own
+            r.a,own=left(rnd(i,30),i+12)
+            if r.a>0 and own>0 or glitch and rnd(i,frame)<0.3 then
+                local sign=math.floor(rnd(i,frame,3)*#SIGNS)+1
+                r.sign=SIGNS:sub(sign,sign)
+            end
+        end
+    end
+    for i=1,8 do -- Torn lines while it twitches, then thin ones of light that drift off and go out.
+        local r,look=p.front[i],BARS[1+(i+frame)%3]
+        r.colour=look[1]
+        if go==0 then
+            put(r,rnd(i,frame,10)*3840,LINE_Y-200+rnd(i,frame,11)*500,200+rnd(i,frame,8)*1500,3+rnd(i,frame,9)*16,
+                glitch and lit and rnd(i,frame,7)<0.5 and look[2] or 0)
+        else
+            local run=(go*2.2+rnd(i,31))%1
+            put(r,1920+(rnd(i,32)-0.5)*W*0.9+(run-0.5)*900,LINE_Y-170+rnd(i,33)*430,(260+rnd(i,34)*700)*(1-run*0.6),
+                2+rnd(i,35)*4,math.sin(run*math.pi)*(1-go)*0.8)
+        end
+    end
+    local long=700*(1-go)
+    for i,to in ipairs({-1,1}) do
+        put(p.front[8+i],1920+to*(HALF*(grow+0.04)+60+long/2)+dx,ONLINE_Y+0.5,long,5,lit and (1-go)^2 or 0)
+    end
     return p
 end
 return Motion

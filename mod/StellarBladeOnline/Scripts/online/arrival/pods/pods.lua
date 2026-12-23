@@ -5,7 +5,8 @@
 -- burnt, over Earth, then with SB's fire trail, then the hit on the ground. The own pod is a second, open one
 -- that takes the place of the closed one. Only this player sees them. No collision (core/actors.lua).
 -- Everything is there before the first pod moves. The assets load off the game thread (load.lua). Then each pass makes
--- one actor, hidden, with its effects asleep. So the fall itself loads and makes nothing: it moves, shows and wakes.
+-- one actor, hidden, with its effects asleep, then some pieces of the craters (crater.lua). So the fall itself
+-- loads and makes nothing: it moves, shows and wakes.
 -- The wiring has the assets kept (core/keep.lua) from the start of the game, because a load asked for at the arrival
 -- waits behind the map's. While the pods are only made ready, one that is late is asked for again until LATE. After
 -- that, or in sbo arrival pods' fall, an effect is left out and without a mesh nothing falls. Each is said once.
@@ -13,6 +14,8 @@
 -- of the actors stay in the store, so the next Lua load removes the ones this one left (Pods.sweeper).
 local Fall=require('online.arrival.pods.fall')
 local function named(path) return path..'.'..path:match('[^/]+$') end
+local GROUND=Fall.SUNK+Fall.GROUND -- cm over the origin of a pod that stands.
+local HIT='/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_'
 local MESH,FX='/Game/Art/Character/ETC/Droppod/','/Game/Art/FX/Enviroment/Beach/OrbitDrop/'
 -- Read from the game's pakchunk0 of build 26123051 (retoc, UAssetGUI). The two meshes are burnt (MI_Droppod_Damage_01
 -- and _02). The trail hangs on the pod's top as SB's own BP_FarDropPod has it: 526 cm up, turned by 90 degrees. Its
@@ -24,7 +27,9 @@ local Pods={LATE=30,CLOSED=named(MESH..'DropPod_Static'),OPEN=named(MESH..'DropP
     FX={ -- z: cm over the pod's origin. hit: it starts at the landing. The others end there.
         {path=named(FX..'NS_A_Dropshuttle_Thruster_Far'),z=526,pitch=90},
         {path=named(FX..'NS_A_PodonFire'),z=24,pitch=0},
-        {path=named(FX..'NS_A_PodCollision'),z=24,pitch=0,hit=true},
+        {path=named(FX..'NS_A_PodCollision'),z=GROUND,pitch=0,hit=true},
+        {path=named(HIT..'Rock_LXX_01'),z=GROUND,pitch=0,hit=true},
+        {path=named(HIT..'Dirt_LXX_01'),z=GROUND,pitch=0,hit=true},
     }}
 -- Every asset of the pods.
 function Pods.paths()
@@ -69,7 +74,8 @@ function Pods.sweeper(o)
     end
 end
 -- o: actors (core/actors.lua), player (core/player.lua), unreal (core/unreal.lua), load (load.lua's: load(path)),
--- store (core/link.lua's), log(m), now() in s.
+-- store (core/link.lua's), crater(d,i,hidden) (crater.lua's new() for the pod d, number i of Fall.PODS), log(m),
+-- now() in s.
 function Pods.new(o)
     local self={}
     local U,actors=o.unreal,o.actors
@@ -78,6 +84,7 @@ function Pods.new(o)
     local wanted,playing,began=false,false,nil -- began: when fall.lua's second 0 was, once they move.
     local zero=nil -- The same as the movie gave it, also while they still load; nil for sbo arrival pods.
     local since=0 -- When prepare() first asked.
+    local dug=false -- All craters are made.
     local said={}
     local function once(m)
         if not said[m] then o.log('pods: '..m) end
@@ -87,7 +94,7 @@ function Pods.new(o)
     function self.clear()
         for _,m in pairs(made) do pcall(actors.remove,m.d) end -- Never a call on an actor that is gone.
         if #made>0 then o.store.clear() end
-        made,got,wanted,playing,began,zero={},{},false,false,nil,nil
+        made,got,wanted,playing,began,zero,dug={},{},false,false,nil,nil,false
     end
     -- After an error (said once) the pods are gone.
     local function guard(f)
@@ -129,6 +136,7 @@ function Pods.new(o)
         o.store.save(Pods.entries(list))
         d.mesh:SetVisibility(false,false)
         if want.open then return end
+        for i,pod in ipairs(Fall.PODS) do if pod==want.pod then m.crater=o.crater(d,i,true) end end
         local library=U.find('/Script/Niagara.Default__NiagaraFunctionLibrary')
         for _,f in ipairs(Pods.FX) do
             if got[f.path] then -- KeepRelative, no auto destroy, not active, no pool, no pre-cull.
@@ -143,16 +151,20 @@ function Pods.new(o)
         local eve=o.player.her()
         if not eve then return end
         for _,m in ipairs(made) do if not here(m) then return self.clear() end end -- The map went with them.
-        if #made==#MAKE or not load() then return end
-        make(eve,MAKE[#made+1])
+        if dug or not load() then return end
+        if #made<#MAKE then make(eve,MAKE[#made+1]) end
+        if #made<#MAKE then return end
+        for _,m in ipairs(made) do if m.crater and not m.crater.build() then return end end
+        dug=true
     end
     -- The pods made ready, hidden, for a later play().
     function self.prepare()
         if not wanted then since=o.now() end
         wanted=true
     end
-    function self.ready() return #made==#MAKE end
-    -- The closed ones at second 0 of the movie, so the game draws them first under its black.
+    function self.ready() return dug end
+    -- The closed ones at second 0 of the movie and their craters, so the game draws them first under its black. The
+    -- craters go with the first frame of the way.
     function self.show()
         guard(function()
             for i,want in ipairs(MAKE) do
@@ -162,6 +174,7 @@ function Pods.new(o)
                     local at,turn=Fall.at(want.pod,0)
                     m.d.mesh:K2_SetWorldLocationAndRotation(at,turn,false,{},true)
                     m.d.mesh:SetVisibility(true,false)
+                    m.crater.show(true)
                 end
             end
         end)
@@ -204,6 +217,7 @@ function Pods.new(o)
                     m.d.mesh:K2_SetWorldLocationAndRotation(at,turn,false,{},true)
                     if not m.shown then
                         m.shown=true
+                        m.crater.show(false)
                         m.d.mesh:SetVisibility(true,false)
                     end
                     if not m.lit and t>=Fall.LIT then
@@ -212,6 +226,7 @@ function Pods.new(o)
                     end
                     if down and not m.hit then
                         m.hit=true
+                        m.crater.show(true)
                         wake(m,true)
                     end
                     m.down=t>=Fall.TURN -- Its last move.

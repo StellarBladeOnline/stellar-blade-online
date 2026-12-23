@@ -299,7 +299,7 @@ local function objective(w)
     return t=='aria' and o.objective.aria or o.quests[t].name
 end
 local touring=false -- The tour was Lily's current quest at the last tick.
-M.tour={intro=intro,target=target,marks=marks,objective=objective,tick=function()
+M.tour={gesture=gestures.show,intro=intro,target=target,marks=marks,objective=objective,tick=function()
     if not M.off then
         chain.tick()
         local v=chain.view()

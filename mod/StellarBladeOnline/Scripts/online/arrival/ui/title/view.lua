@@ -62,12 +62,13 @@ function View.new(o)
             end
         end
     end
-    -- The title t s after it came. plain: the name as text in its place, or nil.
-    function self.draw(t,plain)
+    -- The title t s after it came. plain: the name as text in its place, or nil. back: its return.
+    function self.draw(t,plain,back)
         local v=kit.view(o.group)
         if not v then return end
         v.plain.set(plain or '')
-        Motion.at(t,parts)
+        local at=back and Motion.back or Motion.at
+        at(t,parts)
         if plain then
             for _,list in ipairs({parts.back,parts.online,parts.front}) do for _,r in ipairs(list) do r.a=0 end end
         end

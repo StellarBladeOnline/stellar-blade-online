@@ -56,7 +56,7 @@ assert(focus(0.6)==0 and select(2,focus(0.6))==22); film[1].rack=nil; assert(foc
 
 -- the film
 local CUTS=Shots.CUTS
-assert(#CUTS==56 and CUTS[1].t==0 and CUTS.ends==60.8)
+assert(#CUTS==56 and CUTS[1].t==0 and CUTS.ends==65.4)
 local LOOKED={}
 for i,c in ipairs(CUTS) do
     local to=CUTS[i+1] and CUTS[i+1].t or CUTS.ends
@@ -93,23 +93,37 @@ for name,h in pairs(Shots.HEADS) do
     near(p[1]+50*math.cos(yaw),eye[1],name); near(p[2]+50*math.sin(yaw),eye[2]); near(p[4],math.deg(math.atan(-3,50)))
     assert(p[5]>=-180 and p[5]<180)
 end
--- pictures of the film of 22 December 2026, reckoned by its prototype: second, place, turn, field of view, light
+-- pictures of the film of 22 December 2026, reckoned by its prototype, those of people and of the
+-- hits as they are since the day after: second, place, turn, field of view, light
 for _,s in ipairs({
     {2.5,6000562.5,974.3,7150475.0,-21.821,241.814,0.000,56.88,1.600},
     {8,-15666.7,15666.7,18666.7,-60.691,-36.585,4.667,50.00,2.000},
-    {15.3,-13431.3,13152.5,272.3,0.533,-33.892,-3.650,24.65,1.311},
-    {20.7,-4346.8,2735.2,282.6,4.047,106.296,-3.200,27.17,1.236},
-    {34,-12531.3,18932.6,145.7,3.266,37.186,-3.333,26.39,1.600},
-    {40.25,-13411.5,13146.2,275.0,-3.366,-43.591,0.000,29.81,1.450},
-    {44.6,-4339.3,2757.3,287.0,0.259,122.406,-7.698,33.25,1.561},
+    {15.3,-13471.0,13177.2,261.6,6.287,-33.192,-3.650,29.15,1.311},
+    {20.7,-4329.9,2675.1,276.2,4.994,106.296,-3.200,30.14,1.236},
+    {34,-12583.3,18893.9,137.0,5.494,36.520,-3.333,34.07,1.600},
+    {40.25,-13429.6,13163.3,271.0,1.908,-43.591,0.000,35.87,1.450},
+    {44.6,-4316.1,2720.8,283.0,2.809,122.406,-7.698,43.78,1.561},
     {48,6000300.0,519.6,7150525.0,-20.920,240.815,-0.143,66.64,1.500},
     {51.7,5999306.3,198.4,7150241.7,-25.263,266.060,-0.478,67.14,1.301},
     {53,6000000.0,0.0,7150200.0,-69.313,237.294,23.186,114.50,1.846},
     {54,-6531.5,16167.2,11489.3,-38.481,170.858,-2.531,78.05,1.801},
-    {55.5,-17771.4,17138.6,612.9,6.662,141.833,0.032,63.03,1.801},
+    {55.5,-17771.4,17138.6,612.9,7.375,140.749,0.168,64.92,1.800},
 }) do
     at,rot,fov,post=Path.at(CUTS,s[1])
     near(at.X,s[2],'at '..s[1],0.5); near(at.Y,s[3],nil,0.5); near(at.Z,s[4],nil,0.5); near(rot.Pitch,s[5],nil,0.01)
     near(rot.Yaw,s[6],nil,0.01); near(rot.Roll,s[7],nil,0.01); near(fov,s[8],nil,0.25); near(post.AutoExposureBias,s[9],nil,0.05)
 end
+-- the hits of the pods shake the camera at once, the own one the most, then less and less
+assert(#CUTS.hits==4)
+local quiet={ends=CUTS.ends}
+for i,c in ipairs(CUTS) do quiet[i]=c end
+local function jolt(t) -- The most it moves the view within 0.3 s.
+    local most=0
+    for d=0,0.3,0.01 do
+        local _,a=Path.at(CUTS,t+d); local _,b=Path.at(quiet,t+d)
+        most=math.max(most,math.abs(a.Pitch-b.Pitch),math.abs(a.Yaw-b.Yaw))
+    end
+    return most
+end
+assert(jolt(54.8)==0 and jolt(55.2)>1 and jolt(56)>2*jolt(55.2) and jolt(56.58)<jolt(56)/3,jolt(56.58))
 print('arrival_path_test ok')

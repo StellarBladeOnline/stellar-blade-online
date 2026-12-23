@@ -20,7 +20,7 @@
 local THEME=require('ui.kit.kit').THEME
 local Parts=require('ui.kit.parts')
 local Title=require('online.arrival.ui.title.view')
-local LAST=require('online.arrival.ui.title.motion').LAST
+local Motion=require('online.arrival.ui.title.motion')
 local Screen={HINT=2,AGAIN=3,TWICE=0.2,BACK=0.15, -- s. TWICE: two presses closer than this are one.
     PLACE=2.7, -- s: how long the name of the place shows.
     WIDE=2.39, -- The picture between the bars, its width by its height.
@@ -71,8 +71,9 @@ function Screen.new(o)
         return s
     end
     local function draw_title(t,s)
-        t=run.splash and t-run.splash or -1
-        local on=t>=0 and t<LAST
+        local back=run.again~=nil and t>=run.again
+        t=back and t-run.again or run.splash and t-run.splash or -1
+        local on=t>=0 and t<(back and Motion.BACK or Motion.LAST)
         kit.show(G.name,on)
         if not on then return end
         kit.move(G.name,(s.w-3840)/2,(s.h-2160)/2)
@@ -80,7 +81,7 @@ function Screen.new(o)
             run.plain=true
             log('screen: the title is plain text, its pictures are not in')
         end
-        title.draw(t,run.plain and run.words.name or nil)
+        title.draw(t,run.plain and run.words.name or nil,back)
     end
     local function draw_place(t,s)
         local a=run.place and Screen.place(t-run.place) or 0
@@ -146,7 +147,7 @@ function Screen.new(o)
         kit.show(G.bars,true)
         draw()
     end
-    -- p: splash and place, the seconds they start at, or nil; last, the second it ends at, or nil; done(why) after its
+    -- p: splash, again (the title's return) and place, the seconds they start at, or nil; last, the second it ends at, or nil; done(why) after its
     -- end. The movie's: clock() its second in place of the time since now, black() the black over the picture from 0
     -- to 1, skip() in place of the end by the skip. True once it is up with the input held; nil and why.
     function self.open(p)
@@ -156,7 +157,7 @@ function Screen.new(o)
         if not kit.holding(G.hint) then return nil,'the input was not given' end
         held,back_at,pressed_at,shot=true,nil,-math.huge,false
         local at,words=now(),o.words()
-        run={splash=p.splash,place=p.place,last=p.last,done=p.done,black=p.black,skip=p.skip,
+        run={splash=p.splash,again=p.again,place=p.place,last=p.last,done=p.done,black=p.black,skip=p.skip,
             clock=p.clock or function() return now()-at end,words=words.arrival,city=words.weather.regions.xion}
         kit.alone(NAMES)
         kit.show(G.bars,true)

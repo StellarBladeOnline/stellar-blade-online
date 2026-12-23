@@ -15,23 +15,26 @@
 -- one is a map change, a Lua reload or sbo off: all is given back, EVE stays, the try stays on the disk, so the
 -- movie is due at the next login.
 local Shots=require('online.arrival.movie.shots')
-local Movie={PLACE=7.3,SPLASH=47,LAND=56.9,LIFT=57.6,GIVE=59.6,END=Shots.CUTS.ends, -- s of the movie.
-    FADE=0.8,DIP=0.2, -- s: the picture comes out of the first black, and out of the landing's.
+local Movie={PLACE=7.3,SPLASH=47,LAND=56.9,RETURN=57.8,LIFT=60,GIVE=64,END=Shots.CUTS.ends, -- s of the movie.
+    FADE=0.8,DIP=3, -- s: the picture comes out of the first black, and out of the landing's.
     DARK=0.3, -- s: after a skip it stays black this long at least and comes back over the same.
     ARRIVE=4,LATE=40, -- 250 ms passes: before the start, then until it goes on without what is not there.
     LOAD=10, -- s: the longest wait for the pods, for Earth and for the view.
-    VISIT=2, -- Frames.
+    VISIT=3, -- Frames.
     QUICK=0.05,STEADY=10,SETTLE=4, -- A quick frame's s, how many in a row, and the longest wait for them in s.
     ROAD=1.5} -- s: the longest wait for the open pod after a skip.
--- The black over the picture at second t, 0 to 1: at the start and over the landing. Every other cut is open.
+-- The black over the picture at second t, 0 to 1: at the start and over the landing. Every other cut is open. The
+-- title is back on the landing's black from RETURN on, with the music's third part, and goes while the picture comes.
 function Movie.black(t)
     if t<Movie.LAND then return math.max(0,math.min(1,1-t/Movie.FADE)) end
-    return math.max(0,math.min(1,(Movie.LIFT-t)/Movie.DIP+1))
+    local left=1-math.max(0,math.min(1,(t-Movie.LIFT)/Movie.DIP))
+    return left*left*(3-2*left)
 end
 -- o: mark (mark.lua's), camera (camera.lua's), music (music.lua's), pods (pods/pods.lua's), space (space.lua's),
--- landing (landing.lua's), night(on) the city held at night or let go, city(on) its blocks held or let go, screen() (ui/screen.lua's or nil while the UI is
--- not up), stands() whether an open pod is on the road, lifted() SB's loading screen is gone, free() no other screen and
--- no menu is open, log(m), now() in s.
+-- landing (landing.lua's), acts (acts.lua's), night(on) the city held at night or let go, city(on) its blocks held or let
+-- go, targets(on) the engine's render targets kept or not, screen() (ui/screen.lua's or nil while the UI is not up),
+-- stands() whether an open pod is on the road, lifted() SB's loading screen is gone, free() no other screen and no menu
+-- is open, log(m), now() in s.
 function Movie.new(o)
     local self={}
     local here,asked,refused=0,false,0 -- This stay: its passes, whether the mark was read, the starts refused.
@@ -49,9 +52,10 @@ function Movie.new(o)
     end
     local function since() return o.now()-at end
     local function go(to) phase,at,settle,lost=to,o.now(),nil,nil end
-    local function hold(on) -- The hour and the blocks of the city.
+    local function hold(on) -- The hour and the blocks of the city, the engine's render targets.
         part(o.night,on)
         part(o.city,on)
+        part(o.targets,on)
     end
     local function strike() -- What only the picture needs: Earth gone, the city let go.
         part(o.space.clear)
@@ -108,6 +112,7 @@ function Movie.new(o)
         o.log('movie: plays'..(o.pods.ready() and '' or o.pods.is_on() and ', its pods still load' or ' without pods'))
         if o.pods.is_on() then o.pods.play(from) end
         part(o.music.play,from)
+        part(o.acts.play,from)
     end
     local function visit() -- The next cut's view, after the last one Earth's again.
         settle.n=settle.n+1
@@ -132,6 +137,7 @@ function Movie.new(o)
         if settle then look()
         elseif phase=='play' then
             if not given and not o.camera.is_on() then lost='the view went to something else' return end
+            if t<Movie.LAND then part(o.acts.frame,t) end
             if t>=Movie.LAND and not landed then land() end
             if t>=Movie.GIVE and not given then
                 given=true
@@ -164,6 +170,7 @@ function Movie.new(o)
         local screen=o.screen()
         if not screen then return nil,'the UI is not up' end
         local ok,why=screen.open({clock=clock,black=black,place=Movie.PLACE,splash=Movie.SPLASH,
+            again=Movie.RETURN,
             skip=function() leave('skipped') end,done=function(w) drop('the screen is gone ('..w..')') end})
         if not ok then return nil,why end
         first,landed,given,from=login,false,false,second or 0

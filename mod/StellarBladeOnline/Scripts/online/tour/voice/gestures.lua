@@ -10,7 +10,8 @@ local Gestures={BLEND=0.25,SLOT='UpperSlot',DIR='/Game/Art/Character/PC/CH_P_EVE
 Gestures.CLIPS={joy='P_EVE_Talk_Joy',determined='Social/Social_New/P_EVE_Talk_Determination',
     explain='Social/Social_New/P_EVE_Talk_explanation',relaxed='Social/Social_New/P_EVE_Talk_Relaxed_Loop',
     hand='Social/P_EVE_Talk_Hand',smile='P_EVE_Talk_Smile',
-    nod='Social/Social_New/P_EVE_Talk_Affirm02',ask='Social/P_EVE_Talk_question'}
+    nod='Social/Social_New/P_EVE_Talk_Affirm02',ask='Social/P_EVE_Talk_question',
+    amazed='Social/P_EVE_Talk_Amazing'} -- The arrival's movie shows her so.
 -- A line's key (voice.lua's keys) to its gesture. Her radio lines have none.
 Gestures.LINES={intro_01='joy',intro_02='relaxed',intro_03='hand',intro_04='explain',intro_05='smile',intro_06='ask',
     answer_tour='determined',answer_later='smile'}

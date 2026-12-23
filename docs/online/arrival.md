@@ -1,9 +1,8 @@
 # Arrival
 
-Module `online.arrival`. It is a new character's first way into SBO Xion on the Online save. A movie of 61 s
+Module `online.arrival`. It is a new character's first way into SBO Xion on the Online save. A movie of 65 s
 shows the drop pods over Earth, the city at night and its people, the name of the game and the fall onto the gate road.
-Then EVE stands beside her open pod there and the player walks into the city. The tests pass. Its pictures were filmed
-in the game with a prototype. The module itself has not run in the game yet. Its music waits for its pak.
+Then EVE stands beside her open pod there and the player walks into the city. Its music waits for its pak.
 
 ## Which character has had it
 
@@ -26,7 +25,7 @@ One small file a character, `sbo-arrival-<character id>.txt` in the mod's folder
 
 `sbo arrival` and `sbo arrival status` answer the character, its word and the movie, as
 `arrival: character <id>, mark movie (never started, the movie is due), movie due`. The movie is `off`, `due`, `loads`,
-`second <n> of 60` or `ends`.
+`second <n> of 65` or `ends`.
 
 ## The movie
 
@@ -39,11 +38,16 @@ It plays once a character, by the mark. Only this player sees it. The world runs
 | 47 to 51 | 50 | Earth again, the pods below | The name of the game, second 47 to 51. The flames of the pods start |
 | 51 to 53.3 | 51, 52 | Beside the pods, then down with them | |
 | 53.3 to 54.9 | 53 | Down the crack in the rock | |
-| 54.9 to 57 | 54 | The gate road | The pods hit at 55.2, 55.45 and 55.7. The own pod hits at 56 |
-| 57 to 59.3 | 55 | EVE from the front, before her open pod | Black from 56.9 to 57.6. EVE is put at her landing then |
-| 59.3 to 60.8 | 56 | Behind her, the bridge and the city before her | From second 59.6 on the view blends to her own camera |
+| 54.9 to 56.9 | 54 | The gate road | The pods hit at 55.2, 55.45 and 55.7. The own pod hits at 56. Each hit shakes the camera |
+| 56.9 to 60 | 55 | Black | EVE is put at her landing. The name of the game comes back at 57.8 and flickers away from 60 on |
+| 60 to 63 | 55 | EVE from the front, before her open pod | The picture comes slowly out of the black |
+| 63 to 65.4 | 56 | Behind her, the bridge and the city before her | From second 64 on the view blends to her own camera |
 
 - **Cuts.** Every cut is a hard one. It is black at the start, over the landing and after a skip only.
+- **People.** Nobody only stands there. `movie/acts.lua` lists what each person does and when. It starts up to 1 s
+  before the cut, so the person already moves when the picture comes. No act comes twice. The clips are the game's own.
+  They belong to the modules that stand these people: `online.tour` (Lily), `story.adam`, `fight.classes` (Aria) and
+  `world.residents` (Kasim, Kaya, Nova). While one of these is off, its people stand as before or are not there.
 - **Night.** The city was filmed at 23:00. The movie holds that hour from the load on
   ([Time of day](../world/daynight-internals.md)). It lets it go under the landing's black and at each other end. While
   `world.daynight` is off, the movie plays in the light there is. `sbo daynight` stays as it is set.
@@ -57,8 +61,10 @@ It plays once a character, by the mark. Only this player sees it. The world runs
   is no movie.
 - **The first look.** The game stalls for 1.3 s when it first draws Earth. It loads some blocks of the city only while
   the camera is near and drops them 10 s later. Each such load stalled a cut for up to 525 ms. So the camera visits
-  every cut before the landing for two frames while it is still black. `movie/city.lua` keeps the loaded blocks until
-  the landing. Then the camera looks at the first picture. Second 0 begins once ten frames in a row took 50 ms or less, after 4 s at most.
+  every cut before the landing for three frames while it is still black. `movie/city.lua` keeps the loaded blocks until
+  the landing. A cut to a lamp's light also needs that lamp's shadow map. The engine drops unused ones once its pool is over
+  400 MB. A new one stalled a cut for 100 to 400 ms. So `movie/targets.lua` holds `r.RenderTargetPoolMin` at 2000 from
+  the load to the landing and at each other end gives the game's value back. Then the camera looks at the first picture. Second 0 begins once ten frames in a row took 50 ms or less, after 4 s at most.
 - **Skip.** Esc or B twice, or two clicks on the hint ([The screen](#the-screen)). It works while the movie loads too.
   The picture is black at once. EVE is put at her landing and the open pod stands on the road, 1.5 s at most. Then the
   black goes.
@@ -204,6 +210,9 @@ beat of half a second:
 | 49.5 | The line is whole again |
 | 48.5, 49.5, 50.0 | A glitch of 0.12 s |
 | 50.6 | The letters fly at the camera. They are gone at 51.02 |
+| 57.8 | On the black after the landing the name lights up like a tube, at the third try |
+| 59.2 | One twitch |
+| 60.0 | The letters shimmer, flicker and drop out one by one while the picture comes. They are gone at 62.8 |
 
 - **Pictures.** The letters of STELLAR BLADE and the two halves of the line are ten pictures, white on alpha. A text
   that changes its size has each sign drawn anew in each frame. ONLINE is text, because its size stays. The pictures are in
@@ -234,16 +243,23 @@ are over Earth first.
 
 - **Path.** Up to second 53.3 the pods are over Earth, where the cuts need them. The sky over Xion is only a narrow
   crack in the rock. Each pod falls along the same line from the crack to its own place, seen from below at yaw -5 and
-  pitch 40, at 110 m/s. With the hit it stands upright. The cameras of cuts 50 to 53 go with the pods. Change both together.
+  pitch 40, at 110 m/s. The cameras of cuts 50 to 53 go with the pods. Change both together.
+- **The hit.** A pod drives 115 cm into the ground, which hides its pointed foot. Its top swings from the line to its
+  lean and rocks for a moment. The hit is SB's own for its pods, with a burst of rock and one of dirt.
+- **The crater.** Plates of rock stand up around the pod, blocks and stones lie farther out and the ground is burnt
+  (`pods/crater.lua`). They show with the hit. The stones are rocks of SB with the materials of the rocks beside the gate road,
+  tinted as warm as its sand (`Crater.TINT`). In the fall the burn glows, on the standing pods it holds embers. The open
+  side of the own pod is free.
 - **Times.** All are seconds of the movie. The flames start at 47. The hits are at 55.2, 55.45, 55.7 and 56, the own pod
   last. 0.95 s after it an open pod stands in its place, under the black. The closed ones take the turn of the standing
   pods in the same frame. `sbo arrival pods` starts at second 53.3.
 - **Numbers.** The lines, the times and the four places are in `pods/fall.lua`, nowhere else.
 - **Models.** SB's burnt pods, `DropPod_Static` and `DropPod_Open_Static`. The trail, the fire and the hit on the
   ground are SB's effects for its own pods. The pods have no collision.
-- **Loading.** The two meshes and the three effects load off the game thread from the start of the game and stay in
+- **Loading.** The meshes, the materials and the five effects load off the game thread from the start of the game and stay in
   memory (`core/keep.lua`). A load asked for at the arrival waits behind the map's own. Then each 250 ms pass makes one
-  pod, hidden. The first pod moves when all are there. For the movie an asset that is late is asked for again for 30 s.
+  pod, hidden. Then each pass makes nine pieces of
+  a crater. The first pod moves when all are there. For the movie an asset that is late is asked for again for 30 s.
   After that, and for `sbo arrival pods` after 10 s, nothing falls without a mesh. An effect is left out.
 - After the fall the standing pods take their place. On another save than the Online one the fallen pods stand until
   `clear`. Another map and `sbo off` end them too. After a Lua reload the first passes remove them, one a pass. No
@@ -255,7 +271,7 @@ The three closed pods and the open one stay on the gate road for every player on
 that came long ago. Each player's own mod makes the same four, so nothing is sent.
 
 - They are made when EVE comes within 150 m of the own pod and go beyond 160 m, as Adam's pod does. One is made per
-  250 ms pass, once its mesh is in memory. With EVE far away nothing stands.
+  250 ms pass, once its mesh is in memory. Then their craters are made, nine pieces a pass. With EVE far away nothing stands.
 - They are away while a fall is on, after `sbo arrival pods clear` until the next fall or another map, and after
   `sbo off`. After a Lua reload the first passes remove the old ones, from `sbo-arrival-stand.txt`.
 - They have no collision. EVE walks through them.
@@ -273,10 +289,13 @@ that came long ago. Each player's own mod makes the same four, so nothing is sen
 | `movie/camera.lua` | The camera: the view taken, moved each frame with its look, given back |
 | `movie/space.lua` | Earth and the stars: made, shown, taken away |
 | `movie/city.lua` | The blocks of the city: kept loaded, let go |
+| `movie/targets.lua` | The engine's render targets: kept, let go |
+| `movie/acts.lua` | What the people do in their cuts, no engine call |
 | `landing.lua` | EVE put at her landing, declared first |
 | `pods/fall.lua` | The pods' numbers, over Earth and in the fall, and where a pod is at a time, no engine call |
 | `pods/pods.lua` | The pods of the movie: made, moved each frame, taken away |
 | `pods/stand.lua` | The pods that stay on the gate road for everybody |
+| `pods/crater.lua` | The craters: their pieces, made and shown |
 | `pods/load.lua` | The pods' assets, loaded off the game thread |
 | `ui/screen.lua` | The bars, the black, the name of the city, the time of the title, the skip hint and the input |
 | `ui/title/motion.lua` | The title: where each part is at a time, no engine call |
@@ -297,10 +316,13 @@ skip, each end and its fade, a missing pak or wave, a Lua reload and its calls i
 were filmed and the kicks of light in each second.
 `tests/lua/online/arrival/movie/camera_test.lua` covers the view, the look, a map change, a Lua reload and
 `sbo arrival shot`. `tests/lua/online/arrival/movie/space_test.lua` covers Earth and the stars: hidden, shown,
-gone, late, missing. `tests/lua/online/arrival/movie/city_test.lua` covers the held blocks.
+gone, late, missing. `tests/lua/online/arrival/movie/city_test.lua` covers the held blocks, `targets_test.lua` beside it the render targets.
+`tests/lua/online/arrival/movie/acts_test.lua` checks that each cut on a face has an act. The tests of the
+people's own modules check that they have it.
 `tests/lua/online/arrival/landing_test.lua` covers the landing: declared first, refused once and twice.
 `tests/lua/online/arrival/pods/pods_test.lua` covers the path, the fall, a missing asset, a map change, a Lua reload and
 `sbo arrival pods`. `tests/lua/online/arrival/pods/load_test.lua` covers the loader.
+`tests/lua/online/arrival/pods/crater_test.lua` covers the craters: their pieces, the tint, a late or missing asset.
 `tests/lua/online/arrival/pods/stand_test.lua` covers the standing pods: the two distances, a late mesh, a Lua reload
 and the change from the fallen ones.
 `tests/lua/online/arrival/ui/screen_test.lua` covers the bars, the title's seconds, its plain text, the skip with the

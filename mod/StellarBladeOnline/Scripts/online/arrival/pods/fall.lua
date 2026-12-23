@@ -12,20 +12,24 @@ local Fall={YAW=-5,PITCH=40,
     LIT=47, -- The flames start.
     START=53.3, -- They come out of the crack. Before it they are over Earth.
     OPEN=0.95, -- s after the own pod's landing: it is open. In the movie the picture is black then.
-    REST=8} -- s after the last landing: the time its effects have to end.
--- at: the pod's origin once it stands. A pod is 5.3 m high. Its foot is 24 cm above its origin (the bounds of SB's
--- meshes, build 26123051). The ground was reckoned from SB's navigation mesh, less the 17 cm it lies too high where EVE
--- stood at the landing (22 December 2026). Each foot is 10 cm in the ground. Look at them in the game.
+    REST=8, -- s after the last landing: the time its effects have to end.
+    SUNK=115, -- cm: how deep a pod is in the ground, more than its pointed foot.
+    GROUND=34, -- cm: the ground over the at of a pod.
+    SETTLE=14} -- 1/s: how fast its top comes from the line to its lean.
+-- at: the pod's origin if it stood on its foot. It stands SUNK deeper. A pod is 5.3 m high. Its foot is 24 cm
+-- above its origin (the bounds of SB's meshes, build 26123051). The ground was reckoned from SB's navigation mesh, less the 17 cm it lies too high where EVE
+-- stood at the landing (22 December 2026).
+-- lean: where its top points once it stands, the side and the degrees up.
 -- spin: its turn in the film from the crack on, until OPEN s after the own landing. Over Earth it turns on from it.
 -- yaw: its turn from then on, as stand.lua's pods have it. Its open side is the mesh's +Y. The own pod
 -- (opens) faces the gate bridge.
 -- hit: it lands. The own one is the last, on the music's hit.
 -- off: its place among the four over Earth, m ahead, right and down.
 Fall.PODS={
-    {at={X=-18600,Y=17725,Z=504},yaw=-126,hit=56,off={0,0,0},spin=70,opens=true},
-    {at={X=-19040,Y=17680,Z=548},yaw=20,hit=55.2,off={14,-6,3},spin=140},
-    {at={X=-19520,Y=18220,Z=553},yaw=140,hit=55.45,off={30,9,5},spin=210},
-    {at={X=-20600,Y=18220,Z=669},yaw=75,hit=55.7,off={52,-14,9},spin=280},
+    {at={X=-18600,Y=17725,Z=504},yaw=-126,lean={107,80},hit=56,off={0,0,0},spin=70,opens=true},
+    {at={X=-19040,Y=17680,Z=548},yaw=20,lean={-20,71},hit=55.2,off={14,-6,3},spin=140},
+    {at={X=-19520,Y=18220,Z=553},yaw=140,lean={12,69},hit=55.45,off={30,9,5},spin=210},
+    {at={X=-20600,Y=18220,Z=669},yaw=75,lean={-45,73},hit=55.7,off={52,-14,9},spin=280},
 }
 Fall.OVER=0 -- When the last landing has had its REST.
 Fall.TURN=0 -- When the own pod is open and each one takes its yaw.
@@ -54,13 +58,29 @@ local function lean(side,up,yaw)
     return {Pitch=math.deg(math.atan(-math.cos(up)*math.cos(own),math.sin(up))),Yaw=yaw,
         Roll=math.deg(math.asin(math.cos(up)*math.sin(own)))}
 end
+-- A landed pod's place and turn, e s after its hit: its top swings from the line to its lean and rocks a little.
+local function stuck(pod,yaw,e)
+    local k=math.exp(-Fall.SETTLE*e)
+    local a,b,side,up=math.rad(Fall.YAW),math.rad(Fall.PITCH),math.rad(pod.lean[1]),
+        math.rad(pod.lean[2]+2.5*math.exp(-5*e)*math.sin(38*e))
+    local x=(1-k)*math.cos(up)*math.cos(side)+k*math.cos(b)*math.cos(a)
+    local y=(1-k)*math.cos(up)*math.sin(side)+k*math.cos(b)*math.sin(a)
+    local z=(1-k)*math.sin(up)+k*math.sin(b)
+    return {X=pod.at.X,Y=pod.at.Y,Z=pod.at.Z-Fall.SUNK},
+        lean(math.deg(math.atan(y,x)),math.deg(math.atan(z,math.sqrt(x*x+y*y))),yaw)
+end
+-- Where and how the pod stands for good.
+function Fall.stands(pod) return stuck(pod,pod.yaw,60) end
 -- A pod's place and turn at the movie's second t, and whether it stands.
 function Fall.at(pod,t)
-    if t>=pod.hit then return pod.at,{Pitch=0,Yaw=t>=Fall.TURN and pod.yaw or pod.spin,Roll=0},true end
+    if t>=pod.hit then
+        local at,turn=stuck(pod,t>=Fall.TURN and pod.yaw or pod.spin,t-pod.hit)
+        return at,turn,true
+    end
     if t>=Fall.START then
         local far=Fall.SPEED*(pod.hit-t)
         local a,b,at=math.rad(Fall.YAW),math.rad(Fall.PITCH),pod.at
-        return {X=at.X+far*math.cos(b)*math.cos(a),Y=at.Y+far*math.cos(b)*math.sin(a),Z=at.Z+far*math.sin(b)},
+        return {X=at.X+far*math.cos(b)*math.cos(a),Y=at.Y+far*math.cos(b)*math.sin(a),Z=at.Z-Fall.SUNK+far*math.sin(b)},
             lean(Fall.YAW,Fall.PITCH,pod.spin),false
     end
     local a,r,d=pod.off[1],pod.off[2],pod.off[3]

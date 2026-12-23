@@ -36,6 +36,9 @@ function Path.at(cuts,t,held)
     local function mix(k) return a[k]+(b[k]-a[k])*p end
     local shake=c.shake or 0
     local hand,rough=math.min(1,shake*3),shake>=0.5 and shake or 0
+    local blow=0 -- The pods' hits shake the camera, each less than a second.
+    for _,hit in ipairs(look and cuts.hits or {}) do if t>=hit[1] then blow=blow+hit[2]*fade(t-hit[1],5) end end
+    rough=rough+blow
     local pulse=look and beat(t) or 0
     local post={AutoExposureBias=mix(7)+(c.kick or 0)*fade(e,12)}
     if look then
@@ -53,6 +56,6 @@ function Path.at(cuts,t,held)
     return {X=mix(1),Y=mix(2),Z=mix(3)},
         {Pitch=mix(4)+slow(t,1)*0.5*hand+hard(t,1)*rough,Yaw=mix(5)+slow(t,4)*0.6*hand+hard(t,5)*rough,
             Roll=mix(8)+hard(t,9)*rough*0.8},
-        math.min(150,mix(6)*(1+(c.punch or 0)*fade(e,9))*(1-pulse*0.02)),post
+        math.min(150,mix(6)*(1+(c.punch or 0)*fade(e,9))*(1-pulse*0.02)*(1+0.012*blow)),post
 end
 return Path

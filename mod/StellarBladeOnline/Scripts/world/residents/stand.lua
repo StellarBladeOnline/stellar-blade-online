@@ -101,6 +101,14 @@ function Stand.new(o)
         end
     end
     function self.stands(key) return here[key]~=nil end
+    -- One of its acts by name, now. Nothing for one that does not stand or has no such act.
+    function self.act(key,name)
+        local s,r=here[key],Cast.of(key)
+        local clip=s and s.gestures and r.acts and r.acts[name]
+        if not clip then return end
+        s.gestures.show(clip)
+        s.gestures.tick()
+    end
     return self
 end
 return Stand

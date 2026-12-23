@@ -17,7 +17,8 @@ Gestures.IDLE='N_Adam_Idle'
 Gestures.CLIPS={talk={'N_Adam_Talk_03',9.4},
     notice={'Social_New/N_Adam_Talk_Notice',4.37},guide={'Social_New/N_Adam_Talk_Guide',3.07},
     nod={'N_Adam_Stand_Affirm2',1.5},no={'Social_New/N_Adam_Talk_Denial',3.33},
-    bow={'Social_New/N_Adam_Talk_Bow',4.67}}
+    bow={'Social_New/N_Adam_Talk_Bow',4.67},
+    look={'N_Adam_Stand_LookAround',3.63},laugh={'N_Adam_Laugh',6.1}} -- In the arrival's movie.
 -- talk.lua's lines, <set>_<number>. A line without one goes by its length.
 Gestures.LINES={first_01='notice',first_02='guide',none_01='no'}
 local function path(file) return Gestures.DIR..file..'.'..file:match('[^/]+$') end

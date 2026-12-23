@@ -20,7 +20,7 @@
 -- Lily's introduction. It reads that from online.tour's tour_intro and M.tour.intro.seen(), the connection from
 -- online.mmo's realm, a fight or a cutscene from the runtime's M.chat_guard and a travel from the DLL's engine line.
 return {
-uses={'online.entry','online.tour','online.mmo','world.daynight'},
+uses={'online.entry','online.tour','online.mmo','world.daynight','world.residents','story.adam','fight.classes'},
 exports={'arrival'},
 new=function(M)
 local MAP='/game/sbo_world/xion_p' -- SBO Xion's map, as core/where.lua reads it.
@@ -57,9 +57,15 @@ local space=Space.new({log=log,actors=require('core.actors'),player=player,unrea
     store=space_store})
 local sweep=Pods.sweeper({stores={fall_store,stand_store,space_store},actors=require('core.actors'),player=player,
     marks=Space.MARKS})
-local pods=Pods.new({log=log,now=os.clock,actors=require('core.actors'),player=player,
+local Crater=require('online.arrival.pods.crater')
+require('core.keep').want(Crater.paths())
+local function crater(d,i,hidden)
+    return Crater.new({actors=require('core.actors'),unreal=require('core.unreal'),load=load,log=log,
+        d=d,i=i,hidden=hidden})
+end
+local pods=Pods.new({crater=crater,log=log,now=os.clock,actors=require('core.actors'),player=player,
     unreal=require('core.unreal'),load=load,store=fall_store})
-local stand=require('online.arrival.pods.stand').new({log=log,actors=require('core.actors'),player=player,load=load,
+local stand=require('online.arrival.pods.stand').new({crater=crater,log=log,actors=require('core.actors'),player=player,load=load,
     store=stand_store})
 local cleared=false -- sbo arrival pods clear.
 local swept=false -- No pod of an earlier Lua load is left.
@@ -133,12 +139,26 @@ local music=Music.new({log=log,now=os.clock,store=M.link and M.link.store('sbo-a
     talks=function() return M.open_screen()~=nil end, -- Lily's, Aria's and Adam's talks count as screens.
     -- Memories, missions, Survival Protocol and raids leave the city, as a booth's travel does: each is SB's warp.
     ends=function() return warp('busy') and 'a travel or a respawn' or M.chat_guard and M.chat_guard() or nil end})
+-- What the people of the city do in the movie (movie/acts.lua), each through the export of the module that stands them.
+local get=require('main.loader').get
+local residents=get(M,'world.residents','residents_act')
+local own={lily=tour,adam=get(M,'story.adam','adam'),aria=get(M,'fight.classes','classes')}
+local acts=require('online.arrival.movie.acts').new(function(who,name)
+    if own[who] then
+        local x=own[who]()
+        if x then x.gesture(name) end
+        return
+    end
+    local act=residents()
+    if act then act(who,name) end
+end)
 local Movie=require('online.arrival.movie.movie')
 cinema=Movie.new({log=log,now=os.clock,mark=mark,camera=camera,music=music,pods=pods,
     space=space,landing=landing,night=function(on)
         local d=daynight()
         if d then d.hold(on and NIGHT or nil) end
     end,city=require('online.arrival.movie.city').new({player=player,unreal=unreal}),
+    targets=require('online.arrival.movie.targets').new({unreal=unreal}),acts=acts,
     screen=function() return screen end,lifted=lifted,
     stands=function() return stand.own() or pods.is_on() end,
     free=function() return free() and not (M.kit.paused() or M.kit.menu_held()) end})

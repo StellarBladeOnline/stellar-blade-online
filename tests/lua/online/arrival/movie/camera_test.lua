@@ -153,7 +153,7 @@ ok,why=arrival('shot','4')
 assert(ok and why=='arrival: shot 4, second 10 to 11, then held until sbo arrival shot off',why)
 assert(made.points==Shots.CUTS and made.from==10 and made.hold==11 and space.on=='shown' and M.open_screen()==M.arrival,'a shot counts as an open screen')
 M.open_screen().nav('back'); M.open_screen().nav('select'); assert(made.on,'a key does not end it')
-assert(arrival('shot','56') and made.from==59.3 and made.hold==60.8,'from one shot to the next')
+assert(arrival('shot','56') and made.from==63 and made.hold==65.4,'from one shot to the next')
 local frames,ticks=made.frames,made.ticks
 loops[1].f(); quarter()
 assert(made.frames==frames+1 and made.ticks>ticks and made.on,'the frame loop and the 250 ms pass run it')

@@ -2,17 +2,19 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/arrival/pods/stand.lua: the landed pods as scenery on the gate road, on the Online save: three closed ones and
--- the open one, at the ends of the fall (fall.lua). Every player's own mod makes the same four, so nothing is sent.
+-- the open one, stuck in their craters (crater.lua) at the ends of the fall (fall.lua).
+-- Every player's own mod makes the same four, so nothing is sent.
 -- They stand while EVE is near. One is made a pass at most, once its mesh has loaded off the game thread (load.lua).
 -- With EVE far away a pass costs one distance: nothing is loaded and nothing stands.
 local Fall=require('online.arrival.pods.fall')
 local Pods=require('online.arrival.pods.pods')
 -- NEAR, FAR: cm from the own pod within which they are made, past which they go (story/adam/body/stand.lua's).
 local Stand={NEAR=15000,FAR=16000}
--- o: actors (core/actors.lua), player (core/player.lua), load (load.lua's: load(path)), store (core/link.lua's), log(m).
+-- o: actors (core/actors.lua), player (core/player.lua), load (load.lua's: load(path)), store (core/link.lua's),
+-- crater(d,i) (crater.lua's new() for the pod d, number i of Fall.PODS), log(m).
 function Stand.new(o)
     local self={}
-    local made={} -- By the number of its pod in Fall.PODS: core/actors.lua's spawn.
+    local made,craters={},{} -- By the number of its pod in Fall.PODS: core/actors.lua's spawn, its crater.
     local up,failed=false,false -- failed: one could not be made. No more try until they are not wanted once.
     local said={}
     local function once(m)
@@ -22,7 +24,7 @@ function Stand.new(o)
     local function gone()
         if next(made) then o.store.clear() end
         for _,d in pairs(made) do pcall(o.actors.remove,d) end
-        made,up={},false
+        made,craters,up={},{},false
     end
     -- Makes the first one whose mesh is in. True when all stand.
     local function build()
@@ -35,7 +37,9 @@ function Stand.new(o)
                 local mesh=o.load(path)
                 if mesh then
                     local eve=assert(o.player.her(),'no EVE in the world')
-                    made[i]=o.actors.spawn(eve:GetWorld(),pod.at,{Pitch=0,Yaw=pod.yaw,Roll=0},{path=path,static=true})
+                    local at,turn=Fall.stands(pod)
+                    made[i]=o.actors.spawn(eve:GetWorld(),at,turn,{path=path,static=true})
+                    craters[i]=o.crater(made[i],i)
                     local list={}
                     for k,d in pairs(made) do list[#list+1]={path=d.path,open=Fall.PODS[k].opens} end
                     o.store.save(Pods.entries(list))
@@ -43,7 +47,9 @@ function Stand.new(o)
                 elseif mesh==nil then once(path:match('[^.]+$')..' is late or missing on this PC') end
             end
         end
-        return all
+        if not all then return false end
+        for i in ipairs(Fall.PODS) do if not craters[i].build() then return false end end
+        return true
     end
     -- Whether the own pod, the open one, stands.
     function self.own() return made[1]~=nil end

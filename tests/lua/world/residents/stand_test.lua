@@ -70,6 +70,17 @@ assert(select(2,f.stored:gsub('|',''))==count() and #shown==0,'The store holds t
 at('nova',300); run(3); assert(#shown==1 and shown[1]=='N_Scavenger_Stand_WaveHand',tostring(shown[1]))
 at('nova',900); run(1); at('nova',300); run(1); assert(#shown==1,'Not again after a few steps')
 at('nova',1300); run(1); at('nova',300); run(1); assert(#shown==2,'Again after she was away')
+-- what the arrival's movie (online/arrival/movie/acts.lua) shows
+for who,names in pairs({kasim={'proud','laugh'},kaya={'laugh','clap'},nova={'praise','clap','wave'}}) do
+    for _,n in ipairs(names) do
+        local clip=Cast.of(who).acts[n]; local kept=false
+        for _,p in ipairs(Cast.clips()) do kept=kept or p==clip end
+        assert(kept,who..' '..n)
+    end
+end
+stand.act('nova','praise'); assert(#shown==3 and shown[3]=='N_Scavenger_Stand_Praise')
+stand.act('nova','x'); stand.act('kaya','clap'); stand.act('raid desk','clap'); stand.act('nobody','x')
+assert(#shown==3,'no such act, not there, no person'); shown[3]=nil
 -- her talk: a clip after the other
 f.talking=true
 run(1); busy=true; run(3); busy=false; run(1); f.talking=false

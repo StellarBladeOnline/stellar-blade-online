@@ -19,13 +19,17 @@ local function fake()
         actors={same=function(a) return not a.gone and a or nil end,
             spawn=function(world,at,turn,look)
                 if f.fails then error('no actor',0) end
-                assert(world=='world' and look.static and turn.Pitch==0 and turn.Roll==0)
-                local d={path='Pod'..#f.made+1,at=at,yaw=turn.Yaw,look=look.path}
+                assert(world=='world' and look.static)
+                local d={path='Pod'..#f.made+1,at=at,turn=turn,look=look.path}
                 d.actor=d
                 f.made[#f.made+1]=d
                 return d
             end,
             remove=function(d) d.gone=true end},
+        crater=function(d,i,hidden)
+            assert(not hidden and d==f.made[#f.made]) d.crater=i d.dug=0
+            return {build=function() assert(not d.gone) d.dug=d.dug+1 return d.dug>=2 end}
+        end,
         store={load=function() return f.stored end,save=function(p) f.stored=p end,clear=function() f.stored=nil end}})
 end
 local function off(cm) return {X=OWN.X+cm,Y=OWN.Y,Z=OWN.Z} end
@@ -36,21 +40,23 @@ fake()
 assert(ticks(9,off(15001))==true and f.asks==0 and #f.made==0,'far away it costs nothing')
 assert(not f.stand.own())
 for i=1,4 do assert(ticks(1,off(14999))==false and #f.made==i and f.stand.own(),'one a pass, the own one first') end
+for i=1,4 do assert(ticks(1,off(14999))==false and f.made[i].dug==1,'then a crater a pass') end
 assert(ticks(1,off(14999))==true and #f.made==4)
 for i,p in ipairs(Fall.PODS) do
     local d=f.made[i]
-    assert(d.at==p.at and d.yaw==p.yaw and d.look==(p.opens and Pods.OPEN or Pods.CLOSED))
+    local where,turn=Fall.stands(p)
+    assert(d.crater==i and d.at.Z==where.Z and d.at.X==where.X and d.turn.Pitch==turn.Pitch and d.turn.Yaw==p.yaw and d.look==(p.opens and Pods.OPEN or Pods.CLOSED))
 end
 assert(select(2,f.stored:gsub('Pod','Pod'))==4)
 local asks=f.asks
 assert(ticks(9,off(15999))==true and left()==4 and f.asks==asks,'they stay up to 160 m')
 assert(ticks(1,off(16001))==true and left()==0 and f.stored==nil and not f.stand.own())
-ticks(5,off(15500)); assert(#f.made==4,'150 m again'); ticks(5,off(0)); assert(left()==4 and #f.made==8)
+ticks(9,off(15500)); assert(#f.made==4,'150 m again'); ticks(9,off(0)); assert(left()==4 and #f.made==8)
 assert(ticks(1,nil)==false and left()==0)
 -- a late mesh holds back its own pod only; said once
 fake(); f.late,f.how=Pods.OPEN,false; assert(ticks(6,off(0))==false and #f.made==3 and #f.logs==0)
 f.how=nil; ticks(3,off(0)); assert(#f.logs==1 and f.logs[1]:find('DropPod_Open_Static is late',1,true))
-f.late=nil; ticks(1,off(0)); assert(ticks(1,off(0))==true and #f.made==4)
+f.late=nil; ticks(5,off(0)); assert(ticks(1,off(0))==true and #f.made==4)
 -- the world went: made again there
 for _,d in ipairs(f.made) do d.gone=true end; ticks(4,off(0)); assert(left()==4 and #f.made==8)
 -- one that cannot be made: said once, no more try until they are not wanted

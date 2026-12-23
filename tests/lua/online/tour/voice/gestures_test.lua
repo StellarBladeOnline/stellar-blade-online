@@ -34,4 +34,6 @@ local t=require('ui.text').en.tour.intro
 for i in ipairs(t.lines) do assert(G.path(G.LINES[('intro_%02d'):format(i)]),'line '..i) end
 for k in pairs(t.answers) do assert(G.path(G.LINES['answer_'..k]),k) end
 for _,p in ipairs(G.paths()) do assert(Keep.path_ok(p),p) end
+-- what the arrival's movie (online/arrival/movie/acts.lua) shows
+for _,n in ipairs({'amazed','joy'}) do assert(G.path(n),n) end
 print('tour_gestures_test ok')

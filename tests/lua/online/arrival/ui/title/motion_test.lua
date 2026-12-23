@@ -73,3 +73,27 @@ at=Motion.at(3.8)
 filmed(at.back[7],-980.95,545.21,520.51,808.29,-4.66); filmed(at.back[18],4236.81,462.53,585.01,1005.09,-5.18)
 near(at.back[7].a,0.524); near(at.online[6].x,2934.80); near(at.online[6].y,1388.38); near(at.online[6].a,0.238)
 print('arrival title motion_test ok')
+
+-- its return: on at the third try and no more flashes, whole until AWAY, then less and less of it, nothing at BACK
+local function bright(t) -- The white halves and letters, by opacity and width.
+    local q,sum=Motion.back(t),0
+    for i,r in ipairs(q.back) do if i>=5 then sum=sum+r.a*(i<=6 and r.w/2 or r.w) end end
+    return sum/2574
+end
+local flashes,was=0,false
+for i=0,99 do local on=bright(i/100)>0.5 if on and not was then flashes=flashes+1 end was=on end
+assert(flashes==3,flashes)
+for i=42,219 do assert(bright(i/100)>0.9,i) end
+local third=(Motion.BACK-Motion.AWAY)/3
+local sums={0,0,0}
+for i=0,2 do for k=0,29 do sums[i+1]=sums[i+1]+bright(Motion.AWAY+third*(i+k/30))/30 end end
+assert(sums[1]>sums[2] and sums[2]>sums[3] and sums[1]>0.5 and sums[3]<0.25,table.concat(sums,' '))
+for _,list in pairs(Motion.back(Motion.BACK)) do for _,r in ipairs(list) do assert(r.a<=0.001) end end
+assert(word(Motion.back(1))=='ONLINE')
+used=Motion.parts()
+for i=0,500 do
+    local one=Motion.back(i/100) Motion.at(i/200,used) Motion.back(i/100,used)
+    for name,list in pairs(one) do for k,r in ipairs(list) do
+        assert(r.a>=0 and r.a<=1,i) assert(r.a==used[name][k].a and (r.a==0 or r.x==used[name][k].x),i)
+    end end
+end

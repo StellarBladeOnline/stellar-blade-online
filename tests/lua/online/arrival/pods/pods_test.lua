@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/arrival/pods/fall.lua and pods.lua with a fake engine. The path: over Earth, then out of the crack with the
--- pod's top back along the line, it ends upright on its place. The way: everything is made hidden and one actor a pass
+-- pod's top back along the line, it ends stuck in its place, leaning, still after a moment. The way: everything is made hidden and one actor a pass
 -- before the first pod moves, the flames start with their second and the hits at the landing, pods that are late join it, the own pod is open after it; a mesh or an effect
 -- that does not load or comes late, a second fall, clear, a map change, a Lua reload in the middle and an error in
 -- a frame.
@@ -27,17 +27,22 @@ end
 local opens,last=0,0
 for i,p in ipairs(Fall.PODS) do
     opens,last=opens+(p.opens and 1 or 0),math.max(last,p.hit)
-    -- Down the line from the crack, its top back to it, at one speed. Upright on its place from the hit on.
+    -- Down the line from the crack, its top back to it, at one speed, into the ground.
     for _,t in ipairs({Fall.START,54.5,p.hit-0.01}) do
         local at,turn,down=Fall.at(p,t)
-        local d={X=at.X-p.at.X,Y=at.Y-p.at.Y,Z=at.Z-p.at.Z}
+        local d={X=at.X-p.at.X,Y=at.Y-p.at.Y,Z=at.Z-p.at.Z+Fall.SUNK}
         local far=math.sqrt(d.X^2+d.Y^2+d.Z^2)
         assert(near(far,11000*(p.hit-t),0.1) and near(math.deg(math.asin(d.Z/far)),Fall.PITCH)
             and near(math.deg(math.atan(d.Y,d.X)),Fall.YAW) and not down and turn.Yaw==p.spin,'pod '..i..' at '..t)
         points(turn,Fall.YAW,Fall.PITCH,'pod '..i..' top')
     end
     local e,up,stands=Fall.at(p,p.hit)
-    assert(stands and e.X==p.at.X and e.Y==p.at.Y and e.Z==p.at.Z and up.Pitch==0 and up.Roll==0 and up.Yaw==p.spin)
+    assert(stands and e.X==p.at.X and e.Y==p.at.Y and e.Z==p.at.Z-Fall.SUNK and up.Yaw==p.spin)
+    points(up,Fall.YAW,Fall.PITCH+2.5*math.sin(0),'pod '..i..' at its hit')
+    e,up=Fall.stands(p); assert(e.Z==p.at.Z-Fall.SUNK and up.Yaw==p.yaw); points(up,p.lean[1],p.lean[2],'pod '..i..' leans')
+    assert(p.lean[2]>60 and p.lean[2]<85)
+    up=select(2,Fall.at(p,p.hit+1.5)); local v=select(2,Fall.stands(p))
+    assert(near(math.deg(math.acos(math.min(1,top(up).X*top(v).X+top(up).Y*top(v).Y+top(up).Z*top(v).Z))),0,0.1),'still')
     assert(select(2,Fall.at(p,Fall.TURN-0.01)).Yaw==p.spin and select(2,Fall.at(p,Fall.TURN)).Yaw==p.yaw,
         'as filmed until the black, then as the standing pods')
     -- Before it over Earth: no jump but at a cut of the movie.
@@ -62,7 +67,7 @@ at=Fall.beside(0,0,0); assert(at.X==-18600 and at.Y==17725 and at.Z==504)
 FName=function(s) return s end
 local f
 local function fake(loader) -- loader: in place of the load below.
-    f={logs={},made={},t=100,mem={},eve={GetWorld=function() return 'world' end}}
+    f={logs={},made={},craters={},t=100,mem={},eve={GetWorld=function() return 'world' end}}
     local function alive(a,path)
         for _,d in ipairs(f.made) do if d.actor==a and d.path==path and not d.gone then return a end end
     end
@@ -81,6 +86,14 @@ local function fake(loader) -- loader: in place of the load below.
             assert(p=='/Script/Niagara.Default__NiagaraFunctionLibrary',p)
             return library
         end},
+        crater=function(d,i,hidden)
+            assert(hidden==true)
+            local c={i=i,n=0,d=d,builds=0}
+            c.build=function() assert(not d.gone) c.builds=c.builds+1 return c.builds>=(f.digs or 1) end
+            c.show=function(on) c.on=on c.n=c.n+1 end
+            f.craters[#f.craters+1]=c
+            return c
+        end,
         load=loader or function(path)
             if path==f.missing then return nil end
             if f.mem[path] then return {path=path} end
@@ -120,9 +133,12 @@ local own,open,first=f.made[1].mesh,f.made[2].mesh,f.made[3].mesh
 assert(f.made[1].look==Pods.CLOSED and f.made[2].look==Pods.OPEN and f.made[3].look==Pods.CLOSED and #open.fx==0)
 local trail,hit=own.fx[1],own.fx[3]
 assert(trail.name=='NS_A_Dropshuttle_Thruster_Far' and trail.z==526 and trail.pitch==90 and hit.name=='NS_A_PodCollision')
+for k=3,5 do assert(own.fx[k].z==Fall.SUNK+Fall.GROUND,'on the ground, not on its foot') end
+assert(#f.craters==4 and f.craters[1].d==f.made[1] and f.craters[2].i==2 and f.craters[2].n==0,'one a closed pod')
 go(0.1); assert(first.shown and first.moves==1 and own.shown and trail.on and not hit.on and not open.shown,'they fall')
 assert(own.at.Z>Fall.PODS[1].at.Z+15000)
-go(1.9); assert(first.at.Z==Fall.PODS[2].at.Z and first.fx[3].on and not first.fx[1].on,'down: the hit, no trail')
+go(1.9); assert(first.at.Z==Fall.PODS[2].at.Z-Fall.SUNK and first.fx[3].on and first.fx[5].on and not first.fx[1].on,'down: the hit, no trail')
+assert(f.craters[2].on and not f.craters[1].on,'its crater with the hit')
 first.fx[3].ran=false
 go(2.6); assert(not first.fx[3].ran,'one hit'); assert(own.shown and first.turn.Yaw==Fall.PODS[2].spin and not open.shown and not hit.on)
 go(2.71); assert(own.at.X==Fall.PODS[1].at.X and hit.on and not trail.on and own.shown and not open.shown)
@@ -130,7 +146,7 @@ go(3.6); assert(not open.shown,'open only once the picture is black')
 go(3.7); assert(open.shown and not own.shown and hit.on and open.moves==0,'the open one in its place, the hit goes on')
 assert(first.turn.Yaw==Fall.PODS[2].yaw and first.shown); local moves=first.moves
 go(4); assert(first.moves==moves,'one that stands is not moved any more')
-assert(open.at.Z==Fall.PODS[1].at.Z and open.turn.Yaw==Fall.PODS[1].yaw)
+assert(open.at.Z==Fall.PODS[1].at.Z-Fall.SUNK and open.turn.Yaw==Fall.PODS[1].yaw)
 assert(not f.pods.over()); go(Fall.OVER-Fall.START+0.01)
 assert(f.pods.over() and f.pods.is_on() and left()==5,'they stand until clear')
 -- the movie's: over Earth from its second on, the flames at 47; late pods are where they should be by then
@@ -139,8 +155,11 @@ assert(own.shown and own.at.X>5000000 and not trail.on and not own.fx[3].on); go
 go(47); assert(trail.on and own.fx[2].on and not own.fx[3].on); go(56); assert(own.fx[3].on and not trail.on)
 -- drawn first under the movie's black: the closed ones at second 0, no flames
 fake(); f.pods.prepare(); f.pods.show(); ticks(7); f.pods.show(); own=f.made[1].mesh; at=Fall.at(Fall.PODS[1],0)
-assert(own.shown and near(own.at.X,at.X) and not own.fx[1].on and not f.made[2].mesh.shown and #f.logs==0)
-f.pods.play(0); assert(#f.made==5,'the same ones play')
+assert(own.shown and f.craters[1].on and near(own.at.X,at.X) and not own.fx[1].on and not f.made[2].mesh.shown and #f.logs==0)
+f.pods.play(0); assert(#f.made==5,'the same ones play'); f.pods.frame(); assert(f.craters[1].on==false,'drawn once, then away')
+-- the craters take their passes before anything falls
+fake(); f.digs=3; f.pods.play(); ticks(6); assert(#f.made==5 and not f.pods.ready() and #f.logs==0)
+ticks(20); assert(f.pods.ready() and f.logs[1]=='pods: they fall' and f.craters[4].builds==3)
 fake(); f.pods.prepare(); f.pods.play(44); f.t=f.t+5; ticks(7); f.pods.frame()
 at=Fall.at(Fall.PODS[1],49); assert(near(f.made[1].mesh.at.X,at.X) and f.made[1].mesh.fx[1].on,'second 49')
 -- again: made anew
@@ -154,8 +173,8 @@ ticks(1); go(0.1); assert(#f.logs==1 and f.made[3].mesh.shown)
 fake(); f.missing=Pods.OPEN; f.pods.play(); ticks(5)
 assert(#f.made==0 and not f.pods.is_on() and #f.logs==1 and f.logs[1]:find('DropPod_Open_Static did not load',1,true))
 fake(); f.missing=Pods.FX[1].path; start()
-assert(#f.logs==2 and f.logs[1]:find('NS_A_Dropshuttle_Thruster_Far did not load',1,true) and #f.made[1].mesh.fx==2)
-go(3); f.missing=nil; start(); assert(#f.logs==3 and #f.made[6].mesh.fx==2)
+assert(#f.logs==2 and f.logs[1]:find('NS_A_Dropshuttle_Thruster_Far did not load',1,true) and #f.made[1].mesh.fx==4)
+go(3); f.missing=nil; start(); assert(#f.logs==3 and #f.made[6].mesh.fx==4)
 fake(); f.no_effect=true; start(); go(3.7); assert(f.made[2].mesh.shown,'effects that do not start stop nothing')
 -- late assets, with the real loader: while the pods are only made ready they are asked for again
 local Load=require('online.arrival.pods.load')
@@ -165,13 +184,13 @@ local function slow(at) -- at(path): the second the asset is in memory from.
 end
 local function wait(s) for _=1,s*4 do f.t=f.t+0.25 f.pods.tick() end end
 slow(function() return 11 end); f.pods.prepare(); wait(11); f.pods.prepare(); wait(2)
-assert(f.pods.ready() and f.made[1].mesh.fx[3] and #f.logs==5 and f.logs[1]:find('DropPod_Static is late',1,true),
+assert(f.pods.ready() and f.made[1].mesh.fx[3] and #f.logs==7 and f.logs[1]:find('DropPod_Static is late',1,true),
     f.logs[1])
-f.pods.play(); assert(f.logs[6]=='pods: they fall')
+f.pods.play(); assert(f.logs[8]=='pods: they fall')
 -- past LATE an effect is left out, a mesh ends it; all long before the movie needs them
 assert(Pods.LATE+Load.WAIT+5<=Fall.LIT)
 slow(function(path) return path==Pods.FX[2].path and math.huge or 0 end); f.pods.prepare(); wait(Pods.LATE-1)
-assert(#f.made==0 and f.pods.is_on()); wait(Load.WAIT+4); assert(f.pods.ready() and #f.made[1].mesh.fx==2)
+assert(#f.made==0 and f.pods.is_on()); wait(Load.WAIT+4); assert(f.pods.ready() and #f.made[1].mesh.fx==4)
 slow(function(path) return path==Pods.OPEN and math.huge or 0 end); f.pods.prepare(); wait(Pods.LATE+Load.WAIT+4)
 assert(not f.pods.is_on() and #f.made==0 and f.logs[#f.logs]:find('DropPod_Open_Static did not load',1,true))
 -- the movie waits as long once it plays; a fall that is asked for does not
@@ -239,7 +258,8 @@ for i=1,3 do M.arrival.tick() assert(#olds==i and made.ticks==0,'pass '..i) end
 assert(next(files)==nil); M.arrival.tick(); assert(#olds==3 and made.ticks==1)
 actors.sweep,player.her=real_sweep,real_her
 for _,p in ipairs(Pods.paths()) do assert(Keep.wanted(p),p..' is asked for at the start of the game') end
-assert(#Pods.paths()==5)
+assert(#Pods.paths()==7)
+for _,p in ipairs(require('online.arrival.pods.crater').paths()) do assert(Keep.wanted(p),p) end
 local function arrival(...) return M.commands.arrival(...) end
 bt.me={map='/game/x',at={X=0,Y=0,Z=0}}
 local ok,why=arrival('pods'); assert(not ok and why=='EVE is not in SBO Xion' and not made.on)
