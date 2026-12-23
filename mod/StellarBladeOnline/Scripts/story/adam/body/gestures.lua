@@ -12,13 +12,13 @@ Gestures.GAP=0.3 -- s between two montages: over one blend.
 Gestures.EARLY=0.55 -- s before a gesture's end its idle starts: one blend and one 250 ms tick.
 Gestures.LOOPS=1048576 -- An idle looped this often holds for hours (LoopCount 0 gives no montage).
 Gestures.IDLE='N_Adam_Idle'
--- The clip's file and its length in s.
+-- The clip's file, its length in s and, where it does not start at its beginning, the second it starts at.
 -- talk: N_Adam_Talk_01 hardly moves (seen in game on 21 December 2026). guide points over his shoulder, to the pod.
 Gestures.CLIPS={talk={'N_Adam_Talk_03',9.4},
     notice={'Social_New/N_Adam_Talk_Notice',4.37},guide={'Social_New/N_Adam_Talk_Guide',3.07},
     nod={'N_Adam_Stand_Affirm2',1.5},no={'Social_New/N_Adam_Talk_Denial',3.33},
     bow={'Social_New/N_Adam_Talk_Bow',4.67},
-    look={'N_Adam_Stand_LookAround',3.63},surprise={'N_Adam_Surprise',4.73}} -- In the arrival's movie.
+    raise={'Social_New/N_Adam_Talk_Notice',4.37,0.75}} -- In the arrival's movie: his head goes up at once.
 -- talk.lua's lines, <set>_<number>. A line without one goes by its length.
 Gestures.LINES={first_01='notice',first_02='guide',none_01='no'}
 local function path(file) return Gestures.DIR..file..'.'..file:match('[^/]+$') end
@@ -34,9 +34,9 @@ end
 function Gestures.pick(key,secs)
     return Gestures.LINES[key] or secs<2.5 and 'nod' or 'talk'
 end
--- The montage of a clip on the instance a, faded in.
-function Gestures.play(a,clip,slot,loops)
-    return a:PlaySlotAnimationAsDynamicMontage(clip,slot,Gestures.BLEND,Gestures.BLEND,1.0,loops,-1.0,0.0)
+-- The montage of a clip on the instance a, faded in, from the second from of the clip on.
+function Gestures.play(a,clip,slot,loops,from)
+    return a:PlaySlotAnimationAsDynamicMontage(clip,slot,Gestures.BLEND,Gestures.BLEND,1.0,loops,-1.0,from or 0.0)
 end
 -- o: anim() his body's instance while his idle is a montage there, else nil; clip(path) the clip or nil; fname(text);
 -- now() in s.
@@ -55,9 +55,9 @@ function Gestures.new(o)
         local c=Gestures.CLIPS[name]
         local clip=o.clip(c and Gestures.path(name) or Gestures.IDLE_PATH)
         if not clip then return end
-        Gestures.play(a,clip,o.fname(Gestures.SLOT),c and 1 or Gestures.LOOPS)
+        Gestures.play(a,clip,o.fname(Gestures.SLOT),c and 1 or Gestures.LOOPS,c and c[3])
         from=t
-        ends=c and t+c[2]-Gestures.EARLY or nil
+        ends=c and t+c[2]-(c[3] or 0)-Gestures.EARLY or nil
     end
     -- The gesture by its name, nil: back to the idle. true, or false and why.
     function self.show(name)

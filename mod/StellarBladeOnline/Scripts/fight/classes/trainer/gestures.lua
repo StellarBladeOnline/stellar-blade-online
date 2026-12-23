@@ -12,7 +12,7 @@ local Gestures={BLEND=0.25,SLOT='UpperSlot',DIR='/Game/Art/Character/PC/CH_P_EVE
 Gestures.CLIPS={talk='Social/Social_New/P_EVE_Talk_Serious_Loop',arms='P_EVE_Talk_Arms',hand='Social/P_EVE_Talk_Hand',
     sure='Social/Social_New/P_EVE_Talk_Determination',no='P_EVE_Talk_Denial',resolve='Social/P_EVE_Talk_Resolve',
     reach='P_EVE_Talk_Request',
-    up='event/Common/Cine_Common_Walk_End_Lookup'} -- The arrival's movie shows her so: up to the sky.
+    sky='event/Common/Cine_Common_Idle_Lookup'} -- The arrival's movie shows her so: up to the sky.
 Gestures.NEXT={arms='sure',sure='hand',hand='arms'} -- The turns of the lines without one of their own.
 -- By a line's name in talk.lua's waves (<kind>_<set>_<line>) or by its kind alone. The others take turns.
 Gestures.LINES={first_01_01='arms',first_01_03='resolve',first_online_01_04='hand',changed_to='sure',respec_ask='hand',

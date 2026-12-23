@@ -295,7 +295,7 @@ M.residents_act=function(who,name) acted[#acted+1]=who..' '..name end
 M.adam.gesture=function(name) acted[#acted+1]='adam '..name end
 M.off_modules['fight.classes']=true
 pass(2); assert(not kit_shown[G.place]); pass(37); M.off_modules['fight.classes']=nil
-assert(table.concat(acted,', '):find('^kasim proud, kaya laugh, adam talk, kaya think, adam look, adam surprise'),table.concat(acted,', '))
+assert(table.concat(acted,', '):find('^kasim proud, kaya laugh, adam talk, kaya think, adam raise'),table.concat(acted,', '))
 assert(kit_shown[G.name],'the name from second 47 on')
 assert(#turned==1 and turned[1]=='lily 8' and faced['lily jaw_open']>0 and faced['kaya jaw_open']>0 and not faced['adam jaw_open'])
 pass(4); assert(falls==1 and not kit_shown[G.name] and lands==0 and earth); pass(5.75)

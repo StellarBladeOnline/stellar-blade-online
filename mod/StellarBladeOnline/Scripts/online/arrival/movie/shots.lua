@@ -38,14 +38,15 @@ Shots.HEADS={
     kaya={-8181.8,-2108.1,49.6,facing=90,eye=5},
 }
 -- The point far cm before a face and off degrees around it, up cm over the eyes, that looks at them. They are sharp.
--- turned: where the face looks once acts.lua has turned the person.
-function Shots.face(name,far,off,up,fov,light,roll,turned)
+-- turned: where the face looks once acts.lua has turned the person. lift: cm that the eyes are higher as the head is up,
+-- they are more than twice as much farther back.
+function Shots.face(name,far,off,up,fov,light,roll,turned,lift)
     local h=Shots.HEADS[name]
     local facing=turned or h.facing
     local w=math.rad(facing)
     local a=w+math.rad(off)
-    return {h[1]+7*math.cos(w)+far*math.cos(a),h[2]+7*math.sin(w)+far*math.sin(a),h[3]+h.eye+up,
-        math.deg(math.atan(-up,far)),(facing+off)%360-180,fov,light,roll or 0,focus=far-6}
+    return {h[1]+7*math.cos(w)+far*math.cos(a),h[2]+7*math.sin(w)+far*math.sin(a),h[3]+h.eye+up+(lift or 0),
+        math.deg(math.atan(-up,far)),(facing+off)%360-180,fov,light,roll or 0,focus=far-6+2.25*(lift or 0)}
 end
 local F=Shots.face
 local function V(x,y,z,pitch,yaw,fov,light,roll) return {x,y,z,pitch,yaw,fov,light or 1.5,roll or 0} end
@@ -115,7 +116,7 @@ local LIST={
     -- Silence: Lily's smile goes, she looks up, the camera goes up with her look.
     {34.6,F('lily',78,-18,4,38,1.4),F('lily',62,-12,8,36,1.4),'cold',0.08},
     {36.06,B('lily',SKY,150,42,-14,2,62,1.1),BA('lily',SKY,120,34,-40,25000,58,0.6,0,7,2),'dusk',0.1,0.04,ease=true},
-    {39.45,F('lily',36,14,3,30,1.2,0,SKY),F('lily',30,10,3,27,1.2,0,SKY),'cold',0.05},
+    {39.45,F('lily',36,14,3,30,2,0,SKY,4),F('lily',30,10,3,27,2,0,SKY,4),'cold',0.05},
     -- From hit to hit: one after the other looks up, the lights come nearer.
     {41.11,F('aria',95,-16,22,44,0.9,-3),F('aria',82,-12,20,42,0.9,-3),'neon',0.25,0.06,0.5},
     {41.57,A(-8110,-1240,40,25000,64,1,-6),A(-8110,-1240,40,24000,58,1,-4),'dusk',0.35,0.08},
@@ -123,12 +124,12 @@ local LIST={
     {42.48,A(-8000,1200,5200,24000,70,1,-6,-8,-10),A(-8100,1500,5150,23000,64,1,-3,-4,-7),'dusk',0.4,0.08},
     {42.93,F('adam',105,-46,16,44,1),F('adam',92,-40,14,42,1),'cold',0.4,0.08,0.5},
     {43.38,B('lily',SKY,560,60,-90,8,50,1.1,4),BA('lily',SKY,520,40,-90,20500,64,0.7,-2,5,-5),'dusk',0.45,0.1,ease=true},
-    {44.29,F('aria',40,-8,4,32,0.9,6),F('aria',36,-6,4,30,0.9,6),'hot',0.5,0.12,0.8},
+    {44.29,F('aria',40,-8,4,32,0.9,6,nil,2.5),F('aria',36,-6,4,30,0.9,6,nil,2.5),'hot',0.5,0.12,0.8},
     {44.75,A(-10974,9853,60,18500,48,0.9,10),A(-10974,9853,60,17800,38,0.9,5),'dusk',0.6,0.12},
     {45.2,F('kaya',66,8,2,38,1,-6),F('kaya',60,6,2,36,1,-6),'magenta',0.6,0.15,0.8},
     {45.55,A(-12222,18440,150,17500,60,0.7,-12,8,-6),A(-12222,18440,150,16500,50,0.7,-6,6,-6),'dusk',0.7,0.15},
     {46,F('adam',100,-42,10,42,1,8),F('adam',90,-38,10,40,1,8),'mono',0.8,0.15,0.8},
-    {46.46,F('lily',27,6,2,25,1.3,-6,SKY),F('lily',25,6,2,23,1.3,-6,SKY),'hot',0.3,0.2},
+    {46.46,F('lily',27,6,2,25,2.1,-6,SKY,4),F('lily',25,6,2,23,2.1,-6,SKY,4),'hot',0.3,0.2},
     -- The title over Earth, then the pods dive.
     {47,S(-10,0,5,-19,240,70,1.5),S(6,0,6,-25,240,62,1.5),'hot',0.5,0.25,3},
     {51.1,S(0,-7,3,-22,262,72,1.3,-14),S(3,-7,2,-26,266,64,1.3,10),'hot',2.2,0.2,3},

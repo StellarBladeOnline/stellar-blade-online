@@ -11,7 +11,9 @@ Gestures.CLIPS={joy='P_EVE_Talk_Joy',determined='Social/Social_New/P_EVE_Talk_De
     explain='Social/Social_New/P_EVE_Talk_explanation',relaxed='Social/Social_New/P_EVE_Talk_Relaxed_Loop',
     hand='Social/P_EVE_Talk_Hand',smile='P_EVE_Talk_Smile',
     nod='Social/Social_New/P_EVE_Talk_Affirm02',ask='Social/P_EVE_Talk_question',
-    up='event/Common/Cine_Common_Walk_End_Lookup'} -- She looks up to the sky in the arrival's movie.
+    up='event/Common/Cine_Common_Walk_End_Lookup', -- In the arrival's movie: she lifts her head to the sky
+    sky='event/Common/Cine_Common_Idle_Lookup'} -- and keeps it up.
+Gestures.FROM={up=1.2} -- s into a clip that it starts at: before it her head goes down first.
 -- A line's key (voice.lua's keys) to its gesture. Her radio lines have none.
 Gestures.LINES={intro_01='joy',intro_02='relaxed',intro_03='hand',intro_04='explain',intro_05='smile',intro_06='ask',
     answer_tour='determined',answer_later='smile'}
@@ -45,7 +47,8 @@ function Gestures.new(o)
         local path=Gestures.path(name)
         local clip=path and o.clip(path)
         if not clip then return false,'no clip '..tostring(name) end
-        a:PlaySlotAnimationAsDynamicMontage(clip,o.fname(Gestures.SLOT),Gestures.BLEND,Gestures.BLEND,1.0,1,-1.0,0.0)
+        a:PlaySlotAnimationAsDynamicMontage(clip,o.fname(Gestures.SLOT),Gestures.BLEND,Gestures.BLEND,1.0,1,-1.0,
+            Gestures.FROM[name] or 0.0)
         playing=true
         return true
     end

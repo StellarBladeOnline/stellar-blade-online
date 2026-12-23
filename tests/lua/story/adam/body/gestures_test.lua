@@ -42,5 +42,6 @@ local T=require('ui.text').en.adam.talk
 for _,s in ipairs({'none','first'}) do for i in ipairs(T[s]) do assert(G.path(G.LINES[('%s_%02d'):format(s,i)])) end end
 for _,p in ipairs(G.paths()) do assert(Keep.path_ok(p),p) end
 -- what the arrival's movie (online/arrival/movie/acts.lua) shows
-for _,n in ipairs({'look','surprise'}) do assert(G.CLIPS[n][2]>0,n) end
+local at={} G.play({PlaySlotAnimationAsDynamicMontage=function(_,...) at={...} end},'clip','slot',1,G.CLIPS.raise[3])
+assert(at[8]==0.75 and G.CLIPS.raise[3]<G.CLIPS.raise[2],'it starts as his head goes up')
 print('adam_gestures_test ok')

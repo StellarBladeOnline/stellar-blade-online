@@ -11,9 +11,9 @@ local seen={}
 for i,c in ipairs(Acts.CUES) do
     assert(i==1 or Acts.CUES[i-1][1]<=c[1],'in their order')
     assert(Shots.HEADS[c[2]] and (c[3]==nil)==(c.turn~=nil),c[1])
-    if c[3] and c[3]~='up' then assert(not seen[c[2]..c[3]],'not the same twice'); seen[c[2]..c[3]]=true end
+    if c[3] and c[3]~='sky' then assert(not seen[c[2]..c[3]],'not the same twice'); seen[c[2]..c[3]]=true end
 end
--- every cut on a face has its cue, up to 2 s before it: an act or a mood
+-- every cut on a face has its cue, up to 2 s before it: an act or a mood (the head held up to the sky lasts 12.9 s)
 local people=0
 for _,cut in ipairs(Shots.CUTS) do
     local a=cut.from
@@ -26,7 +26,7 @@ for _,cut in ipairs(Shots.CUTS) do
         end
         local cue=false
         for _,list in ipairs({Acts.CUES,Faces.CUES}) do
-            for _,c in ipairs(list) do cue=cue or c[2]==who and c[1]<cut.t and cut.t-c[1]<=2 end
+            for _,c in ipairs(list) do cue=cue or c[2]==who and c[1]<cut.t and cut.t-c[1]<=(c[3]=='sky' and 12 or 2) end
         end
         assert(cue,who..' only stands there at '..cut.t)
     end
@@ -40,7 +40,7 @@ assert(not pcall(acts.frame,19)); acts.frame(19.1); assert(#did==2)
 -- Lily turns to the sky behind the cut of her smile, before the camera is behind her, and back with the end
 for t=19.2,36,0.1 do acts.frame(t) end; assert(#turns==0); acts.frame(36.05)
 assert(turns[1]=='lily '..Shots.TO_SKY); acts.stop(); acts.stop(); assert(#turns==2 and turns[2]=='lily nil','back once')
-did,turns={},{}; acts.play(44.7); assert(turns[1]=='lily '..Shots.TO_SKY,'turned long before'); acts.frame(44.7)
-assert(did[1]=='aria','just before: still worth it'); for t=44.8,56,0.1 do acts.frame(t) end
-assert(#did==2 and did[2]=='adam',#did)
+did,turns={},{}; acts.play(41.2); assert(turns[1]=='lily '..Shots.TO_SKY,'turned long before'); acts.frame(41.2)
+assert(did[1]=='aria','just before: still worth it'); for t=41.3,53,0.1 do acts.frame(t) end
+assert(#did==3 and did[2]=='kaya' and did[3]=='adam',#did)
 print('arrival acts_test ok')

@@ -28,5 +28,5 @@ local ok,why=g.show('arms') assert(ok==false and why:find('AnimBP'))
 for name in pairs(G.LINES) do assert(G.path(G.LINES[name]),name) end
 for _,p in ipairs(G.paths()) do assert(Keep.path_ok(p),p) end
 -- what the arrival's movie (online/arrival/movie/acts.lua) shows
-for _,n in ipairs({'reach','no','resolve'}) do assert(G.path(n),n) end
+for _,n in ipairs({'sky','reach','no','resolve'}) do assert(G.path(n),n) end
 print('trainer_gestures_test ok')

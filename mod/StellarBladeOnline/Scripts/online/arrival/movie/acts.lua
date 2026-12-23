@@ -7,13 +7,14 @@
 local Shots=require('online.arrival.movie.shots')
 local Acts={LATE=1} -- s after its time that an act is still worth its start.
 -- Second, who, the name of the act in that person's module. Or a turn: the way the person faces from then on, for a
--- cut to them or away from them only.
+-- cut to them or away from them only. up and raise lift the head, sky holds it up for 12.9 s (measured
+-- in game on 23 December 2026). Their bodies move only while they are in the picture: an act waits for its cut.
 Acts.CUES={
-    {13.6,'lily','joy'},{34.4,'lily','up'},{36.04,'lily',turn=Shots.TO_SKY},{39.3,'lily','up'},{42.8,'lily','up'},
+    {13.6,'lily','joy'},{34.4,'lily','up'},{36.04,'lily',turn=Shots.TO_SKY},{39,'lily','sky'},
     {19,'kasim','proud'},
-    {21.6,'aria','reach'},{40.6,'aria','up'},{43.8,'aria','up'},
+    {21.6,'aria','reach'},{40.4,'aria','sky'},{53.5,'aria','sky'},
     {25.4,'kaya','laugh'},{41.6,'kaya','think'},
-    {29.2,'adam','talk'},{42.2,'adam','look'},{45.6,'adam','surprise'},
+    {29.2,'adam','talk'},{42.7,'adam','raise'},
 }
 table.sort(Acts.CUES,function(a,b) return a[1]<b[1] end)
 -- act(who,name): the person does it. turn(who,yaw): faces that way, nil: as the module stands them.
