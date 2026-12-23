@@ -1,0 +1,35 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- online/arrival/movie/shots.lua: the shots of the arrival's movie, each a path of movie/path.lua. cm and degrees on
+-- SBO Xion's map. The field of view is horizontal. The numbers are the storyboard's. Shot 2 is left out: in the game it
+-- showed a fence. The start of each shot, and the end of shots 10 and 11, were looked at in the game on 22 December
+-- 2026. Shot 12 was not judged there.
+local Shots={LEFT_OUT={[2]='it showed a fence'}}
+local function point(t,x,y,z,pitch,yaw,fov) return {t=t,at={X=x,Y=y,Z=z},pitch=pitch,yaw=yaw,fov=fov} end
+Shots.LIST={
+    -- Along the long bridge into the city.
+    [1]={point(0,-13600,13500,1300,-10,-48,70),point(9,-10300,9500,750,-4,-48,70)},
+    -- Kaya in her shop.
+    [3]={point(0,-8060,-1640,40,-3,-104,55),point(6.5,-8085,-1740,40,-3,-104,55)},
+    -- Kasim in front of his salon. He is tall: a lower camera cuts off his head.
+    [4]={point(0,-4125,2540,265,0,132,55),point(6.5,-4155,2573,265,0,132,55)},
+    -- Over the north bridge into the hangar square.
+    [5]={point(0,-13080,14700,520,-7,93,65),point(9,-13250,17900,300,-8,55,65)},
+    -- Aria, Adam with the memory pod, Captain Nova with the raid terminal.
+    [6]={point(0,-12640,18600,110,-2,-13,45),point(3,-12580,18586,110,-2,-13,45)},
+    [7]={point(0,-12700,18950,140,0,123,60),point(3,-12725,18990,140,0,123,60)},
+    [8]={point(0,-12960,18760,120,-1,23,55),point(3,-12900,18785,120,-1,23,55)},
+    -- From the gate bridge to Lily's square, the city behind it.
+    [9]={point(0,-14900,14600,430,-6,-44,60),point(5,-13780,13500,260,-3,-44,55)},
+    -- Up to the crack in the rock with its beam of light. The splash shows over it.
+    [10]={point(0,-13780,13500,260,-3,-44,55),point(6,-13780,13500,240,45,-10,80)},
+    -- The gate side, the crack at the upper right.
+    [11]={point(0,-18700,17750,700,24,-36,80),point(3,-18700,17750,700,38,-36,80)},
+    -- The landing.
+    [12]={point(0,-17500,16900,640,10,139,65),point(3,-17900,17250,600,2,144,60)},
+    -- The landing from the front, held. Then a cut behind EVE's right side: the gate bridge and the city before her.
+    [13]={point(0,-17900,17250,600,2,144,60),point(1.5,-17900,17250,600,2,144,60),
+        point(1.5,-18536,17914,740,-6,-44,75),point(3,-18536,17914,740,-6,-44,75)},
+}
+return Shots
