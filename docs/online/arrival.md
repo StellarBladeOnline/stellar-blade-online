@@ -126,7 +126,8 @@ The texts are in `ui/text` under `arrival`. The name of the city is the one of t
 
 ## The landing
 
-`sbo arrival land` puts EVE at her landing beside her pod: (-18438, 17607, 637), facing the gate bridge and the city.
+`sbo arrival land` puts EVE at her landing beside her pod: (-18438, 17607, 660), facing the gate bridge and the city.
+Her camera looks past the pod at the bridge.
 She can walk from there to Lily, Aria and Adam. The place is in `landing.lua`. The movie puts her there with the same
 call.
 

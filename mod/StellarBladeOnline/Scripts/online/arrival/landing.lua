@@ -6,9 +6,9 @@
 -- is declared to the SBO relay first (online.mmo's realm_travel), so its referee counts no teleport. The game can
 -- refuse the spot. Then one more try follows at the next pass. Refused twice, EVE stays where she is in the city.
 local Landing={}
--- EVE's centre stood at 627 there (SBO Xion, build 26123051, 22 December 2026), plus 10 of lift as the map's recovery
--- does it. yaw: to the gate bridge and the city.
-Landing.AT={X=-18438,Y=17607,Z=637,yaw=-36}
+-- EVE's centre stands at 643 there (SBO Xion, build 26123051, 22 December 2026). The game refuses 637 and takes 650.
+-- yaw: to the gate bridge and the city. view: her camera's. At yaw her own pod stands between her and the camera.
+Landing.AT={X=-18438,Y=17607,Z=660,yaw=-36,view={Pitch=-6,Yaw=-66,Roll=0}}
 -- o: player (core/player.lua), unreal (core/unreal.lua), travel(what, x, y, z), log(m).
 function Landing.new(o)
     local self={}
@@ -25,9 +25,12 @@ function Landing.new(o)
         end
         local move=U.valid(e.CharacterMovement)
         if move then move:StopMovementImmediately() end
-        -- Her camera looks where she faces (exec 0x144729820, the controller's vtable +0x6d0).
-        local pc=U.controller()
-        if pc then pc:SetControlRotation({Pitch=0,Yaw=at.yaw,Roll=0}) end
+        -- The controller's rotation (exec 0x144729820, its vtable +0x6d0) and that of her camera's arm, the CameraBoom
+        -- of SB's character (made in 0x14235e2b0; K2_SetWorldRotation's exec 0x14490e0e0). After the controller's alone
+        -- the arm kept the direction from before the move.
+        local pc,boom=U.controller(),U.valid(e.CameraBoom)
+        if pc then pc:SetControlRotation(at.view) end
+        if boom then boom:K2_SetWorldRotation(at.view,false,{},true) end
     end
     -- True when she stands there. Else false and why; one more try follows by itself.
     function self.land()

@@ -7,10 +7,14 @@
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Landing=require('online.arrival.landing')
 local AT=Landing.AT
-local did,refuse,logs,eve,view
+local did,refuse,logs,eve,view,arm
 local function fake()
-    did,refuse,logs,view={},0,{},nil
+    did,refuse,logs,view,arm={},0,{},nil,nil
     eve={CharacterMovement={StopMovementImmediately=function() did[#did+1]='stop' end},
+        CameraBoom={K2_SetWorldRotation=function(_,r,sweep,_,teleport)
+            assert(sweep==false and teleport==true)
+            arm=r.Yaw
+        end},
         K2_TeleportTo=function(_,at,turn)
             assert(at.X==AT.X and at.Y==AT.Y and at.Z==AT.Z and turn.Yaw==AT.yaw and turn.Pitch==0)
             did[#did+1]='put'
@@ -22,13 +26,13 @@ local function fake()
             controller=function() return {SetControlRotation=function(_,r) view=r.Yaw end} end},
         travel=function(what,x,y,z) did[#did+1]=table.concat({what,x,y,z},' ') end})
 end
-local DECLARED='put -18438 17607 637'
+local DECLARED='put -18438 17607 660'
 local function story() return table.concat(did,', ') end
 local l=fake()
-assert(l.land()==true and story()==DECLARED..', put, stop' and view==AT.yaw,story())
+assert(l.land()==true and story()==DECLARED..', put, stop' and view==AT.view.Yaw and arm==view,story())
 l.tick(); assert(#did==3 and #logs==0)
 l=fake(); refuse=1
-local ok,why=l.land(); assert(ok==false and why=='the game refused the spot' and view==nil)
+local ok,why=l.land(); assert(ok==false and why=='the game refused the spot' and view==nil and arm==nil)
 l.tick(); assert(story()==DECLARED..', put, '..DECLARED..', put, stop' and #logs==1 and logs[1]:find('second try'))
 l.tick(); assert(#did==5 and #logs==1)
 l=fake(); refuse=9; l.land(); l.tick(); l.tick(); l.tick()
