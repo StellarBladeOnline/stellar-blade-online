@@ -69,6 +69,9 @@ It plays once a character, by the mark. Only this player sees it. The world runs
 - **The mark.** The try is written before the first picture. `seen` is written with the landing.
 - After the movie Lily's intro starts, as it does for every new character.
 
+In Online only `status` and `skip` are open to every player. The other words are developer test words for the staff
+(main/lock.lua).
+
 For a test, `sbo arrival play` plays the movie again for any character in SBO Xion. It never touches the mark. Start it
 on the arrival square: farther away Kaya and Kasim have no bodies. `sbo arrival skip` ends the movie as the skip on
 screen does.
