@@ -176,7 +176,7 @@ function Screen.new(o)
         if not kit.holding(G.hint) then return nil,'the input was not given' end
         held,back_at,pressed_at,shot=true,nil,-math.huge,false
         local at,words=now(),o.words()
-        run={splash=p.splash,place=p.place,last=p.last or math.huge,done=p.done,black=p.black,skip=p.skip,
+        run={splash=p.splash,place=p.place,last=p.last,done=p.done,black=p.black,skip=p.skip,
             clock=p.clock or function() return now()-at end,words=words.arrival,city=words.weather.regions.xion}
         kit.alone(NAMES)
         kit.show(G.bars,true)
@@ -225,7 +225,7 @@ function Screen.new(o)
     function self.frame()
         if not (run or shot) then return end
         draw()
-        if run and run.clock()>=run.last then finish('end') end
+        if run and run.last and run.clock()>=run.last then finish('end') end
     end
     -- Every 250 ms: the guard and the input back once due.
     function self.tick()

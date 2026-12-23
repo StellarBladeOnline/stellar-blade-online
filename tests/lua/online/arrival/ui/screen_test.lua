@@ -148,6 +148,7 @@ dark,at=0,4.6; k.go(0.1); assert(not k.shown[G.black] and k.shown[G.place] and k
 assert(k.views[G.place].text.s=='Xion' and Screen.place(0)==0 and Screen.place(2.4)==1 and Screen.place(3)==0)
 at=7; k.go(0.1); assert(not k.shown[G.place]); at=48.5; k.go(0.1); assert(k.shown[G.name] and k.shown[G.lines])
 at=1e6; k.go(0.1); assert(k.screen.is_open(),'no end of its own')
+at=math.huge; k.go(0.1); assert(k.screen.is_open() and #k.why==0,"nor at the movie's clock after a skip")
 k.screen.nav('back'); t=t+1; k.screen.nav('back')
 assert(skips==1 and k.screen.is_open() and k.holder==G.hint and label()==nil and #k.why==0,'told, the screen stays')
 k.screen.nav('back'); t=t+1; k.screen.nav('back'); assert(skips==1 and label()==nil,'no more presses')

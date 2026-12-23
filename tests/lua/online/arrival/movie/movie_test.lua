@@ -170,6 +170,7 @@ local M
 local run=Loader.run
 Loader.run=function(m,list) M=m; return run(m,list) end
 local view,points,falls,made,lands,stood=false,nil,0,false,0,false
+local late=false -- The open pod is not on the road yet.
 require('online.arrival.movie.camera').new=function()
     return {play=function(p) view,points=true,p return true end,is_on=function() return view end,frame=function() end,
         tick=function() end,stop=function() view=false end}
@@ -180,7 +181,7 @@ require('online.arrival.pods.pods').new=function()
         frame=function() end,tick=function() end}
 end
 require('online.arrival.pods.stand').new=function()
-    return {tick=function(at) stood=at~=nil return stood end,own=function() return stood end}
+    return {tick=function(at) stood=at~=nil return stood end,own=function() return stood and not late end}
 end
 require('online.arrival.landing').new=function()
     return {land=function() lands=lands+1 return true end,tick=function() end,stop=function() end}
@@ -219,10 +220,15 @@ M.tour_intro.stop()
 files[LILY]='v1 seen\n'; arrive(); pass(3); assert(not M.arrival.is_open() and lands==1 and not view)
 -- the skip by each input, each on a new character
 local n=1
-local function login() n=n+1 played='c-'..n arrive() pass(5) assert(view and M.arrival.is_open()) end
+local from=0 -- The log before this login.
+local function login() n,from=n+1,#printed played='c-'..n arrive() pass(5) assert(view and M.arrival.is_open()) end
+local function frame() clock=clock+0.016 loops[1].f() end
 local function skipped(how)
     assert(M.arrival.is_open() and not view and lands==n and kit_shown[G.black],how)
+    for _=1,3 do frame() assert(M.arrival.is_open() and kit_shown[G.black] and state()=='ends',how..': still black') end
     pass(1.5); assert(not M.arrival.is_open() and kit_holder~=G.hint and not kit_alone,how)
+    local said=table.concat(printed,'',from+1)
+    assert(said:find('movie: over',1,true) and not said:find('ends at once',1,true),said)
     assert(files['sbo-arrival-c-'..n..'.txt']=='v1 seen\n',how); M.tour_intro.stop()
 end
 login(); key('ESCAPE'); assert(view,'once is not enough'); clock=clock+1; key('ESCAPE'); skipped('Esc twice')
@@ -230,6 +236,9 @@ login(); M.pad_event('select'); M.pad_event('back'); clock=clock+1; M.pad_event(
 login(); kit_views[G.hint].zone.hovered=function() return true end
 M.arrival.nav('click'); assert(view); clock=clock+1; M.arrival.nav('click'); skipped('a click on the hint')
 login(); assert(M.commands.arrival('skip')); skipped('sbo arrival skip')
+-- the open pod is late: black until it stands
+login(); late=true; M.commands.arrival('skip'); pass(1); assert(kit_shown[G.black] and M.arrival.is_open())
+late=false; pass(0.75); assert(not M.arrival.is_open() and not kit_shown[G.black]); M.tour_intro.stop()
 login(); M.ui_reset(); assert(lands==n and not view and not kit_input and files['sbo-arrival-c-'..n..'.txt']=='v1 seen\n')
 pass(1); M.tour_intro.stop()
 -- the map goes in the middle: try=1 stays, EVE is not put
