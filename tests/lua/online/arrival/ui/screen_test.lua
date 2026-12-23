@@ -184,7 +184,7 @@ Loader.run=function(m,list) M=m; return run(m,list) end
 local on,from,to=false,nil,nil
 require('online.arrival.movie.camera').new=function()
     return {play=function(_,a,b) on,from,to=true,a,b return true end,is_on=function() return on end,frame=function() end,
-        tick=function() end,stop=function() on=false end}
+        tick=function() end,stop=function(blend) assert(blend==nil,'a cut to EVE') on=false end}
 end
 local earth=false
 require('online.arrival.movie.space').new=function()

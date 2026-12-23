@@ -208,7 +208,7 @@ end,screen=function(splash,last)
     if not screen then return nil,'the UI is not up' end
     local ok,why=play(Movie.SPLASH,51) -- The title's cut.
     if not ok then return nil,why end
-    ok,why=screen.open({splash=splash,last=last,done=camera.stop})
+    ok,why=screen.open({splash=splash,last=last,done=function() camera.stop() end})
     if not ok then stop() end
     return ok,why
 end,pods=function()
