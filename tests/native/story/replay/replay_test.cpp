@@ -128,13 +128,15 @@ const std::vector<Gives> kGives = {
       "TachyMode_ScrewAttack1", "TachyMode_Guard1", "TachyMode_Evade1"}},
     {rp::kDoubleJump, "", {"DoubleJump1"}}};
 // The Online save's list with the marks of the modes.
-std::string online_list(unsigned modes) {
+std::string online_list(unsigned modes, const std::string &mark = "") {
   int32_t count = 6;
   std::string all =
       kDone + done_entry("Ach_LV_Quest_Sub_031_Complete_Maintain") + done_entry("Ach_Equip_OpenFinishHair");
   for (const Gives &g : kGives)
     if (modes & g.mode && !g.mark.empty())
       all += done_entry(g.mark), ++count;
+  if (!mark.empty())
+    all += done_entry(mark), ++count;
   return done_list(count, all);
 }
 std::string with_skills(std::vector<std::string> skills, unsigned modes) {
@@ -199,7 +201,7 @@ int main() {
     assert(s.mission >= 1 && s.mission <= 15 && rp::start_of(s.mission) == &s);
   for (int mission : {-1, 0, 16})
     assert(!rp::start_of(mission));
-  assert(rp::starts_line() == "mission_starts=111111111110000"); // The rows as Lua reads them.
+  assert(rp::starts_line() == "mission_starts=111111111111000"); // The rows as Lua reads them.
   std::string none = "left over";
   assert(rp::build(nullptr, source, none, done, true) == &rp::kNoStart && none.empty());
   // Another row's map, camp and place, also over a save that holds Eidos 7's.
@@ -262,6 +264,13 @@ int main() {
   for (const rp::Start &s : rp::kStarts)
     assert(!s.written.name || (!s.zone && s.written.now >= 1 && s.written.now <= s.written.steps));
 
+  // A row's mark comes last in the done list. It is never a trophy, a kill or the one that opens the next
+  // mission's warp.
+  for (const rp::Start &s : rp::kStarts) {
+    const std::string mark = s.mark ? s.mark : "";
+    assert(mark.rfind("Trophy_", 0) && mark.rfind("Kill_", 0) && mark != "Ach_LV_Quest_Epic_011_Clear");
+  }
+
   // Each mission's start on the Online save: its row's map, camp, place, yaw and modes, the salon's entries. No quest
   // but the one its row holds.
   struct Begins {
@@ -269,7 +278,7 @@ int main() {
     const char *map, *camp;
     float x, y, z, yaw;
     unsigned modes = 0;
-    std::string quest = "";
+    std::string quest = "", mark = "";
   };
   const std::string saved = story(kOldItems, learned({"JustEvade1"}));
   for (const Begins &b :
@@ -286,10 +295,12 @@ int main() {
                rp::kRifle | rp::kBurst | rp::kTachy | rp::kDoubleJump},
         Begins{9, "F01", "DED40_EnvS_124", -3117.2117f, -55964.516f, 16234.297f, -208.4742f},
         Begins{10, "B07", "SE_01_EnvS_049", 13640.344f, -25483.516f, 4870.058f, 177.1877f},
-        Begins{11, "B07", "SE_07_EnvS_076", 259685.5f, -216768.44f, 2150.571f, -137.81241f}}) {
+        Begins{11, "B07", "SE_07_EnvS_076", 259685.5f, -216768.44f, 2150.571f, -137.81241f},
+        Begins{12, "E03_WasteLand_P", "WLA_10_EnvS_179", -42510.914f, -14641.882f, -2682.1282f, -172.68597f, 0, "",
+               "Complete_Quest_Quest_Epic_11"}}) {
     std::string online, again;
     assert(!rp::build(rp::start_of(b.mission), saved, online, done, true));
-    assert(online == replayed(b.map, b.camp, f3(b.x, b.y, b.z), f3(0, b.yaw, 0), online_list(b.modes),
+    assert(online == replayed(b.map, b.camp, f3(b.x, b.y, b.z), f3(0, b.yaw, 0), online_list(b.modes, b.mark),
                               b.modes & rp::kRifle ? kLoaded : kItems, with_skills({"JustEvade1"}, b.modes), b.quest));
     assert(!rp::build(rp::start_of(b.mission), online, again, done, true) && again == online && done.left_out.empty());
   }

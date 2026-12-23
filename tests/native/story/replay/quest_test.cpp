@@ -146,6 +146,11 @@ int main() {
   assert(eidos9.quest == 30 && rp::in_area(eidos7, "Zone_DED40") && !rp::in_area(eidos9, "Zone_DED40") &&
          !rp::in_area(eidos9, ""));
 
+  // Mission 12: Quest_Epic_12 (25), asked for in the Wasteland where it plays. Not in the lab or the desert.
+  const rp::Start &last = *rp::start_of(12);
+  assert(last.quest == 25 && rp::in_area(last, "Zone_WLA_10") && !rp::in_area(last, "Zone_WLB_10") &&
+         !rp::in_area(last, "Zone_ATL_01"));
+
   // Missions 6 and 7: the start holds Quest_Epic_06 (19) at its second step. Asked for nowhere.
   for (const int mission : {6, 7}) {
     const rp::Start &matrix = *rp::start_of(mission);

@@ -32,6 +32,8 @@ struct Start {
   uint32_t quest;         // Its ID in QuestTable.
   unsigned modes = 0;     // The Mode bits it needs.
   Written written = {};   // The same quest, when the start holds it.
+  // An AchievementTable row the start holds as done, null for none. Never a trophy or a kill.
+  const char *mark = nullptr;
 };
 inline constexpr Start kStarts[] = {
     // Eidos 7. The camp and the place are those a first-run save holds there: CampEnvSpawnAlias DED10_EnvS_158, and the
@@ -123,6 +125,23 @@ inline constexpr Start kStarts[] = {
     // TargetCamp SE07_Camp_01_SV in B07_LD_Respawn. SB's repair of a save whose camp is SE_06_EnvS_071 (0x1421eb870)
     // uses this camp, place and yaw too, in whole numbers. Quest_Epic_10 again, whose giver is back in Zone_SE_01.
     {11, "B07", "SE_07_EnvS_076", {259685.5f, -216768.4375f, 2150.571044921875f}, -137.81241f, "Zone_SE_07", 23},
+    // Wasteland, where the story lands her after Xion. The place and yaw are those of WLA10_Camp_04_SV in
+    // E03_LD_Respawn. The camp WLA_10_EnvS_179 is the save point 341 m away. The triggers of the first steps of
+    // Quest_Epic_12 (QuestTable 25), WLA_10_ZTrigger_017, 018 and 016, lie 112 m, 171 m and 213 m ahead. The landing
+    // scene (WLA_10_ZTrigger_013, WLA_10_Condition_059) needs Quest_Epic_11 itself and stays quiet. The mark is
+    // AchievementTable 900116. With it 211 of the Wasteland's ordinary enemies stay away, as in the story
+    // (EventSpawnTable CheckAchievements). Ach_LV_Quest_Epic_011_Clear (1030) stays out: it opens the warp of
+    // the next mission.
+    {12,
+     "E03_WasteLand_P",
+     "WLA_10_EnvS_179",
+     {-42510.914f, -14641.882f, -2682.1282f},
+     -172.68597f,
+     "Zone_WLA_10",
+     25,
+     0,
+     {},
+     "Complete_Quest_Quest_Epic_11"},
 };
 // Mission 1's row: the replay save's own (sbo replay eidos7).
 inline constexpr const Start &kEidos7 = kStarts[0];

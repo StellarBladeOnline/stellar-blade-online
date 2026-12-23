@@ -19,7 +19,7 @@
 //
 // Added for a row with modes (starts.h): their marks to that list (kModeMarks), their skills to
 // DataMap_SBAcquisitionSkill (kModeSkills) and, for the rifle, its bullets to the Inventory (bullets()). A row with
-// written gets a DataMap_SBQuest with that quest alone (running()).
+// written gets a DataMap_SBQuest with that quest alone (running()). A row's mark goes to the achievement list as done.
 //
 // Set from the row: DataMap_FString's MapName and CampAlias, and five fields of DataMap_SBActor's PlayerActor.
 // 0x141cf03d0 puts EVE where that struct's ActorLocation (+0x10) and ActorRotation (+0x1c) say and gives her its
@@ -116,9 +116,9 @@ inline std::string property(const char *name, const char *type, const std::strin
          '\0' + value;
 }
 // SBAchievement with kTutorialsDone and nothing else (then kOnlineOpen when online, then the marks of the start's
-// modes), each entry as the game writes a completed one (a released-game save read with tools/save_read.py): the struct
-// SBSaveGameData_Achievement, whose AchievementList is an array of SBSaveGameData_AchievementObject {AchievementAlias,
-// ProgressValue 1, bCompleted true, bRecievedReward false}.
+// modes and its mark), each entry as the game writes a completed one (a released-game save read with
+// tools/save_read.py): the struct SBSaveGameData_Achievement, whose AchievementList is an array of
+// SBSaveGameData_AchievementObject {AchievementAlias, ProgressValue 1, bCompleted true, bRecievedReward false}.
 inline std::string tutorials_done(bool online = false, const Start *start = nullptr) {
   const auto &tag = property;
   const std::string guid(16, '\0'), none = twins::fstring("None");
@@ -129,6 +129,8 @@ inline std::string tutorials_done(bool online = false, const Start *start = null
   for (const Lent &m : kModeMarks)
     if (start && start->modes & m.mode)
       aliases.push_back(m.name);
+  if (start && start->mark)
+    aliases.push_back(start->mark);
   for (const char *alias : aliases)
     list += tag("AchievementAlias", "NameProperty", "", twins::fstring(alias)) +
             tag("ProgressValue", "UInt32Property", "", shortcut::i32(1)) +
