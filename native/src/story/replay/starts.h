@@ -57,6 +57,18 @@ inline constexpr Start kStarts[] = {
      "Zone_WLB_40",
      19,
      kRifle},
+    // Matrix 11, before the lift to the Juggernaut. The camp ME_05_EnvS_057 is the save point there. The place and
+    // yaw are those of its TargetCamp ME04_Camp_02_SV in Matrix_XI_LD_Respawn, 53 m before ME_05_ZTrigger_017.
+    // Quest_Epic_06 is at its second step, as in mission 7. By now the story has given her rifle and burst.
+    {6,
+     "Matrix_XI",
+     "ME_05_EnvS_057",
+     {70419.875f, -76059.49f, 1625.8279f},
+     20.077414f,
+     nullptr,
+     19,
+     kRifle | kBurst,
+     {"Quest_Epic_06", 3, 2}},
     // Matrix 11, behind the sewer. The camp ME_06_EnvS_021 is the save point there. The place and yaw are those of
     // its TargetCamp ME06_Camp_02_SV in Matrix_XI_LD_Respawn. Quest_Epic_06 is at its second step of three here
     // (QuestTable 19, QuestTaskGroupTable Quest_Epic_06_M01 to M03): she entered Matrix 11 and has not reached

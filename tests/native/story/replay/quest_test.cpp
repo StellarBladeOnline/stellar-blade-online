@@ -141,10 +141,13 @@ int main() {
   constexpr rp::Start kGiven{9, "F01", "DED40_EnvS_124", {1, 2, 3}, 0, nullptr, 30};
   assert(rp::in_area(eidos7, "Zone_DED40") && !rp::in_area(kGiven, "Zone_DED40") && !rp::in_area(kGiven, ""));
 
-  // Mission 7: the start holds Quest_Epic_06 (19) at its second step. Asked for nowhere.
-  const rp::Start &sewer = *rp::start_of(7);
-  assert(sewer.quest == 19 && sewer.written.now == 2 && !rp::in_area(sewer, "Zone_ME_06") &&
-         !rp::in_area(sewer, "Zone_ME_01"));
+  // Missions 6 and 7: the start holds Quest_Epic_06 (19) at its second step. Asked for nowhere.
+  for (const int mission : {6, 7}) {
+    const rp::Start &matrix = *rp::start_of(mission);
+    assert(matrix.quest == 19 && matrix.written.now == 2);
+    for (const char *zone : {"Zone_ME_01", "Zone_ME_05", "Zone_ME_06"})
+      assert(!rp::in_area(matrix, zone));
+  }
   // Mission 8: the scene at the Tetrapod gives Quest_Epic_08 (21). Asked for in none of its zones.
   const rp::Start &tetrapod = *rp::start_of(8);
   assert(tetrapod.quest == 21 && !rp::in_area(tetrapod, "Zone_WLB_10") && !rp::in_area(tetrapod, "Zone_AYL_01"));
