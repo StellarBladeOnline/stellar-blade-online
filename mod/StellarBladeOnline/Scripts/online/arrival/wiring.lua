@@ -40,15 +40,18 @@ local camera=require('online.arrival.movie.camera').new({log=log,now=os.clock,ac
     store=M.link and M.link.store('sbo-arrival-camera.txt')
         or {load=function() end,save=function() end,clear=function() end}})
 local load=require('online.arrival.pods.load').engine(player)
-require('core.keep').want(require('online.arrival.pods.pods').paths()) -- In memory before EVE arrives.
-local pods=require('online.arrival.pods.pods').new({log=log,now=os.clock,actors=require('core.actors'),player=player,
-    unreal=require('core.unreal'),load=load,
-    store=M.link and M.link.store('sbo-arrival-pods.txt')
-        or {load=function() end,save=function() end,clear=function() end}})
+local Pods=require('online.arrival.pods.pods')
+require('core.keep').want(Pods.paths()) -- In memory before EVE arrives.
+local none={load=function() end,save=function() end,clear=function() end}
+local fall_store=M.link and M.link.store('sbo-arrival-pods.txt') or none
+local stand_store=M.link and M.link.store('sbo-arrival-stand.txt') or none
+local sweep=Pods.sweeper({stores={fall_store,stand_store},actors=require('core.actors'),player=player})
+local pods=Pods.new({log=log,now=os.clock,actors=require('core.actors'),player=player,
+    unreal=require('core.unreal'),load=load,store=fall_store})
 local stand=require('online.arrival.pods.stand').new({log=log,actors=require('core.actors'),player=player,load=load,
-    store=M.link and M.link.store('sbo-arrival-stand.txt')
-        or {load=function() end,save=function() end,clear=function() end}})
+    store=stand_store})
 local cleared=false -- sbo arrival pods clear.
+local swept=false -- No pod of an earlier Lua load is left.
 local travel=require('main.loader').get(M,'online.mmo','realm_travel')
 local landing=require('online.arrival.landing').new({log=log,player=player,unreal=require('core.unreal'),
     travel=function(...)
@@ -100,10 +103,17 @@ M.arrival={is_open=function() return camera.is_on() or movie() or cinema.is_open
         cinema.tick(in_xion(),M.off)
         if M.arrival.is_open() and (M.off or not in_xion()) then stop() end
         if cinema.is_open() then cleared=false end
-        camera.tick()
+        local looked=camera.tick()
         if pods.is_on() and (M.off or not in_xion()) then pods.clear() end
-        pods.tick()
-        stand_tick()
+        if not swept and not looked then -- One look-up a pass (Pods.sweeper).
+            local ok,why=pcall(sweep)
+            if not ok then log('pods: '..tostring(why)) end
+            swept=ok and why
+        end
+        if swept then
+            pods.tick()
+            stand_tick()
+        end
         if M.off or not in_xion() then landing.stop() end
         landing.tick()
         if not screen then return end

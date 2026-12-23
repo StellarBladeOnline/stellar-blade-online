@@ -85,9 +85,10 @@ assert(f.cam.play(A) and #f.made==2 and f.view==f.made[2].actor)
 fake(); f.gone=true; ok,why=f.cam.play(A); assert(not ok and why=='EVE is not there yet' and #f.made==0)
 -- a Lua reload in the middle: the first tick with EVE there gives the view back and removes the camera, once
 fake(); f.cam.play(A); fake(true)
-f.gone=true; f.cam.tick(); assert(#f.swept==0 and f.stored=='Cam 1','no controller yet: asked again')
-f.gone=nil; f.cam.tick(); assert(f.view=='eve' and f.blends[1]==0 and f.swept[1]=='Cam 1' and f.stored==nil)
-f.cam.tick(); assert(#f.swept==1)
+f.gone=true; assert(not f.cam.tick()); assert(#f.swept==0 and f.stored=='Cam 1','no controller yet: asked again')
+f.gone=nil; assert(f.cam.tick()==true,'it looked one up')
+assert(f.view=='eve' and f.blends[1]==0 and f.swept[1]=='Cam 1' and f.stored==nil)
+assert(not f.cam.tick() and #f.swept==1)
 -- a camera that cannot be made, one that stops moving: said once, the view is EVE's
 fake(); f.fails=true; ok,why=f.cam.play(A)
 assert(not ok and why:find('UE4SS.log',1,true) and f.logs[1]=='camera: no camera' and f.view=='eve')

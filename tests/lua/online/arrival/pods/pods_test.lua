@@ -42,8 +42,8 @@ assert(opens==1 and Fall.OVER==last+Fall.REST)
 -- the fall
 FName=function(s) return s end
 local f
-local function fake(stored,loader) -- loader: in place of the load below.
-    f={stored=stored,logs={},made={},swept={},t=100,mem={},eve={GetWorld=function() return 'world' end}}
+local function fake(loader) -- loader: in place of the load below.
+    f={logs={},made={},t=100,mem={},eve={GetWorld=function() return 'world' end}}
     local function alive(a,path)
         for _,d in ipairs(f.made) do if d.actor==a and d.path==path and not d.gone then return a end end
     end
@@ -82,8 +82,7 @@ local function fake(stored,loader) -- loader: in place of the load below.
                 f.made[#f.made+1]=d
                 return d
             end,
-            remove=function(d) d.gone=true end,
-            sweep=function(path,mesh) f.swept[#f.swept+1]=path..' '..mesh:match('[^.]+$') return mesh==Pods.CLOSED end},
+            remove=function(d) d.gone=true end},
         store={load=function() return f.stored end,save=function(p) f.stored=p end,clear=function() f.stored=nil end}})
 end
 local function ticks(n) for _=1,n do f.pods.tick() end end
@@ -128,7 +127,7 @@ fake(); f.no_effect=true; start(); go(5.4); assert(f.made[2].mesh.shown,'effects
 -- late assets, with the real loader: while the pods are only made ready they are asked for again
 local Load=require('online.arrival.pods.load')
 local function slow(at) -- at(path): the second the asset is in memory from.
-    fake(nil,Load.new({clock=function() return f.t end,ask=function() end,loaded=function() return true end,
+    fake(Load.new({clock=function() return f.t end,ask=function() end,loaded=function() return true end,
         find=function(path) return f.t-100>=at(path) and {path=path} or nil end}))
 end
 local function wait(s) for _=1,s*4 do f.t=f.t+0.25 f.pods.tick() end end
@@ -149,8 +148,22 @@ fake(); start(); go(1); for _,d in ipairs(f.made) do d.gone=true end
 go(1.2); assert(not f.pods.is_on() and f.stored==nil and #f.logs==1,f.logs[2])
 fake(); f.pods.prepare(); ticks(4); f.made[1].gone=true; ticks(1); assert(not f.pods.is_on() and left()==0)
 -- a Lua reload in the middle: swept once EVE is there, by the mesh each shows
-fake('PodA PodB'); f.eve=nil; ticks(2); assert(#f.swept==0 and f.stored)
-f.eve={}; ticks(2); assert(#f.swept==2 and f.swept[2]=='PodB DropPod_Static' and f.stored==nil)
+-- (Pods.sweeper): one look-up a pass, also for a path that is not there any more
+fake(); f.pods.prepare(); ticks(7)
+assert(f.stored=='Pod1 *Pod2 Pod3 Pod4 Pod5' and Pods.entries({{path='A',open=true},{path='B'}})=='*A B')
+local cleared,looks,eve=0,{},nil
+local function store(text) return {load=function() return text end,clear=function() cleared=cleared+1 end} end
+local function sweeper(...)
+    cleared,looks=0,{}
+    return Pods.sweeper({stores={...},player={her=function() return eve end},
+        actors={sweep=function(path,mesh) looks[#looks+1]=path..' '..mesh:match('[^.]+$') end}})
+end
+local step=sweeper(store('L.M:P.Pod1 *L.M:P.Pod2'),store('L.M:P.Pod3'),store(nil))
+assert(step()==false and step()==false and #looks==0 and cleared==0,'EVE is not there yet'); eve={}
+for i=1,3 do assert(step()==false and #looks==i and cleared==(i==3 and 3 or 0),'one a pass, '..i) end
+assert(table.concat(looks,', ')=='L.M:P.Pod1 DropPod_Static, L.M:P.Pod2 DropPod_Open_Static, L.M:P.Pod3 DropPod_Static')
+assert(step()==true and #looks==3 and cleared==3)
+eve=nil; assert(sweeper(store(nil),store(nil))()==true and cleared==0,'none left: done at once')
 -- an error in a frame: said once, the pods are gone
 fake(); start(); f.fails=true; go(1); assert(left()==0 and f.logs[#f.logs]=='pods: no move'); go(1.1); ticks(2)
 
@@ -167,7 +180,28 @@ Pods.new=function(o)
         tick=function() made.ticks=made.ticks+1 end,clear=function() made.on=false end}
 end
 local Keep=require('core.keep')
+-- The pods an earlier Lua load left: three passes with one look-up each, none in the pass in which the camera does its
+-- own, none while EVE is missing. No pod is made before the last one is gone.
+local files={['sbo-arrival-pods.txt']='L.M:P.Old1 *L.M:P.Old2',['sbo-arrival-stand.txt']='L.M:P.Old3'}
+local store=fake_link.store
+fake_link.store=function(name)
+    if not name:find('^sbo%-arrival') then return store(name) end
+    return {load=function() return files[name] end,save=function() end,clear=function() files[name]=nil end}
+end
+local actors,player=require('core.actors'),require('core.player')
+local real_sweep,real_her,olds,camera_looks=actors.sweep,player.her,{},nil
+actors.sweep=function(path) olds[#olds+1]=path end
+player.her=function() end
+require('online.arrival.movie.camera').new=function()
+    return {tick=function() return camera_looks end,is_on=function() return false end,frame=function() end,
+        stop=function() end}
+end
 load_main(true)
+M.arrival.tick(); assert(#olds==0,'no EVE'); player.her=function() return {} end; camera_looks=true
+M.arrival.tick(); assert(#olds==0,"the camera's own look-up"); camera_looks=nil
+for i=1,3 do M.arrival.tick() assert(#olds==i and made.ticks==0,'pass '..i) end
+assert(next(files)==nil); M.arrival.tick(); assert(#olds==3 and made.ticks==1)
+actors.sweep,player.her=real_sweep,real_her
 for _,p in ipairs(Pods.paths()) do assert(Keep.wanted(p),p..' is asked for at the start of the game') end
 assert(#Pods.paths()==5)
 local function arrival(...) return M.commands.arrival(...) end

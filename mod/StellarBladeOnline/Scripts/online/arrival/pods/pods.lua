@@ -11,7 +11,7 @@
 -- that, or in a fall that is asked for already, an effect is left out and without a mesh nothing falls. Each is said
 -- once.
 -- After the fall the pods stand until clear(), which the wiring calls once stand.lua's stand in their place. The paths
--- of the actors stay in the store, so the next Lua load removes the ones this one left.
+-- of the actors stay in the store, so the next Lua load removes the ones this one left (Pods.sweeper).
 local Fall=require('online.arrival.pods.fall')
 local function named(path) return path..'.'..path:match('[^/]+$') end
 local MESH,FX='/Game/Art/Character/ETC/Droppod/','/Game/Art/FX/Enviroment/Beach/OrbitDrop/'
@@ -39,12 +39,34 @@ for _,p in ipairs(Fall.PODS) do
     MAKE[#MAKE+1]={pod=p,path=Pods.CLOSED}
     if p.opens then MAKE[#MAKE+1]={pod=p,path=Pods.OPEN,open=true} end
 end
--- The pods whose actors' paths an earlier Lua load left in store: gone.
-function Pods.sweep(store,actors)
-    for path in (store.load() or ''):gmatch('%S+') do
-        if not actors.sweep(path,Pods.CLOSED) then actors.sweep(path,Pods.OPEN) end
+-- What a store holds for the pods in list, each {path= its actor's, open=}: the paths, an open one's after a '*'.
+function Pods.entries(list)
+    local out={}
+    for _,p in ipairs(list) do out[#out+1]=(p.open and '*' or '')..p.path end
+    return table.concat(out,' ')
+end
+-- o: stores, actors (core/actors.lua), player (core/player.lua). Gives a step() a pass: it takes one pod away that an
+-- earlier Lua load left in the stores, once EVE is there. True once none is left. Before that no pod may be made or
+-- stored. One a pass, because a path that is not in memory costs a walk of 4 to 35 ms (core/unreal.lua). After the
+-- game was closed with the pods up none of the paths is.
+function Pods.sweeper(o)
+    local left=nil
+    return function()
+        if not left then
+            left={}
+            for _,store in ipairs(o.stores) do
+                for open,path in (store.load() or ''):gmatch('(%*?)([^%s*]+)') do
+                    left[#left+1]={path=path,mesh=open=='*' and Pods.OPEN or Pods.CLOSED}
+                end
+            end
+        end
+        if #left==0 then return true end
+        if not o.player.her() then return false end
+        local x=table.remove(left,1)
+        o.actors.sweep(x.path,x.mesh)
+        if #left==0 then for _,store in ipairs(o.stores) do store.clear() end end
+        return false
     end
-    store.clear()
 end
 -- o: actors (core/actors.lua), player (core/player.lua), unreal (core/unreal.lua), load (load.lua's: load(path)),
 -- store (core/link.lua's), log(m), now() in s.
@@ -55,7 +77,7 @@ function Pods.new(o)
     local made={} -- By MAKE's index: {d= core/actors.lua's spawn, fx= its effects, down=, shown=}.
     local wanted,playing,began=false,false,nil
     local since=0 -- When prepare() first asked.
-    local swept,said=false,{}
+    local said={}
     local function once(m)
         if not said[m] then o.log('pods: '..m) end
         said[m]=true
@@ -72,11 +94,6 @@ function Pods.new(o)
         if ok then return end
         once(tostring(why))
         self.clear()
-    end
-    local function sweep()
-        if swept or not o.player.her() then return end
-        swept=true
-        Pods.sweep(o.store,actors)
     end
     -- True once every asset is in memory or known to be missing.
     local function load()
@@ -106,9 +123,9 @@ function Pods.new(o)
         local d=actors.spawn(eve:GetWorld(),at,turn,{path=want.path,static=true})
         local m={d=d,fx={}}
         made[#made+1]=m
-        local paths={}
-        for i,x in ipairs(made) do paths[i]=x.d.path end
-        o.store.save(table.concat(paths,' '))
+        local list={}
+        for i,x in ipairs(made) do list[i]={path=x.d.path,open=MAKE[i].open} end
+        o.store.save(Pods.entries(list))
         d.mesh:SetVisibility(false,false)
         if want.open then return end
         local library=U.find('/Script/Niagara.Default__NiagaraFunctionLibrary')
@@ -184,9 +201,8 @@ function Pods.new(o)
     end
     -- Each frame while they fall.
     function self.frame() if began and not self.over() then guard(step) end end
-    -- Every 250 ms, after sbo off too.
+    -- Every 250 ms, once Pods.sweeper's step is done.
     function self.tick()
-        guard(sweep)
         if not wanted then return end
         guard(build)
         start()

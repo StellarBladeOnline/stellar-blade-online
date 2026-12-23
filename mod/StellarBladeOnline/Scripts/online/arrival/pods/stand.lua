@@ -14,7 +14,7 @@ function Stand.new(o)
     local self={}
     local made={} -- By the number of its pod in Fall.PODS: core/actors.lua's spawn.
     local up,failed=false,false -- failed: one could not be made. No more try until they are not wanted once.
-    local swept,said=false,{}
+    local said={}
     local function once(m)
         if not said[m] then o.log('standing pods: '..m) end
         said[m]=true
@@ -23,11 +23,6 @@ function Stand.new(o)
         if next(made) then o.store.clear() end
         for _,d in pairs(made) do pcall(o.actors.remove,d) end
         made,up={},false
-    end
-    local function sweep()
-        if swept or not o.player.her() then return end
-        swept=true
-        Pods.sweep(o.store,o.actors)
     end
     -- Makes the first one whose mesh is in. True when all stand.
     local function build()
@@ -41,9 +36,9 @@ function Stand.new(o)
                 if mesh then
                     local eve=assert(o.player.her(),'no EVE in the world')
                     made[i]=o.actors.spawn(eve:GetWorld(),pod.at,{Pitch=0,Yaw=pod.yaw,Roll=0},{path=path,static=true})
-                    local paths={}
-                    for _,d in pairs(made) do paths[#paths+1]=d.path end
-                    o.store.save(table.concat(paths,' '))
+                    local list={}
+                    for k,d in pairs(made) do list[#list+1]={path=d.path,open=Fall.PODS[k].opens} end
+                    o.store.save(Pods.entries(list))
                     return false
                 elseif mesh==nil then once(path:match('[^.]+$')..' is late or missing on this PC') end
             end
@@ -52,11 +47,9 @@ function Stand.new(o)
     end
     -- Whether the own pod, the open one, stands.
     function self.own() return made[1]~=nil end
-    -- Every 250 ms. at: EVE's place while they are wanted, else nil. True when nothing is left to do: all stand, or she
-    -- is far away.
+    -- Every 250 ms, once Pods.sweeper's step is done. at: EVE's place while they are wanted, else nil. True when
+    -- nothing is left to do: all stand, or she is far away.
     function self.tick(at)
-        local ok,why=pcall(sweep)
-        if not ok then once(tostring(why)) end
         if not at then
             gone()
             failed=false
@@ -70,7 +63,7 @@ function Stand.new(o)
         end
         if failed then return false end
         up=true
-        ok,why=pcall(build)
+        local ok,why=pcall(build)
         if ok then return why end
         once(tostring(why))
         gone()

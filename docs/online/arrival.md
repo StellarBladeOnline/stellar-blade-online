@@ -149,8 +149,8 @@ fall at second 51.
   pod, hidden. The first pod moves when all are there. For the movie an asset that is late is asked for again for 30 s.
   After that, and for `sbo arrival pods` after 10 s, nothing falls without a mesh. An effect is left out.
 - After the fall the standing pods take their place. On another save than the Online one the fallen pods stand until
-  `clear`. Another map and `sbo off` end them too. After a Lua reload the first pass removes them. Their paths are kept
-  in `sbo-arrival-pods.txt` until then.
+  `clear`. Another map and `sbo off` end them too. After a Lua reload the first passes remove them, one a pass. No
+  new pod is made before that. Their paths are kept in `sbo-arrival-pods.txt` until then.
 
 ### The standing pods
 
@@ -160,7 +160,7 @@ that came long ago. Each player's own mod makes the same four, so nothing is sen
 - They are made when EVE comes within 150 m of the own pod and go beyond 160 m, as Adam's pod does. One is made per
   250 ms pass, once its mesh is in memory. With EVE far away nothing stands.
 - They are away while a fall is on, after `sbo arrival pods clear` until the next fall or another map, and after
-  `sbo off`. After a Lua reload the first pass removes the old ones, from `sbo-arrival-stand.txt`.
+  `sbo off`. After a Lua reload the first passes remove the old ones, from `sbo-arrival-stand.txt`.
 - They have no collision. EVE walks through them.
 
 ## Files

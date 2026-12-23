@@ -20,7 +20,7 @@ function Camera.new(o)
     local U,actors,player=o.unreal,o.actors,o.player
     local cam=nil -- core/actors.lua's spawn.
     local points,began,fov=nil,0,nil -- The path that plays, its start, the camera's field of view.
-    local swept,failed=false,nil
+    local swept,looked,failed=false,false,nil -- looked: this pass looked the earlier camera up.
     local hers_at=0 -- When the last blend back to EVE is over: the camera stays until then.
     local function alive()
         if cam and not actors.same(cam.actor,cam.path) then cam=nil end -- Gone with its map.
@@ -51,6 +51,7 @@ function Camera.new(o)
             local pc,eve,view=engine()
             if not pc then return false end
             if actors.same(view,path) then pc:SetViewTargetWithBlend(eve,0,0,0,false) end
+            looked=true
             actors.sweep(path,'camera')
             o.store.clear()
         end
@@ -115,9 +116,11 @@ function Camera.new(o)
         points,hers_at=nil,0
         guard(function() give(blend) end)
     end
-    -- Every 250 ms, after sbo off too.
+    -- Every 250 ms, after sbo off too. True in the pass that looked an earlier load's camera up: that may cost a walk.
     function self.tick()
+        looked=false
         if guard(sweep) and not points then guard(give) end
+        return looked
     end
     return self
 end

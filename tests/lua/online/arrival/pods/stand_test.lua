@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/arrival/pods/stand.lua with fake actors: nothing far away, one pod a pass within 150 m, gone past 160 m, the
--- same four places as the fall's ends, a mesh that is late, a new world, a pod that cannot be made and a Lua reload.
+-- same four places as the fall's ends, a mesh that is late, a new world, a pod that cannot be made and the store.
 -- Then through main.lua: only on the Online save in SBO Xion, away while a fall is on, in the place of the fallen pods
 -- after it, away after sbo arrival pods clear.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -11,10 +11,10 @@ local Pods=require('online.arrival.pods.pods')
 local Stand=require('online.arrival.pods.stand')
 local OWN=Fall.PODS[1].at
 local f
-local function fake(stored)
-    f={stored=stored,made={},swept={},logs={},asks=0,mem={}}
+local function fake()
+    f={made={},logs={},asks=0,mem={}}
     f.stand=Stand.new({log=function(m) f.logs[#f.logs+1]=m end,
-        player={her=function() return not f.no_eve and {GetWorld=function() return 'world' end} or nil end},
+        player={her=function() return {GetWorld=function() return 'world' end} end},
         load=function(path) f.asks=f.asks+1; if f.late==path then return f.how end return {} end,
         actors={same=function(a) return not a.gone and a or nil end,
             spawn=function(world,at,turn,look)
@@ -25,8 +25,7 @@ local function fake(stored)
                 f.made[#f.made+1]=d
                 return d
             end,
-            remove=function(d) d.gone=true end,
-            sweep=function(path,mesh) f.swept[#f.swept+1]=path return mesh==Pods.OPEN end},
+            remove=function(d) d.gone=true end},
         store={load=function() return f.stored end,save=function(p) f.stored=p end,clear=function() f.stored=nil end}})
 end
 local function off(cm) return {X=OWN.X+cm,Y=OWN.Y,Z=OWN.Z} end
@@ -57,10 +56,8 @@ for _,d in ipairs(f.made) do d.gone=true end; ticks(4,off(0)); assert(left()==4 
 -- one that cannot be made: said once, no more try until they are not wanted
 fake(); f.fails=true; assert(ticks(4,off(0))==false and f.asks==1 and #f.logs==1 and f.logs[1]=='standing pods: no actor')
 f.fails=nil; ticks(4,off(0)); assert(#f.made==0); ticks(1,nil); ticks(4,off(0)); assert(#f.made==4)
--- a Lua reload: the old ones go once EVE is there, before a new one is made
-fake('Old1 Old2'); f.no_eve=true; ticks(2,nil); assert(#f.swept==0)
-f.no_eve=nil; ticks(1,off(0)); assert(#f.swept==4 and f.swept[3]=='Old2' and f.stored=='Pod1')
-ticks(3,off(0)); assert(#f.swept==4)
+-- the store says which one is open, for the sweep after a Lua reload (Pods.sweeper)
+fake(); ticks(4,off(0)); assert(select(2,f.stored:gsub('%*',''))==1 and f.stored:find('*Pod1',1,true),f.stored)
 
 -- main.lua's wiring
 dofile('tests/lua/main/fixture.lua')
@@ -76,6 +73,10 @@ Pods.new=function()
 end
 local at,all
 Stand.new=function() return {tick=function(x) at=x return x~=nil and all end,own=function() return at~=nil end} end
+local store=fake_link.store
+fake_link.store=function(name) -- No pod of an earlier Lua load.
+    return name:find('^sbo%-arrival') and {load=function() end,save=function() end,clear=function() end} or store(name)
+end
 load_main(true)
 local online=true
 M.online=function() return online end
