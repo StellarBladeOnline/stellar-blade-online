@@ -498,7 +498,8 @@ def asset_names(kind, mod=False):
 
 # Kept in assets/sbo (--assets installs them), not in the release zip: the Matrix XIII test area, then Aria's, Adam's
 # and Lily's voices, the title music and the title movie until the owner decides for the release.
-ZIP_LEFT_OUT = ('zMXIII_P.', 'zSBO_AriaVoice_P.', 'zSBO_AdamVoice_P.', 'zSBO_LilyVoice_P.', 'zSBO_Title_P.',
+ZIP_LEFT_OUT = ('zMXIII_P.', 'zSBO_AriaVoice_P.', 'zSBO_AdamVoice_P.', 'zSBO_LilyVoice_P.', 'zSBO_Arrival_P.',
+                'zSBO_Title_P.',
                 'SBO_Title.bk2')
 
 

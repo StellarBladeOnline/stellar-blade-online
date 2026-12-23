@@ -74,7 +74,8 @@ assert pack.collect(install.ASSETS / 'sp') == sorted(install.asset_names('sp')),
 assert any(Path(rel).name.startswith('zMXIII_P.') for rel in install.asset_names('sbo'))
 assert not any(Path(rel).name.startswith('zMXIII_P.') for rel in install.zip_assets())
 # Aria's, Adam's and Lily's voices, the title movie and the title music likewise.
-for name in ('zSBO_AriaVoice_P.', 'zSBO_AdamVoice_P.', 'zSBO_LilyVoice_P.', 'zSBO_Title_P.', 'SBO_Title.bk2'):
+for name in ('zSBO_AriaVoice_P.', 'zSBO_AdamVoice_P.', 'zSBO_LilyVoice_P.', 'zSBO_Arrival_P.', 'zSBO_Title_P.',
+             'SBO_Title.bk2'):
     assert any(Path(rel).name.startswith(name) for rel in install.asset_names('sbo')), name
     assert not any(Path(rel).name.startswith(name) for rel in install.zip_assets()), name
 # INSTALL.md ships in the zip: its Install, Off and Uninstall sections name each pak the zip carries (and their
