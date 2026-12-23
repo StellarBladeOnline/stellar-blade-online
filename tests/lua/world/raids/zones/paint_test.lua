@@ -349,4 +349,14 @@ local tint=words.set['Base Color Tint']
 assert(near({X=tint.R,Y=tint.G,Z=tint.B},0.685,1.0,0.7025))
 assert(logs[1]=='raid zone: CH_M_NA_39_Blueprint_C coloured (tier 1, glow, placeholder slots tinted: 1)',logs[1])
 
+-- a body with placeholder slots alone glows nowhere: 5 times the colour as body tint
+do
+    local bare=masked('DefaultTexture_RGB')
+    a.mesh=mesh('mesh162',1)
+    a.mesh.slots[0]=bare
+    p.tick('on',one)
+    local c=bare.set['Base Color Tint']
+    assert(c and near({X=c.R,Y=c.G,Z=c.B},0.5,5.0,0.75),c and c.R)
+end
+
 print('paint_test ok')

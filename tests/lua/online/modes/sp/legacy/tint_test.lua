@@ -122,6 +122,17 @@ do
     assert(logs[1]=='TINT CH_GLOW: glow, placeholder slots tinted: 1',logs[1])
 end
 
+-- A body with placeholder slots alone glows nowhere: 5 times the colour as body tint.
+do
+    local none,marks=material('M_None'),material('M_Marks')
+    marks.mask='DefaultTexture_RGB'
+    local c=enemy({none,marks},{})
+    local t=make({})
+    t.apply(c,'CH_BARE',RED)
+    assert(near(c.Mesh.slots[2].values['Base Color Tint'],5,0.25,0.25),'5 times the colour')
+    assert(c.Mesh.slots[1].values['Base Color Tint']==nil)
+end
+
 -- A game instance already on the slot: reset writes the values from before back onto it.
 do
     local mid=instance_of(material('M_Skin',{['Base Color Tint']=WHITE}))

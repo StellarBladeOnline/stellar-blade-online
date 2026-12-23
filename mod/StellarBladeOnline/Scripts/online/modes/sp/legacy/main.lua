@@ -2790,7 +2790,7 @@ local dumpedClass, dumpedFuncs = {}, false
 --     instance's own texture, else its parent's, else null (fight/tiers/paint.lua's reading).
 -- The parameter names and the classes with a body tint are SP's, from the game's material data (hasBaseTint above).
 RL_TINT = {
-    SHARE = 0.35, GLOW_POWER = 8.0, MASK = "Emissive", PLACEHOLDER = "DefaultTexture_RGB",
+    SHARE = 0.35, BARE_GAIN = 5, GLOW_POWER = 8.0, MASK = "Emissive", PLACEHOLDER = "DefaultTexture_RGB",
     BASE = "Base Color Tint", GLOW = "EmissiveColor", POWER = "EmissivePower",
     OLD_POWER = 4.0, OLD_BOOST = 1.8,
     SWITCHES = { "tintoff", "tintold", "tintnoboost", "tintnoglow", "tintbaseonly", "tintglowonly" },
@@ -2904,16 +2904,24 @@ function rlTintNew(o)
         if f.tintoff then return end
         local r = record(c)
         if f.tintold or f.tintnoboost or f.tintnoglow or f.tintbaseonly or f.tintglowonly then return old(r, cls, col, f) end
-        local base, bare, own = o.base_classes[cls] == true, 0, {}
+        local base, bare, own, plain = o.base_classes[cls] == true, 0, {}, {}
         for i = 0, r.mesh:GetNumMaterials() - 1 do
             local s = instance(r, i)
             local p = s and colour(s, base, col)
-            if p then bare = bare + 1 elseif p == false then own[#own + 1] = s.mid end
+            if p then bare = bare + 1; plain[#plain + 1] = s.mid elseif p == false then own[#own + 1] = s.mid end
         end
         -- beside a body-tinted slot a slot with a mask of its own gets the body tint too (Abaddon was green from the hips
         -- down with his own colours above)
         if bare > 0 then
             for _, mid in ipairs(own) do bodyTint(mid, col) end
+        end
+        -- no glow anywhere: the body tint alone has to show the colour. A tint of at most 1 only
+        -- darkens the red skin of CH_M_NA_14: its green and its blue were black
+        if #own == 0 then
+            local g = Tint.BARE_GAIN
+            for _, mid in ipairs(plain) do
+                mid:SetVectorParameterValue(o.FName(Tint.BASE), { R = col[1] * g, G = col[2] * g, B = col[3] * g, A = 1 })
+            end
         end
         if not shown[cls] then
             shown[cls] = true

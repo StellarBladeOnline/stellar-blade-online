@@ -398,4 +398,15 @@ local dark,tint=words.set.EmissiveColor,words.set['Base Color Tint']
 assert(words.set.EmissivePower==0 and dark.R==0 and dark.G==0 and dark.B==0)
 assert(near({X=tint.R,Y=tint.G,Z=tint.B},0.685,1.0,0.7025))
 assert(logs[1]=='world tiers: CH_M_NA_39_Blueprint_C coloured (tier 1, glow, placeholder slots tinted: 1)',logs[1])
+-- a body with placeholder slots alone glows nowhere: 5 times the colour as body tint
+p=new()
+a=actor(0xa1,'CH_M_NA_14_Blueprint_C')
+words,fur=masked('DefaultTexture_RGB'),masked(nil)
+a.mesh=mesh('mesh162',2)
+a.mesh.slots[0],a.mesh.slots[1]=words,fur
+actors={a}
+p.tick('on',{{tier=1,boss=false,addr=0xa1}})
+tint=words.set['Base Color Tint']
+assert(near({X=tint.R,Y=tint.G,Z=tint.B},0.5,5.0,0.75),tint.R)
+assert(words.set.EmissivePower==0 and next(fur.set)==nil)
 print('paint_test ok')

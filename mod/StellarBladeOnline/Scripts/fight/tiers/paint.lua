@@ -45,6 +45,7 @@ local Paint={
 }
 local BASE_TINT,GLOW_COLOR,GLOW_PARAM,GLOW_POWER='Base Color Tint','EmissiveColor','EmissivePower',8.0
 local TINT_SHARE=0.35
+local BARE_GAIN=5 -- times the colour, on a body with no glowing slot at all (CH_M_NA_14)
 -- One channel of the body tint: 1 (white) leaves the texture as it is.
 local function body_tint(c) return 1+(c-1)*TINT_SHARE end
 local HAS_BASE_TINT={
@@ -135,11 +136,11 @@ function Paint.new(o)
             end
             mesh:SetVectorParameterValueOnMaterials(FName(GLOW_COLOR),col)
             mesh:SetScalarParameterValueOnMaterials(FName(GLOW_PARAM),GLOW_POWER)
-            local own={} -- slots with a glow mask of their own
+            local own,bare={},{} -- slots with a glow mask of their own, slots without one
             for i=0,r.count-1 do
                 local slot=U.valid(mesh:GetMaterial(i))
                 local p=plain(slot,col)
-                if p then tinted=tinted+1 elseif p==false then own[#own+1]=slot end
+                if p then tinted,bare[#bare+1]=tinted+1,slot elseif p==false then own[#own+1]=slot end
             end
             -- Beside a body-tinted slot those would glow at their mask alone: Abaddon (CH_M_NA_39) was green from the
             -- hips down with his own colours above. They get the body tint too.
@@ -147,6 +148,14 @@ function Paint.new(o)
                 for _,slot in ipairs(own) do
                     slot:SetVectorParameterValue(FName(BASE_TINT),
                         {R=body_tint(col.X),G=body_tint(col.Y),B=body_tint(col.Z),A=1})
+                end
+            end
+            -- No glow anywhere: the body tint alone has to show the colour. A tint of at most 1 only darkens the red
+            -- skin of CH_M_NA_14: its green and its blue were black.
+            if #own==0 then
+                for _,slot in ipairs(bare) do
+                    slot:SetVectorParameterValue(FName(BASE_TINT),
+                        {R=col.X*BARE_GAIN,G=col.Y*BARE_GAIN,B=col.Z*BARE_GAIN,A=1})
                 end
             end
         end)
