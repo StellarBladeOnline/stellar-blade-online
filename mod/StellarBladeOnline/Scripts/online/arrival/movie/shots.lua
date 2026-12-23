@@ -3,8 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/arrival/movie/shots.lua: the shots of the arrival's movie, each a path of movie/path.lua. cm and degrees on
 -- SBO Xion's map. The field of view is horizontal. The numbers are the storyboard's. Shot 2 is left out: in the game it
--- showed a fence. The start of each shot, and the end of shots 10 and 11, were looked at in the game on 22 December
--- 2026. Shot 12 was not judged there.
+-- showed a fence. All shots were looked at in the game on 22 December 2026.
 local Shots={LEFT_OUT={[2]='it showed a fence'}}
 -- light: the exposure's bias in stops. The sky's beam sweeps through the shots with a lower one.
 local LIGHT=1.5
@@ -28,10 +27,11 @@ Shots.LIST={
     [9]={point(0,-14900,14600,430,-6,-44,60),point(5,-13780,13500,260,-3,-44,55)},
     -- Up to the crack in the rock with its beam of light. The splash shows over the rock, the crack at its right.
     [10]={point(0,-13780,13500,260,-3,-44,55),point(6,-13780,13500,240,45,-40,80,0.5)},
-    -- The gate side, the crack at the upper right.
-    [11]={point(0,-18700,17750,700,24,-36,80,0.8),point(3,-18700,17750,700,38,-36,80,0.8)},
-    -- The landing.
-    [12]={point(0,-17500,16900,640,10,139,65),point(3,-17900,17250,600,2,144,60)},
+    -- Down the rock beside the pods' line (pods/fall.lua), Xion below. The camera is slower than the pods: one after
+    -- the other they shoot past it.
+    [11]={point(0,14244,14349,28989,-41,171,80),point(3.4,-2621,15825,14783,-37,173,70)},
+    -- The landing: three pods, then the own one. It starts past the yellow container on the road.
+    [12]={point(0,-17720,17094,618,8,141,66),point(2.6,-17900,17250,600,2,144,60)},
     -- The landing from the front, held. Then a cut behind EVE's right side: the gate bridge and the city before her.
     [13]={point(0,-17900,17250,600,2,144,60),point(1.5,-17900,17250,600,2,144,60),
         point(1.5,-18536,17914,740,-6,-44,75,1),point(3,-18536,17914,740,-6,-44,75,1)},

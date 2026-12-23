@@ -14,13 +14,17 @@ local Fall=require('online.arrival.pods.fall')
 -- the table: 60 s, each shot at the plan's second, the pods and the splash at theirs, a cut at each start but those of
 -- shots 10 and 13, which go on from the shot before
 assert(Shots.MOVIE[#Shots.MOVIE].t==Movie.END and Movie.END==60 and #Shots.ORDER==12)
-for n,s in pairs({[1]=0,[3]=9,[4]=15.5,[5]=22,[6]=31,[7]=34,[8]=37,[9]=40,[10]=45,[11]=51,[12]=54,[13]=57}) do
+for n,s in pairs({[1]=0,[3]=9,[4]=15.5,[5]=22,[6]=31,[7]=34,[8]=37,[9]=40,[10]=45,[11]=51,[12]=54.4,[13]=57}) do
     assert(Shots.STARTS[n]==s,'shot '..n)
 end
-assert(Shots.STARTS[2]==nil and table.concat(Shots.CUTS,' ')=='0 9 15.5 22.0 31.0 34.0 37.0 40.0 51.0 54.0',
+assert(Shots.STARTS[2]==nil and table.concat(Shots.CUTS,' ')=='0 9 15.5 22.0 31.0 34.0 37.0 40.0 51.0 54.4',
     table.concat(Shots.CUTS,' '))
 assert(Movie.FALL==Shots.STARTS[11] and Movie.LIFT==Shots.STARTS[13])
 assert(Movie.LAND==Movie.FALL+Fall.PODS[1].start+Fall.TIME and Fall.PODS[1].opens,'black as the own pod hits')
+for i,p in ipairs(Fall.PODS) do
+    local hit=Movie.FALL+p.start+Fall.TIME
+    assert(hit>=Shots.STARTS[12]+0.6 and (i==1 or hit<Movie.LAND),'pod '..i..' hits in the picture, the own one last')
+end
 assert(Movie.LIFT>Movie.LAND+Fall.OPEN,'the open pod stands before the black goes')
 local black=Movie.black
 assert(black(-1)==1 and black(0)==1 and black(0.29)==1 and black(0.6)==0 and black(5)==0)

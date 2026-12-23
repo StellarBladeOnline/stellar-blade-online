@@ -102,8 +102,8 @@ assert(f.made[1].look==Pods.CLOSED and f.made[2].look==Pods.OPEN and f.made[3].l
 local trail,hit=own.fx[1],own.fx[3]
 assert(trail.name=='NS_A_Dropshuttle_Thruster_Far' and trail.z==526 and trail.pitch==90 and hit.name=='NS_A_PodCollision')
 go(0.1); assert(first.shown and first.fx[1].on and first.moves==1 and not own.shown and not trail.on,'each at its start')
-go(2.1); assert(own.shown and trail.on and not hit.on and own.at.Z>Fall.PODS[1].at.Z+20000)
-go(3); assert(first.at.Z==Fall.PODS[2].at.Z and first.fx[3].on and not first.fx[1].on,'down: the hit, no trail')
+go(0.9); assert(own.shown and trail.on and not hit.on and own.at.Z>Fall.PODS[1].at.Z+20000)
+go(4.2); assert(first.at.Z==Fall.PODS[2].at.Z and first.fx[3].on and not first.fx[1].on,'down: the hit, no trail')
 local moves=first.moves
 go(4.9); assert(first.moves==moves,'one that stands is not moved'); assert(own.shown and not open.shown)
 go(5); assert(own.at.X==Fall.PODS[1].at.X and hit.on and not trail.on and own.shown and not open.shown)

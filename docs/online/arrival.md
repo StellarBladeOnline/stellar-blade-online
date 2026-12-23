@@ -42,8 +42,8 @@ It plays once a character, by the mark. Only this player sees it. The world runs
 | 37 to 40 | 8 | Captain Nova with the raid terminal | |
 | 40 to 45 | 9 | From the gate bridge to the square at the end of the long bridge | |
 | 45 to 51 | 10 | Up to the crack in the rock | The splash from second 47 to 51 |
-| 51 to 54 | 11 | The gate side | The pods start to fall at second 51 |
-| 54 to 57 | 12 | The own pod hits the road | It is black from the hit at second 56 on. EVE is put at her landing then |
+| 51 to 54.4 | 11 | Down the rock, Xion below | The pods start to fall at second 51 and shoot past the camera |
+| 54.4 to 57 | 12 | The own pod hits the road | It is black from the hit at second 56 on. EVE is put at her landing then |
 | 57 to 60 | 13 | The open pod with EVE before it, then the view over her shoulder | From second 58.8 on the view blends to her own camera |
 
 - **Black.** Between two shots at different places the picture goes dark for 0.2 s, stays black for 0.3 s and comes
@@ -183,10 +183,10 @@ first to see them. `sbo arrival pods clear` takes them away. Only this player se
 fall at second 51.
 
 - **Path.** The sky over Xion is only a narrow crack in the rock. Each pod falls along the same line from the crack to
-  its own place: 400 m, seen from below at yaw -5 and pitch 40, in 3 s. In the last 0.4 s it turns upright. The line was
-  reckoned from the picture of shot 11.
-- **Times.** The first three pods start at 0, 0.5 and 1 s. The own pod starts at 2 s and lands at 5 s. 0.3 s later an
-  open pod stands in its place.
+  its own place: 460 m, seen from below at yaw -5 and pitch 40, in 4.2 s. In the last 0.4 s it turns upright. The camera
+  of shot 11 goes down beside the line, slower than the pods, so change both together.
+- **Times.** The first three pods start at 0, 0.25 and 0.5 s. The own pod starts at 0.8 s and lands at 5 s. 0.3 s later
+  an open pod stands in its place.
 - **Numbers.** The line, the times and the four places are in `pods/fall.lua`, nowhere else.
 - **Models.** SB's burnt pods, `DropPod_Static` and `DropPod_Open_Static`. The trail, the fire and the hit on the
   ground are SB's effects for its own pods. The pods have no collision.

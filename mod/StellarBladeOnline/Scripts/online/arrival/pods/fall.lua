@@ -4,12 +4,12 @@
 -- online/arrival/pods/fall.lua: the fall of the four arrival pods onto the gate road of SBO Xion, no engine call. All
 -- its numbers are here: cm, degrees and seconds after the first pod starts.
 -- The sky over Xion is only a narrow crack in the rock. Each pod comes along the same line, down from the crack to its
--- own place: seen from a place, the crack lies at YAW and PITCH. That is where the camera of shot 11 sees its lower,
--- wide part (movie/shots.lua). The line was reckoned from that picture. No pod was seen on it yet. If rock covers a pod,
--- turn the line along the crack: it runs from yaw -5, pitch 40 to yaw -29, pitch 61.
+-- own place: seen from a place, the crack's lower, wide part lies at YAW and PITCH. The line is in free air over its
+-- whole length (seen in the game on 22 December 2026). The camera of shot 11 goes down beside it (movie/shots.lua):
+-- change both together.
 local Fall={YAW=-5,PITCH=40,
-    FAR=40000, -- The length of the line.
-    TIME=3, -- One pod's fall, at one speed.
+    FAR=46000, -- The length of the line.
+    TIME=4.2, -- One pod's fall, at one speed.
     UPRIGHT=0.4, -- The last part of it: the pod turns from its line to upright.
     OPEN=0.3, -- After the own pod's landing: it is open. In the movie the picture is black then.
     REST=8} -- After the last landing: the time its effects have to end.
@@ -17,12 +17,12 @@ local Fall={YAW=-5,PITCH=40,
 -- meshes, build 26123051). The ground was reckoned from SB's navigation mesh, less the 17 cm it lies too high where EVE
 -- stood at the landing (22 December 2026). Each foot is 10 cm in the ground. Look at them in the game.
 -- yaw: its open side is the mesh's +Y. The own pod (opens) faces the gate bridge.
--- start: in the movie the first is shot 11's first moment. The own pod lands at 5 s, in shot 12.
+-- start: in the movie the first is shot 11's first moment. The pods land in shot 12, the own one last, at 5 s.
 Fall.PODS={
-    {at={X=-18600,Y=17725,Z=504},yaw=-126,start=2,opens=true},
+    {at={X=-18600,Y=17725,Z=504},yaw=-126,start=0.8,opens=true},
     {at={X=-19040,Y=17680,Z=548},yaw=20,start=0},
-    {at={X=-19520,Y=18220,Z=553},yaw=140,start=0.5},
-    {at={X=-20600,Y=18220,Z=669},yaw=75,start=1},
+    {at={X=-19520,Y=18220,Z=553},yaw=140,start=0.25},
+    {at={X=-20600,Y=18220,Z=669},yaw=75,start=0.5},
 }
 Fall.OVER=0 -- When the last landing has had its REST.
 for _,p in ipairs(Fall.PODS) do Fall.OVER=math.max(Fall.OVER,p.start+Fall.TIME+Fall.REST) end
