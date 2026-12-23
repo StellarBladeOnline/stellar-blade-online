@@ -9,7 +9,7 @@ local value,said=400,{}
 local pc={}
 local hold=Targets.new({unreal={controller=function() return pc end,find=function(p)
     assert(p=='/Script/Engine.Default__KismetSystemLibrary')
-    return {GetConsoleVariableIntValue=function(_,n) assert(n==Targets.NAME) return value end,
+    return {GetConsoleVariableIntValue=function(_,n) assert(n=='r.RenderTargetPoolMin') return value end,
         ExecuteConsoleCommand=function(_,_,line,who)
             assert(who==pc) said[#said+1]=line value=tonumber(line:match('^r%.RenderTargetPoolMin (%d+)$'))
         end}

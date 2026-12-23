@@ -166,15 +166,20 @@ FIRE = "U.find('/Script/SB.Default__SBBlueprintLibrary'):CreateSBZoneEvent(kind,
 # Zone events run directly (bypassing CreateSBZoneEvent's guard), table wipes, the console, anything matchmaking.
 CALL = re.compile(r'[:.]\s*(RunZoneEvent|NotifyClientRunEvent|EnterZone|ServerRequest_EnterZone|RemoveRow|EmptyTable|'
                   r"SetRemainTime|ExecuteConsoleCommand|\w*RunEvent\w*|\w*[Mm]atch[Mm]ak\w*)\s*[('{]")
-# The two console calls, one line each in one file: online/photo/wiring.lua's photo pause sets
+# The three console calls, one line each in one file: online/photo/wiring.lua's photo pause sets
 # SB.PhotoMode.PauseMethod (a constant assigned once) to 0 or 1; world/maps/outlands/engine.lua's sbo outlands clouds
-# sets r.VolumetricCloud (a constant assigned once) to 1 or 0, the value forced to one of them on the call line.
+# sets r.VolumetricCloud (a constant assigned once) to 1 or 0, the value forced to one of them on the call line;
+# online/arrival/movie/targets.lua sets r.RenderTargetPoolMin (a constant assigned once) to a whole number, which
+# math.floor on the call line makes sure of.
 PAUSE = "local PAUSE_METHOD='SB.PhotoMode.PauseMethod'"
 CONSOLE = "library:ExecuteConsoleCommand(pc,PAUSE_METHOD..' '..want,pc)"  # The whole line.
 CLOUDS = "local CLOUDS='r.VolumetricCloud'"
 CLOUDS_CALL = "library:ExecuteConsoleCommand(pc,CLOUDS..' '..(value==1 and 1 or 0),pc)"  # The whole line.
+POOL = "local POOL='r.RenderTargetPoolMin'"
+POOL_CALL = "library:ExecuteConsoleCommand(pc,POOL..' '..math.floor(value),pc)"  # The whole line.
 CONSOLES = {'online/photo/wiring.lua': (PAUSE, 'PAUSE_METHOD', CONSOLE),
-            'world/maps/outlands/engine.lua': (CLOUDS, 'CLOUDS', CLOUDS_CALL)}
+            'world/maps/outlands/engine.lua': (CLOUDS, 'CLOUDS', CLOUDS_CALL),
+            'online/arrival/movie/targets.lua': (POOL, 'POOL', POOL_CALL)}
 NAMES = ('Develop_NetworkPlay', 'DED10_ZoneE_13')  # The network-play option and the vanilla matchmaking rows.
 ADD_ROW = re.compile(r"[:.]\s*AddRow\s*[('{]")
 # StartMatchMaking, RequestMatchRequest, RunEvent, RunZoneEvent and the CreateSBZoneEvent job, as image offsets.
@@ -348,6 +353,9 @@ PHOTO = f'{PAUSE}\n    {CONSOLE}\n'
 assert scan_of({**CLEAN, P: PHOTO}) == [], scan_of({**CLEAN, P: PHOTO})
 CLOUD_SITE = OUTLANDS_ENGINE + f'{CLOUDS}\n    {CLOUDS_CALL}\n'
 assert scan_of({**CLEAN, OE: CLOUD_SITE}) == [], scan_of({**CLEAN, OE: CLOUD_SITE})
+AT = f'{SCRIPTS}/online/arrival/movie/targets.lua'
+POOL_SITE = f'{POOL}\n    {POOL_CALL}\n'
+assert scan_of({**CLEAN, AT: POOL_SITE}) == [], scan_of({**CLEAN, AT: POOL_SITE})
 
 calls = ['x:RunZoneEvent(1)', 'x.NotifyClientRunEvent(1)', 'x:EnterZone(1)', 'x:RemoveRow(n)', 'x . EmptyTable ()',
          'x:\n  SetRemainTime\n(0)', "x:ExecuteConsoleCommand('a')", 'w:RunEvent_StartMatchMaking()',
@@ -413,6 +421,12 @@ PLANTS = [({'L1'}, {N: NIGHTOP.replace("    assert(NightOp.allowed(kind,name),'z
           ({'L2'}, {OE: CLOUD_SITE.replace('(value==1 and 1 or 0)', 'value')}),
           ({'L2'}, {OE: OUTLANDS_ENGINE + PHOTO}),
           ({'L2'}, {P: f'{CLOUDS}\n    {CLOUDS_CALL}\n'}),
+          ({'L2'}, {AT: POOL_SITE + POOL_CALL + '\n'}),
+          ({'L2'}, {AT: POOL_SITE.replace('r.RenderTargetPoolMin', 'open x')}),
+          ({'L2'}, {AT: POOL_SITE + "POOL='exit'\n"}),
+          ({'L2'}, {AT: POOL_SITE.replace('math.floor(value)', 'value')}),
+          ({'L2'}, {M: POOL_SITE}),
+          ({'L2'}, {AT: PHOTO}),
           ({'L3'}, {M: '-- Develop_NetworkPlay\n'}),
           *[({'L3'}, {N: NIGHTOP + f"local row='DED10_ZoneE_13{i}'\n"}) for i in (6, 7, 8)],
           ({'L4'}, {N: NIGHTOP.replace('-- AddRow\n', 'dt: AddRow (B,row)\n')}),
