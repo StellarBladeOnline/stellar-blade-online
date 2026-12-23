@@ -4,32 +4,47 @@
 -- online/arrival/movie/acts.lua: what the people of the city do in their cuts (shots.lua), so nobody only stands there.
 -- Each act starts a moment before its cut: the person moves when the picture comes. The bodies and the clips are
 -- their modules' own, reached by o.act. Someone who is not there, or whose module is off, stands as before.
+local Shots=require('online.arrival.movie.shots')
 local Acts={LATE=1} -- s after its time that an act is still worth its start.
--- Second, who, the name of the act in that person's module.
+-- Second, who, the name of the act in that person's module. Or a turn: the way the person faces from then on, for a
+-- cut to them or away from them only.
 Acts.CUES={
-    {13.5,'lily','amazed'},{39.4,'lily','joy'},
-    {19,'kasim','proud'},{43.9,'kasim','laugh'},
-    {21.6,'aria','reach'},{41.5,'aria','no'},{45.7,'aria','resolve'},
-    {25.4,'kaya','laugh'},{44.4,'kaya','clap'},
-    {29.2,'adam','look'},{44.9,'adam','laugh'},
-    {32,'nova','praise'},{43.4,'nova','clap'},{46.1,'nova','wave'},
+    {13.6,'lily','joy'},{34.4,'lily','up'},{36.04,'lily',turn=Shots.TO_SKY},{39.3,'lily','up'},{42.8,'lily','up'},
+    {19,'kasim','proud'},
+    {21.6,'aria','reach'},{40.6,'aria','up'},{43.8,'aria','up'},
+    {25.4,'kaya','laugh'},{41.6,'kaya','think'},
+    {29.2,'adam','talk'},{42.2,'adam','look'},{45.6,'adam','surprise'},
 }
 table.sort(Acts.CUES,function(a,b) return a[1]<b[1] end)
--- act(who,name): the person does it.
-function Acts.new(act)
+-- act(who,name): the person does it. turn(who,yaw): faces that way, nil: as the module stands them.
+function Acts.new(act,turn)
     local self={}
     local at=1
-    -- The movie starts at its second from.
+    local turned={}
+    -- The movie starts at its second from. Who has turned before it stands turned.
     function self.play(from)
         at=1
-        while Acts.CUES[at] and Acts.CUES[at][1]+Acts.LATE<from do at=at+1 end
+        while Acts.CUES[at] and Acts.CUES[at][1]+Acts.LATE<from do
+            local c=Acts.CUES[at]
+            at=at+1
+            if c.turn then turned[c[2]]=true turn(c[2],c.turn) end
+        end
     end
     -- Each frame of the movie, t its second.
     function self.frame(t)
         local c=Acts.CUES[at]
         if not c or t<c[1] then return end
         at=at+1 -- First: one that raises is not tried again.
-        act(c[2],c[3])
+        if c.turn then
+            turned[c[2]]=true
+            turn(c[2],c.turn)
+        else act(c[2],c[3]) end
+    end
+    -- Everyone as they stood before.
+    function self.stop()
+        local list=turned
+        turned={}
+        for who in pairs(list) do turn(who,nil) end
     end
     return self
 end

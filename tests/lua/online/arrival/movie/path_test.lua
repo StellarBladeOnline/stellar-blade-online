@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/arrival/movie/path.lua and shots.lua: a cut's way at one speed, the next cut, a held end, the punch, the kick,
--- the beat, the shake, the three kinds of focus. Then the film: its cuts, the jumps for a cut's last second, the faces,
+-- the beat, the shake, the way from a stand to a stand, the three kinds of focus. Then the film: its cuts, the jumps for a cut's last second, the faces,
 -- a few pictures as they were filmed and never more than three kicks of light in one second.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Path=require('online.arrival.movie.path')
@@ -28,12 +28,16 @@ at,rot,fov,post=Path.at(cut,2); near(fov,66); near(post.AutoExposureBias,3.5)
 at,rot,fov,post=Path.at(cut,2.1); assert(fov<66 and fov>60 and post.AutoExposureBias<3.5 and post.AutoExposureBias>1.5)
 at,rot,fov,post=Path.at(cut,2.6); near(fov,60*(1+0.1*math.exp(-5.4)),'no jump of the view as it dies away')
 at,rot,fov,post=Path.at(cut,3); assert(fov==60 and post.AutoExposureBias==1.5,'gone, so nothing is written any more')
--- the beat, only with a look: every 2 s from 10 on, every second from 26 on, every half from 40 on
-local film={{t=0,from=point(0,0,60),to=point(0,0,60),look=L},ends=60}
+-- the beat, only with a look: at each hit of the music in the list, harder from 26 on
+local film={{t=0,from=point(0,0,60),to=point(0,0,60),look=L},ends=60,beats={10,12,27,40.5}}
 local function fringe(t) local _,_,w,p=Path.at(film,t) return p.SceneFringeIntensity,w end
-assert(fringe(8)==2 and fringe(10)==6 and fringe(11)==2 and fringe(12)==6 and fringe(27)==9 and fringe(39.5)<2.1
-    and fringe(40.5)==9 and fringe(10.6)==2)
+assert(fringe(8)==2 and fringe(10)==6 and fringe(11)==2 and fringe(12)==6 and fringe(27)==7 and fringe(39.5)<2.1
+    and fringe(40.5)==7 and fringe(10.6)==2)
 near(select(2,fringe(10)),58.8); assert(fringe(10.4)==2 and fringe(10.38)>2.1,'the beat ends as filmed')
+film.beats=nil; assert(fringe(10)==2,'no list, no beat'); film.beats={10}
+-- ease: from a stand to a stand, the middle as at one speed
+local eased={{t=0,from=point(0,0,60),to=point(100,0,60),ease=true},ends=4}
+near(Path.at(eased,2).X,50); assert(Path.at(eased,0.4).X<4 and Path.at(eased,3.6).X>96); near(Path.at(eased,4).X,100)
 -- a hand holds the camera, a hard shake from 0.5 on
 local function moved(shake,t)
     local _,r=Path.at({{t=0,from=point(0,0,60),to=point(0,0,60),shake=shake},ends=60},t)
@@ -46,8 +50,8 @@ for t=0,5,0.01 do
 end
 assert(soft>0.2 and soft<=0.6 and rough>1.5 and tilt>1)
 -- the focus: on a face, pulled from near to far, everything sharp
-local face={{t=0,from=point(0,0,60,60),to=point(0,0,60,40),look=L},ends=2}
-post=select(4,Path.at(face,1)); assert(post.DepthOfFieldFocalDistance==50 and post.DepthOfFieldFstop==1.6)
+local face={{t=0,from=point(0,0,60,90),to=point(0,0,60,70),look=L},ends=2}
+post=select(4,Path.at(face,1)); assert(post.DepthOfFieldFocalDistance==80 and post.DepthOfFieldFstop==1.6)
 assert(post.DepthOfFieldSensorWidth==36); face[1].from.focus=43; assert(select(4,Path.at(face,1)).DepthOfFieldFstop==5)
 film[1].rack=true
 local function focus(t) local p=select(4,Path.at(film,t)) return p.DepthOfFieldFocalDistance,p.DepthOfFieldFstop end
@@ -56,16 +60,16 @@ assert(focus(0.6)==0 and select(2,focus(0.6))==22); film[1].rack=nil; assert(foc
 
 -- the film
 local CUTS=Shots.CUTS
-assert(#CUTS==56 and CUTS[1].t==0 and CUTS.ends==65.4)
+assert(#CUTS==41 and CUTS[1].t==0 and CUTS.ends==73.5)
 local LOOKED={}
 for i,c in ipairs(CUTS) do
     local to=CUTS[i+1] and CUTS[i+1].t or CUTS.ends
     assert(to>c.t,'cut '..i)
     LOOKED[c.look or 'none']=true
-    assert((c.look==nil)==(c.t>=57),'cut '..i..': a look until EVE is there')
+    assert((c.look==nil)==(c.t>=56),'cut '..i..': a look until EVE is there')
     for _,p in ipairs({c.from,c.to}) do
         for k=1,8 do assert(type(p[k])=='number' and p[k]==p[k],'cut '..i..', number '..k) end
-        assert(p[6]>=15 and p[6]<=125 and p[7]>=0.8 and p[7]<=2.8,'cut '..i)
+        assert(p[6]>=15 and p[6]<=125 and p[7]>=0.6 and p[7]<=2.8,'cut '..i)
     end
     assert(math.abs(c.to[5]-c.from[5])<90 and (c.from.focus==nil)==(c.to.focus==nil),'cut '..i..' turns the short way')
 end
@@ -78,11 +82,18 @@ for _,c in ipairs(CUTS) do
 end
 -- a jump: the last second of a cut closer and tilted to the other side, from where the camera is
 local function find(t) for i,c in ipairs(CUTS) do if c.t==t then return c,CUTS[i+1] end end end
-local a,b=find(10)
-assert(b.t==11 and a.look==b.look and a.rack and not b.rack and b.kick==0.4 and b.from[1]==a.to[1] and b.from[2]==a.to[2])
-near(b.from[6],a.to[6]*0.55); near(b.to[6],55*0.55*0.94); near(b.from[8],-(a.to[8]+4)); near(a.to[2],300)
-a,b=find(19.5); assert(b.t==20.5); near(b.from[6],a.to[6]*0.68); near(b.from.focus,a.to.focus)
-for _,t in ipairs({0,4,7,40,54.9}) do a,b=find(t) assert(b.kick~=0.4,'no jump in the cut of '..t) end
+local a,b=find(21)
+assert(b.t==22 and a.look==b.look and a.rack and not b.rack and b.kick==0.4 and b.from[1]==a.to[1] and b.from[2]==a.to[2])
+near(b.from[6],a.to[6]*0.55); near(b.to[6],58*0.55*0.94); near(b.from[8],-(a.to[8]+4)); near(a.to[2],9400-1100*2/3)
+a,b=find(16.05); assert(math.abs(b.t-17.07)<1e-6 and b.kick==0.4)
+for _,t in ipairs({0,4,7,19.5,36.06,54.87}) do a,b=find(t) assert(b.kick~=0.4,'no jump in the cut of '..t) end
+-- the cuts are on hits of the music, from its beat on
+for _,c in ipairs(CUTS) do
+    local on=c.t<14 or c.t>56
+    for _,t in ipairs(CUTS.beats) do on=on or math.abs(c.t-t)<0.01 end
+    if c.t>=36 and c.t~=39.45 and c.t~=47 and c.t~=54.87 then assert(on,'cut at '..c.t) end
+end
+for i=2,#CUTS.beats do assert(CUTS.beats[i]>CUTS.beats[i-1]) end
 -- a face: far cm before it, up over the eyes, looked at
 for name,h in pairs(Shots.HEADS) do
     local p=Shots.face(name,50,20,3,40,1)
@@ -93,21 +104,28 @@ for name,h in pairs(Shots.HEADS) do
     near(p[1]+50*math.cos(yaw),eye[1],name); near(p[2]+50*math.sin(yaw),eye[2]); near(p[4],math.deg(math.atan(-3,50)))
     assert(p[5]>=-180 and p[5]<180)
 end
--- pictures of the film of 22 December 2026, reckoned by its prototype, those of people and of the
--- hits as they are since the day after: second, place, turn, field of view, light
+-- someone who has turned: the camera is before the face as it looks now
+local turned=Shots.face('lily',50,0,0,40,1,0,Shots.TO_SKY)
+assert(turned[1]>Shots.HEADS.lily[1]+50); near(turned[5],Shots.TO_SKY-180)
+-- pictures of the film of 23 December 2026 as it was seen in the game: second, place, turn, field of view, light
 for _,s in ipairs({
     {2.5,6000562.5,974.3,7150475.0,-21.821,241.814,0.000,56.88,1.600},
-    {8,-15666.7,15666.7,18666.7,-60.691,-36.585,4.667,50.00,2.000},
-    {15.3,-13471.0,13177.2,261.6,6.287,-33.192,-3.650,29.15,1.311},
-    {20.7,-4329.9,2675.1,276.2,4.994,106.296,-3.200,30.14,1.236},
-    {34,-12583.3,18893.9,137.0,5.494,36.520,-3.333,34.07,1.600},
-    {40.25,-13429.6,13163.3,271.0,1.908,-43.591,0.000,35.87,1.450},
-    {44.6,-4316.1,2720.8,283.0,2.809,122.406,-7.698,43.78,1.561},
-    {48,6000300.0,519.6,7150525.0,-20.920,240.815,-0.143,66.64,1.500},
-    {51.7,5999306.3,198.4,7150241.7,-25.263,266.060,-0.478,67.14,1.301},
-    {53,6000000.0,0.0,7150200.0,-69.313,237.294,23.186,114.50,1.846},
-    {54,-6531.5,16167.2,11489.3,-38.481,170.858,-2.531,78.05,1.801},
-    {55.5,-17771.4,17138.6,612.9,7.375,140.749,0.168,64.92,1.800},
+    {8,-15666.7,15666.7,18666.7,-60.683,-36.612,4.667,50.00,2.000},
+    {15,-13552.8,13263.9,252.3,5.014,-38.395,0.000,47.22,1.354},
+    {17.5,-11934.7,13962.9,283.1,8.695,-110.492,-3.140,30.30,2.002},
+    {20.5,-4329.3,2605.7,208.7,21.731,101.921,0.000,48.00,1.200},
+    {23.3,-12304.7,18548.0,145.5,2.916,-28.310,0.000,42.00,0.900},
+    {33.3,-10974.0,9853.0,60.0,25.162,19.468,0.000,63.87,1.000},
+    {37.8,-13520.4,13135.8,245.5,27.398,13.478,0.000,59.78,0.840},
+    {40,-13343.3,13130.1,276.0,-5.014,-159.337,0.000,29.01,1.200},
+    {42.7,-8048.9,1346.7,5175.6,23.864,57.656,-4.533,67.62,1.000},
+    {46.7,-13349.7,13124.3,275.0,-4.276,-166.421,-6.000,24.61,1.300},
+    {48,6000304.9,528.1,7150524.4,-20.884,240.815,-0.143,67.70,1.500},
+    {51.7,5999314.1,212.0,7150246.9,-25.054,265.850,-1.735,67.70,1.300},
+    {53,6000000.0,0.0,7150200.0,-69.644,237.294,24.982,116.69,1.881},
+    {54,-6779.6,16188.9,11280.4,-38.356,170.733,-2.156,77.32,1.800},
+    {54.6,-12089.1,18560.8,111.5,21.724,186.640,0.321,95.89,1.615},
+    {55.5,-17816.1,17177.3,608.4,5.728,141.734,0.138,63.77,1.800},
 }) do
     at,rot,fov,post=Path.at(CUTS,s[1])
     near(at.X,s[2],'at '..s[1],0.5); near(at.Y,s[3],nil,0.5); near(at.Z,s[4],nil,0.5); near(rot.Pitch,s[5],nil,0.01)
@@ -125,5 +143,6 @@ local function jolt(t) -- The most it moves the view within 0.3 s.
     end
     return most
 end
-assert(jolt(54.8)==0 and jolt(55.2)>1 and jolt(56)>2*jolt(55.2) and jolt(56.58)<jolt(56)/3,jolt(56.58))
+assert(jolt(54.8)==0 and jolt(55.15)>1 and jolt(55.61)>1)
+local own=CUTS.hits[1]; assert(own[1]==56.03 and own[2]>2*CUTS.hits[2][2],'the own pod, on the last frame before the black')
 print('arrival_path_test ok')

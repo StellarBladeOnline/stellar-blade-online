@@ -15,23 +15,24 @@
 -- one is a map change, a Lua reload or sbo off: all is given back, EVE stays, the try stays on the disk, so the
 -- movie is due at the next login.
 local Shots=require('online.arrival.movie.shots')
-local Movie={PLACE=7.3,SPLASH=47,LAND=56.9,RETURN=57.8,LIFT=60,GIVE=64,END=Shots.CUTS.ends, -- s of the movie.
-    FADE=0.8,DIP=3, -- s: the picture comes out of the first black, and out of the landing's.
+local Movie={PLACE=7.3,SPLASH=47,LAND=56.05,RETURN=58.6,LIFT=61,GIVE=71.5,END=Shots.CUTS.ends, -- s of the movie.
+    FADE=0.8,DIP=9.5, -- s: the picture comes out of the first black, and out of the landing's.
     DARK=0.3, -- s: after a skip it stays black this long at least and comes back over the same.
     ARRIVE=4,LATE=40, -- 250 ms passes: before the start, then until it goes on without what is not there.
     LOAD=10, -- s: the longest wait for the pods, for Earth and for the view.
     VISIT=3, -- Frames.
     QUICK=0.05,STEADY=10,SETTLE=4, -- A quick frame's s, how many in a row, and the longest wait for them in s.
     ROAD=1.5} -- s: the longest wait for the open pod after a skip.
--- The black over the picture at second t, 0 to 1: at the start and over the landing. Every other cut is open. The
--- title is back on the landing's black from RETURN on, with the music's third part, and goes while the picture comes.
+-- The black over the picture at second t, 0 to 1: at the start and over the landing. Every other cut is open. LAND
+-- is the hardest hit of the music (measured on the wave), which rings out over the black. From RETURN on, as the
+-- music's third part swells, the title puts itself together again. The picture crawls out of the black behind it.
 function Movie.black(t)
     if t<Movie.LAND then return math.max(0,math.min(1,1-t/Movie.FADE)) end
     local left=1-math.max(0,math.min(1,(t-Movie.LIFT)/Movie.DIP))
     return left*left*(3-2*left)
 end
 -- o: mark (mark.lua's), camera (camera.lua's), music (music.lua's), pods (pods/pods.lua's), space (space.lua's),
--- landing (landing.lua's), acts (acts.lua's), night(on) the city held at night or let go, city(on) its blocks held or let
+-- landing (landing.lua's), acts (acts.lua's), faces (faces.lua's), night(on) the city held at night or let go, city(on) its blocks held or let
 -- go, targets(on) the engine's render targets kept or not, screen() (ui/screen.lua's or nil while the UI is not up),
 -- stands() whether an open pod is on the road, lifted() SB's loading screen is gone, free() no other screen and no menu
 -- is open, log(m), now() in s.
@@ -58,6 +59,8 @@ function Movie.new(o)
         part(o.targets,on)
     end
     local function strike() -- What only the picture needs: Earth gone, the city let go.
+        part(o.acts.stop)
+        part(o.faces.stop)
         part(o.space.clear)
         hold(false)
     end
@@ -113,6 +116,7 @@ function Movie.new(o)
         if o.pods.is_on() then o.pods.play(from) end
         part(o.music.play,from)
         part(o.acts.play,from)
+        part(o.faces.play,from)
     end
     local function visit() -- The next cut's view, after the last one Earth's again.
         settle.n=settle.n+1
@@ -137,7 +141,10 @@ function Movie.new(o)
         if settle then look()
         elseif phase=='play' then
             if not given and not o.camera.is_on() then lost='the view went to something else' return end
-            if t<Movie.LAND then part(o.acts.frame,t) end
+            if t<Movie.LAND then
+                part(o.acts.frame,t)
+                part(o.faces.frame,t)
+            end
             if t>=Movie.LAND and not landed then land() end
             if t>=Movie.GIVE and not given then
                 given=true

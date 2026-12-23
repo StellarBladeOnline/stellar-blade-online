@@ -5,7 +5,7 @@
 -- cuts in the order of their times (movie/shots.lua). A cut lasts until the next one, the last one until the list's
 -- ends: {t=, from=, to=, look=, shake=, punch=, kick=, rack=}. from and to are points {x, y, z, pitch, yaw, field of
 -- view, light, roll, focus=}: cm, degrees, stops of exposure, cm to what is sharp. The camera goes from one to the other
--- at one speed.
+-- at one speed, with ease= from a stand to a stand. The list's beats= are the seconds of the music's hits.
 local Path={}
 -- A blow that dies away e s after it, from 1. It ends at 0, so nothing is written for it any more. A higher end shows as
 -- a small jump of the view.
@@ -17,11 +17,12 @@ end
 local function wave(t,k,a,b,far) return math.sin(t*2*math.pi*a+k)*0.6+math.sin(t*2*math.pi*b+k*far)*0.4 end
 local function slow(t,k) return wave(t,k,0.43,1.1,1.9) end
 local function hard(t,k) return wave(t,k,7.3,11.9,2.7) end
--- The music's beat as the picture shows it: every 2 s, every second from 26 on, every half second from 40 on.
-local FIRST_BEAT=10
-local function beat(t)
-    if t<FIRST_BEAT then return 0 end
-    local v=fade(t%(t<26 and 2 or t<40 and 1 or 0.5),9)
+-- The music's beat as the picture shows it, from the last hit on.
+local function beat(beats,t)
+    local i=beats and #beats or 0
+    while i>0 and beats[i]>t do i=i-1 end
+    if i==0 then return 0 end
+    local v=fade(t-beats[i],9)
     return v<0.03 and 0 or v -- As filmed.
 end
 -- The place, the turn, the field of view and the FPostProcessSettings fields by name at second t. held: at a cut's
@@ -33,20 +34,21 @@ function Path.at(cuts,t,held)
     local a,b,look=c.from,c.to,c.look
     local e=math.max(0,t-c.t)
     local p=math.min(1,e/((cuts[i+1] and cuts[i+1].t or cuts.ends)-c.t))
+    if c.ease then p=p*p*(3-2*p) end
     local function mix(k) return a[k]+(b[k]-a[k])*p end
     local shake=c.shake or 0
     local hand,rough=math.min(1,shake*3),shake>=0.5 and shake or 0
     local blow=0 -- The pods' hits shake the camera, each less than a second.
     for _,hit in ipairs(look and cuts.hits or {}) do if t>=hit[1] then blow=blow+hit[2]*fade(t-hit[1],5) end end
     rough=rough+blow
-    local pulse=look and beat(t) or 0
+    local pulse=look and beat(cuts.beats,t) or 0
     local post={AutoExposureBias=mix(7)+(c.kick or 0)*fade(e,12)}
     if look then
         for field,v in pairs(look) do post[field]=v end
-        post.SceneFringeIntensity=look.SceneFringeIntensity+pulse*(t<26 and 4 or 7)
+        post.SceneFringeIntensity=look.SceneFringeIntensity+pulse*(t<26 and 4 or 5)
         if a.focus then
             post.DepthOfFieldFocalDistance=mix('focus')
-            post.DepthOfFieldFstop=a.focus<44 and 5 or 1.6
+            post.DepthOfFieldFstop=a.focus<70 and 5 or 1.6
             post.DepthOfFieldSensorWidth=36
         elseif c.rack and e<0.6 then -- The focus pulled from near to far.
             local k=e/0.6

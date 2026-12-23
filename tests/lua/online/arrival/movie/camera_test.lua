@@ -145,15 +145,15 @@ ok,why=arrival('shot','4'); assert(not ok and why=='EVE is not in SBO Xion',why)
 bt.me.map='/game/sbo_world/xion_p'
 for _,n in ipairs({'0','57','1.5','x'}) do
     ok,why=arrival('shot',n)
-    assert(not ok and why=='Use: sbo arrival [status|play [<second>]|skip|shot <1-56>|shot off|screen|pods [clear]|land]',why)
+    assert(not ok and why=='Use: sbo arrival [status|play [<second>]|skip|shot <1-41>|shot off|screen|pods [clear]|land]',why)
 end
 assert(not arrival('shot') and not arrival('shot','1','x') and not made.on)
 assert(M.open_screen()==nil)
 ok,why=arrival('shot','4')
-assert(ok and why=='arrival: shot 4, second 10 to 11, then held until sbo arrival shot off',why)
-assert(made.points==Shots.CUTS and made.from==10 and made.hold==11 and space.on=='shown' and M.open_screen()==M.arrival,'a shot counts as an open screen')
+assert(ok and why=='arrival: shot 4, second 10 to 12, then held until sbo arrival shot off',why)
+assert(made.points==Shots.CUTS and made.from==10 and made.hold==12 and space.on=='shown' and M.open_screen()==M.arrival,'a shot counts as an open screen')
 M.open_screen().nav('back'); M.open_screen().nav('select'); assert(made.on,'a key does not end it')
-assert(arrival('shot','56') and made.from==63 and made.hold==65.4,'from one shot to the next')
+assert(arrival('shot','41') and made.from==66.83 and made.hold==73.5,'from one shot to the next')
 local frames,ticks=made.frames,made.ticks
 loops[1].f(); quarter()
 assert(made.frames==frames+1 and made.ticks>ticks and made.on,'the frame loop and the 250 ms pass run it')

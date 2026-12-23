@@ -72,28 +72,34 @@ filmed(at[1],648.96,786.17,2692.40,337.86,0); filmed(at[5],668.96,788.17,2692.40
 at=Motion.at(3.8)
 filmed(at.back[7],-980.95,545.21,520.51,808.29,-4.66); filmed(at.back[18],4236.81,462.53,585.01,1005.09,-5.18)
 near(at.back[7].a,0.524); near(at.online[6].x,2934.80); near(at.online[6].y,1388.38); near(at.online[6].a,0.238)
-print('arrival title motion_test ok')
 
--- its return: on at the third try and no more flashes, whole until AWAY, then less and less of it, nothing at BACK
+-- its return: it builds up out of the dark letter by letter, whole at BUILT and until AWAY, then less and less of it
 local function bright(t) -- The white halves and letters, by opacity and width.
     local q,sum=Motion.back(t),0
     for i,r in ipairs(q.back) do if i>=5 then sum=sum+r.a*(i<=6 and r.w/2 or r.w) end end
     return sum/2574
 end
-local flashes,was=0,false
-for i=0,99 do local on=bright(i/100)>0.5 if on and not was then flashes=flashes+1 end was=on end
-assert(flashes==3,flashes)
-for i=42,219 do assert(bright(i/100)>0.9,i) end
+local function mean(from,to) local sum=0 for k=0,59 do sum=sum+bright(from+(to-from)*k/60)/60 end return sum end
+local quarter,was=Motion.BUILT/4,-1
+for i=0,3 do local m=mean(i*quarter,(i+1)*quarter) assert(m>=was and m<0.75,i..': '..m) was=m end
+assert(bright(0)==0 and mean(0,quarter)<0.02 and was>0.25,'slowly: '..was)
+-- never bright in one frame and dark in the next as a whole: no more than three flashes of half of it in one second
+for s=0,Motion.BUILT,0.5 do
+    local n,on=0,bright(s)>0.5
+    for k=1,60 do local now=bright(s+k/60)>0.5 if now and not on then n=n+1 end on=now end
+    assert(n<=3,n..' flashes from '..s)
+end
+for t=Motion.BUILT+0.01,Motion.AWAY-0.01,0.05 do assert(bright(t)>0.9,t) end
 local third=(Motion.BACK-Motion.AWAY)/3
-local sums={0,0,0}
-for i=0,2 do for k=0,29 do sums[i+1]=sums[i+1]+bright(Motion.AWAY+third*(i+k/30))/30 end end
+local sums={mean(Motion.AWAY,Motion.AWAY+third),mean(Motion.AWAY+third,Motion.BACK-third),mean(Motion.BACK-third,Motion.BACK)}
 assert(sums[1]>sums[2] and sums[2]>sums[3] and sums[1]>0.5 and sums[3]<0.25,table.concat(sums,' '))
 for _,list in pairs(Motion.back(Motion.BACK)) do for _,r in ipairs(list) do assert(r.a<=0.001) end end
-assert(word(Motion.back(1))=='ONLINE')
+assert(word(Motion.back(Motion.BUILT+0.5))=='ONLINE' and word(Motion.back(2))~='ONLINE')
 used=Motion.parts()
-for i=0,500 do
+for i=0,1240 do
     local one=Motion.back(i/100) Motion.at(i/200,used) Motion.back(i/100,used)
     for name,list in pairs(one) do for k,r in ipairs(list) do
         assert(r.a>=0 and r.a<=1,i) assert(r.a==used[name][k].a and (r.a==0 or r.x==used[name][k].x),i)
     end end
 end
+print('arrival title motion_test ok')

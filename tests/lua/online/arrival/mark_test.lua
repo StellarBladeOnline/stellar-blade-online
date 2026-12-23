@@ -73,8 +73,8 @@ M.off_modules['online.tour']='test'
 assert(line():find("mark none (Lily's guide does not answer)",1,true),'online.tour off: '..line())
 M.off_modules['online.tour']=nil
 local ok,l=M.commands.arrival('nope')
-assert(not ok and l=='Use: sbo arrival [status|play [<second>]|skip|shot <1-56>|shot off|screen|pods [clear]|land]',l)
+assert(not ok and l=='Use: sbo arrival [status|play [<second>]|skip|shot <1-41>|shot off|screen|pods [clear]|land]',l)
 ok,l=M.commands.arrival('status','x')
-assert(not ok and l=='Use: sbo arrival [status|play [<second>]|skip|shot <1-56>|shot off|screen|pods [clear]|land]',l)
+assert(not ok and l=='Use: sbo arrival [status|play [<second>]|skip|shot <1-41>|shot off|screen|pods [clear]|land]',l)
 assert(M.arrival.is_open()==false and M.open_screen()~=M.arrival,'no movie by itself')
 print('arrival_mark_test ok')

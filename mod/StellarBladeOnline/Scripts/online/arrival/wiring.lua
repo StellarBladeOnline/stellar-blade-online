@@ -139,10 +139,31 @@ local music=Music.new({log=log,now=os.clock,store=M.link and M.link.store('sbo-a
     talks=function() return M.open_screen()~=nil end, -- Lily's, Aria's and Adam's talks count as screens.
     -- Memories, missions, Survival Protocol and raids leave the city, as a booth's travel does: each is SB's warp.
     ends=function() return warp('busy') and 'a travel or a respawn' or M.chat_guard and M.chat_guard() or nil end})
+local shapes={} -- The engine's names of the faces' shapes, each made once.
+local function shape(name)
+    shapes[name]=shapes[name] or FName(name)
+    return shapes[name]
+end
 -- What the people of the city do in the movie (movie/acts.lua), each through the export of the module that stands them.
 local get=require('main.loader').get
 local residents=get(M,'world.residents','residents_act')
+local resident=get(M,'world.residents','residents_body')
 local own={lily=tour,adam=get(M,'story.adam','adam'),aria=get(M,'fight.classes','classes')}
+-- The body of one of them while it stands: {actor=, face= its face component or nil, yaw= the way it faces}.
+local function body(who)
+    if own[who] then
+        local x=own[who]()
+        return x and x.body()
+    end
+    local of=resident()
+    return of and of(who)
+end
+local faces=require('online.arrival.movie.faces').new({log=log,
+    face=function(who)
+        local b=body(who)
+        return b and b.face
+    end,
+    set=function(face,name,v) face:SetMorphTarget(shape(name),v,true) end})
 local acts=require('online.arrival.movie.acts').new(function(who,name)
     if own[who] then
         local x=own[who]()
@@ -151,6 +172,9 @@ local acts=require('online.arrival.movie.acts').new(function(who,name)
     end
     local act=residents()
     if act then act(who,name) end
+end,function(who,yaw)
+    local b=body(who)
+    if b then b.actor:K2_SetActorRotation({Pitch=0,Yaw=yaw or b.yaw,Roll=0},true) end
 end)
 local Movie=require('online.arrival.movie.movie')
 cinema=Movie.new({log=log,now=os.clock,mark=mark,camera=camera,music=music,pods=pods,
@@ -158,7 +182,7 @@ cinema=Movie.new({log=log,now=os.clock,mark=mark,camera=camera,music=music,pods=
         local d=daynight()
         if d then d.hold(on and NIGHT or nil) end
     end,city=require('online.arrival.movie.city').new({player=player,unreal=unreal}),
-    targets=require('online.arrival.movie.targets').new({unreal=unreal}),acts=acts,
+    targets=require('online.arrival.movie.targets').new({unreal=unreal}),acts=acts,faces=faces,
     screen=function() return screen end,lifted=lifted,
     stands=function() return stand.own() or pods.is_on() end,
     free=function() return free() and not (M.kit.paused() or M.kit.menu_held()) end})

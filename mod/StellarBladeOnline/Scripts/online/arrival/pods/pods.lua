@@ -21,7 +21,7 @@ local MESH,FX='/Game/Art/Character/ETC/Droppod/','/Game/Art/FX/Enviroment/Beach/
 -- and _02). The trail hangs on the pod's top as SB's own BP_FarDropPod has it: 526 cm up, turned by 90 degrees. Its
 -- fixed bounds reach 50 m along its +X. All its emitters and those of the fire are in local space, so they fly with
 -- the pod at any speed.
--- LATE: s from prepare() on. Late pods join the movie where they should be by then. From second 47 on they are its
+-- LATE: s from prepare() on. Late pods join the movie where they should be by then. From second 32 on they are its
 -- picture (movie/shots.lua), so the rest is enough to make them.
 local Pods={LATE=30,CLOSED=named(MESH..'DropPod_Static'),OPEN=named(MESH..'DropPod_Open_Static'),
     FX={ -- z: cm over the pod's origin. hit: it starts at the landing. The others end there.
@@ -202,6 +202,7 @@ function Pods.new(o)
     end
     local function step()
         local t=o.now()-began
+        local size=Fall.size(t)
         for i,want in ipairs(MAKE) do
             local m,pod=made[i],want.pod
             if not m.down then
@@ -215,6 +216,10 @@ function Pods.new(o)
                 else
                     local at,turn,down=Fall.at(pod,t)
                     m.d.mesh:K2_SetWorldLocationAndRotation(at,turn,false,{},true)
+                    if size~=(m.size or 1) then -- Its effects hang on it and grow with it.
+                        m.size=size
+                        m.d.mesh:SetWorldScale3D({X=size,Y=size,Z=size})
+                    end
                     if not m.shown then
                         m.shown=true
                         m.crater.show(false)
