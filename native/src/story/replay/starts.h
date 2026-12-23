@@ -50,6 +50,19 @@ inline constexpr Start kStarts[] = {
      "Zone_WLB_40",
      19,
      kRifle},
+    // Great Desert, at the Tetrapod. The camp WLB_10_EnvS_050 is the save point there. The place and yaw are those of
+    // TeleportPoint_WLBTetrapod in E05_LD_Respawn, inside the box of WLB_10_ZTrigger_010. That trigger plays
+    // Dialogue_WLB10_FirstEnter while WLB_10_EnvS_104 is in its first state A (WLB_10_Condition_027). The scene gives
+    // Quest_Epic_08 (ZoneEventTable WLB_10_E_Theater_007, EventQuestTable WLB_10_E_Quest_004). By now the story has
+    // given her all four modes. The lab Zone_AYL_01 blocks the sword, so she needs the rifle there.
+    {8,
+     "E05_GreatDesert_P",
+     "WLB_10_EnvS_050",
+     {41404.06f, -19094.875f, -19952.912f},
+     -34.81776f,
+     nullptr,
+     21,
+     kRifle | kBurst | kTachy | kDoubleJump},
     // Spire 4, the way in: where the story puts her when she comes from Eidos 9 (EventZoneWarpTable
     // DED40_E_ZoneWarp_001, SE01_Camp_00). The camp SE_01_EnvS_049 is the save point there. Its TargetCamp
     // SE01_Camp_01_SV has the same place and yaw in B07_LD_Respawn. Zone_SE_01's trigger MV_SE01_Intro gives

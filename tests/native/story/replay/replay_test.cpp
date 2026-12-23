@@ -156,7 +156,7 @@ int main() {
     assert(s.mission >= 1 && s.mission <= 15 && rp::start_of(s.mission) == &s);
   for (int mission : {-1, 0, 16})
     assert(!rp::start_of(mission));
-  assert(rp::starts_line() == "mission_starts=111010000110000"); // The rows as Lua reads them.
+  assert(rp::starts_line() == "mission_starts=111010010110000"); // The rows as Lua reads them.
   std::string none = "left over";
   assert(rp::build(nullptr, source, none, done, true) == &rp::kNoStart && none.empty());
   // Another row's map, camp and place, also over a save that holds Eidos 7's.
@@ -212,6 +212,8 @@ int main() {
        {Begins{2, "F02", "DED20_EnvS_166", 32409, -18635, 20721, 84.37499f},
         Begins{3, "F02", "DED20_EnvS_166", 32409, -18635, 20721, 84.37499f},
         Begins{5, "E05_GreatDesert_P", "WLB_40_EnvS_002", 11690.321f, 33577.133f, -19140.055f, -90.00012f, rp::kRifle},
+        Begins{8, "E05_GreatDesert_P", "WLB_10_EnvS_050", 41404.06f, -19094.875f, -19952.912f, -34.81776f,
+               rp::kRifle | rp::kBurst | rp::kTachy | rp::kDoubleJump},
         Begins{10, "B07", "SE_01_EnvS_049", 13640.344f, -25483.516f, 4870.058f, 177.1877f},
         Begins{11, "B07", "SE_07_EnvS_076", 259685.5f, -216768.44f, 2150.571f, -137.81241f}}) {
     std::string online, again;

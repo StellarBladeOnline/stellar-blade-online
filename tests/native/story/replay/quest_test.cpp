@@ -141,6 +141,10 @@ int main() {
   constexpr rp::Start kGiven{9, "F01", "DED40_EnvS_124", {1, 2, 3}, 0, nullptr, 30};
   assert(rp::in_area(eidos7, "Zone_DED40") && !rp::in_area(kGiven, "Zone_DED40") && !rp::in_area(kGiven, ""));
 
+  // Mission 8: the scene at the Tetrapod gives Quest_Epic_08 (21). Asked for in none of its zones.
+  const rp::Start &tetrapod = *rp::start_of(8);
+  assert(tetrapod.quest == 21 && !rp::in_area(tetrapod, "Zone_WLB_10") && !rp::in_area(tetrapod, "Zone_AYL_01"));
+
   // Mission 10: Spire 4 gives Quest_Epic_10 (23) by itself. Asked for in none of its zones.
   const rp::Start &spire4 = *rp::start_of(10);
   assert(spire4.quest == 23 && !rp::in_area(spire4, "Zone_SE_01") && !rp::in_area(spire4, "Zone_SE_07") &&

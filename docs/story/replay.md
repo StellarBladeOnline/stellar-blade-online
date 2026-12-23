@@ -49,7 +49,7 @@ together again.
 ## What the replay save holds
 
 `native/src/story/replay/replay.h` builds it from the bytes of the coop save. The map, the camp, EVE's place and the
-quest come from the mission's row in `native/src/story/replay/starts.h`. Missions 1, 2, 3, 5, 10 and 11 have a row so far.
+quest come from the mission's row in `native/src/story/replay/starts.h`. Missions 1, 2, 3, 5, 8, 10 and 11 have a row so far.
 A mission without a row has no start: nothing is built for it.
 
 | Part | In the replay save |
@@ -59,9 +59,9 @@ A mission without a row has no start: nothing is built for it.
 | The skill menu's three tutorials (`Ach_UT_SkillUnlock_JustEvade_Complete`, `_Blink_Complete`, `_Repulse_Complete`) and the first camp's guide (`Ach_Guide_AcqSkill_JustEvade1`) | Done |
 | The hair salon's button in the equipment menu (`Ach_LV_Quest_Sub_031_Complete_Maintain`, `Ach_Equip_OpenFinishHair`), on the Online save only | Done |
 | `EQ_DED_Item_CraneAccessKey`, `EQ_Item_IED` | Left out, since conditions of the area test them |
-| What the story has given EVE by then (a row's `modes`) | Added when she lacks it, for the mission only. Mission 5: the rifle |
-| Map and camp | Mission 1: `F02`, `DED10_EnvS_158`. Missions 2 and 3: `F02`, `DED20_EnvS_166`. Mission 5: `E05_GreatDesert_P`, `WLB_40_EnvS_002`. Mission 10: `B07`, `SE_01_EnvS_049`. Mission 11: `B07`, `SE_07_EnvS_076` |
-| EVE's place | Mission 1: the landing spot of Eidos 7. Missions 2 and 3: where she leaves the monorail in Eidos 7. Mission 5: the Great Desert, before the tunnel into Matrix 11. Mission 10: the way into Spire 4, where the story brings her. Mission 11: the cargo lift of Spire 4 |
+| What the story has given EVE by then (a row's `modes`) | Added when she lacks it, for the mission only. Mission 5: the rifle. Mission 8: rifle, burst, tachy and double jump |
+| Map and camp | Mission 1: `F02`, `DED10_EnvS_158`. Missions 2 and 3: `F02`, `DED20_EnvS_166`. Mission 5: `E05_GreatDesert_P`, `WLB_40_EnvS_002`. Mission 8: `E05_GreatDesert_P`, `WLB_10_EnvS_050`. Mission 10: `B07`, `SE_01_EnvS_049`. Mission 11: `B07`, `SE_07_EnvS_076` |
+| EVE's place | Mission 1: the landing spot of Eidos 7. Missions 2 and 3: where she leaves the monorail in Eidos 7. Mission 5: the Great Desert, before the tunnel into Matrix 11. Mission 8: the Tetrapod in the Great Desert. Mission 10: the way into Spire 4, where the story brings her. Mission 11: the cargo lift of Spire 4 |
 
 | Mode | Mark written as done | Skills and items added |
 |---|---|---|
@@ -131,6 +131,7 @@ save's quest is always mission 1's.
 | 1 | `Quest_Epic_02` (ID 15) | Any zone whose name starts with `Zone_DED` |
 | 2, 3 | `Quest_Epic_02` (ID 15) | `Zone_DED20` |
 | 5 | `Quest_Epic_06` (ID 19) | `Zone_WLB_40` |
+| 8 | `Quest_Epic_08` (ID 21) | Never: the first scene at the Tetrapod gives it. She starts inside its trigger |
 | 10 | `Quest_Epic_10` (ID 23) | Never: a trigger of `Zone_SE_01` gives it |
 | 11 | `Quest_Epic_10` (ID 23) | `Zone_SE_07`. She starts past mission 10's trigger |
 
