@@ -142,8 +142,9 @@ int main() {
          !rp::in_area(lift, "Zone_SE_06") && !rp::in_area(lift, "Zone_SE_08") && !rp::in_area(lift, "Zone_DED10"));
   // Mission 9 plays in Zone_DED40, a zone of mission 1's name too. Its zone gives Quest_Epic_Hidden (30) by itself, so
   // its row names no zone to ask in.
-  constexpr rp::Start kGiven{9, "F01", "DED40_EnvS_124", {1, 2, 3}, 0, nullptr, 30};
-  assert(rp::in_area(eidos7, "Zone_DED40") && !rp::in_area(kGiven, "Zone_DED40") && !rp::in_area(kGiven, ""));
+  const rp::Start &eidos9 = *rp::start_of(9);
+  assert(eidos9.quest == 30 && rp::in_area(eidos7, "Zone_DED40") && !rp::in_area(eidos9, "Zone_DED40") &&
+         !rp::in_area(eidos9, ""));
 
   // Missions 6 and 7: the start holds Quest_Epic_06 (19) at its second step. Asked for nowhere.
   for (const int mission : {6, 7}) {
@@ -209,7 +210,7 @@ int main() {
   { // A row that names no zone: in its own zone nothing is ever asked for. It waits until its quest is held.
     rp::Asker a;
     rp::Now given = good;
-    given.area = rp::in_area(kGiven, "Zone_DED40");
+    given.area = rp::in_area(eidos9, "Zone_DED40");
     assert(passes(a, given, 0, 400) == -1 && a.state() == rp::Quest::wait);
     given.held = Held::held;
     assert(passes(a, given, 100000, 4) == -1 && a.state() == rp::Quest::held);

@@ -110,6 +110,10 @@ inline constexpr Start kStarts[] = {
      nullptr,
      21,
      kRifle | kBurst | kTachy | kDoubleJump},
+    // Eidos 9, where the story brings her. The camp DED40_EnvS_124 is the first save point there, 466 m further on.
+    // The place and yaw are those of DEDA_Camp_00 in F01_LD_Respawn. Entering Zone_DED40 gives Quest_Epic_Hidden
+    // (ZoneTable EnterEvents DED40_E_Quest_001).
+    {9, "F01", "DED40_EnvS_124", {-3117.2117f, -55964.516f, 16234.297f}, -208.4742f, nullptr, 30},
     // Spire 4, the way in: where the story puts her when she comes from Eidos 9 (EventZoneWarpTable
     // DED40_E_ZoneWarp_001, SE01_Camp_00). The camp SE_01_EnvS_049 is the save point there. Its TargetCamp
     // SE01_Camp_01_SV has the same place and yaw in B07_LD_Respawn. Zone_SE_01's trigger MV_SE01_Intro gives
