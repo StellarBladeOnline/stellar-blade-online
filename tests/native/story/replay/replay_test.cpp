@@ -12,6 +12,7 @@
 #include "story/replay/replay.h"
 
 #include <cassert>
+#include <cmath>
 #include <cstdio>
 #include <set>
 
@@ -271,6 +272,11 @@ int main() {
     assert(mark.rfind("Trophy_", 0) && mark.rfind("Kill_", 0) && mark != "Ach_LV_Quest_Epic_011_Clear");
   }
 
+  // Mission 4 looks away from the way back to Xion: the middle of WLA_10_ZTrigger_001 in E03_Area01_A_LD_Visible.
+  const rp::Start &gate = *rp::start_of(4);
+  const float faces = gate.yaw * 3.14159265f / 180;
+  assert((15897.69f - gate.place[0]) * std::cos(faces) + (-20248.13f - gate.place[1]) * std::sin(faces) < 0);
+
   // Each mission's start on the Online save: its row's map, camp, place, yaw and modes, the salon's entries. No quest
   // but the one its row holds.
   struct Begins {
@@ -284,7 +290,7 @@ int main() {
   for (const Begins &b :
        {Begins{2, "F02", "DED20_EnvS_166", 32409, -18635, 20721, 84.37499f},
         Begins{3, "F02", "DED20_EnvS_166", 32409, -18635, 20721, 84.37499f},
-        Begins{4, "E03_WasteLand_P", "WLA_10_EnvS_179", 14669.725f, -17489.264f, 3168.7878f, -71.7f, rp::kRifle,
+        Begins{4, "E03_WasteLand_P", "WLA_10_EnvS_179", 14879.522f, -18157.926f, 3179.7744f, 99.76053f, rp::kRifle,
                held_quest("Quest_Epic_04", 3, 1)},
         Begins{5, "E05_GreatDesert_P", "WLB_40_EnvS_002", 11690.321f, 33577.133f, -19140.055f, -90.00012f, rp::kRifle},
         Begins{6, "Matrix_XI", "ME_05_EnvS_057", 70419.875f, -76059.49f, 1625.8279f, 20.077414f,

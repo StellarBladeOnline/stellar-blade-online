@@ -62,7 +62,7 @@ A mission without a row has no start: nothing is built for it.
 | What the story has given EVE by then (a row's `modes`) | Added when she lacks it, for the mission only. Missions 4 and 5: the rifle. Missions 6 and 7: rifle and burst. Mission 8: rifle, burst, tachy and double jump |
 | `Complete_Quest_Quest_Epic_11`, for mission 12 only | Done. 211 ordinary enemies of the Wasteland stay away then, as in the story |
 | Map and camp | Mission 1: `F02`, `DED10_EnvS_158`. Missions 2 and 3: `F02`, `DED20_EnvS_166`. Mission 4: `E03_WasteLand_P`, `WLA_10_EnvS_179`. Mission 5: `E05_GreatDesert_P`, `WLB_40_EnvS_002`. Mission 6: `Matrix_XI`, `ME_05_EnvS_057`. Mission 7: `Matrix_XI`, `ME_06_EnvS_021`. Mission 8: `E05_GreatDesert_P`, `WLB_10_EnvS_050`. Mission 9: `F01`, `DED40_EnvS_124`. Mission 10: `B07`, `SE_01_EnvS_049`. Mission 11: `B07`, `SE_07_EnvS_076`. Mission 12: `E03_WasteLand_P`, `WLA_10_EnvS_179` |
-| EVE's place | Mission 1: the landing spot of Eidos 7. Missions 2 and 3: where she leaves the monorail in Eidos 7. Mission 4: the Wasteland, 7 m before the gate of its first scene. Mission 5: the Great Desert, before the tunnel into Matrix 11. Mission 6: before the lift of Matrix 11. Mission 7: behind the sewer of Matrix 11. Mission 8: the Tetrapod in the Great Desert. Mission 9: where the story brings her into Eidos 9. Mission 10: the way into Spire 4, where the story brings her. Mission 11: the cargo lift of Spire 4. Mission 12: the Wasteland, where the story lands her after Xion |
+| EVE's place | Mission 1: the landing spot of Eidos 7. Missions 2 and 3: where she leaves the monorail in Eidos 7. Mission 4: the Wasteland, in the gate where the story brings her in from Xion. Mission 5: the Great Desert, before the tunnel into Matrix 11. Mission 6: before the lift of Matrix 11. Mission 7: behind the sewer of Matrix 11. Mission 8: the Tetrapod in the Great Desert. Mission 9: where the story brings her into Eidos 9. Mission 10: the way into Spire 4, where the story brings her. Mission 11: the cargo lift of Spire 4. Mission 12: the Wasteland, where the story lands her after Xion |
 
 | Mode | Mark written as done | Skills and items added |
 |---|---|---|
@@ -131,7 +131,7 @@ save's quest is always mission 1's.
 |---|---|---|
 | 1 | `Quest_Epic_02` (ID 15) | Any zone whose name starts with `Zone_DED` |
 | 2, 3 | `Quest_Epic_02` (ID 15) | `Zone_DED20` |
-| 4 | `Quest_Epic_04` (ID 17) | Never: the start holds it at step 1 of 3. The gate that ends this step is 7 m ahead |
+| 4 | `Quest_Epic_04` (ID 17) | Never: the start holds it at step 1 of 3. She starts inside the trigger that ends this step |
 | 5 | `Quest_Epic_06` (ID 19) | `Zone_WLB_40` |
 | 6, 7 | `Quest_Epic_06` (ID 19) | Never: the start holds it at step 2 of 3 |
 | 8 | `Quest_Epic_08` (ID 21) | Never: the first scene at the Tetrapod gives it. She starts inside its trigger |
@@ -156,6 +156,13 @@ and sessions work. Before such a game has its first quest, it still counts as th
 
 Not known before a test in the game: whether the opening scene plays, whether the quest counts its steps when the scene
 ran first, whether a boss stays beaten after a reload.
+
+One start stands near a warp that leads out of the mission:
+
+- Mission 4: the way back to Xion (`WLA_10_ZTrigger_001`) is 22 m behind her. It has no condition. She starts where SB's
+  own warp from Xion puts her and looks away from it. The way home does not catch this warp, since it waits for the
+  mission's end. Not known before a test in the game: whether the first scene plays by itself after the load, which way
+  she looks after it, what happens when she walks back to Xion.
 
 ## Files and lines
 
