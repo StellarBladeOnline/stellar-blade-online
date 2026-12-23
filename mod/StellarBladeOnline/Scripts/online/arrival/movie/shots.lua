@@ -141,14 +141,14 @@ local LIST={
     {53.31,L(204,-5,6,-41,171,84,1.8,-10),L(146,-5,6,-38.5,172,77,1.8,1),'hot',1.4,0.15,3},
     {54.06,B('aria',186,150,-52,-40,26,100,1.6,5),B('aria',186,130,-46,-40,19,92,1.6,-3),'hot',1,0.12,1},
     {54.81,V(-17720,17094,618,8,141,66,1.8),V(-17900,17250,600,2,144,60,1.8),'hot',0.6,0.1,1},
-    -- EVE comes out of the smoke of her pod (stumble.lua), from the front (black until movie.lua's LIFT). Then behind her
+    -- EVE comes out of the smoke of her pod (limp.lua), from the front (black until movie.lua's LIFT). Then behind her
     -- right side: the gate bridge and the city before her, own: with the game's own light, which her own camera has too
     -- (movie.lua's GIVE). The engine drops the light of our camera in the last frame of the blend, so any other flips
     -- the picture. The game's own is no fixed number: it was -1 at night and about -0.4 by day at this place (measured
     -- on pictures of 23 December 2026).
-    {56.05,V(-17830,17200,590,2,144,50,1.6),V(-18080,17385,632,-1,144,52,1.1),ease=true},
-    {71,V(-18590,17966,765,-7,-44,72,1),V(-18536,17914,740,-6,-44,75,0),ease=true,own=true},
-    {74.5,V(-18536,17914,740,-6,-44,75,0),V(-18536,17914,740,-6,-44,75,0),own=true},
+    {56.05,V(-17830,17200,590,2,144,50,1.6),V(-17975,17309,632,-1,144,52,1.1),ease=true},
+    {71,V(-18485,17890,765,-7,-44,72,1),V(-18431,17838,740,-6,-44,75,0),ease=true,own=true},
+    {74.5,V(-18431,17838,740,-6,-44,75,0),V(-18431,17838,740,-6,-44,75,0),own=true},
 }
 local ENDS=76.5
 

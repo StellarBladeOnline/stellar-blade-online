@@ -37,7 +37,7 @@ function Movie.bars(t)
     return left*left*(3-2*left)
 end
 -- o: mark (mark.lua's), camera (camera.lua's), music (music.lua's), pods (pods/pods.lua's), space (space.lua's),
--- landing (landing.lua's), acts (acts.lua's), faces (faces.lua's), stumble (stumble.lua's), night(on) the city held at night or let go, city(on) its blocks held or let
+-- landing (landing.lua's), acts (acts.lua's), faces (faces.lua's), limp (limp.lua's), night(on) the city held at night or let go, city(on) its blocks held or let
 -- go, targets(on) the engine's render targets kept or not, screen() (ui/screen.lua's or nil while the UI is not up),
 -- stands() whether an open pod is on the road, lifted() SB's loading screen is gone, free() no other screen and no menu
 -- is open, log(m), now() in s.
@@ -67,7 +67,7 @@ function Movie.new(o)
         part(o.acts.stop)
         part(o.faces.stop)
         part(o.space.clear)
-        part(o.stumble.stop)
+        part(o.limp.stop)
         hold(false)
     end
     local function land()
@@ -85,7 +85,7 @@ function Movie.new(o)
     -- Her view at once and EVE at her landing, if the movie had not come that far.
     local function home()
         part(o.camera.stop)
-        part(o.stumble.stop)
+        part(o.limp.stop)
         if landed then return end
         part(o.pods.clear) -- The standing pods take their place.
         part(land)
@@ -113,7 +113,7 @@ function Movie.new(o)
     end
     local function over()
         phase=nil
-        part(o.stumble.stop)
+        part(o.limp.stop)
         part(function() o.screen().close() end)
         shut()
         o.log('movie: over')
@@ -157,9 +157,9 @@ function Movie.new(o)
                 part(o.faces.frame,t)
             end
             if t>=Movie.LAND and not landed then
-                if land() then part(o.stumble.play) end -- Not in the city, if the game refused her landing.
+                if land() then part(o.limp.play) end -- Not in the city, if the game refused her landing.
             end
-            if t>=Movie.LAND then part(o.stumble.frame,t) end
+            if t>=Movie.LAND then part(o.limp.frame,t) end
             if t>=Movie.GIVE and not given then
                 given=true
                 o.camera.stop(Movie.END-Movie.GIVE)

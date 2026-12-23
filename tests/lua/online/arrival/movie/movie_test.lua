@@ -71,7 +71,7 @@ local function fake(word)
             stop=function() part('stand') end},
         faces={play=function(from) f.faced=from end,frame=function(s) assert(s<Movie.LAND) f.face=s end,
             stop=function() part('faces') f.rests=(f.rests or 0)+1 end},
-        stumble={play=function() f.trips=true part('trip') end,frame=function(s) assert(s>=Movie.LAND) f.tripped=s end,
+        limp={play=function() f.trips=true part('trip') end,frame=function(s) assert(s>=Movie.LAND) f.tripped=s end,
             stop=function() f.trips=nil part('up') end},
         night=function(on) f.night=on part('night') end,city=function(on) f.city=on part('city') end,
         targets=function(on) f.targets=on part('targets') end,
@@ -118,7 +118,7 @@ assert(story()=='play 0, pods 0' and f.up.clock()==0 and f.up.black()==1)
 go(5); assert(f.up.black()==0 and f.up.clock()==5 and f.movie.state()=='second 5 of 76')
 go(51); assert(story()=='' and f.face>55.9 and not f.rests and f.space and f.night,'nothing until the landing')
 go(0.125); assert(f.rests==1,'the faces rest'); assert(story()=='land, done' and f.up.black()==1 and not f.space and not f.night,'the landing under black')
-assert(f.tripped==f.up.clock(),'EVE stumbles from the landing on'); go(18.25); assert(story()==''); assert(f.up.bars()==1); go(0.25); assert(story()==GIVES,'a blend to her camera')
+assert(f.tripped==f.up.clock(),'EVE limps from the landing on'); go(18.25); assert(story()==''); assert(f.up.bars()==1); go(0.25); assert(story()==GIVES,'a blend to her camera')
 assert(f.up.bars()<1 and f.up.bars()>0.8 and math.abs(Movie.bars(75.5)-0.5)<0.01 and Movie.bars(Movie.END)==0,'the bars open with it')
 go(1.5); assert(f.movie.is_open() and story()==''); go(0.5)
 assert(story()=='close' and not f.movie.is_open() and not f.up and f.movie.state()=='off' and not f.trips)
@@ -158,7 +158,7 @@ fake(); start(); go(20); f.movie.guard(function() error('the splash broke',0) en
 f.movie.guard(function() error('again',0) end); assert(ended()=='view nil, screen stop','an error in the end: at once')
 fake(); start(); f.fails='view'; go(74); assert(story():find('land, done')); go(3); ended('no blend')
 -- the landing is refused: the movie ends as ever and the mark is written
-fake(); start(); f.refuses=true; go(57); assert(not f.trips,'no stumble in the city'); go(20); assert(ended()=='land, done, '..GIVES..', close')
+fake(); start(); f.refuses=true; go(57); assert(not f.trips,'no limp in the city'); go(20); assert(ended()=='land, done, '..GIVES..', close')
 -- the screen went (the sanction card, photo mode, sbo ui reset): at once
 fake(); start(); go(20); f.screen.stop(); assert(ended()=='screen stop, '..GONE)
 -- the view is not ours at first: tried again, then the landing alone

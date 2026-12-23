@@ -42,7 +42,7 @@ It plays once a character, by the mark. Only this player sees it. The world runs
 | 53.31 to 54.81 | 37, 38 | Down the crack in the rock, over Aria's head | |
 | 54.81 to 56.05 | 39 | The gate road | The pods hit at 55.06, 55.31 and 55.56, each nearer to the camera. The own pod hits at 56.03 |
 | 56.05 to 61 | 40 | Black, on the hardest hit of the music | EVE is put at her landing. From 58.6 on the name of the game puts itself together again. It is whole at 63.8 |
-| 61 to 71 | 40 | EVE from the front. She comes dazed out of the smoke of her pod and trips twice | The picture crawls out of the black until 69, behind the title. The glow of the ground ends under the black |
+| 61 to 71 | 40 | EVE from the front. She limps out of the smoke of her pod, bent over, an arm at her ribs | The picture crawls out of the black until 69, behind the title. The glow of the ground ends under the black |
 | 71 to 76.5 | 41, 42 | Behind her, the bridge and the city before her | From the cut on the light is the game's own. From 74.5 on the view blends to her own camera while the black bars open |
 
 - **Cuts.** Every cut is a hard one. It is black at the start, over the landing and after a skip only.
@@ -54,9 +54,10 @@ It plays once a character, by the mark. Only this player sees it. The world runs
 - **Faces.** `movie/faces.lua` lists the moods and who has which one when. A mood is a set of weights of the face's
   shapes, read from the game's photo mode clips. Everybody blinks. Aria's mask leaves her brows and eyes. Kasim's face
   has no shapes. At the landing and at each other end every shape is 0 again.
-- **EVE.** `movie/stumble.lua` has her clips, the smoke and the seconds of both. The clips are SB's own and go through
-  the native part (`anim play`), as the emotes do. They do not move her. So she starts 110 cm behind her landing and
-  is moved along with each trip. A skip ends them. When the game refuses her landing there is no stumble.
+- **EVE.** `movie/limp.lua` has her clips, the smoke and the seconds of both. The clips are SB's own and go through
+  the native part (`anim play`), as the emotes do. They do not move her. So she starts 150 cm behind
+  her landing and is moved along at 50 cm a second, the pace of the walk, until 130 cm past it. A skip ends it.
+  When the game refuses her landing there is no limp.
 - **Light at the end.** The last hard cut also ends the movie's light and colours (`own` in `movie/shots.lua`). The engine
   drops them in the last frame of the blend to her camera, so any that is left flips the picture. A fade to a number cannot
   match: the game's own light changes with the scene.
@@ -306,7 +307,7 @@ that came long ago. Each player's own mod makes the same four, so nothing is sen
 | `movie/targets.lua` | The engine's render targets: kept, let go |
 | `movie/acts.lua` | What the people do in their cuts, no engine call |
 | `movie/faces.lua` | What their faces show, no engine call |
-| `movie/stumble.lua` | EVE after the crash: her clips, her steps, the smoke |
+| `movie/limp.lua` | EVE after the crash: her clips, her steps, the smoke |
 | `landing.lua` | EVE put at her landing, declared first |
 | `pods/fall.lua` | The pods' numbers, over Earth and in the fall, and where a pod is at a time, no engine call |
 | `pods/pods.lua` | The pods of the movie: made, moved each frame, taken away |
@@ -333,7 +334,7 @@ were filmed and the kicks of light in each second.
 `tests/lua/online/arrival/movie/camera_test.lua` covers the view, the look, a map change, a Lua reload and
 `sbo arrival shot`. `tests/lua/online/arrival/movie/space_test.lua` covers Earth and the stars: hidden, shown,
 gone, late, missing. `tests/lua/online/arrival/movie/city_test.lua` covers the held blocks, `targets_test.lua` beside it the render targets.
-`tests/lua/online/arrival/movie/acts_test.lua` checks that each cut on a face has an act or a mood. `stumble_test.lua` beside it covers EVE's clips, her way without a jump, the smoke and a stop in the middle. `faces_test.lua` covers the moods, the blinks and the faces at rest after the end. The tests of the
+`tests/lua/online/arrival/movie/acts_test.lua` checks that each cut on a face has an act or a mood. `limp_test.lua` beside it covers EVE's clips, her way without a jump, the smoke and a stop in the middle. `faces_test.lua` covers the moods, the blinks and the faces at rest after the end. The tests of the
 people's own modules check that they have it.
 `tests/lua/online/arrival/landing_test.lua` covers the landing: declared first, refused once and twice.
 `tests/lua/online/arrival/pods/pods_test.lua` covers the path, the fall, a missing asset, a map change, a Lua reload and
