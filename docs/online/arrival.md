@@ -1,8 +1,8 @@
 # Arrival
 
 Module `online.arrival`. It is a new character's first way into SBO Xion on the Online save. The tests pass. Nothing of
-it has run in the game yet. The mark, the camera shots, the movie's screen, the falling pods and the landing exist so
-far. The movie does not start by itself.
+it has run in the game yet. The mark, the camera shots, the movie's screen, the falling pods, the landing and the
+standing pods exist so far. The movie does not start by itself.
 
 ## Which character has had it
 
@@ -96,8 +96,20 @@ first to see them. `sbo arrival pods clear` takes them away. Only this player se
   ground are SB's effects for its own pods. The pods have no collision.
 - **Loading.** The assets load off the game thread. Then each 250 ms pass makes one pod, hidden. The first pod moves
   when all are there. Without a mesh nothing falls. An effect that does not load is left out.
-- The pods stand until `clear`, another map or `sbo off`. After a Lua reload the first pass removes them. Their paths
-  are kept in `sbo-arrival-pods.txt` until then.
+- After the fall the standing pods take their place. On another save than the Online one the fallen pods stand until
+  `clear`. Another map and `sbo off` end them too. After a Lua reload the first pass removes them. Their paths are kept
+  in `sbo-arrival-pods.txt` until then.
+
+### The standing pods
+
+The three closed pods and the open one stay on the gate road for every player on the Online save, also for a character
+that came long ago. Each player's own mod makes the same four, so nothing is sent.
+
+- They are made when EVE comes within 150 m of the own pod and go beyond 160 m, as Adam's pod does. One is made per
+  250 ms pass, after its mesh loaded off the game thread. With EVE far away nothing is loaded and nothing stands.
+- They are away while a fall is on, after `sbo arrival pods clear` until the next fall or another map, and after
+  `sbo off`. After a Lua reload the first pass removes the old ones, from `sbo-arrival-stand.txt`.
+- They have no collision. EVE walks through them.
 
 ## Files
 
@@ -111,6 +123,7 @@ first to see them. `sbo arrival pods clear` takes them away. Only this player se
 | `landing.lua` | EVE put at her landing, declared first |
 | `pods/fall.lua` | The fall's numbers and where a pod is at a time, no engine call |
 | `pods/pods.lua` | The falling pods: made, moved each frame, taken away |
+| `pods/stand.lua` | The pods that stay on the gate road for everybody |
 | `pods/load.lua` | The pods' assets, loaded off the game thread |
 | `ui/screen.lua` | The bars, the splash, the skip hint and the input |
 | `wiring.lua` | Builds them and sets `M.arrival`, which `main/pass.lua` ticks, `main/frame.lua` runs each frame and `main/base.lua` asks for the keys |
@@ -124,6 +137,8 @@ character, the two tries and `sbo arrival status`.
 `tests/lua/online/arrival/landing_test.lua` covers the landing: declared first, refused once and twice.
 `tests/lua/online/arrival/pods/pods_test.lua` covers the path, the fall, a missing asset, a map change, a Lua reload and
 `sbo arrival pods`. `tests/lua/online/arrival/pods/load_test.lua` covers the loader.
+`tests/lua/online/arrival/pods/stand_test.lua` covers the standing pods: the two distances, a late mesh, a Lua reload
+and the change from the fallen ones.
 `tests/lua/online/arrival/ui/screen_test.lua` covers the bars, the splash, the skip with the keyboard, the mouse and the
 controller and the input that comes back.
 `tests/lua/online/lobby/wiring_test.lua` covers the game's HUD: hidden with the movie, back after it, nothing asked

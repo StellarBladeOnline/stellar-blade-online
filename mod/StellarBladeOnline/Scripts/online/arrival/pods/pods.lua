@@ -7,7 +7,7 @@
 -- Everything is there before the first pod moves. The assets load off the game thread (load.lua). Then each pass makes
 -- one actor, hidden, with its effects asleep. So the fall itself loads and makes nothing: it moves, shows and wakes.
 -- An effect that does not load is left out. Without a mesh nothing falls. Each is said once.
--- After the fall the pods stand until clear(). The paths of the actors stay in the store, so the next Lua load removes
+-- After the fall the pods stand until clear(), which the wiring calls once stand.lua's stand in their place. The paths of the actors stay in the store, so the next Lua load removes
 -- the ones this one left.
 local Fall=require('online.arrival.pods.fall')
 local function named(path) return path..'.'..path:match('[^/]+$') end
@@ -27,6 +27,13 @@ local MAKE={}
 for _,p in ipairs(Fall.PODS) do
     MAKE[#MAKE+1]={pod=p,path=Pods.CLOSED}
     if p.opens then MAKE[#MAKE+1]={pod=p,path=Pods.OPEN,open=true} end
+end
+-- The pods whose actors' paths an earlier Lua load left in store: gone.
+function Pods.sweep(store,actors)
+    for path in (store.load() or ''):gmatch('%S+') do
+        if not actors.sweep(path,Pods.CLOSED) then actors.sweep(path,Pods.OPEN) end
+    end
+    store.clear()
 end
 -- o: actors (core/actors.lua), player (core/player.lua), unreal (core/unreal.lua), load (load.lua's: load(path)),
 -- store (core/link.lua's), log(m), now() in s.
@@ -57,10 +64,7 @@ function Pods.new(o)
     local function sweep()
         if swept or not o.player.her() then return end
         swept=true
-        for path in (o.store.load() or ''):gmatch('%S+') do
-            if not actors.sweep(path,Pods.CLOSED) then actors.sweep(path,Pods.OPEN) end
-        end
-        o.store.clear()
+        Pods.sweep(o.store,actors)
     end
     -- True once every asset is in memory or known to be missing.
     local function load()

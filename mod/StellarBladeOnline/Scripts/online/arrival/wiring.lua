@@ -10,7 +10,9 @@
 -- console still works. sbo arrival screen plays shot 10 with the movie's screen (ui/screen.lua): the splash, the skip
 -- hint and the input held. The screen is made at the first tick with the kit, before the kit's first build. sbo arrival
 -- pods lets the arrival pods fall (pods/pods.lua). sbo arrival land puts EVE at her landing (landing.lua), declared
--- through online.mmo's realm_travel, read late: off, no declaration, the put still runs.
+-- through online.mmo's realm_travel, read late: off, no declaration, the put still runs. The landed pods stand on the
+-- gate road for every player on the Online save (pods/stand.lua), except while a fall is on. After it they take the
+-- place of the fallen ones. sbo arrival pods clear takes them away until the next fall or another map.
 return {
 uses={'online.entry','online.tour','online.mmo'},
 exports={'arrival'},
@@ -35,10 +37,15 @@ local camera=require('online.arrival.movie.camera').new({log=log,now=os.clock,ac
     player=player,unreal=require('core.unreal'),
     store=M.link and M.link.store('sbo-arrival-camera.txt')
         or {load=function() end,save=function() end,clear=function() end}})
+local load=require('online.arrival.pods.load').engine(player)
 local pods=require('online.arrival.pods.pods').new({log=log,now=os.clock,actors=require('core.actors'),player=player,
-    unreal=require('core.unreal'),load=require('online.arrival.pods.load').engine(player),
+    unreal=require('core.unreal'),load=load,
     store=M.link and M.link.store('sbo-arrival-pods.txt')
         or {load=function() end,save=function() end,clear=function() end}})
+local stand=require('online.arrival.pods.stand').new({log=log,actors=require('core.actors'),player=player,load=load,
+    store=M.link and M.link.store('sbo-arrival-stand.txt')
+        or {load=function() end,save=function() end,clear=function() end}})
+local cleared=false -- sbo arrival pods clear.
 local travel=require('main.loader').get(M,'online.mmo','realm_travel')
 local landing=require('online.arrival.landing').new({log=log,player=player,unreal=require('core.unreal'),
     travel=function(...)
@@ -50,6 +57,11 @@ local function in_xion()
     return m~=nil and m.map==MAP
 end
 local screen=nil
+local function stand_tick()
+    if not in_xion() then cleared=false end
+    local shown=not cleared and not M.off and in_xion() and M.online()==true and (not pods.is_on() or pods.over())
+    if stand.tick(shown and me().at or nil) and pods.over() then pods.clear() end
+end
 local function movie() return screen~=nil and screen.is_open() end
 -- Everything down: the view to EVE, the bars, the splash and the hint gone, the input back.
 local function stop()
@@ -73,6 +85,7 @@ M.arrival={is_open=function() return camera.is_on() or movie() end,stop=stop,
         camera.tick()
         if pods.is_on() and (M.off or not in_xion()) then pods.clear() end
         pods.tick()
+        stand_tick()
         if M.off or not in_xion() then landing.stop() end
         landing.tick()
         if not screen then return end
@@ -100,9 +113,13 @@ end,screen=function(splash,last)
     return ok,why
 end,pods=function()
     if not in_xion() then return nil,'EVE is not in SBO Xion' end
+    cleared=false
     pods.play()
     return true
-end,clear=pods.clear,land=function()
+end,clear=function()
+    cleared=true
+    pods.clear()
+end,land=function()
     if not in_xion() then return nil,'EVE is not in SBO Xion' end
     local ok,why=landing.land()
     if ok then return true end

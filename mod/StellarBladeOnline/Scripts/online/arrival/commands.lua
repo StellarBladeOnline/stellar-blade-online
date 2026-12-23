@@ -13,7 +13,8 @@ local SPLASH,LAST=2,30
 local SAYS={movie='never started, the movie is due',again='started once, the movie is due again',
     place='started twice, EVE is put at her landing',seen='over'}
 -- o: mark (mark.lua's), id() the played character's id or nil, shot(points) and
--- screen(splash, last) true or nil and why, off(), pods() true or nil and why, clear() the pods,
+-- screen(splash, last) true or nil and why, off(), pods() true or nil and why, clear() the pods, the
+-- standing ones too,
 -- land() true, or false and why.
 function Commands.new(o)
     local self={}
