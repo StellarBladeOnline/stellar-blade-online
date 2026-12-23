@@ -178,6 +178,7 @@ How each kind of sky is dressed:
 | The training room | `zt=2` on the native sky line | `sky off`: SB's light |
 | Photo mode | `photo_state()` | `sky hold`: the hour it opened at, a pinned one included |
 | Our game paused for another player's photo mode or the host's cutscene | `link.photo().frozen` | `sky hold`, as in photo mode |
+| The [arrival's movie](../online/arrival.md) holds an hour | `M.daynight.hold(minute)`, until `hold(nil)` | `sky hour <minute> <hz> <H>` |
 | `sbo daynight hour <h>` | the command | `sky hour <minute> <hz> <H>` |
 | A private match whose host pinned the hour | `link.hour()`, the lobby's `sbo_hour` key (online.lobby's `match_hour`) | `sky hour <minute> <hz> <H>` |
 | Night Operation runs | `night.running()` | `sky hour 0 <hz> <H>`: midnight |

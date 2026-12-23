@@ -810,7 +810,7 @@ dn={}
 package.loaded['world.daynight.daynight']={new=function(o)
     dn.o=o
     return {slow=function(off) dn.slows[#dn.slows+1]=off end,status=function() return 'daynight: test' end,
-        frame=function() dn.frames=(dn.frames or 0)+1 end,
+        frame=function() dn.frames=(dn.frames or 0)+1 end,hold=function(minute) dn.held=minute end,
         command=function(word,arg) dn.words[#dn.words+1]={word,arg}; return true,'dn '..word end}
 end}
 -- The weather (world/weather/weather.lua; world/weather/weather_test tests it): what new got (o), each 250 ms pass's

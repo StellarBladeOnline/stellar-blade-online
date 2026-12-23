@@ -112,7 +112,8 @@ end
 
 -- The request for the native part with its reason, for s={setting, test ('on'|'off'|nil), solo, pinned (minute|nil),
 -- map, photo, frozen, night, lobby, story_night, zt (the native line's zone type, nil before a read), match_hour (a
--- private match's pinned minute, nil for none)}. First match wins. A Boss Challenge zone (zt 5) on a map with SB's env
+-- private match's pinned minute, nil for none), held (another module's minute, nil for none)}. First match wins. A Boss
+-- Challenge zone (zt 5) on a map with SB's env
 -- settings and the training room (zt 2) keep SB's light. SBO's own maps (the halls, SBO Xion) are type-5 zones too:
 -- they keep the cycle. The setting and sbo daynight off count in solo
 -- only (solo nil: no link, solo): a Coop session, a match and the realm keep the cycle. SB's screens, talks and cutscenes are no input: the
@@ -132,6 +133,7 @@ function Rule.decide(s)
     if s.photo then return 'sky hold','photo mode' end
     if s.frozen then return 'sky hold',"another player's pause" end
     local tail=' '..row.hz..' '..row.heading
+    if s.held then return 'sky hour '..s.held..tail,'held for a movie' end
     if s.pinned then return 'sky hour '..s.pinned..tail,'pinned' end
     if s.match_hour then return 'sky hour '..s.match_hour..tail,'match hour' end
     if s.night then return 'sky hour 0'..tail,'Night Operation' end

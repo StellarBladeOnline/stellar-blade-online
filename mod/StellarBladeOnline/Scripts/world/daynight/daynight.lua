@@ -70,6 +70,7 @@ end
 function Daynight.new(o)
     local self={}
     local test,pinned=nil,nil -- sbo daynight off ('off') and hour (a minute), until on, off or a reload.
+    local held=nil -- hold()'s minute.
     local asked,told=nil,nil -- The last line the native part took; the last log line's text.
     local line,why=nil,nil -- This pass's decision.
     local eve_at,map,where=nil,nil,nil -- EVE's address, her world's map and its key (the map and its address).
@@ -694,7 +695,7 @@ function Daynight.new(o)
         end
         local row=Rule.row(map)
         local n=row and row.cycle=='on' and Rule.native(o.status()) or nil -- Its zone type before the decision.
-        local s={setting=o.settings~=nil and o.settings.daynight==true,test=test,pinned=pinned,map=map,
+        local s={setting=o.settings~=nil and o.settings.daynight==true,test=test,pinned=pinned,held=held,map=map,
             solo=o.solo==nil or o.solo()==true,zt=n and n.zt}
         -- The engine reads only where a cycle may run.
         if (s.setting or not s.solo) and (test~='off' or not s.solo) and row and row.cycle=='on' then
@@ -732,6 +733,10 @@ function Daynight.new(o)
     end
     -- Every frame: the drone light's fade.
     function self.frame() o.floodlight.frame() end
+
+    -- The arrival's movie (online/arrival): the hour stays at this minute of the day until hold(nil). It goes before
+    -- sbo daynight's hour, which counts again after it.
+    function self.hold(minute) held=minute end
 
     -- The reason of the last decision (clock, pinned, photo mode, ...), nil before the first pass.
     function self.reason() return why end

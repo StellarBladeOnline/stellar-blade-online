@@ -81,6 +81,13 @@ assert(Rule.decide({setting=true,map=W,match_hour=570,night=true})=='sky hour 57
 assert(Rule.decide({setting=true,map=W,match_hour=570,photo=true})=='sky hold')
 assert(Rule.decide({setting=true,map=W,match_hour=570,frozen=true})=='sky hold')
 assert(Rule.decide({setting=true,map=W,match_hour=570,pinned=60})=='sky hour 60 8 0')
+-- An hour held for a movie goes before the pinned one. Photo mode and an off go before it.
+do
+    local want,why=Rule.decide({setting=true,map=W,held=1380,pinned=60,match_hour=570,night=true})
+    assert(want=='sky hour 1380 8 0' and why=='held for a movie')
+    assert(Rule.decide({setting=true,map=W,held=1380,photo=true})=='sky hold')
+    assert(Rule.decide({setting=false,map=W,held=1380})=='sky off')
+end
 assert(Rule.decide({setting=false,solo=false,map=W,match_hour=0})=='sky hour 0 8 0','A match is never solo')
 -- The client's zone type (the native sky line's zt): Boss Challenge (5) and the training room (2) keep SB's light;
 -- SBO's halls (engine rows on type-5 zones) keep the cycle; no zone read changes nothing.

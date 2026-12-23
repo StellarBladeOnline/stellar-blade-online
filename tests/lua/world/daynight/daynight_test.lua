@@ -678,6 +678,16 @@ do
     assert(asked[#asked]=='sky cycle 8 0' and D7.reason()=='clock',asked[#asked])
     o.match_hour=nil
 end
+-- 26b. An hour held by another module: asked at the next pass; let go, sbo daynight's own hour counts again.
+do
+    eve=new_eve(0xC10,W)
+    local D8=Daynight.new(o)
+    assert(D8.command('hour','9')); D8.hold(1380); D8.slow(false)
+    assert(asked[#asked]=='sky hour 1380 8 0' and D8.reason()=='held for a movie',asked[#asked])
+    D8.hold(nil); D8.slow(false)
+    assert(asked[#asked]=='sky hour 540 8 0' and D8.reason()=='pinned',asked[#asked])
+    D8.command('on'); D8.slow(false); assert(asked[#asked]=='sky cycle 8 0',asked[#asked])
+end
 -- 27. The native line's zone type: a Boss Challenge zone keeps SB's light, the cycle comes back once EVE leaves it.
 do
     local text0=st.text
