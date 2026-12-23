@@ -37,13 +37,14 @@ function Movie.new(o)
     local phase,at=nil,0 -- 'load', 'play', 'leave' (black, EVE is put), 'lift' (the black goes); its start.
     local first,landed,given=false,false,false -- first: a first login, so the mark is written.
     local from=0 -- The second it starts with (sbo arrival play).
+    local lost=nil -- Why the view is not ours any more. The next tick ends the movie: it knows a map that went first.
     local settle=nil -- While it loads and looks at Earth: {at= since when, last= the last frame, n= quick ones so far}.
     local function part(f,...) -- One part's failure never keeps the others from their turn.
         local ok,why=pcall(f,...)
         if not ok then o.log('movie: '..tostring(why)) end
     end
     local function since() return o.now()-at end
-    local function go(to) phase,at,settle=to,o.now(),nil end
+    local function go(to) phase,at,settle,lost=to,o.now(),nil,nil end
     local function strike() -- What only the picture needs: Earth gone, the hour let go.
         part(o.space.clear)
         part(o.night,false)
@@ -93,7 +94,7 @@ function Movie.new(o)
     end
     local function begin() -- Second 0, or the one asked for.
         local ok,why=o.camera.play(Shots.CUTS,from)
-        if not ok then return leave(tostring(why)) end
+        if not ok then lost=tostring(why) return end
         go('play')
         at=at-from
         o.log('movie: plays'..(o.pods.ready() and '' or o.pods.is_on() and ', its pods still load' or ' without pods'))
@@ -108,15 +109,16 @@ function Movie.new(o)
     end
     local function step()
         local t=since()
+        if lost then return end
         if settle then look()
         elseif phase=='play' then
+            if not given and not o.camera.is_on() then lost='the view went to something else' return end
             if t>=Movie.LAND and not landed then land() end
             if t>=Movie.GIVE and not given then
                 given=true
                 o.camera.stop(Movie.END-Movie.GIVE)
             end
             if t>=Movie.END then return over() end
-            if not given and not o.camera.is_on() then leave('the view went to something else') end
         elseif phase=='leave' then
             if t>=Movie.DARK and (o.stands() or t>=Movie.ROAD) then go('lift') end
         elseif phase=='lift' and t>=Movie.DARK then over() end
@@ -236,6 +238,7 @@ function Movie.new(o)
             return
         end
         here=here+1
+        if lost and phase then return leave(lost) end
         if phase=='load' then return guard(load) end
         if phase then return end
         local come=here>=Movie.ARRIVE and (here>=Movie.LATE or o.lifted())

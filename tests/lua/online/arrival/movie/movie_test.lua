@@ -135,7 +135,7 @@ for _,name in ipairs({'fall','camera','show','night','view','clear','land','clos
 end
 fake(); ticks(5); story(); f.fails='fall'; frames(10); assert(story()=='play 0, '..GONE and f.muted and f.logs[#f.logs]:find('fall broke')); go(1)
 assert(ended()=='close')
-fake(); start(); go(20); f.view=nil; go(0.1); assert(story()==GONE); go(1); assert(ended()=='close')
+fake(); start(); go(20); f.view=nil; go(0.25); assert(story()==GONE); go(1); assert(ended()=='close')
 fake(); start(); go(20); f.movie.guard(function() error('the splash broke',0) end); assert(story()==GONE)
 f.movie.guard(function() error('again',0) end); assert(ended()=='view nil, screen stop','an error in the end: at once')
 fake(); start(); f.fails='view'; go(59); assert(story():find('land, done')); go(2); ended('no blend')
@@ -147,7 +147,7 @@ fake(); start(); go(20); f.screen.stop(); assert(ended()=='screen stop, '..GONE)
 fake(); f.no_view=true; ticks(9); assert(f.up and story()=='prepare, open, prepare, try'); f.no_view=nil; ticks(1)
 assert(story()=='look')
 -- it goes while the frames settle
-f.no_view=true; frames(10); assert(story()==GONE); go(1); assert(ended()=='close')
+f.no_view=true; frames(10); assert(story()==''); ticks(1); assert(story()==GONE); go(1); assert(ended()=='close')
 fake(); f.no_view=true; ticks(5); f.t=f.t+Movie.LOAD; ticks(1); story(); go(1); assert(not f.movie.is_open())
 -- pods that are late: it plays and they join it; missing ones and an Earth that is late: it plays without them
 local function told(what) return table.concat(f.logs,'|'):find(what,1,true) end
@@ -164,6 +164,14 @@ for _,how in ipairs({'away','off'}) do
     assert(ended()=='view nil, screen stop',how); f[how]=nil; f.word='again'; ticks(6)
     assert((f.movie.is_open())==(how=='away'),'the next stay plays it again, sbo on does not')
     fake(); ticks(1); story(); f[how]=true; ticks(1); assert(story()=='clear' and not f.movie.is_open(),'due only')
+end
+
+-- the map takes the camera with it some frames before a tick knows: the same, at each part of the movie
+for _,at in ipairs({'look',5,Movie.LAND-0.05,57.25}) do
+    fake()
+    if at=='look' then ticks(5) frames(3) f.no_view=true else start() go(at) end
+    story(); f.view=nil; frames(12); assert(story()=='','no mark and no landing at '..at)
+    f.away=true; ticks(1); assert(ended()=='view nil, screen stop',at)
 end
 
 -- the marks: the second try plays, the third login puts EVE at her landing, a seen one gets nothing, neither does one
