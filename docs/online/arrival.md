@@ -83,7 +83,7 @@ One track in three parts (`movie/music.lua`): hopeful over the city, tense from 
 again as EVE stands before her pod. The third part goes on after the movie, through [Lily's intro](tour.md#lilys-intro).
 Then the music of the game comes back. It has not been heard in the game yet.
 
-It needs the pak `zSBO_Arrival_P` in `~mods`. The repository does not hold it yet. Without it, or when its wave is not
+It needs the pak `zSBO_Arrival_P` in `~mods/SBOArrival`. The repository does not hold it yet. Without it, or when its wave is not
 found, the movie runs with the game's own music and the log says so once.
 
 - **Two waves** under `/Game/Sound/SBO/Arrival/Music`. `Arrival_movie` starts with second 0. Its first 57.8 s belong to

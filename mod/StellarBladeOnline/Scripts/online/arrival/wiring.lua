@@ -117,7 +117,7 @@ local content=require('core.pak_gate').paks_of(M.folder)
 local music=Music.new({log=log,now=os.clock,store=M.link and M.link.store('sbo-arrival-music.txt') or none,
     game=Music.engine(require('core.unreal'),require('core.actors').same),
     pak=function()
-        local f=content and io.open(content..'\\~mods\\zSBO_Arrival_P.utoc','rb')
+        local f=content and io.open(content..'\\~mods\\SBOArrival\\zSBO_Arrival_P.utoc','rb')
         if f then f:close() end
         return f~=nil
     end,

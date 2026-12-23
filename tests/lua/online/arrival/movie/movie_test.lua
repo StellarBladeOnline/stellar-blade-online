@@ -218,6 +218,12 @@ fake('seen'); f.movie.play(); ticks(1); frames(10); assert(heard()=='prepare pla
 
 -- main.lua's wiring, with the real screen
 dofile('tests/lua/main/fixture.lua')
+-- The music's pak is asked in the folder it ships in, SBO's own under ~mods.
+local pak_asked,io_open=nil,io.open
+io.open=function(path,...)
+    if tostring(path):find('zSBO_Arrival_P',1,true) then pak_asked=path end
+    return io_open(path,...)
+end
 local Loader=require('main.loader')
 local M
 local run=Loader.run
@@ -329,4 +335,6 @@ ok,why=M.commands.arrival('play'); assert(not ok and why=='another screen of SBO
 assert(M.commands.arrival('play','44')); pass(0.5); settle(); assert(state()=='second 44 of 60',state())
 M.commands.arrival('skip'); pass(2)
 bt.me.map='/game/x'; ok,why=M.commands.arrival('play'); assert(not ok and why=='EVE is not in SBO Xion')
+io.open=io_open
+assert(pak_asked and pak_asked:find('~mods\\SBOArrival\\zSBO_Arrival_P.utoc',1,true),tostring(pak_asked))
 print('arrival_movie_test ok')
