@@ -13,7 +13,7 @@ local ROCK='/Game/Art/BG/Actor/Nature/'
 local Crater={PASS=9, -- Pieces a pass, so the making stalls nothing.
     TINT={R=1.3,G=1.12,B=0.92,A=1}, -- The rocks' colour: as warm as the road's sand (compared in the game).
     BURN=named('/Game/Art/FX/MA/Decal/MI_SootDecal_01_1'),
-    HOT=named('/Game/Art/FX/MA/Decal/MI_SootDecal_01_3'), -- Glowing: the fall's, for the second after the hit.
+    HOT=named('/Game/Art/FX/MA/Decal/MI_SootDecal_01_3'), -- Glowing: the fall's, until cool().
     ROCKS={slab={mesh=named(ROCK..'Rock_Nordic/001_K_SM'),look=named(ROCK..'Rock_Canyon/010_A_MI')},
         block={mesh=named(ROCK..'Rock_Nordic/001_H_SM'),look=named(ROCK..'Rock_Canyon/008_A_MI')}}}
 -- A rock and its scale.
@@ -58,10 +58,11 @@ end
 -- o: actors (core/actors.lua), unreal (core/unreal.lua), load (load.lua's: load(path)), d (core/actors.lua's spawn of
 -- the pod), i (its number in Fall.PODS), hidden (the fall's, until show), log(m).
 -- build() makes PASS pieces a call, true once all are there or
--- one of the assets is not on this PC (said by log). show(on) shows or hides them.
+-- one of the assets is not on this PC (said by log). show(on) shows or hides them. cool() ends the glow.
 function Crater.new(o)
     local self={}
     local pieces,made,done=Crater.pieces(o.i),{},false
+    local burn,cold=nil,nil -- The burnt ground and its look without the glow.
     local tinted={} -- By rock: its material in TINT. The pieces that wear it hold it.
     local U=o.unreal
     local function place(c,p) -- In the world's own coordinates, whatever the pod does.
@@ -91,6 +92,7 @@ function Crater.new(o)
         c.DecalSize=p.size
         place(c,p)
         c:SetDecalMaterial(got[o.hidden and Crater.HOT or Crater.BURN])
+        burn,cold=c,got[Crater.BURN]
         return c
     end
     function self.build()
@@ -113,6 +115,8 @@ function Crater.new(o)
         end
         return false
     end
+    -- The glow gone: it looks as the standing pods' craters do, which take its place.
+    function self.cool() if burn then burn:SetDecalMaterial(cold) end end
     function self.show(on) for _,c in ipairs(made) do c:SetVisibility(on,false) end end
     return self
 end

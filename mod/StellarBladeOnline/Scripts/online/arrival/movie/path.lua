@@ -5,7 +5,7 @@
 -- cuts in the order of their times (movie/shots.lua). A cut lasts until the next one, the last one until the list's
 -- ends: {t=, from=, to=, look=, shake=, punch=, kick=, rack=}. from and to are points {x, y, z, pitch, yaw, field of
 -- view, light, roll, focus=}: cm, degrees, stops of exposure, cm to what is sharp. The camera goes from one to the other
--- at one speed, with ease= from a stand to a stand. The list's beats= are the seconds of the music's hits.
+-- at one speed, with ease= from a stand to a stand. With own= the light stays the game's. The list's beats= are the seconds of the music's hits.
 local Path={}
 -- A blow that dies away e s after it, from 1. It ends at 0, so nothing is written for it any more. A higher end shows as
 -- a small jump of the view.
@@ -42,7 +42,7 @@ function Path.at(cuts,t,held)
     for _,hit in ipairs(look and cuts.hits or {}) do if t>=hit[1] then blow=blow+hit[2]*fade(t-hit[1],5) end end
     rough=rough+blow
     local pulse=look and beat(cuts.beats,t) or 0
-    local post={AutoExposureBias=mix(7)+(c.kick or 0)*fade(e,12)}
+    local post={AutoExposureBias=not c.own and mix(7)+(c.kick or 0)*fade(e,12) or nil}
     if look then
         for field,v in pairs(look) do post[field]=v end
         post.SceneFringeIntensity=look.SceneFringeIntensity+pulse*(t<26 and 4 or 5)

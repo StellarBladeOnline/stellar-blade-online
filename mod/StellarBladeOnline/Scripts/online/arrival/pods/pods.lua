@@ -248,7 +248,8 @@ function Pods.new(o)
                         m.crater.show(true)
                         wake(m,true)
                     end
-                    m.down=t>=Fall.TURN -- Its last move.
+                    m.down=t>=Fall.TURN -- Its last move, under the movie's black.
+                    if m.down then m.crater.cool() end
                 end
             end
         end

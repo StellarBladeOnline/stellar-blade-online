@@ -142,12 +142,13 @@ local LIST={
     {54.06,B('aria',186,150,-52,-40,26,100,1.6,5),B('aria',186,130,-46,-40,19,92,1.6,-3),'hot',1,0.12,1},
     {54.81,V(-17720,17094,618,8,141,66,1.8),V(-17900,17250,600,2,144,60,1.8),'hot',0.6,0.1,1},
     -- EVE comes out of the smoke of her pod (stumble.lua), from the front (black until movie.lua's LIFT). Then behind her
-    -- right side: the gate bridge and the city before her. The light goes to 0, the game's own there (measured on
-    -- pictures of 23 December 2026), and stays so while her own camera takes over (movie.lua's GIVE). A light that
-    -- ends with the movie flips the picture.
+    -- right side: the gate bridge and the city before her, own: with the game's own light, which her own camera has too
+    -- (movie.lua's GIVE). The engine drops the light of our camera in the last frame of the blend, so any other flips
+    -- the picture. The game's own is no fixed number: it was -1 at night and about -0.4 by day at this place (measured
+    -- on pictures of 23 December 2026).
     {56.05,V(-17830,17200,590,2,144,50,1.6),V(-18080,17385,632,-1,144,52,1.1),ease=true},
-    {71,V(-18590,17966,765,-7,-44,72,1),V(-18536,17914,740,-6,-44,75,0),ease=true},
-    {74.5,V(-18536,17914,740,-6,-44,75,0),V(-18536,17914,740,-6,-44,75,0)},
+    {71,V(-18590,17966,765,-7,-44,72,1),V(-18536,17914,740,-6,-44,75,0),ease=true,own=true},
+    {74.5,V(-18536,17914,740,-6,-44,75,0),V(-18536,17914,740,-6,-44,75,0),own=true},
 }
 local ENDS=76.5
 
@@ -155,13 +156,13 @@ local ENDS=76.5
 -- hits: when a pod hits the road and how hard that shakes the camera. The own pod, the nearest, the most.
 Shots.CUTS={ends=ENDS,hits={},beats=BEATS}
 for _,p in ipairs(Fall.PODS) do Shots.CUTS.hits[#Shots.CUTS.hits+1]={p.hit,p.opens and 7 or 2.5} end
-local function add(t,from,to,c,shake,punch,kick,rack,ease)
+local function add(t,from,to,c,shake,punch,kick,rack)
     Shots.CUTS[#Shots.CUTS+1]={t=t,from=from,to=to,look=Shots.LOOKS[c[4]],shake=shake,punch=punch,kick=kick,rack=rack,
-        ease=ease}
+        ease=c.ease,own=c.own}
 end
 for i,c in ipairs(LIST) do
     local t,a,b=c[1],c[2],c[3]
-    if not c.jump then add(t,a,b,c,c[5],c[6],c[7],c.rack,c.ease)
+    if not c.jump then add(t,a,b,c,c[5],c[6],c[7],c.rack)
     else
         local long=LIST[i+1][1]-t
         local first=long>=2 and long-1 or long-0.5

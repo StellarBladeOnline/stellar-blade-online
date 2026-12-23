@@ -118,7 +118,8 @@ assert(story()=='play 0, pods 0' and f.up.clock()==0 and f.up.black()==1)
 go(5); assert(f.up.black()==0 and f.up.clock()==5 and f.movie.state()=='second 5 of 76')
 go(51); assert(story()=='' and f.face>55.9 and not f.rests and f.space and f.night,'nothing until the landing')
 go(0.125); assert(f.rests==1,'the faces rest'); assert(story()=='land, done' and f.up.black()==1 and not f.space and not f.night,'the landing under black')
-assert(f.tripped==f.up.clock(),'EVE stumbles from the landing on'); go(18.25); assert(story()==''); go(0.25); assert(story()==GIVES,'a blend to her camera')
+assert(f.tripped==f.up.clock(),'EVE stumbles from the landing on'); go(18.25); assert(story()==''); assert(f.up.bars()==1); go(0.25); assert(story()==GIVES,'a blend to her camera')
+assert(f.up.bars()<1 and f.up.bars()>0.8 and math.abs(Movie.bars(75.5)-0.5)<0.01 and Movie.bars(Movie.END)==0,'the bars open with it')
 go(1.5); assert(f.movie.is_open() and story()==''); go(0.5)
 assert(story()=='close' and not f.movie.is_open() and not f.up and f.movie.state()=='off' and not f.trips)
 go(5); assert(story()=='' and f.reads==1,'once a stay')
@@ -131,7 +132,7 @@ for _,at in ipairs({-2,-1,2,10,16,23,32,35,38,41,46,52,55}) do
     if at==-2 then f.pods_ready=false ticks(5) story() elseif at<0 then ticks(5) frames(3) story() else start() go(at) story() end
     f.up.skip()
     assert(not f.space and not f.night,'Earth and the night go')
-    assert(story()==GONE and f.muted and f.up.black()==1 and f.up.clock()>Movie.END and f.movie.is_open(),'skip at '..at)
+    assert(story()==GONE and f.muted and f.up.black()==1 and f.up.bars()==0 and f.up.clock()>Movie.END and f.movie.is_open(),'skip at '..at)
     f.up.skip=nil; go(0.2); assert(f.up.black()==1); go(0.2); local a=f.up.black(); assert(a<1 and a>0,tostring(a))
     go(0.4); assert(story()=='close' and not f.movie.is_open() and f.movie.state()=='off')
 end

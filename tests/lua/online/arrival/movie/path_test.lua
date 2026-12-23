@@ -80,13 +80,9 @@ for _,c in ipairs(CUTS) do
     for _,d in ipairs(CUTS) do if (d.kick or 0)>0 and d.t>=c.t and d.t<=c.t+1 then n=n+1 end end
     assert(n<=3,n..' kicks of light in the second after '..c.t)
 end
--- the last light is the game's own long before the movie lets go of it: nothing is left to flip
-for t=74.5,76.5,0.1 do assert(select(4,Path.at(CUTS,t)).AutoExposureBias==0) end
-local was=select(4,Path.at(CUTS,71)).AutoExposureBias; assert(was==1)
-for t=71.05,74.5,0.05 do
-    local now=select(4,Path.at(CUTS,t)).AutoExposureBias
-    assert(now<=was and was-now<0.03,'a slow way there'); was=now
-end
+-- after the last hard cut the picture has nothing of the movie's own: nothing is left to flip at its end
+for t=71,76.5,0.1 do assert(next(select(4,Path.at(CUTS,t)))==nil,t) end
+assert(select(4,Path.at(CUTS,70.9)).AutoExposureBias>1)
 -- Lily has her own colours in each of her shots
 local lily=0
 for _,c in ipairs(CUTS) do if c.look==Shots.LOOKS.lily then lily=lily+1 assert(c.look.SceneFringeIntensity==0) end end
@@ -139,11 +135,11 @@ for _,s in ipairs({
     {54.6,-12092.1,18559.6,111.5,20.636,186.640,-0.923,93.01,1.602},
     {55.5,-17820.2,17180.8,608.0,5.392,142.107,0.100,63.61,1.800},
     {66,-18014.8,17336.8,621.0,-0.218,144.000,0.000,51.48,1.230},
-    {72,-18579.3,17955.7,760.0,-6.802,-44.000,0.000,72.59,0.802},
+    {72,-18579.3,17955.7,760.0,-6.802,-44.000,0.000,72.59,nil},
 }) do
     at,rot,fov,post=Path.at(CUTS,s[1])
     near(at.X,s[2],'at '..s[1],0.5); near(at.Y,s[3],nil,0.5); near(at.Z,s[4],nil,0.5); near(rot.Pitch,s[5],nil,0.01)
-    near(rot.Yaw,s[6],nil,0.01); near(rot.Roll,s[7],nil,0.01); near(fov,s[8],nil,0.25); near(post.AutoExposureBias,s[9],nil,0.05)
+    near(rot.Yaw,s[6],nil,0.01); near(rot.Roll,s[7],nil,0.01); near(fov,s[8],nil,0.25); near(post.AutoExposureBias or 0,s[9] or 0,nil,0.05)
 end
 -- the hits of the pods shake the camera at once, the own one the most, then less and less
 assert(#CUTS.hits==4)

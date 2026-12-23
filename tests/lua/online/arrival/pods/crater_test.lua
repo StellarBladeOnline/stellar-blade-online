@@ -71,6 +71,7 @@ for i=1,4 do
     local kinds=0; for _ in pairs(looks) do kinds=kinds+1 end
     assert(kinds==c.made and kinds<=2,'one material a rock')
     assert(c.list[#list].look.path==Crater.HOT and c.list[#list].DecalSize.Y==420,'it glows')
+    crater.cool(); assert(c.list[#list].look.path==Crater.BURN,'as the standing ones')
     crater.show(true); assert(c.list[1].on and c.list[#list].on); crater.show(false); assert(not c.list[1].on)
 end
 local crater=fake(1); repeat until crater.build(); assert(c.list[1].on and c.list[#c.list].look.path==Crater.BURN,'a standing one')

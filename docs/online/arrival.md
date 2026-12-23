@@ -42,8 +42,8 @@ It plays once a character, by the mark. Only this player sees it. The world runs
 | 53.31 to 54.81 | 37, 38 | Down the crack in the rock, over Aria's head | |
 | 54.81 to 56.05 | 39 | The gate road | The pods hit at 55.06, 55.31 and 55.56, each nearer to the camera. The own pod hits at 56.03 |
 | 56.05 to 61 | 40 | Black, on the hardest hit of the music | EVE is put at her landing. From 58.6 on the name of the game puts itself together again. It is whole at 63.8 |
-| 61 to 71 | 40 | EVE from the front. She comes dazed out of the smoke of her pod and trips twice | The picture crawls out of the black until 70.5, behind the title |
-| 71 to 76.5 | 41, 42 | Behind her, the bridge and the city before her | The light goes to the game's own until 74.5. From then on the view blends to her own camera |
+| 61 to 71 | 40 | EVE from the front. She comes dazed out of the smoke of her pod and trips twice | The picture crawls out of the black until 69, behind the title. The glow of the ground ends under the black |
+| 71 to 76.5 | 41, 42 | Behind her, the bridge and the city before her | From the cut on the light is the game's own. From 74.5 on the view blends to her own camera while the black bars open |
 
 - **Cuts.** Every cut is a hard one. It is black at the start, over the landing and after a skip only.
 - **People.** Nobody only stands there. `movie/acts.lua` lists what each person does and when. It starts up to 1 s
@@ -57,8 +57,9 @@ It plays once a character, by the mark. Only this player sees it. The world runs
 - **EVE.** `movie/stumble.lua` has her clips, the smoke and the seconds of both. The clips are SB's own and go through
   the native part (`anim play`), as the emotes do. They do not move her. So she starts 110 cm behind her landing and
   is moved along with each trip. A skip ends them. When the game refuses her landing there is no stumble.
-- **Light at the end.** The movie's light must be the game's own before her camera takes over. A light that goes with the
-  movie's camera flips the picture.
+- **Light at the end.** The last hard cut also ends the movie's light and colours (`own` in `movie/shots.lua`). The engine
+  drops them in the last frame of the blend to her camera, so any that is left flips the picture. A fade to a number cannot
+  match: the game's own light changes with the scene.
 - **Night.** The city was filmed at 23:00. The movie holds that hour from the load on
   ([Time of day](../world/daynight-internals.md)). It lets it go under the landing's black and at each other end. While
   `world.daynight` is off, the movie plays in the light there is. `sbo daynight` stays as it is set.
@@ -186,7 +187,7 @@ This lies over the picture of the movie. `sbo arrival screen` plays cut 34 with 
 on then. The screen ends by the skip, or by itself after 30 s.
 
 - **Bars.** Two black bars leave a picture of 2.39 to 1. On a screen wider than that there are none. A held shot has
-  the bars too.
+  the bars too. At the movie's end they open from 74.5 to 76.5. The skip hint goes with them.
 - **Title.** STELLAR BLADE ONLINE, from second 47 on for 4.05 s: [The title](#the-title).
 - **Skip.** The hint shows at the bottom right from second 2 on, with the game's own glyph for Back: Esc, or B on a
   controller. Pressed once, it reads "Press again to skip". Pressed again within 3 s, it skips. A click on the hint
@@ -223,8 +224,7 @@ beat of half a second:
 | 50.6 | The letters fly at the camera. They are gone at 51.02 |
 | 58.6 | On the black after the landing lines of light gather. The letters flicker in one by one, torn and out of their place |
 | 63.8 | The name is whole, on a hit of the music |
-| 65.8 | One twitch |
-| 67.8 | The letters shimmer, flicker and drop out one by one while the picture comes. They are gone at 71 |
+| 65.8 | The letters shimmer, flicker and drop out one by one while the picture comes. They are gone at 68.7 |
 
 - **Pictures.** The letters of STELLAR BLADE and the two halves of the line are ten pictures, white on alpha. A text
   that changes its size has each sign drawn anew in each frame. ONLINE is text, because its size stays. The pictures are in
@@ -262,7 +262,7 @@ are over Earth first.
   lean and rocks for a moment. The hit is SB's own for its pods, with a burst of rock and one of dirt.
 - **The crater.** Plates of rock stand up around the pod, blocks and stones lie farther out and the ground is burnt
   (`pods/crater.lua`). They show with the hit. The stones are rocks of SB with the materials of the rocks beside the gate road,
-  tinted as warm as its sand (`Crater.TINT`). In the fall the burn glows, on the standing pods it holds embers. The open
+  tinted as warm as its sand (`Crater.TINT`). In the fall the burn glows until the pods stand still at 56.98, then it holds embers as on the standing pods. The open
   side of the own pod is free.
 - **Times.** All are seconds of the movie. The flames start at 30. The hits are at 55.06, 55.31, 55.56 and 56.03, the own pod
   last. 0.95 s after it an open pod stands in its place, under the black. The closed ones take the turn of the standing

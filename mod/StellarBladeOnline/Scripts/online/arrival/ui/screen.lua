@@ -64,7 +64,7 @@ function Screen.new(o)
     local function draw_bars()
         local v,s=kit.view(G.bars),kit.screen() or {w=3840,h=2160}
         if not v then return s end
-        local high=Screen.bar(s.w,s.h)
+        local high=Screen.bar(s.w,s.h)*(run and run.bars and run.bars() or 1)
         v.top.size(7680,high)
         v.bottom.size(7680,high)
         v.bottom.move(-1920,s.h-high)
@@ -101,7 +101,7 @@ function Screen.new(o)
     -- On a new label, and at each tick (a part that went is made again).
     local function draw_hint(s,again)
         local v,w=kit.view(G.hint),run.words
-        local label=run.hint and not run.mute and (run.armed and w.again or w.skip) or nil
+        local label=run.hint and not run.mute and not (run.bars and run.bars()<1) and (run.armed and w.again or w.skip) or nil
         if not v or (label==run.label and not again) then return end
         run.label=label
         kit.move(G.hint,s.w-3840,s.h-2160)
@@ -149,7 +149,7 @@ function Screen.new(o)
     end
     -- p: splash, again (the title's return) and place, the seconds they start at, or nil; last, the second it ends at, or nil; done(why) after its
     -- end. The movie's: clock() its second in place of the time since now, black() the black over the picture from 0
-    -- to 1, skip() in place of the end by the skip. True once it is up with the input held; nil and why.
+    -- to 1, bars() how much of the bars is there (the hint goes once they open), skip() in place of the end by the skip. True once it is up with the input held; nil and why.
     function self.open(p)
         if run then return nil,'the screen is open already' end
         if kit.off() or not kit.view(G.hint) then return nil,'the UI is not up' end
@@ -157,7 +157,7 @@ function Screen.new(o)
         if not kit.holding(G.hint) then return nil,'the input was not given' end
         held,back_at,pressed_at,shot=true,nil,-math.huge,false
         local at,words=now(),o.words()
-        run={splash=p.splash,again=p.again,place=p.place,last=p.last,done=p.done,black=p.black,skip=p.skip,
+        run={splash=p.splash,again=p.again,place=p.place,last=p.last,done=p.done,black=p.black,bars=p.bars,skip=p.skip,
             clock=p.clock or function() return now()-at end,words=words.arrival,city=words.weather.regions.xion}
         kit.alone(NAMES)
         kit.show(G.bars,true)

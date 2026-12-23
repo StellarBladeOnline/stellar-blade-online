@@ -103,6 +103,7 @@ local function fake(loader) -- loader: in place of the load below.
             local c={i=i,n=0,d=d,builds=0}
             c.build=function() assert(not d.gone) c.builds=c.builds+1 return c.builds>=(f.digs or 1) end
             c.show=function(on) c.on=on c.n=c.n+1 end
+            c.cool=function() c.cold=true end
             f.craters[#f.craters+1]=c
             return c
         end,
@@ -151,7 +152,7 @@ assert(#f.craters==4 and f.craters[1].d==f.made[1] and f.craters[2].i==2 and f.c
 go(0.1); assert(first.shown and first.moves==1 and own.shown and trail.on and not hit.on and not open.shown,'they fall')
 assert(own.at.Z>Fall.PODS[1].at.Z+15000)
 go(2.4); assert(first.at.Z==Fall.PODS[2].at.Z-Fall.SUNK and first.fx[3].on and first.fx[5].on and not first.fx[1].on,'down: the hit, no trail')
-assert(f.craters[2].on and not f.craters[1].on,'its crater with the hit')
+assert(f.craters[2].on and not f.craters[1].on and not f.craters[2].cold,'its crater with the hit')
 first.fx[3].ran=false
 go(2.6); assert(not first.fx[3].ran,'one hit'); assert(own.shown and first.turn.Yaw==Fall.PODS[2].spin and not open.shown and not hit.on)
 go(2.79); assert(own.at.X==Fall.PODS[1].at.X and hit.on and not trail.on and own.shown and not open.shown)

@@ -16,7 +16,7 @@
 -- movie is due at the next login.
 local Shots=require('online.arrival.movie.shots')
 local Movie={PLACE=7.3,SPLASH=47,LAND=56.05,RETURN=58.6,LIFT=61,GIVE=74.5,END=Shots.CUTS.ends, -- s of the movie.
-    FADE=0.8,DIP=9.5, -- s: the picture comes out of the first black, and out of the landing's.
+    FADE=0.8,DIP=8, -- s: the picture comes out of the first black, and out of the landing's.
     DARK=0.3, -- s: after a skip it stays black this long at least and comes back over the same.
     ARRIVE=4,LATE=40, -- 250 ms passes: before the start, then until it goes on without what is not there.
     LOAD=10, -- s: the longest wait for the pods, for Earth and for the view.
@@ -29,6 +29,11 @@ local Movie={PLACE=7.3,SPLASH=47,LAND=56.05,RETURN=58.6,LIFT=61,GIVE=74.5,END=Sh
 function Movie.black(t)
     if t<Movie.LAND then return math.max(0,math.min(1,1-t/Movie.FADE)) end
     local left=1-math.max(0,math.min(1,(t-Movie.LIFT)/Movie.DIP))
+    return left*left*(3-2*left)
+end
+-- How much of the black bars is there at second t: they open while her own camera takes over.
+function Movie.bars(t)
+    local left=1-math.max(0,math.min(1,(t-Movie.GIVE)/(Movie.END-Movie.GIVE)))
     return left*left*(3-2*left)
 end
 -- o: mark (mark.lua's), camera (camera.lua's), music (music.lua's), pods (pods/pods.lua's), space (space.lua's),
@@ -180,12 +185,16 @@ function Movie.new(o)
         if phase=='play' then return since() end
         return (phase=='leave' or phase=='lift') and math.huge or -1
     end
+    local function bars() -- After a skip they go under the black.
+        if phase=='play' then return Movie.bars(since()) end
+        return phase=='load' and 1 or 0
+    end
     -- login: a first login, so the mark is written. second: what it starts with. True once it is black
     -- with the input held; nil and why.
     local function start(login,second)
         local screen=o.screen()
         if not screen then return nil,'the UI is not up' end
-        local ok,why=screen.open({clock=clock,black=black,place=Movie.PLACE,splash=Movie.SPLASH,
+        local ok,why=screen.open({clock=clock,black=black,bars=bars,place=Movie.PLACE,splash=Movie.SPLASH,
             again=Movie.RETURN,
             skip=function() leave('skipped') end,done=function(w) drop('the screen is gone ('..w..')') end})
         if not ok then return nil,why end

@@ -158,8 +158,8 @@ fake(); k.gone=true; assert(select(2,k.open(nil))=='the input was not given' and
 -- the movie's screen: its own clock and black, the name of the place for its seconds, a skip that is only told and then muted,
 -- the end by close
 fake()
-local at,dark,skips=-1,1,0
-assert(k.screen.open({clock=function() return at end,black=function() return dark end,place=7.3,splash=47,
+local at,dark,skips,open=-1,1,0,1
+assert(k.screen.open({clock=function() return at end,black=function() return dark end,bars=function() return open end,place=7.3,splash=47,
     skip=function() skips=skips+1 k.screen.mute() end,done=function(why) k.why[#k.why+1]=why end}))
 assert(k.shown[G.black] and k.alpha[G.black]==1); k.go(9); assert(label()==nil and not k.shown[G.place],'it loads')
 k.screen.nav('back'); assert(label()==W.again,'the skip works while it loads'); k.go(4)
@@ -168,6 +168,9 @@ dark,at=0,8; k.go(0.1); assert(not k.shown[G.black] and k.shown[G.place] and k.a
 assert(k.views[G.place].text.s=='Xion' and Screen.place(0)==0 and Screen.place(2.1)==1 and Screen.place(2.7)==0)
 at=10; k.go(0.1); assert(not k.shown[G.place]); at=48.5; k.go(0.1); assert(k.shown[G.name])
 at=1e6; k.go(0.1); assert(k.screen.is_open(),'no end of its own')
+high=(2160-3840/2.39)/2
+open=0.5; k.go(0.1); assert(math.abs(k.views[G.bars].bottom.y-(2160-high/2))<0.01 and label()==nil,'they open, no hint in the picture')
+open=1; k.go(0.1); assert(k.views[G.bars].top.h==high and label()==W.skip)
 at=math.huge; k.go(0.1); assert(k.screen.is_open() and #k.why==0,"nor at the movie's clock after a skip")
 k.screen.nav('back'); t=t+1; k.screen.nav('back')
 assert(skips==1 and k.screen.is_open() and k.holder==G.hint and label()==nil and #k.why==0,'told, the screen stays')

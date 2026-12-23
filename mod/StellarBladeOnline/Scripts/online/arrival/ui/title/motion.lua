@@ -7,14 +7,14 @@
 -- at the camera. The same t gives the same picture.
 -- back(t) is its return on the black after the crash. It puts itself together: a thin line of light, then letter after
 -- letter flickers in out of its place, faint and torn, and finds it, until BUILT, a beat of the music, when all
--- is whole. It stands with a twitch on two later beats. From AWAY on each letter flickers, shimmers and goes at its own
+-- is whole. It stands for two seconds. From AWAY on each letter flickers, shimmers and goes at its own
 -- time, out of SIGNS for ONLINE.
 -- From 0.75 to 3.6 the line is two pictures, over and under the slant, each three times: red, blue and white. Else it
 -- is its letters. The pictures are tools/arrival_title.ps1's, and so are the numbers of LETTERS, W and H.
 local Motion={LAST=4.05, -- s: how long the title shows.
-    BACK=12.4, -- s: how long its return shows.
+    BACK=10.1, -- s: how long its return shows.
     BUILT=5.23, -- s of the return: it is whole.
-    AWAY=9.23, -- s of the return: it starts to go.
+    AWAY=7.23, -- s of the return: it starts to go.
     PICTURES={'S','T','E','L','A','R','B','D','upper','lower'}} -- The files beside each other, in the order they load.
 local W,H=2574,323 -- The line's picture.
 -- A letter, the width of its picture and its centre in the line, 12 px left of its place there, as in the film.
@@ -142,11 +142,11 @@ function Motion.back(t,p)
     for _,list in ipairs({p.back,p.online,p.front}) do for _,r in ipairs(list) do r.a=0 end end
     local frame=math.floor(t*30)
     local go=math.max(0,math.min(1,(t-Motion.AWAY)/(Motion.BACK-Motion.AWAY)))
-    -- Whole from BUILT on: a hit, then a twitch 2 and 4 s later (the last one begins the end).
+    -- Whole from BUILT on: a hit.
     local since=t-Motion.BUILT
     local whole=since>=0 and go==0
     local pulse=whole and math.exp(-since*5) or 0
-    local glitch=whole and (since<0.1 or since>=2 and since<2.12) or go>0 and rnd(frame,22)<0.55-go*0.25
+    local glitch=whole and since<0.1 or go>0 and rnd(frame,22)<0.55-go*0.25
     local grow=1.04+0.006*t
     local fringe=math.max(pulse*70,glitch and 14+rnd(frame,23)*46 or 5)
     local dx=glitch and (rnd(frame,24)-0.5)*50 or 0
