@@ -30,7 +30,7 @@ assert(black(56.9)==1 and black(57.5)==1 and black(57.7)>0 and black(57.7)<1 and
 
 local f
 local function fake(word)
-    f={t=100,word=word or 'movie',did={},heard={},logs={},lifted=true,free=true,pods_ready=true,space_ready=true,try=true,
+    f={seen={},t=100,word=word or 'movie',did={},heard={},logs={},lifted=true,free=true,pods_ready=true,space_ready=true,try=true,
         stands=true}
     local function did(s) f.did[#f.did+1]=s end
     local function part(name) if f.fails==name then error(name..' broke',0) end end
@@ -47,8 +47,9 @@ local function fake(word)
         camera={play=function(p,from,hold)
                 part('camera')
                 if f.no_view then return nil,'another camera has the view' end
-                assert(p==Shots.CUTS and (hold==nil or hold==0 and from==0)) f.view=true
-                did(hold and 'look' or 'play '..from) return true
+                assert(p==Shots.CUTS and (hold==nil or hold==from)) f.view=true
+                if hold and hold>0 then f.seen[#f.seen+1]=hold else did(hold and 'look' or 'play '..from) end
+                return true
             end,stop=function(blend) did('view '..tostring(blend)) f.view=nil part('view') end,
             is_on=function() return f.view==true end},
         music={prepare=function() part('music') f.heard[#f.heard+1]='prepare' end,
@@ -61,8 +62,8 @@ local function fake(word)
         space={prepare=function() f.space=f.space or 'made' end,is_on=function() return f.space~=nil end,
             ready=function() return f.space~=nil and f.space_ready end,show=function() part('show') f.space='shown' end,
             clear=function() f.space=nil end},
-        night=function(on) f.night=on part('night') end,
-        landing={land=function() assert(not f.space and not f.night) did('land') part('land') if f.refuses then return false,'refused' end return true end},
+        night=function(on) f.night=on part('night') end,city=function(on) f.city=on part('city') end,
+        landing={land=function() assert(not f.space and not f.night and not f.city) did('land') part('land') if f.refuses then return false,'refused' end return true end},
         screen=function() return not f.no_ui and f.screen or nil end,stands=function() return f.stands end,
         lifted=function() return f.lifted end,free=function() return f.free end})
 end
@@ -76,12 +77,14 @@ local function go(s) -- Frames of 1/32 s with a pass each 250 ms.
     end
 end
 local function frames(n,s) for _=1,n do f.t=f.t+(s or 1/64) f.movie.frame() end end
+local VISITS=#Shots.CUTS-2 -- The two last cuts begin after the landing.
+local READY=(VISITS+1)*Movie.VISIT+10 -- Frames: each visit, the way back to Earth, ten quick ones.
 local function start()
-    ticks(5) frames(10) assert(f.up and f.movie.state()=='second 0 of 60',f.movie.state())
-    assert(f.space=='shown' and f.night==true)
+    ticks(5) frames(READY) assert(f.up and f.movie.state()=='second 0 of 60',f.movie.state())
+    assert(f.space=='shown' and f.night==true and f.city==true)
     return story()
 end
-local FIRST='prepare, open, prepare, try, look, play 0, pods 0'
+local FIRST='prepare, open, prepare, try, look, look, play 0, pods 0'
 local GONE='view nil, clear, land, done' -- An end before the landing.
 local GIVES='view '..tostring(Movie.END-Movie.GIVE)
 
@@ -95,6 +98,8 @@ f.pods_ready=false; f.t=f.t+3; ticks(3); assert(story()=='','black until the pod
 f.pods_ready,f.space_ready=true,false; ticks(3); assert(story()=='','and Earth')
 f.space_ready=true; ticks(1); assert(story()=='look' and f.space=='shown' and f.warm and f.up.clock()==-1 and f.up.black()==1)
 -- Earth's first picture stalls the game: the clock waits for ten quick frames in a row
+frames(READY-10)
+assert(story()=='look' and #f.seen==VISITS and f.seen[1]==Shots.CUTS[2].t and f.seen[VISITS]==Movie.LAND,'every cut before the landing')
 frames(4); frames(1,1.3); frames(5); frames(1,0.06); frames(9); ticks(1)
 assert(story()=='' and f.movie.state()=='loads' and f.up.black()==1); frames(1)
 assert(story()=='play 0, pods 0' and f.up.clock()==0 and f.up.black()==1)
@@ -106,7 +111,7 @@ go(1); assert(f.movie.is_open() and story()==''); go(0.25)
 assert(story()=='close' and not f.movie.is_open() and not f.up and f.movie.state()=='off')
 go(5); assert(story()=='' and f.reads==1,'once a stay')
 -- frames that never get quick: 4 s, then it plays
-fake(); ticks(5); story(); frames(39,0.1); assert(story()==''); frames(2,0.1); assert(story()=='play 0, pods 0')
+fake(); ticks(5); story(); frames(READY-10,0.1); story(); frames(39,0.1); assert(story()==''); frames(2,0.1); assert(story()=='play 0, pods 0')
 
 -- the skip: in every shot, while it loads, after the landing
 for _,at in ipairs({-2,-1,2,10,16,23,32,35,38,41,46,52,55}) do
@@ -126,14 +131,14 @@ fake(); start(); f.stands=false; f.up.skip(); go(1.4); assert(f.up.black()==1); 
 
 -- a part that fails, or a view that something else took: the same end
 local function ended(why)
-    assert(not f.movie.is_open() and not f.up and not f.view and not f.space and not f.night,why)
+    assert(not f.movie.is_open() and not f.up and not f.view and not f.space and not f.night and not f.city,why)
     return story()
 end
-for _,name in ipairs({'fall','camera','show','night','view','clear','land','close','mute','music'}) do
-    fake(); f.fails=name; ticks(5); frames(10); f.movie.skip(); go(3)
+for _,name in ipairs({'fall','camera','show','night','city','view','clear','land','close','mute','music'}) do
+    fake(); f.fails=name; ticks(5); frames(READY); f.movie.skip(); go(3)
     local s=ended(name); assert(s:find('clear, land, done',1,true) and s:find('view',1,true),name..': '..s)
 end
-fake(); ticks(5); story(); f.fails='fall'; frames(10); assert(story()=='play 0, '..GONE and f.muted and f.logs[#f.logs]:find('fall broke')); go(1)
+fake(); ticks(5); story(); f.fails='fall'; frames(READY); assert(story()=='look, play 0, '..GONE and f.muted and f.logs[#f.logs]:find('fall broke')); go(1)
 assert(ended()=='close')
 fake(); start(); go(20); f.view=nil; go(0.25); assert(story()==GONE); go(1); assert(ended()=='close')
 fake(); start(); go(20); f.movie.guard(function() error('the splash broke',0) end); assert(story()==GONE)
@@ -151,11 +156,11 @@ f.no_view=true; frames(10); assert(story()==''); ticks(1); assert(story()==GONE)
 fake(); f.no_view=true; ticks(5); f.t=f.t+Movie.LOAD; ticks(1); story(); go(1); assert(not f.movie.is_open())
 -- pods that are late: it plays and they join it; missing ones and an Earth that is late: it plays without them
 local function told(what) return table.concat(f.logs,'|'):find(what,1,true) end
-fake(); f.pods_ready=false; ticks(9); story(); f.t=f.t+Movie.LOAD; ticks(1); frames(10)
-assert(story()=='look, play 0, pods 0' and told('its pods still load'))
+fake(); f.pods_ready=false; ticks(9); story(); f.t=f.t+Movie.LOAD; ticks(1); frames(READY)
+assert(story()=='look, look, play 0, pods 0' and told('its pods still load'))
 go(61); assert(ended():find('land, done'))
-fake(); ticks(4); f.pods=nil; story(); ticks(1); frames(10); assert(story()=='look, play 0' and told('without pods'))
-fake(); f.space_ready=false; ticks(9); assert(not told('no Earth')); f.t=f.t+Movie.LOAD; ticks(1); frames(10)
+fake(); ticks(4); f.pods=nil; story(); ticks(1); frames(READY); assert(story()=='look, look, play 0' and told('without pods'))
+fake(); f.space_ready=false; ticks(9); assert(not told('no Earth')); f.t=f.t+Movie.LOAD; ticks(1); frames(READY)
 assert(not f.space and f.night and told('no Earth in it') and f.movie.state()=='second 0 of 60')
 
 -- another map, sbo off: all given back, EVE stays, the try stays
@@ -194,27 +199,27 @@ for _,how in ipairs({'no_ui','no_screen','open'}) do
 end
 
 -- sbo arrival play and skip: the mark stays
-fake('seen'); ticks(9); story(); assert(f.movie.play() and story()=='open, clear, prepare'); ticks(1); frames(10); go(61)
-assert(ended()=='look, play 0, pods 0, land, '..GIVES..', close','no mark')
+fake('seen'); ticks(9); story(); assert(f.movie.play() and story()=='open, clear, prepare'); ticks(1); frames(READY); go(61)
+assert(ended()=='look, look, play 0, pods 0, land, '..GIVES..', close','no mark')
 local ok,why=f.movie.skip(); assert(not ok and why=='no movie plays')
 f.movie.play(); ticks(1); ok,why=f.movie.play(); assert(not ok and why=='the movie is on'); story()
 assert(f.movie.skip() and story()=='view nil, clear, land'); assert(not f.movie.skip(),'once')
 fake(); ticks(1); ok,why=f.movie.play(); assert(not ok and why:find('due'))
 -- from a second on: Earth is looked at first all the same, then every part starts there
-fake('seen'); ticks(9); story(); f.movie.play(44); ticks(1); frames(10)
-assert(story()=='open, clear, prepare, look, play 44, pods 44' and f.up.clock()==44 and f.up.black()==0)
+fake('seen'); ticks(9); story(); f.movie.play(44); ticks(1); frames(READY)
+assert(story()=='open, clear, prepare, look, look, play 44, pods 44' and f.up.clock()==44 and f.up.black()==0)
 assert(f.heard[#f.heard]=='play 44'); go(12.875); assert(story()==''); go(0.125); assert(story()=='land')
 
 -- the music: made ready as soon as the movie is due and again as it loads, started with second 0, part three at each
 -- end before its time; none for a third login or a seen character
 local function heard() local s=table.concat(f.heard,' ') f.heard={} return s end
-fake(); ticks(1); assert(heard()=='prepare'); ticks(3); assert(heard()=='prepare'); ticks(1); frames(10); assert(heard()=='play 0')
+fake(); ticks(1); assert(heard()=='prepare'); ticks(3); assert(heard()=='prepare'); ticks(1); frames(READY); assert(heard()=='play 0')
 go(61); assert(ended() and heard()=='','the whole movie: no word at its end')
 fake(); start(); heard(); f.up.skip(); go(1); assert(heard()=='skip','the skip')
 fake(); f.pods_ready=false; ticks(5); heard(); f.up.skip(); assert(heard()=='skip','the skip while it loads')
 fake(); start(); heard(); f.screen.stop(); assert(heard()=='skip','the screen is gone')
 for _,word in ipairs({'place','seen'}) do fake(word); ticks(9); assert(heard()=='',word) end
-fake('seen'); f.movie.play(); ticks(1); frames(10); assert(heard()=='prepare play 0','sbo arrival play')
+fake('seen'); f.movie.play(); ticks(1); frames(READY); assert(heard()=='prepare play 0','sbo arrival play')
 
 -- main.lua's wiring, with the real screen
 dofile('tests/lua/main/fixture.lua')
@@ -260,7 +265,7 @@ local MARK,LILY='sbo-arrival-c-1.txt','sbo-tour-intro-c-1.txt'
 local G=require('online.arrival.ui.screen').GROUPS
 local function pass(s) for _=1,(s or 0.25)*4 do clock=clock+0.25 loops[1].f() loops[2].f() end end
 local function frame() clock=clock+0.016 loops[1].f() end
-local function settle() for _=1,11 do frame() end end -- The quick frames before second 0.
+local function settle() for _=1,READY+1 do frame() end end -- The frames before second 0.
 local function arrive() bt.me=nil pass() bt.me={map='/game/sbo_world/xion_p',at={X=0,Y=0,Z=0}} end
 local function state() return select(2,M.commands.arrival()):match('movie ([^,]*)$') end
 warp='busy'; arrive(); pass()

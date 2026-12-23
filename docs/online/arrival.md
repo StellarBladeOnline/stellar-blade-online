@@ -55,8 +55,10 @@ It plays once a character, by the mark. Only this player sees it. The world runs
   held until the pods and Earth are ready, 10 s at most. Pods that come later join it where they should be by then. An
   Earth that is late is left out. When another camera keeps the view for those 10 s, EVE is put at her landing and there
   is no movie.
-- **The first look.** The game stalls for 1.3 s when it first draws Earth. So the camera looks at the first picture
-  while it is still black. Second 0 begins once ten frames in a row took 50 ms or less, after 4 s at most.
+- **The first look.** The game stalls for 1.3 s when it first draws Earth. It loads some blocks of the city only while
+  the camera is near and drops them 10 s later. Each such load stalled a cut for up to 525 ms. So the camera visits
+  every cut before the landing for two frames while it is still black. `movie/city.lua` keeps the loaded blocks until
+  the landing. Then the camera looks at the first picture. Second 0 begins once ten frames in a row took 50 ms or less, after 4 s at most.
 - **Skip.** Esc or B twice, or two clicks on the hint ([The screen](#the-screen)). It works while the movie loads too.
   The picture is black at once. EVE is put at her landing and the open pod stands on the road, 1.5 s at most. Then the
   black goes.
@@ -268,6 +270,7 @@ that came long ago. Each player's own mod makes the same four, so nothing is sen
 | `movie/shots.lua` | The cuts: their places, looks, blows and the faces |
 | `movie/camera.lua` | The camera: the view taken, moved each frame with its look, given back |
 | `movie/space.lua` | Earth and the stars: made, shown, taken away |
+| `movie/city.lua` | The blocks of the city: kept loaded, let go |
 | `landing.lua` | EVE put at her landing, declared first |
 | `pods/fall.lua` | The pods' numbers, over Earth and in the fall, and where a pod is at a time, no engine call |
 | `pods/pods.lua` | The pods of the movie: made, moved each frame, taken away |
@@ -292,7 +295,7 @@ skip, each end and its fade, a missing pak or wave, a Lua reload and its calls i
 were filmed and the kicks of light in each second.
 `tests/lua/online/arrival/movie/camera_test.lua` covers the view, the look, a map change, a Lua reload and
 `sbo arrival shot`. `tests/lua/online/arrival/movie/space_test.lua` covers Earth and the stars: hidden, shown,
-gone, late, missing.
+gone, late, missing. `tests/lua/online/arrival/movie/city_test.lua` covers the held blocks.
 `tests/lua/online/arrival/landing_test.lua` covers the landing: declared first, refused once and twice.
 `tests/lua/online/arrival/pods/pods_test.lua` covers the path, the fall, a missing asset, a map change, a Lua reload and
 `sbo arrival pods`. `tests/lua/online/arrival/pods/load_test.lua` covers the loader.

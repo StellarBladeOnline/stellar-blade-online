@@ -7,8 +7,9 @@
 -- One stay in SBO Xion reads the mark (mark.lua) once. A movie that is due counts as an open screen from then on, so
 -- Lily's intro waits. It starts ARRIVE passes after EVE came, once SB's loading screen is gone and nothing else is
 -- open. The try is written first. Then it is black with the input held until the pods and Earth are made, LOAD s at
--- most. Then the camera looks at Earth and the pods, still under black, until STEADY frames in a row came quickly: the
--- game stalls for 1.3 s when it first draws Earth. Only then second 0 begins.
+-- most. Then the camera goes through the end of every cut before the landing, VISIT frames each, still under black: the game
+-- stalls when it first draws Earth (1.3 s) or a block of the city. It looks at Earth until STEADY frames in a row came
+-- quickly. Only then second 0 begins.
 -- Each end but one leaves EVE at her landing, the pods on the road, the mark written, her camera, her HUD and her input
 -- back: the last second, the skip, a part that fails, a camera or a screen that something else took, sbo ui reset. The
 -- one is a map change, a Lua reload or sbo off: all is given back, EVE stays, the try stays on the disk, so the
@@ -19,6 +20,7 @@ local Movie={PLACE=7.3,SPLASH=47,LAND=56.9,LIFT=57.6,GIVE=59.6,END=Shots.CUTS.en
     DARK=0.3, -- s: after a skip it stays black this long at least and comes back over the same.
     ARRIVE=4,LATE=40, -- 250 ms passes: before the start, then until it goes on without what is not there.
     LOAD=10, -- s: the longest wait for the pods, for Earth and for the view.
+    VISIT=2, -- Frames.
     QUICK=0.05,STEADY=10,SETTLE=4, -- A quick frame's s, how many in a row, and the longest wait for them in s.
     ROAD=1.5} -- s: the longest wait for the open pod after a skip.
 -- The black over the picture at second t, 0 to 1: at the start and over the landing. Every other cut is open.
@@ -27,7 +29,7 @@ function Movie.black(t)
     return math.max(0,math.min(1,(Movie.LIFT-t)/Movie.DIP+1))
 end
 -- o: mark (mark.lua's), camera (camera.lua's), music (music.lua's), pods (pods/pods.lua's), space (space.lua's),
--- landing (landing.lua's), night(on) the city held at night or let go, screen() (ui/screen.lua's or nil while the UI is
+-- landing (landing.lua's), night(on) the city held at night or let go, city(on) its blocks held or let go, screen() (ui/screen.lua's or nil while the UI is
 -- not up), stands() whether an open pod is on the road, lifted() SB's loading screen is gone, free() no other screen and
 -- no menu is open, log(m), now() in s.
 function Movie.new(o)
@@ -38,16 +40,22 @@ function Movie.new(o)
     local first,landed,given=false,false,false -- first: a first login, so the mark is written.
     local from=0 -- The second it starts with (sbo arrival play).
     local lost=nil -- Why the view is not ours any more. The next tick ends the movie: it knows a map that went first.
-    local settle=nil -- While it loads and looks at Earth: {at= since when, last= the last frame, n= quick ones so far}.
+    -- While it loads and looks: {cut= the one it visits, nil after the last, at= since when it looks at Earth, last= the
+    -- last frame, n= frames of this visit, then quick ones so far}.
+    local settle=nil
     local function part(f,...) -- One part's failure never keeps the others from their turn.
         local ok,why=pcall(f,...)
         if not ok then o.log('movie: '..tostring(why)) end
     end
     local function since() return o.now()-at end
     local function go(to) phase,at,settle,lost=to,o.now(),nil,nil end
-    local function strike() -- What only the picture needs: Earth gone, the hour let go.
+    local function hold(on) -- The hour and the blocks of the city.
+        part(o.night,on)
+        part(o.city,on)
+    end
+    local function strike() -- What only the picture needs: Earth gone, the city let go.
         part(o.space.clear)
-        part(o.night,false)
+        hold(false)
     end
     local function land()
         landed=true
@@ -101,7 +109,18 @@ function Movie.new(o)
         if o.pods.is_on() then o.pods.play(from) end
         part(o.music.play,from)
     end
-    local function look() -- Each frame while it looks at Earth.
+    local function visit() -- The next cut's view, after the last one Earth's again.
+        settle.n=settle.n+1
+        if settle.n<Movie.VISIT then return end
+        settle.cut=settle.cut+1
+        local more=Shots.CUTS[settle.cut].t<Movie.LAND
+        local ends=more and math.min(Shots.CUTS[settle.cut+1].t,Movie.LAND) or 0
+        local ok,why=o.camera.play(Shots.CUTS,ends,ends)
+        if not ok then lost=tostring(why) return end
+        settle={cut=more and settle.cut or nil,at=o.now(),last=o.now(),n=0}
+    end
+    local function look() -- Each frame while it looks.
+        if settle.cut then return visit() end
         local now=o.now()
         settle.n=now-settle.last<=Movie.QUICK and settle.n+1 or 0
         settle.last=now
@@ -151,7 +170,7 @@ function Movie.new(o)
         if not login then o.pods.clear() end -- Those of an earlier fall. A login's are being made already.
         o.pods.prepare()
         o.space.prepare()
-        part(o.night,true)
+        hold(true)
         part(o.music.prepare)
         go('load')
         o.log('movie: '..(login and 'a first login' or 'played again, the mark stays'))
@@ -199,7 +218,7 @@ function Movie.new(o)
         if not (called and ok) then
             why=called and why or ok
             phase=nil
-            part(o.night,false)
+            hold(false)
             shut()
             refused=refused+1
             if refused<Movie.LATE then return end
@@ -214,7 +233,7 @@ function Movie.new(o)
         part(o.pods.clear)
         shut()
     end
-    local function load() -- The pods and Earth are made and the view is ours: a look at Earth under the black.
+    local function load() -- The pods and Earth are made and the view is ours: a look at it all under the black.
         if settle then return end
         local late=since()>=Movie.LOAD
         local function waits(x) return x.is_on() and not x.ready() end
@@ -227,7 +246,7 @@ function Movie.new(o)
                 o.log('movie: no Earth in it')
             end
             o.pods.show()
-            settle={at=o.now(),last=o.now(),n=0}
+            settle={cut=0,n=0}
         elseif late then leave(tostring(why)) end
     end
     -- Every 250 ms. there: EVE stands in SBO Xion. off: after sbo off, which ends this stay's movie.

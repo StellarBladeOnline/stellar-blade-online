@@ -11,7 +11,7 @@
 -- as an open screen and leaves the game its input, so the console still works. sbo arrival screen plays the title's cut
 -- with the movie's screen (ui/screen.lua): the title, the skip hint and the input held. Earth (movie/space.lua) stands
 -- while one of them needs it. The movie holds the hour at NIGHT through world.daynight's daynight, read late: off, it
--- plays in the light there is. The screen is made at the first
+-- plays in the light there is. It holds the city's streamed blocks (movie/city.lua). The screen is made at the first
 -- tick with the kit, before the kit's first build. sbo arrival pods lets the arrival pods fall (pods/pods.lua). sbo
 -- arrival land puts EVE at her landing (landing.lua), declared through online.mmo's realm_travel, read late: off, no
 -- declaration, the put still runs. The landed pods stand on the gate road for every player on the Online save
@@ -137,7 +137,8 @@ cinema=Movie.new({log=log,now=os.clock,mark=mark,camera=camera,music=music,pods=
     space=space,landing=landing,night=function(on)
         local d=daynight()
         if d then d.hold(on and NIGHT or nil) end
-    end,screen=function() return screen end,lifted=lifted,
+    end,city=require('online.arrival.movie.city').new({player=player,unreal=unreal}),
+    screen=function() return screen end,lifted=lifted,
     stands=function() return stand.own() or pods.is_on() end,
     free=function() return free() and not (M.kit.paused() or M.kit.menu_held()) end})
 M.arrival={is_open=function() return camera.is_on() or movie() or cinema.is_open() end,stop=stop,
