@@ -277,6 +277,9 @@ int main() {
   const float faces = gate.yaw * 3.14159265f / 180;
   assert((15897.69f - gate.place[0]) * std::cos(faces) + (-20248.13f - gate.place[1]) * std::sin(faces) < 0);
 
+  // Mission 12 stands inside WLA_10_ZTrigger_013. With Quest_Epic_11 held, the game would open the next mission's warp.
+  assert(!rp::start_of(12)->written.name);
+
   // Each mission's start on the Online save: its row's map, camp, place, yaw and modes, the salon's entries. No quest
   // but the one its row holds.
   struct Begins {

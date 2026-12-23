@@ -130,11 +130,15 @@ inline constexpr Start kStarts[] = {
     {11, "B07", "SE_07_EnvS_076", {259685.5f, -216768.4375f, 2150.571044921875f}, -137.81241f, "Zone_SE_07", 23},
     // Wasteland, where the story lands her after Xion. The place and yaw are those of WLA10_Camp_04_SV in
     // E03_LD_Respawn. The camp WLA_10_EnvS_179 is the save point 341 m away. The triggers of the first steps of
-    // Quest_Epic_12 (QuestTable 25), WLA_10_ZTrigger_017, 018 and 016, lie 112 m, 171 m and 213 m ahead. The landing
-    // scene (WLA_10_ZTrigger_013, WLA_10_Condition_059) needs Quest_Epic_11 itself and stays quiet. The mark is
+    // Quest_Epic_12 (QuestTable 25), WLA_10_ZTrigger_017, 018 and 016, lie 112 m, 171 m and 213 m ahead. The mark is
     // AchievementTable 900116. With it 211 of the Wasteland's ordinary enemies stay away, as in the story
     // (EventSpawnTable CheckAchievements). Ach_LV_Quest_Epic_011_Clear (1030) stays out: it opens the warp of
-    // the next mission.
+    // the next mission (WLA_10_E_ZoneWarp_002). She stands inside the box of the landing scene's trigger
+    // WLA_10_ZTrigger_013. Entering it completes 900017 and with it 1030. Here the enter does not count: the trigger
+    // asks for Quest_Epic_11 (WLA_10_ConditionGroup_008, WLA_10_Condition_059), which the start must not hold. The
+    // game's 0x141fd72f0 (a touch of a zone trigger) raises the enter only when 0x141ff77a0 (run the trigger) returned
+    // 1. That returns 0 when the condition group fails. 0x141c85e60 (the QuestState condition) fails for a quest she
+    // does not hold.
     {12,
      "E03_WasteLand_P",
      "WLA_10_EnvS_179",

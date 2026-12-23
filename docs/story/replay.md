@@ -157,12 +157,16 @@ and sessions work. Before such a game has its first quest, it still counts as th
 Not known before a test in the game: whether the opening scene plays, whether the quest counts its steps when the scene
 ran first, whether a boss stays beaten after a reload.
 
-One start stands near a warp that leads out of the mission:
+Two starts stand near a warp that leads out of the mission:
 
 - Mission 4: the way back to Xion (`WLA_10_ZTrigger_001`) is 22 m behind her. It has no condition. She starts where SB's
   own warp from Xion puts her and looks away from it. The way home does not catch this warp, since it waits for the
   mission's end. Not known before a test in the game: whether the first scene plays by itself after the load, which way
   she looks after it, what happens when she walks back to Xion.
+- Mission 12: she starts inside the trigger of a landing scene (`WLA_10_ZTrigger_013`). Entering it completes
+  `Ach_LV_Quest_Epic_011_Clear`, which opens the warp to the next mission. The game counts the enter only when the
+  trigger's condition holds. That condition asks for `Quest_Epic_11`, which the start does not hold. This is read in
+  the game's code. A test in the game checks the save after the load: that achievement must not be complete.
 
 ## Files and lines
 
