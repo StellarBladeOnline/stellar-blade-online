@@ -97,6 +97,8 @@ found, the movie runs with the game's own music and the log says so once.
 - **The game's music** is silent from before second 0 to the end of the third part. A SoundMix sets the sound classes
   `BGM` and `BGM_*` to volume 0, as on the [title screen](entry.md#the-title-look). Voices and effects stay.
 - **Volume.** The game's Music slider times its Master slider, read every 2 s.
+  While a screen or a talk of SBO is open, the third part goes down to 18 % of that (-15 dB) over 0.6 s and comes back
+  after it. At the full volume it was 7 dB louder than Lily's voice.
 
 The first of these ends the third part, once the player has control:
 

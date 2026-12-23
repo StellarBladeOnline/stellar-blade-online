@@ -130,6 +130,7 @@ local music=Music.new({log=log,now=os.clock,store=M.link and M.link.store('sbo-a
         local r=realm()
         return r~=nil and r.state().joined==true
     end,
+    talks=function() return M.open_screen()~=nil end, -- Lily's, Aria's and Adam's talks count as screens.
     -- Memories, missions, Survival Protocol and raids leave the city, as a booth's travel does: each is SB's warp.
     ends=function() return warp('busy') and 'a travel or a respawn' or M.chat_guard and M.chat_guard() or nil end})
 local Movie=require('online.arrival.movie.movie')

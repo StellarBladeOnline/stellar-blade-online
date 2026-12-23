@@ -11,6 +11,8 @@
 --   2. LONGEST s without her introduction: the same.
 --   3. ends() names a reason, the realm's connection is lost, or EVE left the map: at once, over CUT s.
 --   4. sbo off: at once, with no fade.
+-- While talks() says that somebody talks, part three plays at DUCK of its volume: at the full one it was 7 dB louder
+-- than Lily's voice (measured in the game, 23 December 2026).
 -- Without the pak, its waves or the mute nothing plays and SB's music stays.
 -- The mute holds through a Lua reload and a map change. The store holds the component that plays from the mute on until
 -- it is lifted. The first tick of the next Lua load then stops that component and lifts the mute.
@@ -23,12 +25,14 @@ local Music={
     CUT=1.5, -- s: the fade of rule 3.
     SKIP=1, -- s: part three's fade in after a skip.
     SWITCH=0.03, -- s: the movie wave's fade under the loop, and the first wave's fade in.
+    DUCK=0.18, -- Of its volume (-15 dB) under a talk.
+    DIP=0.6, -- s: down to DUCK and back up.
     SCAN=2} -- s between two reads of the game's volume.
 Music.MOVIE='/Game/Sound/SBO/Arrival/Music/Arrival_movie.Arrival_movie'
 Music.LOOP='/Game/Sound/SBO/Arrival/Music/Arrival_loop.Arrival_loop'
 -- o: game (Music.engine's or a fake), store (core/link.lua's store), log(m), now() in s, pak() the pak is installed,
 -- intro() Lily's introduction ('on' while it shows, 'over' once this character had it, else nil), joined() the realm's
--- connection stands, ends() why part three must end at once, or nil.
+-- connection stands, talks() a talk or a screen of ours is open, ends() why part three must end at once, or nil.
 function Music.new(o)
     local self={}
     local g=o.game
@@ -37,6 +41,7 @@ function Music.new(o)
     local part,at=nil,0 -- 'movie' or 'loop' while it plays; the movie wave's start.
     local playing=nil -- The component, also while it fades out at the end.
     local control,met,over,joined,scan=nil,false,nil,false,0
+    local level,goal,drawn=1,1,nil -- The part of its volume it has, the one it goes to, the last frame's time.
     local function once(line) if not said[line] then said[line]=true o.log('music: '..line) end end
     -- What f gives, or nil after an error.
     local function call(what,f,...)
@@ -57,16 +62,28 @@ function Music.new(o)
         part,lift_at=nil,o.now()+fade
         lift()
     end
+    local function volume() return (call('volume',g.volume) or 1)*level end
     local function start(path,fade,from)
         local wave=call('wave',g.wave,path)
-        local c=wave and call('play',g.play,wave,call('volume',g.volume) or 1,fade,from)
+        local c=wave and call('play',g.play,wave,volume(),fade,from)
         if not c then return false end
         if playing then call('fade',g.fade,playing,fade) end
         playing=c
         o.store.save(c.path)
         return true
     end
-    local function fresh() control,met,over,joined,scan=nil,false,nil,false,o.now() end
+    local function fresh()
+        control,met,over,joined,scan=nil,false,nil,false,o.now()
+        level,goal,drawn=1,1,nil
+    end
+    local function dip() -- A step towards the goal, by the time since the last frame.
+        local now=o.now()
+        local step=(now-(drawn or now))*(1-Music.DUCK)/Music.DIP
+        drawn=now
+        if not part or level==goal or step<=0 then return end
+        level=goal<level and math.max(goal,level-step) or math.min(goal,level+step)
+        call('volume',g.set_volume,playing,volume())
+    end
     local function loop(fade,from)
         if start(Music.LOOP,fade,from) then part='loop' return true end
         finish(0,'its loop does not play')
@@ -97,8 +114,9 @@ function Music.new(o)
         fresh()
         if loop(Music.SKIP,0) then o.log('music: part three, the movie ended early') end
     end
-    -- Every frame: the loop takes over from the movie wave, as late into itself as this frame is.
+    -- Every frame: the volume on its way, the loop takes over from the movie wave, as late into itself as this frame is.
     function self.frame()
+        dip()
         if part~='movie' then return end
         local late=o.now()-at-Music.LENGTH
         if late>=0 and loop(Music.SWITCH,late) then o.log(('music: its loop, %.0f ms late'):format(late*1000)) end
@@ -126,11 +144,12 @@ function Music.new(o)
         if not call('the look at the sound',g.alive,playing) then return finish(0,'its sound is gone') end
         if now-scan>=Music.SCAN then
             scan=now
-            call('volume',g.set_volume,playing,call('volume',g.volume) or 1)
+            call('volume',g.set_volume,playing,volume())
         end
         local on=call('the connection',o.joined)
         joined=joined or on
         if movie then return end
+        goal=call('the look for a talk',o.talks) and Music.DUCK or 1
         control=control or now
         local why=joined and not on and 'the connection is lost' or call('the look for an end',o.ends)
         if why then return finish(Music.CUT,why) end

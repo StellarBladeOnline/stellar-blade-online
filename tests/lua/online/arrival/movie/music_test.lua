@@ -18,7 +18,7 @@ local function fake(o)
     local function part(name) if f.fails==name then error(name..' broke',0) end end
     local function short(path) return path:match('Arrival_(%a+)$') end
     f.music=Music.new({now=function() return f.t end,log=function(m) f.logs[#f.logs+1]=m end,
-        pak=function() return f.pak end,intro=function() return f.intro end,joined=function() return f.joined end,
+        pak=function() return f.pak end,intro=function() return f.intro end,talks=function() part('talks') return f.talks end,joined=function() return f.joined end,
         ends=function() part('ends') return f.why end,
         store={load=function() return f.stored end,save=function(p) f.stored=p end,clear=function() f.stored=nil end},
         game={wave=function(path) part('wave') return f.missing~=short(path) and short(path) or nil end,
@@ -88,6 +88,16 @@ go(400); assert(story()=='','once, and it never starts again')
 three(); f.intro='on'; go(5); f.intro='over'; go(20); f.intro='on'; go(5); f.intro='over'; go(20); assert(story()=='')
 go(10.25); assert(story()==BACK)
 three(); f.intro='on'; go(5); f.intro=nil; go(60); assert(story()=='')
+-- a talk: down to DUCK over DIP s and back, the loop's switch and the game's slider keep it; not in the film
+local function level() local v for _,s in ipairs(f.did) do v=s:match('^volume %a+ (.+)$') or v end f.did={} return tonumber(v) end
+local function run(s) for _=1,math.floor(s*20+0.5) do f.t=f.t+0.05 if math.floor(f.t*20+0.5)%5==0 then tick() end f.music.frame() end end
+local function near(a,b) return a and math.abs(a-b)<1e-6 end
+fake() start() f.talks=true run(20) assert(near(level(),0.6),'the film keeps its volume')
+f.music.skip() run(1) f.movie=nil story() run(0.6) local half=level() assert(half<0.6 and half>0.6*Music.DUCK,'no jump')
+run(0.5) assert(near(level(),0.6*Music.DUCK)) f.vol=0.3 run(2.25) assert(near(level(),0.3*Music.DUCK))
+f.talks=nil run(1) assert(near(level(),0.3)) f.fails='talks' run(2.25) assert(near(level(),0.3))
+fake() start() run(60) f.movie=nil f.talks=true run(60) story() run(2) assert(table.concat(f.logs,'|'):find('its loop',1,true))
+fake() start() run(60) f.movie=nil f.talks=true run(61.7) story() run(0.2) assert(f.did[1]==('play loop %g 0.03 0'):format(0.6*Music.DUCK),f.did[1])
 -- rule 2: 5 minutes with the player in control and no introduction; one that is on is heard out
 three(); go(299.5); assert(story()==''); go(0.5); assert(story()==BACK); go(4.25); assert(story()=='lift')
 three(); go(290); f.intro='on'; go(60); f.intro='over'; go(29.5); assert(story()=='')
