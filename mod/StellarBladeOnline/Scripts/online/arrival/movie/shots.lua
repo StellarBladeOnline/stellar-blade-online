@@ -21,9 +21,9 @@ Shots.LIST={
     -- Over the north bridge into the hangar square.
     [5]={point(0,-13080,14700,520,-7,93,65),point(9,-13250,17900,300,-8,55,65)},
     -- Aria, Adam with the memory pod, Captain Nova with the raid terminal.
-    [6]={point(0,-12640,18600,110,-2,-13,45),point(3,-12580,18586,110,-2,-13,45)},
-    [7]={point(0,-12700,18950,140,0,123,60),point(3,-12725,18990,140,0,123,60)},
-    [8]={point(0,-12960,18760,120,-1,23,55),point(3,-12900,18785,120,-1,23,55)},
+    [6]={point(0,-12640,18600,110,-2,-13,45,0.4),point(3,-12580,18586,110,1,-13,45,0.4)},
+    [7]={point(0,-12700,18950,140,0,123,60,0.9),point(3,-12725,18990,140,0,123,60,0.9)},
+    [8]={point(0,-12960,18760,120,-1,23,55,0.8),point(3,-12900,18785,120,-1,23,55,0.8)},
     -- From the gate bridge to Lily's square, the city behind it.
     [9]={point(0,-14900,14600,430,-6,-44,60),point(5,-13780,13500,260,-3,-44,55)},
     -- Up to the crack in the rock with its beam of light. The splash shows over the rock, the crack at its right.
