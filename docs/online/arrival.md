@@ -2,7 +2,7 @@
 
 Module `online.arrival`. It is a new character's first way into SBO Xion on the Online save. A movie of 60 s flies
 through the city, shows the splash and lets the drop pods fall. Then EVE stands beside her open pod on the gate road and
-the player walks into the city. The tests pass. Nothing of it has run in the game yet. The movie has no music.
+the player walks into the city. The tests pass. Nothing of it has run in the game yet. Its music waits for its pak.
 
 ## Which character has had it
 
@@ -75,6 +75,43 @@ In Online only `status` and `skip` are open to every player. The other words are
 For a test, `sbo arrival play` plays the movie again for any character in SBO Xion. It never touches the mark. Start it
 on the arrival square: farther away Kaya and Kasim have no bodies. `sbo arrival skip` ends the movie as the skip on
 screen does.
+
+## The music
+
+One track in three parts (`movie/music.lua`): hopeful over the city, tense from the first falling pod on, mysterious
+again as EVE stands before her pod. The third part goes on after the movie, through [Lily's intro](tour.md#lilys-intro).
+Then the music of the game comes back. It has not been heard in the game yet.
+
+It needs the pak `zSBO_Arrival_P` in `~mods`. The repository does not hold it yet. Without it, or when its wave is not
+found, the movie runs with the game's own music and the log says so once.
+
+- **Two waves** under `/Game/Sound/SBO/Arrival/Music`. `Arrival_movie` starts with second 0. Its first 57.8 s belong to
+  the picture. Then the third part begins with its first round. After 121.8 s `Arrival_loop` takes over. It is one
+  round of the third part and loops. A late frame starts it that much into itself. `Arrival_movie` ends with the loop's
+  first 0.25 s, so there is sound under a late switch.
+- **Skip.** The third part starts from its beginning over 1 s. The same holds for each other early end of the movie. In
+  the third part a skip changes nothing. A character whose second try did not end gets no movie and no music.
+- **The game's music** is silent from before second 0 to the end of the third part. A SoundMix sets the sound classes
+  `BGM` and `BGM_*` to volume 0, as on the [title screen](entry.md#the-title-look). Voices and effects stay.
+- **Volume.** The game's Music slider times its Master slider, read every 2 s.
+
+The first of these ends the third part, once the player has control:
+
+| What | Fade |
+|---|---|
+| Lily's intro was over 30 s ago | A crossfade of 4 s into the game's music |
+| 5 minutes without Lily's intro | The same |
+| A fight, a cutscene of the game, a travel or a respawn, a lost connection, another map | 1.5 s, at once |
+| `sbo off` | None |
+
+- A travel is each warp of the game: a memory, a mission, Survival Protocol, a raid, a booth. It is read from the
+  engine line of the status file. A move inside SBO Xion is no warp and ends nothing.
+- `online.mmo` calls a connection lost 60 s after its session went.
+- With Lily's guide off, the 5 minutes count.
+- An intro that is closed before its end is not over. One that plays again from Lily's page counts anew.
+- After a Lua reload the first pass with EVE there stops the sound and gives the game's music back. The mute is found by
+  its name, `SBO_ArrivalMute`. The sound's path is kept in `sbo-arrival-music.txt` until then.
+- The seconds stand at the top of `movie/music.lua`.
 
 ## The shots
 
@@ -175,6 +212,7 @@ that came long ago. Each player's own mod makes the same four, so nothing is sen
 | `mark.lua` | The mark: `state()`, `try()` and `done()`, no engine call |
 | `commands.lua` | `sbo arrival` |
 | `movie/movie.lua` | The movie: when it is due, its order, its black, the skip and its end, no engine call |
+| `movie/music.lua` | The music: its waves, the mute of the game's music, what ends it |
 | `movie/path.lua` | Where the camera is at a time, no engine call |
 | `movie/shots.lua` | The points of each shot, and all of them as one path |
 | `movie/camera.lua` | The camera: the view taken, moved each frame, given back |
@@ -193,6 +231,8 @@ character, the two tries and `sbo arrival status`.
 `tests/lua/online/arrival/movie/movie_test.lua` covers the movie: the order and the black by the second, the waits before
 the start, the skip in each shot with the keyboard, the controller, the mouse and the command, each part that fails, the
 two tries, another map, `sbo off`, `sbo ui reset`, Lily's intro that waits and `sbo arrival play`.
+`tests/lua/online/arrival/movie/music_test.lua` covers the music: the mute before second 0, the switch to the loop, the
+skip, each end and its fade, a missing pak or wave, a Lua reload and its calls into the game.
 `tests/lua/online/arrival/movie/path_test.lua` covers a path and the table of shots.
 `tests/lua/online/arrival/movie/camera_test.lua` covers the view, a map change, a Lua reload and `sbo arrival shot`.
 `tests/lua/online/arrival/landing_test.lua` covers the landing: declared first, refused once and twice.

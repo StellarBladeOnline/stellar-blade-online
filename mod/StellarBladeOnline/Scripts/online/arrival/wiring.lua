@@ -14,7 +14,9 @@
 -- arrival land puts EVE at her landing (landing.lua), declared through online.mmo's realm_travel, read late: off, no
 -- declaration, the put still runs. The landed pods stand on the gate road for every player on the Online save
 -- (pods/stand.lua), except while a fall is on. After it they take the place of the fallen ones. sbo arrival pods clear
--- takes them away until the next fall or another map.
+-- takes them away until the next fall or another map. The movie's music (movie/music.lua) goes on after it, through
+-- Lily's introduction. It reads that from online.tour's tour_intro and M.tour.intro.seen(), the connection from
+-- online.mmo's realm, a fight or a cutscene from the runtime's M.chat_guard and a travel from the DLL's engine line.
 return {
 uses={'online.entry','online.tour','online.mmo'},
 exports={'arrival'},
@@ -77,12 +79,35 @@ local function stop()
     if screen then screen.stop() end
 end
 -- SB's loading screen is gone: it covers the map until SB's warp ends (warp=busy in the DLL's engine line).
-local function lifted()
+local function warp(state)
     local line=('\n'..(M.link and M.link.status() or '')):match('\nengine=([^\r\n]*)') or ''
-    return line:find(' warp=idle',1,true)~=nil
+    return line:find(' warp='..state,1,true)~=nil
 end
+local function lifted() return warp('idle') end
 local function free() return (M.open_screen() or M.arrival)==M.arrival end
-cinema=require('online.arrival.movie.movie').new({log=log,now=os.clock,mark=mark,camera=camera,pods=pods,
+local Music=require('online.arrival.movie.music')
+local lily=require('main.loader').get(M,'online.tour','tour_intro')
+local realm=require('main.loader').get(M,'online.mmo','realm')
+local content=require('core.pak_gate').paks_of(M.folder)
+local music=Music.new({log=log,now=os.clock,store=M.link and M.link.store('sbo-arrival-music.txt') or none,
+    game=Music.engine(require('core.unreal'),require('core.actors').same),
+    pak=function()
+        local f=content and io.open(content..'\\~mods\\zSBO_Arrival_P.utoc','rb')
+        if f then f:close() end
+        return f~=nil
+    end,
+    intro=function()
+        local box,t=lily(),tour()
+        if box and box.is_open() then return 'on' end
+        return t and t.intro.seen() and 'over' or nil
+    end,
+    joined=function()
+        local r=realm()
+        return r~=nil and r.state().joined==true
+    end,
+    -- Memories, missions, Survival Protocol and raids leave the city, as a booth's travel does: each is SB's warp.
+    ends=function() return warp('busy') and 'a travel or a respawn' or M.chat_guard and M.chat_guard() or nil end})
+cinema=require('online.arrival.movie.movie').new({log=log,now=os.clock,mark=mark,camera=camera,music=music,pods=pods,
     landing=landing,screen=function() return screen end,lifted=lifted,
     stands=function() return stand.own() or pods.is_on() end,
     free=function() return free() and not (M.kit.paused() or M.kit.menu_held()) end})
@@ -93,6 +118,7 @@ M.arrival={is_open=function() return camera.is_on() or movie() or cinema.is_open
     frame=function()
         camera.frame()
         cinema.frame() -- Before the screen: its black is up in the frame that moves the view.
+        music.frame()
         if screen then screen.frame() end
         pods.frame()
     end,
@@ -100,6 +126,7 @@ M.arrival={is_open=function() return camera.is_on() or movie() or cinema.is_open
         if not screen and M.kit then
             screen=require('online.arrival.ui.screen').new({kit=M.kit,words=M.words,log=log,now=os.clock})
         end
+        music.tick(in_xion(),M.off,cinema.is_open()) -- First: it clears an earlier Lua load's before a movie is due.
         cinema.tick(in_xion(),M.off)
         if M.arrival.is_open() and (M.off or not in_xion()) then stop() end
         if cinema.is_open() then cleared=false end

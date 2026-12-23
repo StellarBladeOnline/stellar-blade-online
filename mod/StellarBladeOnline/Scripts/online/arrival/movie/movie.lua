@@ -25,9 +25,9 @@ function Movie.black(t)
     for _,c in ipairs(Shots.CUTS) do most=math.max(most,dark(c,c+Movie.DARK)) end
     return math.max(0,most)
 end
--- o: mark (mark.lua's), camera (camera.lua's), pods (pods/pods.lua's), landing (landing.lua's), screen()
--- (ui/screen.lua's or nil while the UI is not up), stands() whether an open pod is on the road, lifted() SB's loading
--- screen is gone, free() no other screen and no menu is open, log(m), now() in s.
+-- o: mark (mark.lua's), camera (camera.lua's), music (music.lua's), pods (pods/pods.lua's), landing (landing.lua's),
+-- screen() (ui/screen.lua's or nil while the UI is not up), stands() whether an open pod is on the road, lifted() SB's
+-- loading screen is gone, free() no other screen and no menu is open, log(m), now() in s.
 function Movie.new(o)
     local self={}
     local here,asked,refused=0,false,0 -- This stay: its passes, whether the mark was read, the starts refused.
@@ -64,6 +64,7 @@ function Movie.new(o)
         o.log('movie: ends early: '..why)
         go('leave')
         part(function() o.screen().mute() end)
+        part(o.music.skip)
         home()
     end
     -- The end with no black, for the cases in which the screen is gone or must go.
@@ -71,6 +72,7 @@ function Movie.new(o)
         if not phase then return end
         phase=nil
         o.log('movie: ends at once: '..why)
+        part(o.music.skip)
         home()
         shut()
     end
@@ -128,6 +130,7 @@ function Movie.new(o)
         first,fell,landed,given=login,false,false,false
         if not login then o.pods.clear() end -- Those of an earlier fall. A login's are being made already.
         o.pods.prepare()
+        part(o.music.prepare)
         go('load')
         o.log('movie: '..(login and 'a first login' or 'played again, the mark stays'))
         return true
@@ -192,6 +195,7 @@ function Movie.new(o)
         local ok,why=o.camera.play(Shots.MOVIE)
         if ok then
             go('play')
+            part(o.music.play)
             o.log('movie: plays'..(o.pods.ready() and '' or o.pods.is_on() and ', its pods still load'
                 or ' without falling pods'))
         elseif late then leave(tostring(why)) end
@@ -212,7 +216,10 @@ function Movie.new(o)
             asked=word~=nil or come
             if word and word~='seen' then
                 due=word
-                if word~='place' then o.pods.prepare() end
+                if word~='place' then
+                    o.pods.prepare()
+                    part(o.music.prepare) -- SB's music is silent before the picture comes.
+                end
             end
         end
         if due and come and o.free() then part(login) end

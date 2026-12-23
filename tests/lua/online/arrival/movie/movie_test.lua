@@ -34,7 +34,7 @@ assert(black(55.99)==0 and black(56)==1 and black(56.5)==1 and black(56.99)==1 a
 
 local f
 local function fake(word)
-    f={t=100,word=word or 'movie',did={},logs={},lifted=true,free=true,pods_ready=true,try=true,stands=true}
+    f={t=100,word=word or 'movie',did={},heard={},logs={},lifted=true,free=true,pods_ready=true,try=true,stands=true}
     local function did(s) f.did[#f.did+1]=s end
     local function part(name) if f.fails==name then error(name..' broke',0) end end
     f.screen={open=function(p)
@@ -53,6 +53,9 @@ local function fake(word)
                 assert(p==Shots.MOVIE) f.view=true did('play') return true
             end,stop=function(blend) did('view '..tostring(blend)) f.view=nil part('view') end,
             is_on=function() return f.view==true end},
+        music={prepare=function() part('music') f.heard[#f.heard+1]='prepare' end,
+            play=function() part('music') f.heard[#f.heard+1]='play' end,
+            skip=function() part('music') f.heard[#f.heard+1]='skip' end},
         pods={prepare=function() f.pods=true did('prepare') end,ready=function() return f.pods and f.pods_ready end,
             play=function() part('fall') did('fall') end,is_on=function() return f.pods==true end,
             clear=function() f.pods=nil did('clear') part('clear') end},
@@ -105,7 +108,7 @@ fake(); start(); f.stands=false; f.up.skip(); go(1.4); assert(f.up.black()==1); 
 
 -- a part that fails, or a view that something else took: the same end
 local function ended(why) assert(not f.movie.is_open() and not f.up and not f.view,why) return story() end
-for _,name in ipairs({'fall','camera','view','clear','land','close','mute'}) do
+for _,name in ipairs({'fall','camera','view','clear','land','close','mute','music'}) do
     fake(); f.fails=name; ticks(5); f.movie.skip(); go(3)
     local s=ended(name); assert(s:find('clear, land, done',1,true) and s:find('view',1,true),name..': '..s)
 end
@@ -166,6 +169,17 @@ local ok,why=f.movie.skip(); assert(not ok and why=='no movie plays')
 f.movie.play(); ticks(1); ok,why=f.movie.play(); assert(not ok and why=='the movie is on'); story()
 assert(f.movie.skip() and story()=='view nil, clear, land'); assert(not f.movie.skip(),'once')
 fake(); ticks(1); ok,why=f.movie.play(); assert(not ok and why:find('due'))
+
+-- the music: made ready as soon as the movie is due and again as it loads, started with second 0, part three at each
+-- end before its time; none for a third login or a seen character
+local function heard() local s=table.concat(f.heard,' ') f.heard={} return s end
+fake(); ticks(1); assert(heard()=='prepare'); ticks(3); assert(heard()=='prepare'); ticks(1); assert(heard()=='play')
+go(61); assert(ended() and heard()=='','the whole movie: no word at its end')
+fake(); start(); heard(); f.up.skip(); go(1); assert(heard()=='skip','the skip')
+fake(); f.pods_ready=false; ticks(5); heard(); f.up.skip(); assert(heard()=='skip','the skip while it loads')
+fake(); start(); heard(); f.screen.stop(); assert(heard()=='skip','the screen is gone')
+for _,word in ipairs({'place','seen'}) do fake(word); ticks(9); assert(heard()=='',word) end
+fake('seen'); f.movie.play(); ticks(1); assert(heard()=='prepare play','sbo arrival play')
 
 -- main.lua's wiring, with the real screen
 dofile('tests/lua/main/fixture.lua')
