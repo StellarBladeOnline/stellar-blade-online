@@ -1,7 +1,8 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- story.adam's copy of fight/classes/trainer/body.lua, cut to a body and a face (Adam's hair is on his face mesh).
+-- story.adam's copy of fight/classes/trainer/body.lua, cut to a body and a face (Adam's hair is on his face mesh),
+-- and of world/residents/game.lua (the light).
 -- story/adam/body/game.lua: the engine calls of Adam's body (stand.lua), on the game thread. spawn puts the parts as
 -- SB's CH_NPC_Adam_01_Blueprint has them: the body plays, the face follows its pose (bUseBoundsFromMasterPoseComponent
 -- in that blueprint).
@@ -16,7 +17,7 @@ local Keep=require('core.keep')
 local valid,find=U.valid,U.find
 local Game={}
 local SKINNED='/Script/Engine.SkeletalMeshComponent'
-local KEEP_RELATIVE,ONLY_WHEN_RENDERED=0,3
+local KEEP_RELATIVE,ONLY_WHEN_RENDERED,MOVABLE,CANDELAS=0,3,2,1
 -- His parts off the game thread (load.lua). Found by core/unreal.lua's object_at: no walk of the object array.
 local function in_memory(path) return (U.object_at(path,assert(U.controller(),'no controller'))) end
 local uuid=3200000 -- LatentInfo UUIDs of their own (closet: from 1, 1000000 and 2000000; Lily 3000000; Aria 3100000).
@@ -81,6 +82,34 @@ function Game.pod(_,at,yaw)
     local eve=assert(valid(UE.GetPlayer()),'no EVE in the world')
     return Actors.spawn(eve:GetWorld(),{X=at.X,Y=at.Y,Z=at.Z-down(eve)-Stand.POD.LOW},{Pitch=0,Yaw=yaw,Roll=0},
         {path=Stand.POD.path,static=true})
+end
+-- The pod's own look (stand.lua's POD.LOOK and POD.LIGHT). Raises with the burnt materials back.
+-- UPrimitiveComponent.SetMaterial: native entry 0x14662b380 (closet/dress.lua). nil gives the mesh's own back.
+-- The light is made deferred, Movable before the setters, then finished. Its UFunction params were read in Ghidra,
+-- build 26123051, for closet/equip/turntable.lua and world/daynight/floodlight.lua.
+function Game.pod_look(d,got)
+    local ok,why=pcall(function()
+        for _,p in ipairs(Stand.POD.LOOK) do d.mesh:SetMaterial(p.slot,got[p.key]) end
+        local def=Stand.POD.LIGHT
+        local at,face=U.value_of(d.mesh:K2_GetComponentLocation()),U.value_of(d.mesh:K2_GetComponentRotation())
+        local front=math.rad(face.Yaw+Stand.POD.FRONT)
+        local identity=find('/Script/Engine.Default__KismetMathLibrary'):MakeTransform({X=0,Y=0,Z=0},
+            {Pitch=0,Yaw=0,Roll=0},{X=1,Y=1,Z=1})
+        local l=assert(valid(d.actor:AddComponentByClass(find('/Script/Engine.PointLightComponent'),false,identity,
+            true)),'a light could not be added')
+        l:SetMobility(MOVABLE)
+        l:SetIntensityUnits(CANDELAS)
+        l:SetIntensity(def.cd)
+        l:SetLightColor(def.color,true)
+        l:SetCastShadows(false)
+        d.actor:FinishAddComponent(l,false,identity)
+        l:K2_SetWorldLocationAndRotation({X=at.X+def.out*math.cos(front),Y=at.Y+def.out*math.sin(front),
+            Z=at.Z+Stand.POD.LOW+def.up},{Pitch=0,Yaw=0,Roll=0},false,{},true)
+        l:SetAttenuationRadius(def.reach)
+    end)
+    if ok then return end
+    for _,p in ipairs(Stand.POD.LOOK) do pcall(d.mesh.SetMaterial,d.mesh,p.slot,nil) end
+    error(why,0)
 end
 function Game.same(d) return Actors.same(d.actor,d.path)~=nil end
 Game.remove,Game.sweep=Actors.remove,Actors.sweep

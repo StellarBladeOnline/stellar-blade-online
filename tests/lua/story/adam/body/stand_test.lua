@@ -4,7 +4,8 @@
 -- story/adam/body/stand.lua with a fake game: SB's own Adam parts; the body at his spot near it only, turned to EVE,
 -- gone on leaving, off the Online save, at sbo off and when the map loads again; a missing part said once and tried
 -- again after SOON, then RETRY ticks; the body the last Lua load left swept once. The hologram look and the memory pod
--- behind him: he does not wait for them, one that is late comes when it is in, and one that fails is said once.
+-- behind him: he does not wait for them, one that is late comes when it is in, and one that fails is said once. The
+-- pod's own look by slot: a material that is missing keeps the burnt one, and the look comes when it is in.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Stand=require('story.adam.body.stand')
 local Holo=require('story.adam.body.holo')
@@ -45,6 +46,11 @@ local function fake()
                 f.pod_at,f.pod_yaw,f.pods=at,yaw,f.pods+1
                 return {path='Pod '..f.pods,pod=true}
             end,
+            pod_look=function(d,got)
+                assert(d.path=='Pod '..f.pods and got.pod_0[1]=='pod_0' and got.pod_2[1]=='pod_2')
+                f.looks=(f.looks or 0)+1
+                if f.look_fails then error('no light') end
+            end,
             same=function() return f.same end,
             remove=function(d) if d.pod then f.pods=f.pods-1 else f.alive=f.alive-1 end end,
             sweep=function(path,mesh)
@@ -74,14 +80,15 @@ do
     local d=math.sqrt(dx*dx+dy*dy)
     assert(d>=200 and d<=300,'2 to 3 m from him')
 end
-f.asked=0; passes(20); assert(f.asked==0 and f.pods==1,'nothing more to load')
+passes(1); assert(f.looks==1,'in its own look')
+f.asked=0; passes(20); assert(f.asked==0 and f.pods==1 and f.looks==1,'nothing more to load')
 assert(f.s.yaw()==0,'the way he faces, for the intro\'s camera')
 f.swept=nil; passes(5); assert(f.made==1 and f.swept==nil,'one body, one sweep')
 f.me.at.X=A.X+Stand.FAR+1; passes(1); assert(f.alive==0 and f.kept=='' and f.s.yaw()==nil,'gone beyond FAR')
 assert(f.pods==0 and f.kept_pod=='','the pod goes with him')
 f.me.at.X=A.X+Stand.NEAR+1; passes(3); assert(f.made==1,'not made again between NEAR and FAR')
 f.me.at.X=A.X+500; passes(1); assert(f.made==2 and f.alive==1,'made again near him')
-passes(1); assert(f.holo=='Actor 2' and f.pods==1,'with his look and his pod')
+passes(1); assert(f.holo=='Actor 2' and f.pods==1 and f.looks==2,'with his look and his pod')
 f.shown=false; passes(1); assert(f.alive==0,'gone off the Online save')
 f.shown=true; passes(1); assert(f.alive==1)
 f.off=true; passes(1); assert(f.alive==0,'gone at sbo off'); f.off=nil
@@ -118,6 +125,16 @@ fake(); f.holo_fails=true; passes(N+9)
 assert(f.alive==1 and f.pods==1 and #f.logs==2 and f.logs[2]:find('no hologram: ',1,true) and f.logs[2]:find('material X',1,true))
 fake(); f.pod_fails=true; passes(N+9)
 assert(f.alive==1 and f.holo and f.pods==0 and #f.logs==2 and f.logs[2]:find('no pod: ',1,true))
+-- the pod's own look: SB's clean materials on the slots of the burnt ones
+local L=Stand.POD.LOOK
+assert(#L==2 and L[1].slot==0 and L[1].path:find('/MI_Droppod_02.',1,true) and L[2].slot==2
+    and L[2].path:find('/MI_Droppod_01.',1,true))
+fake(); f.missing='pod_2'; passes(N+9)
+assert(f.pods==1 and not f.looks,'it stays burnt')
+assert(#f.logs==2 and f.logs[2]:find('MI_Droppod_01 is not loaded yet',1,true))
+f.missing=nil; passes(Stand.RETRY+Stand.SOON+3); assert(f.looks==1 and #f.logs==2,'its look came late')
+fake(); f.look_fails=true; passes(N+9)
+assert(f.pods==1 and f.looks==1 and #f.logs==2 and f.logs[2]:find('no look of its own: ',1,true))
 -- sbo adam pod: the pod stands at EVE's place, turned as she is; the line for Stand.POD
 fake(); passes(N+3)
 local pod=f.s.pod_here({X=A.X+100,Y=A.Y+200,Z=A.Z},45)

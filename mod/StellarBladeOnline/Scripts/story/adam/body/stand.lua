@@ -10,7 +10,7 @@
 -- He is a hologram (holo.lua) and SB's open drop pod stands behind him: the memory pod (Schizo, 21 Dec 2026). He does
 -- not wait for their parts, which load all at once: the map's load can hold them back over load.lua's WAIT at EVE's
 -- arrival (game log of 21 December 2026). One that is late is said once and asked for again after SOON ticks, then
--- each RETRY. A look or a pod that fails is said once and he stands without it.
+-- each RETRY. A look or a pod that fails is said once and he stands without it. Without its own look the pod is burnt.
 -- His parts load off the game thread, one after the other. The pass that makes him looks them all up again. The
 -- actor's path stays in the store, so the next Lua load removes the body this one left.
 -- NEAR: cm within which his parts load and his body is made. EVE arrives 129 m from him (world/maps/sboxion/data.lua's
@@ -39,11 +39,21 @@ Stand.PARTS={
 -- seen in game on 21 December 2026).
 Stand.POD={key='pod',asset=true,path='/Game/Art/Character/ETC/Droppod/DropPod_Open_Static.DropPod_Open_Static',
     X=-12900,Y=19486,Z=86,yaw=-69,LOW=24,FRONT=90}
+-- Its own look: clean and lit, so it is not one of the burnt arrival pods. SB's mesh wears MI_Droppod_Damage_01 on slot
+-- 0 and MI_Droppod_Damage_02 on slot 2. These two are their parents, the same pod unburnt, with blue lamps
+-- (EmissiveColor 0 0.194 1). Read from the game's pakchunk0, build 26123051 (retoc, UAssetGUI). Slot 1, the inside,
+-- stays.
+Stand.POD.LOOK={
+    {key='pod_0',slot=0,asset=true,path='/Game/Art/Character/ETC/Droppod/Materials/MI_Droppod_02.MI_Droppod_02'},
+    {key='pod_2',slot=2,asset=true,path='/Game/Art/Character/ETC/Droppod/Materials/MI_Droppod_01.MI_Droppod_01'},
+}
+-- Its blue light: out cm in front of the open side, up cm over its foot, cd candelas, reach cm. Not seen in game yet.
+Stand.POD.LIGHT={out=110,up=200,cd=40,reach=500,color={R=0.25,G=0.6,B=1,A=1}}
 
 -- o: me() (core/where.lua's), game (game.lua's, or a fake: load(part) an object, false while it loads or nil,
--- spawn(got, at, yaw) a body, holo(body, got) makes it a hologram, pod(got, at, yaw) the pod, same(body),
--- remove(body or pod), sweep(path, mesh)), shown() true on the Online save before sbo off, store and pod_store
--- (core/link.lua's stores), log(m), off() true after sbo off.
+-- spawn(got, at, yaw) a body, holo(body, got) makes it a hologram, pod(got, at, yaw) the pod,
+-- pod_look(pod, got) its own look, same(body), remove(body or pod), sweep(path, mesh)), shown() true on the
+-- Online save before sbo off, store and pod_store (core/link.lua's stores), log(m), off() true after sbo off.
 function Stand.new(o)
     local self={}
     local at=Spot.AT
@@ -51,7 +61,7 @@ function Stand.new(o)
     local body,pod,failed,yaw=nil,nil,nil,nil
     -- By key, a part of the look or the pod: ticks until it is asked for again, whether it was late before.
     local said,late,again={},{},{}
-    local dressed,placed=false,false -- The look and the pod of this body, tried once each.
+    local dressed,placed,lit=false,false,false -- His look, the pod and the pod's look, tried once each.
     local swept=false
     local function once(m)
         if not said[m] then o.log(m) end
@@ -72,7 +82,7 @@ function Stand.new(o)
             pcall(o.game.remove,pod)
             pcall(o.pod_store.save,'')
         end
-        body,pod,yaw,dressed,placed=nil,nil,nil,false,false
+        body,pod,yaw,dressed,placed,lit=nil,nil,nil,false,false,false
     end
     local function stop(why)
         gone()
@@ -109,15 +119,20 @@ function Stand.new(o)
         end
         return a or nil
     end
+    -- The objects of parts by key, or nil while one is not in.
+    local function all_of(parts)
+        local got,all={},true
+        for _,p in ipairs(parts) do
+            got[p.key]=part(p)
+            all=all and got[p.key]~=nil
+        end
+        return all and got or nil
+    end
     -- The look and the pod of the body that stands, each when its parts are in.
     local function finish()
         if not dressed then
-            local got,all={},true
-            for _,p in ipairs(Holo.PARTS) do
-                got[p.key]=part(p)
-                all=all and got[p.key]~=nil
-            end
-            if all then
+            local got=all_of(Holo.PARTS)
+            if got then
                 dressed=true
                 local ok,why=pcall(o.game.holo,body,got)
                 if not ok then once('body: no hologram: '..tostring(why)) end
@@ -131,6 +146,12 @@ function Stand.new(o)
                 pod=made
                 pcall(o.pod_store.save,pod.path)
             else once('body: no pod: '..tostring(made)) end
+        end
+        local look=pod and not lit and all_of(Stand.POD.LOOK)
+        if look then
+            lit=true
+            local ok,why=pcall(o.game.pod_look,pod,look)
+            if not ok then once('body: the pod has no look of its own: '..tostring(why)) end
         end
     end
     -- Every 250 ms, after sbo off too.
