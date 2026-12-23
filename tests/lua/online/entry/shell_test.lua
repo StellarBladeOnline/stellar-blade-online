@@ -54,9 +54,9 @@ end
 -- The Tumbler: an inventory without one gets SB's full count, once, before the other items. One the server names keeps
 -- its count. An answer without an inventory gets none.
 text,skipped=Shell.text(Json.decode('{"inventory":[]}'))
-assert(text:find('\nat [^\n]+\nitem Recovery_HP_Potion 6\nend\n') and skipped==0,text)
+assert(text:find('\nat [^\n]+\nitem Recovery_HP_Potion 6 6\nend\n') and skipped==0,text)
 text,skipped=Shell.text({inventory={{item='HR_Short',count=1}}})
-assert(text:find('\nat [^\n]+\nitem Recovery_HP_Potion 6\nitem HR_Short 1\nend\n') and skipped==0,text)
+assert(text:find('\nat [^\n]+\nitem Recovery_HP_Potion 6 6\nitem HR_Short 1\nend\n') and skipped==0,text)
 text=Shell.text({inventory={{item='recovery_hp_potion',count=2}}})
 assert(text:find('\nitem recovery_hp_potion 2\nend\n',1,true) and not text:find('Recovery_HP_Potion',1,true),text)
 assert(not Shell.text(nil,Shell.PLACE):find('Potion',1,true))

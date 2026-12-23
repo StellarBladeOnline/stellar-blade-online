@@ -67,12 +67,15 @@ std::string without_tutorials(const std::string &save) {
     assert(parts.tags[i].name != "SBAchievement");
   return sc::wrap(b.substr(0, flags.start) + b.substr(flags.end));
 }
+bool uncharged = false; // The Tumbler as SB saves an empty one: no ItemChargeCount, for its value is 0.
 std::string inst(const std::string &alias, int32_t count, char guid, bool worn = false) {
   return struct_prop("SavedGuid", "Guid", std::string(16, guid)) +
          struct_prop("PocketGuid", "Guid", std::string(16, char(guid + 1))) + name_prop("ItemAlias", alias) +
          int_prop("StatLevel", 1) + (alias == "Recovery_HP_Potion" ? tag("ItemCount", "UInt32Property", "", i32(count)) // As the player's saves.
                                          : int_prop("ItemCount", count)) +
-         tag("ItemChargeCount", "UInt32Property", "", i32(alias == "Recovery_HP_Potion" ? 3 : count)) + // Pouch: 3.
+         (uncharged && alias == "Recovery_HP_Potion"
+              ? std::string()
+              : tag("ItemChargeCount", "UInt32Property", "", i32(alias == "Recovery_HP_Potion" ? 3 : count))) + // Pouch: 3.
          bool_prop("Equiped", worn) + kNone;
 }
 std::string element(const std::string &alias, int32_t count, char guid, bool worn = false) {
@@ -470,6 +473,20 @@ int main() {
   r = read_back(save);
   assert(r.counts["Recovery_HP_Potion"] == 9 && r.charges["Recovery_HP_Potion"] == 5);
   assert(r.counts["Grenade_A"] == 4 && r.charges["Grenade_A"] == 2 && r.charges["Hair_000"] == 1);
+  // B07 1's empty Tumbler has no charge field: it gets the server's charge, and so does an item copied from it. Without
+  // a charge given the kept one stays empty and a copied one gets its count.
+  uncharged = true;
+  const std::string empty = template_save();
+  uncharged = false;
+  assert(sh::parse("sbo-online 1\nitem Recovery_HP_Potion 6 6\nitem Grenade_A 4 2\nitem BS_01 1\nend\n", d).empty());
+  assert(sh::write(empty, d, save, done).empty());
+  r = read_back(save);
+  assert(r.counts["Recovery_HP_Potion"] == 6 && r.charges["Recovery_HP_Potion"] == 6);
+  assert(r.counts["Grenade_A"] == 4 && r.charges["Grenade_A"] == 2 && r.charges["BS_01"] == 1);
+  assert(sh::parse("sbo-online 1\nitem Recovery_HP_Potion 6\nitem BS_01 1\nend\n", d).empty());
+  assert(sh::write(empty, d, save, done).empty());
+  r = read_back(save);
+  assert(r.counts["Recovery_HP_Potion"] == 6 && r.charges["Recovery_HP_Potion"] == -1 && r.charges["BS_01"] == 1);
   // A template that is not a save.
   assert(!sh::write("EVAS", d, save, done).empty());
   std::string bad = tmpl;

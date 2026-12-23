@@ -194,7 +194,7 @@ piece of those four slots that her Online inventory lacks gets an item line of c
 the server took it at `PUT` as an official SB cosmetic open to every account or as an owned one. The answer's `open`
 lists the ItemTable rows of every official SB cosmetic, open to every account in Online. Each one her Online inventory
 lacks gets an item line of count 1 as well, so SB's equipment menu lists every open cosmetic. When the server's
-answer names no Tumbler (`Recovery_HP_Potion`), the shell gives her a full one of 6. SB refills it at a camp and after a
+answer names no Tumbler (`Recovery_HP_Potion`), the shell gives her one of 6, all 6 charged. SB refills it at a camp and after a
 death only when she holds it, so without it a memory mission has no heal. When the server's slots name no suit, the
 shell keeps the template's suit (`BS_Green_Suit` on B07 1) if her items hold it. At each
 Online entry it sends her whole outfit once: all four slots, also the pieces the server already holds, so nobody shows

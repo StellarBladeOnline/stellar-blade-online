@@ -32,9 +32,9 @@ Shell.MONEY='BetaCrystal'
 -- online.entry's copy of online/saves/commands.lua's sample place: a camp of SB's Xion as one of the player's own saves
 -- holds it (MapName E04, CampAlias Xion_10_EnvS_060 and that spot).
 Shell.PLACE={map='E04',camp='Xion_10_EnvS_060',at='-4898.648 7474.126 689.19 150.967'}
--- 6: what SB refills an Online character's Tumbler to (read off its HUD in game, 2026-12-22). A new item is charged in
--- full (online/saves/shell.h).
-Shell.TUMBLER='Recovery_HP_Potion 6'
+-- 6 held, 6 charged: what SB refills an Online character's Tumbler to (read off its HUD in game, 2026-12-22). The charge
+-- is given, for the template save holds an empty Tumbler and online/saves/shell.h keeps the charge of an item it holds.
+Shell.TUMBLER='Recovery_HP_Potion 6 6'
 -- The camps whose spot is known, by "<map> <alias>": the at line written with them.
 Shell.CAMPS={['E04 Xion_10_EnvS_060']=Shell.PLACE.at}
 local MAX_COUNT,MAX_ITEMS=999999999,4096
