@@ -113,6 +113,10 @@ The first of these ends the third part, once the player has control:
   its name, `SBO_ArrivalMute`. The sound's path is kept in `sbo-arrival-music.txt` until then.
 - The seconds stand at the top of `movie/music.lua`.
 
+`python -I tools/arrival_audio.py --movie <cut.wav> --loop <loop.wav> --work <folder> --out <folder>` builds the pak with
+the steps of `tools/sp/audio/build.py`. The cut is 121.8 s long, the loop 64 s. Another length is refused. The script
+adds the 0.25 s itself. Its cook has not run yet.
+
 ## The shots
 
 `sbo arrival shot <n>` plays one shot of the movie on SBO Xion's map. It then holds the last picture until
@@ -233,6 +237,7 @@ the start, the skip in each shot with the keyboard, the controller, the mouse an
 two tries, another map, `sbo off`, `sbo ui reset`, Lily's intro that waits and `sbo arrival play`.
 `tests/lua/online/arrival/movie/music_test.lua` covers the music: the mute before second 0, the switch to the loop, the
 skip, each end and its fade, a missing pak or wave, a Lua reload and its calls into the game.
+`tests/tools/arrival_audio_test.py` covers `tools/arrival_audio.py` up to the import, which it fakes.
 `tests/lua/online/arrival/movie/path_test.lua` covers a path and the table of shots.
 `tests/lua/online/arrival/movie/camera_test.lua` covers the view, a map change, a Lua reload and `sbo arrival shot`.
 `tests/lua/online/arrival/landing_test.lua` covers the landing: declared first, refused once and twice.
