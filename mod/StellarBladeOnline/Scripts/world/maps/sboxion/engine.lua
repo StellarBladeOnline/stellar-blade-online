@@ -94,6 +94,13 @@ function Engine.move()
 end
 -- Engine.travel(what, x, y, z): online.mmo's realm_travel, set by world/maps/sboxion/wiring.lua (nil in a test).
 Engine.travel=nil
+-- Engine.unhurt(): SB's effect UNHURT on EVE, set by world/maps/sboxion/wiring.lua (nil in a test). SB measures a fall
+-- from the last ground EVE stood on. A put to lower ground lands as a fall from there: the Tetrapod's door, 19 m down,
+-- took all her HP. SB's landing damage 0x141bb2580 does nothing while she has one of the actor states 3 NoDamageNoHit,
+-- 4 NoDamage, 26 Breakfall and 27 Immortal. UNHURT is EffectTable row M_Common_NoDamageNoHit_6s: state 3 for 6 s, then
+-- it ends by itself. It has no show. LV_TPFallImmortal does not serve: it ends at once on the ground.
+Engine.UNHURT=5000110
+Engine.unhurt=nil
 -- Puts EVE at a place facing yaw; false when the game refused. In Online the move is first declared to the SBO relay
 -- (Engine.travel: realm travel put, realm wire 5), so its referee counts no teleport. K2_TeleportTo's exec
 -- 0x1446b65a0 calls the actor's vtable +0x548 with (location, rotation, 0, 0): the two zeros leave the engine's test
@@ -103,6 +110,7 @@ Engine.travel=nil
 function Engine.put(at,yaw)
     local e=eve()
     if Engine.travel then Engine.travel('put',at.X,at.Y,at.Z) end
+    if Engine.unhurt then Engine.unhurt() end
     if e:K2_TeleportTo({X=at.X,Y=at.Y,Z=at.Z},{Pitch=0,Yaw=yaw,Roll=0})==false then return false end
     local move=U.valid(e.CharacterMovement)
     if move then move:StopMovementImmediately() end

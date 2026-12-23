@@ -201,6 +201,10 @@ above the ground point with `K2_TeleportTo`, facing the way she faced there, the
 point of the upper city and 3500 cm under the city point. In the first game test EVE fell more than 26,000 cm before
 SB's timer ended the fall.
 
+SB measures a fall from the last ground EVE stood on. A teleport to lower ground counts as one: the Tetrapod's door,
+19 m down, took all her HP. So each put gives her SB's effect `M_Common_NoDamageNoHit_6s` first. She takes no damage for
+6 s. `sboxion: put: no guard against fall damage` in the log names a put that went without it.
+
 Over [the underground district](#the-underground-district) the floor is -1275, 80 cm under the lowest place of its
 walk, in place of -3275. The fall line then reads `under the floor of the underground district`.
 

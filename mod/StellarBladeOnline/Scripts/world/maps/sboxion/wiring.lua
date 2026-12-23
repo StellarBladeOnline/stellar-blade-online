@@ -30,6 +30,14 @@ Engine.travel=function(...)
     local t=travel()
     if t then return t(...) end
 end
+-- Asked for each put, before it. While SB cannot take the effect (a warp or a respawn runs) the put goes without it.
+Engine.unhurt=function()
+    local Effect=require('core.effect')
+    local guid,pc=Effect.target(M.link.status())
+    local ok,why=guid~=nil,pc
+    if ok then ok,why=pcall(Effect.apply,pc,guid,Engine.UNHURT) end
+    if not ok then print('[SBO][SX] sboxion: put: no guard against fall damage: '..tostring(why)..'\n') end
+end
 local function together()
     for _,m in ipairs(M.link.members()) do
         local ghost=m.linked and (m.slot==0 and puppet or M.ghost_of(m.slot))
