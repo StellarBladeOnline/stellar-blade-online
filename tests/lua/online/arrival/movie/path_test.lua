@@ -26,13 +26,14 @@ near(Path.at(two,3.999999).X,100,'open until it',1e-3)
 local cut={{t=2,from=point(0,0,60),to=point(0,0,60),punch=0.1,kick=2},ends=9}
 at,rot,fov,post=Path.at(cut,2); near(fov,66); near(post.AutoExposureBias,3.5)
 at,rot,fov,post=Path.at(cut,2.1); assert(fov<66 and fov>60 and post.AutoExposureBias<3.5 and post.AutoExposureBias>1.5)
+at,rot,fov,post=Path.at(cut,2.6); near(fov,60*(1+0.1*math.exp(-5.4)),'no jump of the view as it dies away')
 at,rot,fov,post=Path.at(cut,3); assert(fov==60 and post.AutoExposureBias==1.5,'gone, so nothing is written any more')
 -- the beat, only with a look: every 2 s from 10 on, every second from 26 on, every half from 40 on
 local film={{t=0,from=point(0,0,60),to=point(0,0,60),look=L},ends=60}
 local function fringe(t) local _,_,w,p=Path.at(film,t) return p.SceneFringeIntensity,w end
 assert(fringe(8)==2 and fringe(10)==6 and fringe(11)==2 and fringe(12)==6 and fringe(27)==9 and fringe(39.5)<2.1
     and fringe(40.5)==9 and fringe(10.6)==2)
-near(select(2,fringe(10)),58.8)
+near(select(2,fringe(10)),58.8); assert(fringe(10.4)==2 and fringe(10.38)>2.1,'the beat ends as filmed')
 -- a hand holds the camera, a hard shake from 0.5 on
 local function moved(shake,t)
     local _,r=Path.at({{t=0,from=point(0,0,60),to=point(0,0,60),shake=shake},ends=60},t)

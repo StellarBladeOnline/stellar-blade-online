@@ -33,11 +33,13 @@ for i,p in ipairs(Fall.PODS) do
         local d={X=at.X-p.at.X,Y=at.Y-p.at.Y,Z=at.Z-p.at.Z}
         local far=math.sqrt(d.X^2+d.Y^2+d.Z^2)
         assert(near(far,11000*(p.hit-t),0.1) and near(math.deg(math.asin(d.Z/far)),Fall.PITCH)
-            and near(math.deg(math.atan(d.Y,d.X)),Fall.YAW) and not down and turn.Yaw==p.yaw,'pod '..i..' at '..t)
+            and near(math.deg(math.atan(d.Y,d.X)),Fall.YAW) and not down and turn.Yaw==p.spin,'pod '..i..' at '..t)
         points(turn,Fall.YAW,Fall.PITCH,'pod '..i..' top')
     end
     local e,up,stands=Fall.at(p,p.hit)
-    assert(stands and e.X==p.at.X and e.Y==p.at.Y and e.Z==p.at.Z and up.Pitch==0 and up.Roll==0 and up.Yaw==p.yaw)
+    assert(stands and e.X==p.at.X and e.Y==p.at.Y and e.Z==p.at.Z and up.Pitch==0 and up.Roll==0 and up.Yaw==p.spin)
+    assert(select(2,Fall.at(p,Fall.TURN-0.01)).Yaw==p.spin and select(2,Fall.at(p,Fall.TURN)).Yaw==p.yaw,
+        'as filmed until the black, then as the standing pods')
     -- Before it over Earth: no jump but at a cut of the movie.
     local was=Fall.at(p,0)
     for t=0.01,Fall.START-0.02,0.01 do
@@ -50,7 +52,7 @@ for i,p in ipairs(Fall.PODS) do
     end
     points(select(2,Fall.at(p,49)),60,22); points(select(2,Fall.at(p,53)),60,72,'it dives')
 end
-assert(opens==1 and last==56 and Fall.PODS[1].hit==last and Fall.OVER==last+Fall.REST)
+assert(opens==1 and near(Fall.TURN,56.95) and last==56 and Fall.PODS[1].hit==last and Fall.OVER==last+Fall.REST)
 -- as filmed: the own pod at second 2 and 53, a frame's two frames of reference
 local at=Fall.at(Fall.PODS[1],2); assert(near(at.X,6000000-920,0.1) and near(at.Y,-1593.49,0.1) and near(at.Z,7149420))
 at=Fall.at(Fall.PODS[1],53); assert(near(at.X,6000000-350,0.1) and near(at.Z,7150000-1600-1120,0.1))
@@ -121,11 +123,13 @@ assert(trail.name=='NS_A_Dropshuttle_Thruster_Far' and trail.z==526 and trail.pi
 go(0.1); assert(first.shown and first.moves==1 and own.shown and trail.on and not hit.on and not open.shown,'they fall')
 assert(own.at.Z>Fall.PODS[1].at.Z+15000)
 go(1.9); assert(first.at.Z==Fall.PODS[2].at.Z and first.fx[3].on and not first.fx[1].on,'down: the hit, no trail')
-local moves=first.moves
-go(2.6); assert(first.moves==moves,'one that stands is not moved'); assert(own.shown and not open.shown and not hit.on)
+first.fx[3].ran=false
+go(2.6); assert(not first.fx[3].ran,'one hit'); assert(own.shown and first.turn.Yaw==Fall.PODS[2].spin and not open.shown and not hit.on)
 go(2.71); assert(own.at.X==Fall.PODS[1].at.X and hit.on and not trail.on and own.shown and not open.shown)
 go(3.6); assert(not open.shown,'open only once the picture is black')
 go(3.7); assert(open.shown and not own.shown and hit.on and open.moves==0,'the open one in its place, the hit goes on')
+assert(first.turn.Yaw==Fall.PODS[2].yaw and first.shown); local moves=first.moves
+go(4); assert(first.moves==moves,'one that stands is not moved any more')
 assert(open.at.Z==Fall.PODS[1].at.Z and open.turn.Yaw==Fall.PODS[1].yaw)
 assert(not f.pods.over()); go(Fall.OVER-Fall.START+0.01)
 assert(f.pods.over() and f.pods.is_on() and left()==5,'they stand until clear')

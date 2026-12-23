@@ -16,9 +16,11 @@ local Fall={YAW=-5,PITCH=40,
 -- at: the pod's origin once it stands. A pod is 5.3 m high. Its foot is 24 cm above its origin (the bounds of SB's
 -- meshes, build 26123051). The ground was reckoned from SB's navigation mesh, less the 17 cm it lies too high where EVE
 -- stood at the landing (22 December 2026). Each foot is 10 cm in the ground. Look at them in the game.
--- yaw: its open side is the mesh's +Y. The own pod (opens) faces the gate bridge.
+-- spin: its turn in the film from the crack on, until OPEN s after the own landing. Over Earth it turns on from it.
+-- yaw: its turn from then on, as stand.lua's pods have it. Its open side is the mesh's +Y. The own pod
+-- (opens) faces the gate bridge.
 -- hit: it lands. The own one is the last, on the music's hit.
--- off, spin: its place among the four over Earth, m ahead, right and down, and its first turn there.
+-- off: its place among the four over Earth, m ahead, right and down.
 Fall.PODS={
     {at={X=-18600,Y=17725,Z=504},yaw=-126,hit=56,off={0,0,0},spin=70,opens=true},
     {at={X=-19040,Y=17680,Z=548},yaw=20,hit=55.2,off={14,-6,3},spin=140},
@@ -26,7 +28,11 @@ Fall.PODS={
     {at={X=-20600,Y=18220,Z=669},yaw=75,hit=55.7,off={52,-14,9},spin=280},
 }
 Fall.OVER=0 -- When the last landing has had its REST.
-for _,p in ipairs(Fall.PODS) do Fall.OVER=math.max(Fall.OVER,p.hit+Fall.REST) end
+Fall.TURN=0 -- When the own pod is open and each one takes its yaw.
+for _,p in ipairs(Fall.PODS) do
+    Fall.OVER=math.max(Fall.OVER,p.hit+Fall.REST)
+    if p.opens then Fall.TURN=p.hit+Fall.OPEN end
+end
 -- A place over Earth (movie/space.lua), m ahead, right and up as a camera there sees it that looks along yaw 240.
 function Fall.over(ahead,right,up)
     local c,s=math.cos(math.rad(240)),math.sin(math.rad(240))
@@ -50,12 +56,12 @@ local function lean(side,up,yaw)
 end
 -- A pod's place and turn at the movie's second t, and whether it stands.
 function Fall.at(pod,t)
-    if t>=pod.hit then return pod.at,{Pitch=0,Yaw=pod.yaw,Roll=0},true end
+    if t>=pod.hit then return pod.at,{Pitch=0,Yaw=t>=Fall.TURN and pod.yaw or pod.spin,Roll=0},true end
     if t>=Fall.START then
         local far=Fall.SPEED*(pod.hit-t)
         local a,b,at=math.rad(Fall.YAW),math.rad(Fall.PITCH),pod.at
         return {X=at.X+far*math.cos(b)*math.cos(a),Y=at.Y+far*math.cos(b)*math.sin(a),Z=at.Z+far*math.sin(b)},
-            lean(Fall.YAW,Fall.PITCH,pod.yaw),false
+            lean(Fall.YAW,Fall.PITCH,pod.spin),false
     end
     local a,r,d=pod.off[1],pod.off[2],pod.off[3]
     if t<4 then return Fall.over(20+a-t*0.8,r,-6-d*0.6+t*0.1),lean(60,35+t*1.5,t*4+pod.spin),false end

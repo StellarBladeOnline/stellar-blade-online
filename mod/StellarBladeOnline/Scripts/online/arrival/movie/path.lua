@@ -7,10 +7,11 @@
 -- view, light, roll, focus=}: cm, degrees, stops of exposure, cm to what is sharp. The camera goes from one to the other
 -- at one speed.
 local Path={}
--- A blow that dies away e s after it, from 1. It ends at 0, so nothing is written for it any more.
+-- A blow that dies away e s after it, from 1. It ends at 0, so nothing is written for it any more. A higher end shows as
+-- a small jump of the view.
 local function fade(e,rate)
     local v=math.exp(-e*rate)
-    return v<0.01 and 0 or v
+    return v<0.001 and 0 or v
 end
 -- Two waves for a hand that holds the camera and two for a hard shake, k apart from each other.
 local function wave(t,k,a,b,far) return math.sin(t*2*math.pi*a+k)*0.6+math.sin(t*2*math.pi*b+k*far)*0.4 end
@@ -20,7 +21,8 @@ local function hard(t,k) return wave(t,k,7.3,11.9,2.7) end
 local FIRST_BEAT=10
 local function beat(t)
     if t<FIRST_BEAT then return 0 end
-    return fade(t%(t<26 and 2 or t<40 and 1 or 0.5),9)
+    local v=fade(t%(t<26 and 2 or t<40 and 1 or 0.5),9)
+    return v<0.03 and 0 or v -- As filmed.
 end
 -- The place, the turn, the field of view and the FPostProcessSettings fields by name at second t. held: at a cut's
 -- time the end of the cut before it.

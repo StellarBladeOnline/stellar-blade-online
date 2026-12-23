@@ -232,7 +232,8 @@ are over Earth first.
   crack in the rock. Each pod falls along the same line from the crack to its own place, seen from below at yaw -5 and
   pitch 40, at 110 m/s. With the hit it stands upright. The cameras of cuts 50 to 53 go with the pods. Change both together.
 - **Times.** All are seconds of the movie. The flames start at 47. The hits are at 55.2, 55.45, 55.7 and 56, the own pod
-  last. 0.95 s after it an open pod stands in its place, under the black. `sbo arrival pods` starts at second 53.3.
+  last. 0.95 s after it an open pod stands in its place, under the black. The closed ones take the turn of the standing
+  pods in the same frame. `sbo arrival pods` starts at second 53.3.
 - **Numbers.** The lines, the times and the four places are in `pods/fall.lua`, nowhere else.
 - **Models.** SB's burnt pods, `DropPod_Static` and `DropPod_Open_Static`. The trail, the fire and the hit on the
   ground are SB's effects for its own pods. The pods have no collision.

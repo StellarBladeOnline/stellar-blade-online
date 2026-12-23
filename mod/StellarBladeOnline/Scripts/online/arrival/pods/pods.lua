@@ -74,7 +74,7 @@ function Pods.new(o)
     local self={}
     local U,actors=o.unreal,o.actors
     local got,missing={},{} -- The assets by path; the effects that are not on this PC.
-    local made={} -- By MAKE's index: {d= core/actors.lua's spawn, fx= its effects, down=, shown=, lit=}.
+    local made={} -- By MAKE's index: {d= core/actors.lua's spawn, fx= its effects, shown=, lit=, hit=, down=}.
     local wanted,playing,began=false,false,nil -- began: when fall.lua's second 0 was, once they move.
     local zero=nil -- The same as the movie gave it, also while they still load; nil for sbo arrival pods.
     local since=0 -- When prepare() first asked.
@@ -194,7 +194,7 @@ function Pods.new(o)
             if not m.down then
                 if not here(m) then return self.clear() end
                 if want.open then
-                    if t>=pod.hit+Fall.OPEN then
+                    if t>=Fall.TURN then
                         m.down=true
                         m.d.mesh:SetVisibility(true,false)
                         made[i-1].d.mesh:SetVisibility(false,false) -- The closed one. Its hit goes on.
@@ -210,10 +210,11 @@ function Pods.new(o)
                         m.lit=true
                         wake(m)
                     end
-                    if down then
-                        m.down=true
+                    if down and not m.hit then
+                        m.hit=true
                         wake(m,true)
                     end
+                    m.down=t>=Fall.TURN -- Its last move.
                 end
             end
         end
