@@ -7,7 +7,7 @@
 -- Then through main.lua: sbo arrival shot, its screen, the map change and sbo off.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Camera=require('online.arrival.movie.camera')
-local function point(t,x,fov) return {t=t,at={X=x,Y=0,Z=0},pitch=0,yaw=0,fov=fov} end
+local function point(t,x,fov) return {t=t,at={X=x,Y=0,Z=0},pitch=0,yaw=0,fov=fov,light=fov/40} end
 local A,B={point(0,0,60),point(4,100,80)},{point(0,900,50),point(1,900,50)}
 local f
 local function fake(stored)
@@ -28,7 +28,7 @@ local function fake(stored)
                 assert(world=='world' and look.camera and at and rot)
                 if f.fails then error('no camera',0) end
                 local c={actor={},path='Cam '..#f.made+1,puts=0}
-                c.mesh={SetFieldOfView=function(_,v) c.fov=v end,
+                c.mesh={PostProcessSettings={},SetFieldOfView=function(_,v) c.fov=v end,
                     K2_SetWorldLocationAndRotation=function(_,p,r,sweep,_,teleport)
                         assert(r.Roll==0 and sweep==false and teleport==true)
                         if f.fails then error('no move',0) end
@@ -49,8 +49,12 @@ assert(not f.cam.is_on() and #f.made==0 and #f.blends==0,'nothing plays: nothing
 -- taken from EVE as a cut, moved each frame, held at the end
 assert(f.cam.play(A) and f.cam.is_on())
 local c=f.made[1]
+local function light()
+    local look=c.mesh.PostProcessSettings
+    return look.bOverride_AutoExposureBias and look.AutoExposureBias
+end
 assert(f.view==c.actor and f.blends[1]==0 and c.x==0 and c.fov==60 and f.stored=='Cam 1','on the first point')
-f.t=f.t+2; f.cam.frame(); assert(c.x==50 and c.fov==70,'half way')
+f.t=f.t+2; f.cam.frame(); assert(c.x==50 and c.fov==70 and light()==1.75,'half way')
 f.t=f.t+9; f.cam.frame(); f.cam.tick(); assert(c.x==100 and c.fov==80 and f.cam.is_on() and f.view==c.actor,'held')
 -- the next shot: the same camera, the view stays
 assert(f.cam.play(B) and #f.made==1 and #f.blends==1 and c.x==900 and c.fov==50 and f.view==c.actor)

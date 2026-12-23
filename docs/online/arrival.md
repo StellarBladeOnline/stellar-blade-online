@@ -92,7 +92,8 @@ Shot 2 is left out: in the game it showed a fence.
 - A map change, `sbo ui reset` and `sbo off` end it. After a Lua reload the first pass gives the view back to EVE and
   removes the camera. Its path is kept in `sbo-arrival-camera.txt` until then.
 
-A path is a list of points with a time, a place, a turn and a field of view (`movie/shots.lua`). Between two points
+A path is a list of points with a time, a place, a turn, a field of view and a light (`movie/shots.lua`). The light is
+the bias of the exposure in stops. The map's own bias shows the city too dark from far off. Between two points
 everything moves with a soft start and end. Two points at one time are a cut. The movie is all shots as one path.
 
 ## The screen

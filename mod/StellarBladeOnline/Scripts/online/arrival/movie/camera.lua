@@ -19,7 +19,7 @@ function Camera.new(o)
     local self={}
     local U,actors,player=o.unreal,o.actors,o.player
     local cam=nil -- core/actors.lua's spawn.
-    local points,began,fov=nil,0,nil -- The path that plays, its start, the camera's field of view.
+    local points,began,fov,bias=nil,0,nil,nil -- The path that plays, its start, the camera's field of view and light.
     local swept,looked,failed=false,false,nil -- looked: this pass looked the earlier camera up.
     local hers_at=0 -- When the last blend back to EVE is over: the camera stays until then.
     local function alive()
@@ -39,9 +39,15 @@ function Camera.new(o)
         if why~=failed then failed=why o.log('camera: '..tostring(why)) end
     end
     local function put(t)
-        local at,rot,wide=Path.at(points,t)
+        local at,rot,wide,_,light=Path.at(points,t)
         cam.mesh:K2_SetWorldLocationAndRotation(at,rot,false,{},true)
         if wide~=fov then fov=wide cam.mesh:SetFieldOfView(wide) end
+        -- UCameraComponent's PostProcessSettings (+0x320, record 0x14650cfc0; the fields' names at 0x14663ad38 and
+        -- 0x145f94fe0). Without it the map's own bias shows the city too dark from far off.
+        if light~=bias then
+            local look=cam.mesh.PostProcessSettings
+            look.bOverride_AutoExposureBias,look.AutoExposureBias,bias=true,light,light
+        end
     end
     -- The camera an earlier Lua load left: the view back on EVE if it had it, then removed. True once done.
     local function sweep()
@@ -70,7 +76,7 @@ function Camera.new(o)
             end
             if not alive() then
                 local at,rot=Path.at(list,0)
-                cam,fov=actors.spawn(eve:GetWorld(),at,rot,{camera=true}),nil
+                cam,fov,bias=actors.spawn(eve:GetWorld(),at,rot,{camera=true}),nil,nil
                 o.store.save(cam.path)
             end
             points,began=list,o.now()

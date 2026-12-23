@@ -6,7 +6,11 @@
 -- showed a fence. The start of each shot, and the end of shots 10 and 11, were looked at in the game on 22 December
 -- 2026. Shot 12 was not judged there.
 local Shots={LEFT_OUT={[2]='it showed a fence'}}
-local function point(t,x,y,z,pitch,yaw,fov) return {t=t,at={X=x,Y=y,Z=z},pitch=pitch,yaw=yaw,fov=fov} end
+-- light: the exposure's bias in stops. The sky's beam sweeps through the shots with a lower one.
+local LIGHT=1.5
+local function point(t,x,y,z,pitch,yaw,fov,light)
+    return {t=t,at={X=x,Y=y,Z=z},pitch=pitch,yaw=yaw,fov=fov,light=light or LIGHT}
+end
 Shots.LIST={
     -- Along the long bridge into the city.
     [1]={point(0,-13600,13500,1300,-10,-48,70),point(9,-10300,9500,750,-4,-48,70)},
@@ -22,15 +26,15 @@ Shots.LIST={
     [8]={point(0,-12960,18760,120,-1,23,55),point(3,-12900,18785,120,-1,23,55)},
     -- From the gate bridge to Lily's square, the city behind it.
     [9]={point(0,-14900,14600,430,-6,-44,60),point(5,-13780,13500,260,-3,-44,55)},
-    -- Up to the crack in the rock with its beam of light. The splash shows over it.
-    [10]={point(0,-13780,13500,260,-3,-44,55),point(6,-13780,13500,240,45,-10,80)},
+    -- Up to the crack in the rock with its beam of light. The splash shows over the rock, the crack at its right.
+    [10]={point(0,-13780,13500,260,-3,-44,55),point(6,-13780,13500,240,45,-40,80,0.5)},
     -- The gate side, the crack at the upper right.
-    [11]={point(0,-18700,17750,700,24,-36,80),point(3,-18700,17750,700,38,-36,80)},
+    [11]={point(0,-18700,17750,700,24,-36,80,0.8),point(3,-18700,17750,700,38,-36,80,0.8)},
     -- The landing.
     [12]={point(0,-17500,16900,640,10,139,65),point(3,-17900,17250,600,2,144,60)},
     -- The landing from the front, held. Then a cut behind EVE's right side: the gate bridge and the city before her.
     [13]={point(0,-17900,17250,600,2,144,60),point(1.5,-17900,17250,600,2,144,60),
-        point(1.5,-18536,17914,740,-6,-44,75),point(3,-18536,17914,740,-6,-44,75)},
+        point(1.5,-18536,17914,740,-6,-44,75,1),point(3,-18536,17914,740,-6,-44,75,1)},
 }
 -- The whole movie as one path: the shots in this order, each as long as its own path, 60 s in all. STARTS: each shot's
 -- first second. CUTS: the seconds at which one shot ends and the next starts at another place.
@@ -42,7 +46,9 @@ for _,n in ipairs(Shots.ORDER) do
     local a=s[1].at
     if not (was and was.X==a.X and was.Y==a.Y and was.Z==a.Z) then Shots.CUTS[#Shots.CUTS+1]=at end
     Shots.STARTS[n]=at
-    for _,p in ipairs(s) do Shots.MOVIE[#Shots.MOVIE+1]=point(at+p.t,p.at.X,p.at.Y,p.at.Z,p.pitch,p.yaw,p.fov) end
+    for _,p in ipairs(s) do
+        Shots.MOVIE[#Shots.MOVIE+1]=point(at+p.t,p.at.X,p.at.Y,p.at.Z,p.pitch,p.yaw,p.fov,p.light)
+    end
     at,was=at+s[#s].t,s[#s].at
 end
 return Shots
