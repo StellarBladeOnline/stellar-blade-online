@@ -1,0 +1,170 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- online/arrival/pods/pods.lua: the arrival pods while they fall (fall.lua's path): four of SB's drop pods, closed and
+-- burnt, each with SB's fire trail, then the hit on the ground. The own pod is a second, open one that takes the place
+-- of the closed one. Only this player sees them. No collision (core/actors.lua).
+-- Everything is there before the first pod moves. The assets load off the game thread (load.lua). Then each pass makes
+-- one actor, hidden, with its effects asleep. So the fall itself loads and makes nothing: it moves, shows and wakes.
+-- An effect that does not load is left out. Without a mesh nothing falls. Each is said once.
+-- After the fall the pods stand until clear(). The paths of the actors stay in the store, so the next Lua load removes
+-- the ones this one left.
+local Fall=require('online.arrival.pods.fall')
+local function named(path) return path..'.'..path:match('[^/]+$') end
+local MESH,FX='/Game/Art/Character/ETC/Droppod/','/Game/Art/FX/Enviroment/Beach/OrbitDrop/'
+-- Read from the game's pakchunk0 of build 26123051 (retoc, UAssetGUI). The two meshes are burnt (MI_Droppod_Damage_01
+-- and _02). The trail hangs on the pod's top as SB's own BP_FarDropPod has it: 526 cm up, turned by 90 degrees. Its
+-- fixed bounds reach 50 m along its +X. All its emitters and those of the fire are in local space, so they fly with
+-- the pod at any speed.
+local Pods={CLOSED=named(MESH..'DropPod_Static'),OPEN=named(MESH..'DropPod_Open_Static'),
+    FX={ -- z: cm over the pod's origin. hit: it starts at the landing. The others end there.
+        {path=named(FX..'NS_A_Dropshuttle_Thruster_Far'),z=526,pitch=90},
+        {path=named(FX..'NS_A_PodonFire'),z=24,pitch=0},
+        {path=named(FX..'NS_A_PodCollision'),z=24,pitch=0,hit=true},
+    }}
+-- The actors in the order they are made.
+local MAKE={}
+for _,p in ipairs(Fall.PODS) do
+    MAKE[#MAKE+1]={pod=p,path=Pods.CLOSED}
+    if p.opens then MAKE[#MAKE+1]={pod=p,path=Pods.OPEN,open=true} end
+end
+-- o: actors (core/actors.lua), player (core/player.lua), unreal (core/unreal.lua), load (load.lua's: load(path)),
+-- store (core/link.lua's), log(m), now() in s.
+function Pods.new(o)
+    local self={}
+    local U,actors=o.unreal,o.actors
+    local got,missing={},{} -- The assets by path; the effects that are not on this PC.
+    local made={} -- By MAKE's index: {d= core/actors.lua's spawn, fx= its effects, down=, shown=}.
+    local wanted,playing,began=false,false,nil
+    local swept,said=false,{}
+    local function once(m)
+        if not said[m] then o.log('pods: '..m) end
+        said[m]=true
+    end
+    local function here(m) return actors.same(m.d.actor,m.d.path)~=nil end
+    function self.clear()
+        for _,m in pairs(made) do pcall(actors.remove,m.d) end -- Never a call on an actor that is gone.
+        if #made>0 then o.store.clear() end
+        made,got,wanted,playing,began={},{},false,false,nil
+    end
+    -- After an error (said once) the pods are gone.
+    local function guard(f)
+        local ok,why=pcall(f)
+        if ok then return end
+        once(tostring(why))
+        self.clear()
+    end
+    local function sweep()
+        if swept or not o.player.her() then return end
+        swept=true
+        for path in (o.store.load() or ''):gmatch('%S+') do
+            if not actors.sweep(path,Pods.CLOSED) then actors.sweep(path,Pods.OPEN) end
+        end
+        o.store.clear()
+    end
+    -- True once every asset is in memory or known to be missing.
+    local function load()
+        local all=true
+        local function ask(path,need)
+            if missing[path] then return end
+            local a=o.load(path)
+            if a==nil then
+                if need then error(path:match('[^.]+$')..' did not load, no pod falls',0) end
+                once(path:match('[^.]+$')..' did not load, the pods fall without it')
+                missing[path]=true
+            elseif a then got[path]=a
+            else all=false end
+        end
+        ask(Pods.CLOSED,true)
+        ask(Pods.OPEN,true)
+        for _,f in ipairs(Pods.FX) do ask(f.path) end
+        return all
+    end
+    -- One actor, hidden, its effects asleep. An effect on its component holds its asset.
+    local function make(eve,want)
+        local at,turn=Fall.at(want.pod,want.open and math.huge or 0)
+        local d=actors.spawn(eve:GetWorld(),at,turn,{path=want.path,static=true})
+        local m={d=d,fx={}}
+        made[#made+1]=m
+        local paths={}
+        for i,x in ipairs(made) do paths[i]=x.d.path end
+        o.store.save(table.concat(paths,' '))
+        d.mesh:SetVisibility(false,false)
+        if want.open then return end
+        local library=U.find('/Script/Niagara.Default__NiagaraFunctionLibrary')
+        for _,f in ipairs(Pods.FX) do
+            if got[f.path] then -- KeepRelative, no auto destroy, not active, no pool, no pre-cull.
+                local c=U.valid(library:SpawnSystemAttached(got[f.path],d.mesh,FName('None'),{X=0,Y=0,Z=f.z},
+                    {Pitch=f.pitch,Yaw=0,Roll=0},0,false,false,0,false))
+                if c then m.fx[#m.fx+1]={c=c,hit=f.hit}
+                else once(f.path:match('[^.]+$')..' could not be started') end
+            end
+        end
+    end
+    local function build()
+        local eve=o.player.her()
+        if not eve then return end
+        for _,m in ipairs(made) do if not here(m) then return self.clear() end end -- The map went with them.
+        if #made==#MAKE or not load() then return end
+        make(eve,MAKE[#made+1])
+    end
+    -- The pods made ready, hidden, for a later play().
+    function self.prepare() wanted=true end
+    function self.ready() return #made==#MAKE end
+    -- The fall from its start, as soon as they are ready.
+    function self.play()
+        if began then self.clear() end -- Again: made anew, the effects of the last fall may still run.
+        wanted,playing=true,true
+    end
+    function self.is_on() return wanted end
+    -- Every landing had its rest: the pods only stand now.
+    function self.over() return began~=nil and o.now()-began>=Fall.OVER end
+    local function wake(m,hit)
+        for _,f in ipairs(m.fx) do
+            local c=U.valid(f.c)
+            if c and f.hit==hit then c:Activate(true) elseif c and hit then c:Deactivate() end
+        end
+    end
+    local function step()
+        local t=o.now()-began
+        for i,want in ipairs(MAKE) do
+            local m,pod=made[i],want.pod
+            if not m.down and t>=pod.start then
+                if not here(m) then return self.clear() end
+                if want.open then
+                    if t>=pod.start+Fall.TIME+Fall.OPEN then
+                        m.down=true
+                        m.d.mesh:SetVisibility(true,false)
+                        made[i-1].d.mesh:SetVisibility(false,false) -- The closed one. Its hit goes on.
+                    end
+                else
+                    local at,turn,down=Fall.at(pod,t)
+                    m.d.mesh:K2_SetWorldLocationAndRotation(at,turn,false,{},true)
+                    if not m.shown then
+                        m.shown=true
+                        m.d.mesh:SetVisibility(true,false)
+                        wake(m)
+                    end
+                    if down then
+                        m.down=true
+                        wake(m,true)
+                    end
+                end
+            end
+        end
+    end
+    -- Each frame while they fall.
+    function self.frame() if began and not self.over() then guard(step) end end
+    -- Every 250 ms, after sbo off too.
+    function self.tick()
+        guard(sweep)
+        if not wanted then return end
+        guard(build)
+        if playing and not began and self.ready() then
+            began=o.now()
+            o.log('pods: they fall')
+        end
+    end
+    return self
+end
+return Pods

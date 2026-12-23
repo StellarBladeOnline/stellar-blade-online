@@ -8,7 +8,8 @@
 -- The movie does not start by itself yet. sbo arrival shot plays one of its shots (movie/shots.lua) with the movie's
 -- camera (movie/camera.lua) between the bars. A shot counts as an open screen and leaves the game its input, so the
 -- console still works. sbo arrival screen plays shot 10 with the movie's screen (ui/screen.lua): the splash, the skip
--- hint and the input held. The screen is made at the first tick with the kit, before the kit's first build.
+-- hint and the input held. The screen is made at the first tick with the kit, before the kit's first build. sbo arrival
+-- pods lets the arrival pods fall (pods/pods.lua).
 return {
 uses={'online.entry','online.tour'},
 exports={'arrival'},
@@ -28,9 +29,14 @@ local mark=require('online.arrival.mark').new({id=id,met=function()
     end,
     read=function(name) return M.link.read_file(name) end,
     write=function(name,text) return M.link.write_file(name,text) end})
+local player=require('core.player')
 local camera=require('online.arrival.movie.camera').new({log=log,now=os.clock,actors=require('core.actors'),
-    player=require('core.player'),unreal=require('core.unreal'),
+    player=player,unreal=require('core.unreal'),
     store=M.link and M.link.store('sbo-arrival-camera.txt')
+        or {load=function() end,save=function() end,clear=function() end}})
+local pods=require('online.arrival.pods.pods').new({log=log,now=os.clock,actors=require('core.actors'),player=player,
+    unreal=require('core.unreal'),load=require('online.arrival.pods.load').engine(player),
+    store=M.link and M.link.store('sbo-arrival-pods.txt')
         or {load=function() end,save=function() end,clear=function() end}})
 local function in_xion()
     local m=me()
@@ -50,6 +56,7 @@ M.arrival={is_open=function() return camera.is_on() or movie() end,stop=stop,
     frame=function()
         camera.frame()
         if screen then screen.frame() end
+        pods.frame()
     end,
     tick=function()
         if not screen and M.kit then
@@ -57,6 +64,8 @@ M.arrival={is_open=function() return camera.is_on() or movie() end,stop=stop,
         end
         if M.arrival.is_open() and (M.off or not in_xion()) then stop() end
         camera.tick()
+        if pods.is_on() and (M.off or not in_xion()) then pods.clear() end
+        pods.tick()
         if not screen then return end
         if movie() and not camera.is_on() then screen.stop() end -- Something else took the view.
         screen.bars(camera.is_on())
@@ -80,6 +89,10 @@ end,screen=function(splash,last)
     ok,why=screen.open({splash=splash,last=last,done=camera.stop})
     if not ok then stop() end
     return ok,why
-end})
+end,pods=function()
+    if not in_xion() then return nil,'EVE is not in SBO Xion' end
+    pods.play()
+    return true
+end,clear=pods.clear})
 end,
 }

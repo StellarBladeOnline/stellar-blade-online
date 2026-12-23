@@ -1,0 +1,161 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- online/arrival/pods/fall.lua and pods.lua with a fake engine. The path: it comes out of the crack, the pod's top points
+-- back along it, it ends upright on its place. The fall: everything is made hidden and one actor a pass before the
+-- first pod moves, the effects start with the fall and at the landing, the own pod is open after it; a mesh or an effect
+-- that does not load, a second fall, clear, a map change, a Lua reload in the middle and an error in a frame.
+-- Then through main.lua: sbo arrival pods, clear, the map change and sbo off.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
+local Fall=require('online.arrival.pods.fall')
+local Pods=require('online.arrival.pods.pods')
+local function near(a,b,by) return math.abs(a-b)<=(by or 0.01) end
+
+-- the path
+assert(#Fall.PODS==4)
+local opens,last=0,0
+for i,p in ipairs(Fall.PODS) do
+    opens,last=opens+(p.opens and 1 or 0),math.max(last,p.start+Fall.TIME)
+    local at,turn,down=Fall.at(p,p.start)
+    local d={X=at.X-p.at.X,Y=at.Y-p.at.Y,Z=at.Z-p.at.Z}
+    local far=math.sqrt(d.X^2+d.Y^2+d.Z^2)
+    assert(near(far,Fall.FAR) and near(math.deg(math.asin(d.Z/far)),Fall.PITCH)
+        and near(math.deg(math.atan(d.Y,d.X)),Fall.YAW) and not down,'it starts at the crack')
+    -- The rotation's Z axis (the engine's FRotationMatrix): the pod's top points back to the crack.
+    local P,Y,R=math.rad(turn.Pitch),math.rad(turn.Yaw),math.rad(turn.Roll)
+    local top={X=-(math.cos(R)*math.sin(P)*math.cos(Y)+math.sin(R)*math.sin(Y)),
+        Y=math.cos(Y)*math.sin(R)-math.cos(R)*math.sin(P)*math.sin(Y),Z=math.cos(R)*math.cos(P)}
+    for _,k in ipairs({'X','Y','Z'}) do assert(near(top[k],d[k]/far,1e-6),'pod '..i..' top '..k) end
+    local before=Fall.at(p,p.start-5)
+    assert(before.X==at.X and before.Z==at.Z,'it waits there')
+    local mid=Fall.at(p,p.start+Fall.TIME/2)
+    assert(near(mid.Z-p.at.Z,d.Z/2),'one speed')
+    local _,still=Fall.at(p,p.start+Fall.TIME-Fall.UPRIGHT)
+    local _,less=Fall.at(p,p.start+Fall.TIME-Fall.UPRIGHT/2)
+    assert(near(still.Pitch,turn.Pitch) and near(less.Pitch,turn.Pitch/2) and less.Yaw==p.yaw,'then it turns upright')
+    local e,up,stands=Fall.at(p,p.start+Fall.TIME)
+    assert(stands and e.X==p.at.X and e.Y==p.at.Y and e.Z==p.at.Z and up.Pitch==0 and up.Roll==0 and up.Yaw==p.yaw)
+end
+assert(opens==1 and Fall.OVER==last+Fall.REST)
+
+-- the fall
+FName=function(s) return s end
+local f
+local function fake(stored)
+    f={stored=stored,logs={},made={},swept={},t=100,mem={},eve={GetWorld=function() return 'world' end}}
+    local function alive(a,path)
+        for _,d in ipairs(f.made) do if d.actor==a and d.path==path and not d.gone then return a end end
+    end
+    local library={SpawnSystemAttached=function(_,system,mesh,socket,at,turn,rule,auto,active,pool,cull)
+        assert(socket=='None' and rule==0 and auto==false and active==false and pool==0 and cull==false)
+        if f.no_effect then return nil end
+        local c={name=system.path:match('[^.]+$'),z=at.Z,pitch=turn.Pitch}
+        c.Activate=function(_,reset) assert(reset==true); c.on,c.ran=true,true end
+        c.Deactivate=function() c.on=false end
+        mesh.fx[#mesh.fx+1]=c
+        return c
+    end}
+    f.pods=Pods.new({now=function() return f.t end,log=function(m) f.logs[#f.logs+1]=m end,
+        player={her=function() return f.eve end},
+        unreal={valid=function(x) return x end,find=function(p)
+            assert(p=='/Script/Niagara.Default__NiagaraFunctionLibrary',p)
+            return library
+        end},
+        load=function(path)
+            if path==f.missing then return nil end
+            if f.mem[path] then return {path=path} end
+            f.mem[path]=true
+            return false
+        end,
+        actors={same=alive,
+            spawn=function(world,at,turn,look)
+                assert(world=='world' and look.static)
+                local d={actor={},path='Pod'..#f.made+1,look=look.path}
+                d.mesh={fx={},shown=true,at=at,turn=turn,moves=0,
+                    SetVisibility=function(m,on,all) assert(all==false); m.shown=on end,
+                    K2_SetWorldLocationAndRotation=function(m,p,r,sweep,_,teleport)
+                        assert(not d.gone and sweep==false and teleport==true)
+                        if f.fails then error('no move',0) end
+                        m.at,m.turn,m.moves=p,r,m.moves+1
+                    end}
+                f.made[#f.made+1]=d
+                return d
+            end,
+            remove=function(d) d.gone=true end,
+            sweep=function(path,mesh) f.swept[#f.swept+1]=path..' '..mesh:match('[^.]+$') return mesh==Pods.CLOSED end},
+        store={load=function() return f.stored end,save=function(p) f.stored=p end,clear=function() f.stored=nil end}})
+end
+local function ticks(n) for _=1,n do f.pods.tick() end end
+local function left() local n=0 for _,d in ipairs(f.made) do if not d.gone then n=n+1 end end return n end
+local function go(t) f.t=f.began+t; f.pods.frame() end
+local function start() f.pods.play(); ticks(7); f.began=f.t; assert(f.logs[#f.logs]=='pods: they fall') end
+fake(); ticks(3); f.pods.frame()
+assert(not f.pods.is_on() and not f.pods.over() and #f.made==0 and next(f.mem)==nil,'nothing is loaded before it is asked')
+f.pods.play(); ticks(1); assert(f.pods.is_on() and #f.made==0,'they load')
+ticks(1); assert(#f.made==1,'one actor a pass'); ticks(3); assert(#f.made==4 and not f.pods.ready())
+f.pods.frame(); assert(#f.logs==0 and f.made[1].mesh.moves==0,'none falls before all are there')
+ticks(1); f.began=f.t
+assert(#f.made==5 and f.pods.ready() and f.logs[1]=='pods: they fall' and select(2,f.stored:gsub('Pod','Pod'))==5)
+for _,d in ipairs(f.made) do assert(not d.mesh.shown,'hidden until it falls') end
+local own,open,first=f.made[1].mesh,f.made[2].mesh,f.made[3].mesh
+assert(f.made[1].look==Pods.CLOSED and f.made[2].look==Pods.OPEN and f.made[3].look==Pods.CLOSED and #open.fx==0)
+local trail,hit=own.fx[1],own.fx[3]
+assert(trail.name=='NS_A_Dropshuttle_Thruster_Far' and trail.z==526 and trail.pitch==90 and hit.name=='NS_A_PodCollision')
+go(0.1); assert(first.shown and first.fx[1].on and first.moves==1 and not own.shown and not trail.on,'each at its start')
+go(2.1); assert(own.shown and trail.on and not hit.on and own.at.Z>Fall.PODS[1].at.Z+20000)
+go(3); assert(first.at.Z==Fall.PODS[2].at.Z and first.fx[3].on and not first.fx[1].on,'down: the hit, no trail')
+local moves=first.moves
+go(4.9); assert(first.moves==moves,'one that stands is not moved'); assert(own.shown and not open.shown)
+go(5); assert(own.at.X==Fall.PODS[1].at.X and hit.on and not trail.on and own.shown and not open.shown)
+go(5.4); assert(open.shown and not own.shown and hit.on and open.moves==0,'the open one in its place, the hit goes on')
+assert(open.at.Z==Fall.PODS[1].at.Z and open.turn.Yaw==Fall.PODS[1].yaw)
+assert(not f.pods.over()); go(Fall.OVER); assert(f.pods.over() and f.pods.is_on() and left()==5,'they stand until clear')
+-- again: made anew
+f.pods.play(); assert(left()==0 and not f.pods.over()); ticks(7); f.began=f.t; go(0.1); assert(left()==5 and #f.made==10)
+f.pods.clear(); assert(left()==0 and f.stored==nil and not f.pods.is_on()); go(1); ticks(2); assert(#f.made==10)
+-- made ready ahead of the fall
+fake(); f.pods.prepare(); ticks(9); assert(f.pods.ready() and #f.logs==0 and not f.pods.over())
+f.pods.play(); ticks(1); assert(f.logs[1]=='pods: they fall' and #f.made==5)
+-- a mesh that is missing: nothing falls. An effect: said once, they fall without it, and it is not waited for again
+fake(); f.missing=Pods.OPEN; f.pods.play(); ticks(5)
+assert(#f.made==0 and not f.pods.is_on() and #f.logs==1 and f.logs[1]:find('DropPod_Open_Static did not load',1,true))
+fake(); f.missing=Pods.FX[1].path; start()
+assert(#f.logs==2 and f.logs[1]:find('NS_A_Dropshuttle_Thruster_Far did not load',1,true) and #f.made[1].mesh.fx==2)
+go(3); f.missing=nil; start(); assert(#f.logs==3 and #f.made[6].mesh.fx==2)
+fake(); f.no_effect=true; start(); go(5.4); assert(f.made[2].mesh.shown,'effects that do not start stop nothing')
+-- the map went in the middle: no call on the actors, all forgotten
+fake(); start(); go(1); for _,d in ipairs(f.made) do d.gone=true end
+go(1.2); assert(not f.pods.is_on() and f.stored==nil and #f.logs==1,f.logs[2])
+fake(); f.pods.prepare(); ticks(4); f.made[1].gone=true; ticks(1); assert(not f.pods.is_on() and left()==0)
+-- a Lua reload in the middle: swept once EVE is there, by the mesh each shows
+fake('PodA PodB'); f.eve=nil; ticks(2); assert(#f.swept==0 and f.stored)
+f.eve={}; ticks(2); assert(#f.swept==2 and f.swept[2]=='PodB DropPod_Static' and f.stored==nil)
+-- an error in a frame: said once, the pods are gone
+fake(); start(); f.fails=true; go(1); assert(left()==0 and f.logs[#f.logs]=='pods: no move'); go(1.1); ticks(2)
+
+-- main.lua's wiring
+dofile('tests/lua/main/fixture.lua')
+local Loader=require('main.loader')
+local M,made
+local run=Loader.run
+Loader.run=function(m,list) M=m; return run(m,list) end
+Pods.new=function(o)
+    made={o=o,on=false,frames=0,ticks=0,plays=0}
+    return {play=function() made.on,made.plays=true,made.plays+1 end,is_on=function() return made.on end,
+        over=function() return made.over==true end,frame=function() made.frames=made.frames+1 end,
+        tick=function() made.ticks=made.ticks+1 end,clear=function() made.on=false end}
+end
+load_main(true)
+local function arrival(...) return M.commands.arrival(...) end
+bt.me={map='/game/x',at={X=0,Y=0,Z=0}}
+local ok,why=arrival('pods'); assert(not ok and why=='EVE is not in SBO Xion' and not made.on)
+bt.me.map='/game/sbo_world/xion_p'
+ok,why=arrival('pods'); assert(ok and why=='arrival: the pods fall once they are loaded' and made.on,why)
+assert(M.open_screen()==nil,'the pods are no screen')
+local frames,n=made.frames,made.ticks
+loops[1].f(); quarter(); assert(made.frames==frames+1 and made.ticks>n and made.on)
+ok,why=arrival('pods','clear'); assert(ok and why=='arrival: the pods are gone' and not made.on)
+assert(not arrival('pods','x') and not arrival('pods','clear','x') and not made.on)
+arrival('pods'); bt.me.map='/game/x'; M.arrival.tick(); assert(not made.on,'another map')
+bt.me.map='/game/sbo_world/xion_p'; arrival('pods'); sbo('off'); quarter(); assert(not made.on,'sbo off')
+print('arrival_pods_test ok')

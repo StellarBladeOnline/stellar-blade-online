@@ -1,8 +1,8 @@
 # Arrival
 
 Module `online.arrival`. It is a new character's first way into SBO Xion on the Online save. The tests pass. Nothing of
-it has run in the game yet. The mark, the camera shots and the movie's screen exist so far. The movie does not start by
-itself. EVE is not moved.
+it has run in the game yet. The mark, the camera shots, the movie's screen and the falling pods exist so far. The movie
+does not start by itself. EVE is not moved.
 
 ## Which character has had it
 
@@ -73,6 +73,24 @@ the skip, or by itself after 30 s.
 
 The texts are in `ui/text` under `arrival`.
 
+## The pods
+
+`sbo arrival pods` lets four of SB's drop pods fall onto the gate road, once. It moves no camera: hold shot 11 or 12
+first to see them. `sbo arrival pods clear` takes them away. Only this player sees the fall.
+
+- **Path.** The sky over Xion is only a narrow crack in the rock. Each pod falls along the same line from the crack to
+  its own place: 400 m, seen from below at yaw -5 and pitch 40, in 3 s. In the last 0.4 s it turns upright. The line was
+  reckoned from the picture of shot 11.
+- **Times.** The first three pods start at 0, 0.5 and 1 s. The own pod starts at 2 s and lands at 5 s. 0.3 s later an
+  open pod stands in its place.
+- **Numbers.** The line, the times and the four places are in `pods/fall.lua`, nowhere else.
+- **Models.** SB's burnt pods, `DropPod_Static` and `DropPod_Open_Static`. The trail, the fire and the hit on the
+  ground are SB's effects for its own pods. The pods have no collision.
+- **Loading.** The assets load off the game thread. Then each 250 ms pass makes one pod, hidden. The first pod moves
+  when all are there. Without a mesh nothing falls. An effect that does not load is left out.
+- The pods stand until `clear`, another map or `sbo off`. After a Lua reload the first pass removes them. Their paths
+  are kept in `sbo-arrival-pods.txt` until then.
+
 ## Files
 
 | File in `mod/StellarBladeOnline/Scripts/online/arrival/` | What it does |
@@ -82,6 +100,9 @@ The texts are in `ui/text` under `arrival`.
 | `movie/path.lua` | Where the camera is at a time, no engine call |
 | `movie/shots.lua` | The points of each shot |
 | `movie/camera.lua` | The camera: the view taken, moved each frame, given back |
+| `pods/fall.lua` | The fall's numbers and where a pod is at a time, no engine call |
+| `pods/pods.lua` | The falling pods: made, moved each frame, taken away |
+| `pods/load.lua` | The pods' assets, loaded off the game thread |
 | `ui/screen.lua` | The bars, the splash, the skip hint and the input |
 | `wiring.lua` | Builds them and sets `M.arrival`, which `main/pass.lua` ticks, `main/frame.lua` runs each frame and `main/base.lua` asks for the keys |
 
@@ -91,6 +112,8 @@ The texts are in `ui/text` under `arrival`.
 character, the two tries and `sbo arrival status`.
 `tests/lua/online/arrival/movie/path_test.lua` covers a path and the table of shots.
 `tests/lua/online/arrival/movie/camera_test.lua` covers the view, a map change, a Lua reload and `sbo arrival shot`.
+`tests/lua/online/arrival/pods/pods_test.lua` covers the path, the fall, a missing asset, a map change, a Lua reload and
+`sbo arrival pods`. `tests/lua/online/arrival/pods/load_test.lua` covers the loader.
 `tests/lua/online/arrival/ui/screen_test.lua` covers the bars, the splash, the skip with the keyboard, the mouse and the
 controller and the input that comes back.
 `tests/lua/online/lobby/wiring_test.lua` covers the game's HUD: hidden with the movie, back after it, nothing asked
