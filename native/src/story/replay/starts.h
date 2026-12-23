@@ -45,6 +45,20 @@ inline constexpr Start kStarts[] = {
     // Mission 2's start. A later one, past the Corrupter, needs play records that no save of a start holds. So she
     // fights the Corrupter again on the way to Gigas.
     {3, "F02", "DED20_EnvS_166", {32409.0f, -18635.0f, 20721.0f}, 84.37499237060547f, "Zone_DED20", 15},
+    // Wasteland, 7 m before the gate where the story brings her in. The camp WLA_10_EnvS_179 is the save point 337 m
+    // further on. The place is WLA10_Camp_SV in E03_LD_Respawn, turned to the gate: that point's own yaw looks away
+    // from it. The gate's trigger WLA_10_ZTrigger_006 plays MV_WLA10_Intro and ends the first step of Quest_Epic_04
+    // (QuestTable 17, QuestTaskGroupTable Quest_Epic_04_M01 to M03). The start holds the quest at that step: asked
+    // for, it would come after she ran through. By now the story has given her the rifle.
+    {4,
+     "E03_WasteLand_P",
+     "WLA_10_EnvS_179",
+     {14669.725f, -17489.264f, 3168.7878f},
+     -71.7f,
+     nullptr,
+     17,
+     kRifle,
+     {"Quest_Epic_04", 3, 1}},
     // Great Desert, before the tunnel into Matrix 11. The camp WLB_40_EnvS_002 is the save point there. The place and
     // yaw are those of ME01_Camp_00 in E05_LD_Respawn. Quest_Epic_06 begins here: its first step M01 is entering
     // Zone_ME_01. The way there has no condition (ZoneTriggerTable WLB_40_ZTrigger_002, EventZoneWarpTable

@@ -18,8 +18,8 @@
 // Online save adds the hair salon's menu button (kOnlineOpen).
 //
 // Added for a row with modes (starts.h): their marks to that list (kModeMarks), their skills to
-// DataMap_SBAcquisitionSkill (kModeSkills) and, for the rifle, its bullets to the Inventory (bullets()). A row that
-// starts past its quest's first step gets a DataMap_SBQuest with that quest alone (running()).
+// DataMap_SBAcquisitionSkill (kModeSkills) and, for the rifle, its bullets to the Inventory (bullets()). A row with
+// written gets a DataMap_SBQuest with that quest alone (running()).
 //
 // Set from the row: DataMap_FString's MapName and CampAlias, and five fields of DataMap_SBActor's PlayerActor.
 // 0x141cf03d0 puts EVE where that struct's ActorLocation (+0x10) and ActorRotation (+0x1c) say and gives her its
