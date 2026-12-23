@@ -128,6 +128,10 @@ int main() {
     assert(mall.quest == 15 && rp::in_area(mall, "Zone_DED20") && !rp::in_area(mall, "Zone_DED10") &&
            !rp::in_area(mall, "Zone_DED30") && !rp::in_area(mall, "Zone_DED40"));
   }
+  // Mission 5: asked for before the tunnel. Not again in Matrix 11, where the quest already counts its steps.
+  const rp::Start &tunnel = *rp::start_of(5);
+  assert(tunnel.quest == 19 && rp::in_area(tunnel, "Zone_WLB_40") && !rp::in_area(tunnel, "Zone_WLB_10") &&
+         !rp::in_area(tunnel, "Zone_ME_01"));
   // Mission 11: the same quest as mission 10. Asked for in the zone it starts in and in no other.
   const rp::Start &lift = *rp::start_of(11);
   assert(lift.quest == 23 && rp::in_area(lift, "Zone_SE_07") && !rp::in_area(lift, "Zone_SE_01") &&

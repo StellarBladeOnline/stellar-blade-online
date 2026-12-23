@@ -49,7 +49,7 @@ together again.
 ## What the replay save holds
 
 `native/src/story/replay/replay.h` builds it from the bytes of the coop save. The map, the camp, EVE's place and the
-quest come from the mission's row in `native/src/story/replay/starts.h`. Missions 1, 2, 3, 10 and 11 have a row so far.
+quest come from the mission's row in `native/src/story/replay/starts.h`. Missions 1, 2, 3, 5, 10 and 11 have a row so far.
 A mission without a row has no start: nothing is built for it.
 
 | Part | In the replay save |
@@ -59,9 +59,9 @@ A mission without a row has no start: nothing is built for it.
 | The skill menu's three tutorials (`Ach_UT_SkillUnlock_JustEvade_Complete`, `_Blink_Complete`, `_Repulse_Complete`) and the first camp's guide (`Ach_Guide_AcqSkill_JustEvade1`) | Done |
 | The hair salon's button in the equipment menu (`Ach_LV_Quest_Sub_031_Complete_Maintain`, `Ach_Equip_OpenFinishHair`), on the Online save only | Done |
 | `EQ_DED_Item_CraneAccessKey`, `EQ_Item_IED` | Left out, since conditions of the area test them |
-| What the story has given EVE by then (a row's `modes`) | Added when she lacks it, for the mission only. No row has modes yet |
-| Map and camp | Mission 1: `F02`, `DED10_EnvS_158`. Missions 2 and 3: `F02`, `DED20_EnvS_166`. Mission 10: `B07`, `SE_01_EnvS_049`. Mission 11: `B07`, `SE_07_EnvS_076` |
-| EVE's place | Mission 1: the landing spot of Eidos 7. Missions 2 and 3: where she leaves the monorail in Eidos 7. Mission 10: the way into Spire 4, where the story brings her. Mission 11: the cargo lift of Spire 4 |
+| What the story has given EVE by then (a row's `modes`) | Added when she lacks it, for the mission only. Mission 5: the rifle |
+| Map and camp | Mission 1: `F02`, `DED10_EnvS_158`. Missions 2 and 3: `F02`, `DED20_EnvS_166`. Mission 5: `E05_GreatDesert_P`, `WLB_40_EnvS_002`. Mission 10: `B07`, `SE_01_EnvS_049`. Mission 11: `B07`, `SE_07_EnvS_076` |
+| EVE's place | Mission 1: the landing spot of Eidos 7. Missions 2 and 3: where she leaves the monorail in Eidos 7. Mission 5: the Great Desert, before the tunnel into Matrix 11. Mission 10: the way into Spire 4, where the story brings her. Mission 11: the cargo lift of Spire 4 |
 
 | Mode | Mark written as done | Skills and items added |
 |---|---|---|
@@ -120,17 +120,22 @@ the DLL. Nothing is written in these cases.
 
 The save holds no quest, so the game starts with none. On coop slot 5, with the mark of a replay save, the game thread
 looks every 250 ms. It does the same on the Online save while a mission's start is the save in play. It acquires the
-quest of that mission's row through the function the game's own zone events use. For missions 1, 2 and 3 that is
-`Quest_Epic_02` (ID 15). It does so once these held for a second: EVE plays in one of the row's zones (for mission 1 any
-zone whose name starts with `Zone_DED`, for missions 2 and 3 only `Zone_DED20`), no scene plays, no menu or photo mode
-pauses the world, the quest is not held. On a replay save in slot 5 no session may be open either. On the Online save a
-Coop session does not stop it: the host and each member who joined load the mission's start in their own game. Each of
-them needs the quest there. A replay save's quest is always mission 1's.
+quest of that mission's row through the function the game's own zone events use. It does so once these held for a second:
+EVE plays in a zone of the table below, no scene plays, no menu or photo mode pauses the world, the quest is not held.
+On a replay save in slot 5 no session may be open either. On the Online save a Coop session does not stop it: the host
+and each member who joined load the mission's start in their own game. Each of them needs the quest there. A replay
+save's quest is always mission 1's.
 
-A row without a zone is never asked for: the mission's own zone gives the quest. That is so for mission 10: a trigger of
-`Zone_SE_01` gives `Quest_Epic_10` (ID 23). Mission 11 has the same quest and starts past that trigger. So it is asked
-for in `Zone_SE_07`. The game thread asks once for each stay in the world. A load or the title ends a stay. `sbo off` and
-a fault in this part end it until the game restarts.
+| Mission | Quest | Asked for in |
+|---|---|---|
+| 1 | `Quest_Epic_02` (ID 15) | Any zone whose name starts with `Zone_DED` |
+| 2, 3 | `Quest_Epic_02` (ID 15) | `Zone_DED20` |
+| 5 | `Quest_Epic_06` (ID 19) | `Zone_WLB_40` |
+| 10 | `Quest_Epic_10` (ID 23) | Never: a trigger of `Zone_SE_01` gives it |
+| 11 | `Quest_Epic_10` (ID 23) | `Zone_SE_07`. She starts past mission 10's trigger |
+
+A row without a zone is never asked for: the mission's own zone gives the quest. The game thread asks once for each stay
+in the world. A load or the title ends a stay. `sbo off` and a fault in this part end it until the game restarts.
 
 A save that holds `Quest_Epic_01` (ID 14), finished or not, is not a replay save, whatever the mark says. A new game
 started in slot 5 is the usual case, since the mark stays beside it. The quest is not asked for there (`quest=other`)

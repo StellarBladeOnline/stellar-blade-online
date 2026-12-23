@@ -156,7 +156,7 @@ int main() {
     assert(s.mission >= 1 && s.mission <= 15 && rp::start_of(s.mission) == &s);
   for (int mission : {-1, 0, 16})
     assert(!rp::start_of(mission));
-  assert(rp::starts_line() == "mission_starts=111000000110000"); // The rows as Lua reads them.
+  assert(rp::starts_line() == "mission_starts=111010000110000"); // The rows as Lua reads them.
   std::string none = "left over";
   assert(rp::build(nullptr, source, none, done, true) == &rp::kNoStart && none.empty());
   // Another row's map, camp and place, also over a save that holds Eidos 7's.
@@ -199,19 +199,25 @@ int main() {
   armed(rp::kRifle, story(items({bullets(9, 9, "Bullet_Missile"), kPotion}, kObtained), learned({"Blaze1"})),
         items({bullets(9, 9, "Bullet_Missile"), kPotion, bullets(30, 30)}, kObtained), with_skills({"Blaze1"}, 1));
 
-  // Each mission's start on the Online save: its row's map, camp, place and yaw, the salon's entries and no quest.
+  // Each mission's start on the Online save: its row's map, camp, place, yaw and modes, the salon's entries and no
+  // quest.
   struct Begins {
     int mission;
     const char *map, *camp;
     float x, y, z, yaw;
+    unsigned modes = 0;
   };
-  for (const Begins &b : {Begins{2, "F02", "DED20_EnvS_166", 32409, -18635, 20721, 84.37499f},
-                          Begins{3, "F02", "DED20_EnvS_166", 32409, -18635, 20721, 84.37499f},
-                          Begins{10, "B07", "SE_01_EnvS_049", 13640.344f, -25483.516f, 4870.058f, 177.1877f},
-                          Begins{11, "B07", "SE_07_EnvS_076", 259685.5f, -216768.44f, 2150.571f, -137.81241f}}) {
+  const std::string saved = story(kOldItems, learned({"JustEvade1"}));
+  for (const Begins &b :
+       {Begins{2, "F02", "DED20_EnvS_166", 32409, -18635, 20721, 84.37499f},
+        Begins{3, "F02", "DED20_EnvS_166", 32409, -18635, 20721, 84.37499f},
+        Begins{5, "E05_GreatDesert_P", "WLB_40_EnvS_002", 11690.321f, 33577.133f, -19140.055f, -90.00012f, rp::kRifle},
+        Begins{10, "B07", "SE_01_EnvS_049", 13640.344f, -25483.516f, 4870.058f, 177.1877f},
+        Begins{11, "B07", "SE_07_EnvS_076", 259685.5f, -216768.44f, 2150.571f, -137.81241f}}) {
     std::string online, again;
-    assert(!rp::build(rp::start_of(b.mission), source, online, done, true));
-    assert(online == replayed(b.map, b.camp, f3(b.x, b.y, b.z), f3(0, b.yaw, 0), kOnline));
+    assert(!rp::build(rp::start_of(b.mission), saved, online, done, true));
+    assert(online == replayed(b.map, b.camp, f3(b.x, b.y, b.z), f3(0, b.yaw, 0), online_list(b.modes),
+                              b.modes & rp::kRifle ? kLoaded : kItems, with_skills({"JustEvade1"}, b.modes)));
     assert(!rp::build(rp::start_of(b.mission), online, again, done, true) && again == online && done.left_out.empty());
   }
 

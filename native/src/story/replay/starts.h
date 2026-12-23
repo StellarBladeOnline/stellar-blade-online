@@ -38,6 +38,18 @@ inline constexpr Start kStarts[] = {
     // Mission 2's start. A later one, past the Corrupter, needs play records that no save of a start holds. So she
     // fights the Corrupter again on the way to Gigas.
     {3, "F02", "DED20_EnvS_166", {32409.0f, -18635.0f, 20721.0f}, 84.37499237060547f, "Zone_DED20", 15},
+    // Great Desert, before the tunnel into Matrix 11. The camp WLB_40_EnvS_002 is the save point there. The place and
+    // yaw are those of ME01_Camp_00 in E05_LD_Respawn. Quest_Epic_06 begins here: its first step M01 is entering
+    // Zone_ME_01. The way there has no condition (ZoneTriggerTable WLB_40_ZTrigger_002, EventZoneWarpTable
+    // WLB_40_E_ZoneWarp_001). By now the story has given her the rifle.
+    {5,
+     "E05_GreatDesert_P",
+     "WLB_40_EnvS_002",
+     {11690.321f, 33577.133f, -19140.055f},
+     -90.00012f,
+     "Zone_WLB_40",
+     19,
+     kRifle},
     // Spire 4, the way in: where the story puts her when she comes from Eidos 9 (EventZoneWarpTable
     // DED40_E_ZoneWarp_001, SE01_Camp_00). The camp SE_01_EnvS_049 is the save point there. Its TargetCamp
     // SE01_Camp_01_SV has the same place and yaw in B07_LD_Respawn. Zone_SE_01's trigger MV_SE01_Intro gives
