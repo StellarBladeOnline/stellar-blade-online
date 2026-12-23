@@ -7,9 +7,11 @@
 -- every 250 ms, after sbo off too. main/frame.lua runs its frame. main/base.lua's open_screen asks it for the keys.
 -- The movie (movie/movie.lua) plays by itself at a character's first login. Once it is due it counts as an open
 -- screen, so online.tour's intro of Lily waits. sbo arrival play plays it again and leaves the mark. sbo arrival shot
--- plays one of its shots (movie/shots.lua) with the movie's camera (movie/camera.lua) between the bars. A shot counts
--- as an open screen and leaves the game its input, so the console still works. sbo arrival screen plays shot 10 with
--- the movie's screen (ui/screen.lua): the splash, the skip hint and the input held. The screen is made at the first
+-- plays one of its cuts (movie/shots.lua) with the movie's camera (movie/camera.lua) between the bars. A shot counts
+-- as an open screen and leaves the game its input, so the console still works. sbo arrival screen plays the title's cut
+-- with the movie's screen (ui/screen.lua): the name, the skip hint and the input held. Earth (movie/space.lua) stands
+-- while one of them needs it. The movie holds the hour at NIGHT through world.daynight's daynight, read late: off, it
+-- plays in the light there is. The screen is made at the first
 -- tick with the kit, before the kit's first build. sbo arrival pods lets the arrival pods fall (pods/pods.lua). sbo
 -- arrival land puts EVE at her landing (landing.lua), declared through online.mmo's realm_travel, read late: off, no
 -- declaration, the put still runs. The landed pods stand on the gate road for every player on the Online save
@@ -18,10 +20,11 @@
 -- Lily's introduction. It reads that from online.tour's tour_intro and M.tour.intro.seen(), the connection from
 -- online.mmo's realm, a fight or a cutscene from the runtime's M.chat_guard and a travel from the DLL's engine line.
 return {
-uses={'online.entry','online.tour','online.mmo'},
+uses={'online.entry','online.tour','online.mmo','world.daynight'},
 exports={'arrival'},
 new=function(M)
 local MAP='/game/sbo_world/xion_p' -- SBO Xion's map, as core/where.lua reads it.
+local NIGHT=23*60 -- The minute of the day at which the city was filmed.
 local log=function(m) M.print('[SBO][ARRIVAL] '..tostring(m)..'\n') end
 local me=require('core.where').me
 local tour=require('main.loader').get(M,'online.tour','tour')
@@ -47,7 +50,13 @@ require('core.keep').want(Pods.paths()) -- In memory before EVE arrives.
 local none={load=function() end,save=function() end,clear=function() end}
 local fall_store=M.link and M.link.store('sbo-arrival-pods.txt') or none
 local stand_store=M.link and M.link.store('sbo-arrival-stand.txt') or none
-local sweep=Pods.sweeper({stores={fall_store,stand_store},actors=require('core.actors'),player=player})
+local Space=require('online.arrival.movie.space')
+require('core.keep').want(Space.paths())
+local space_store=M.link and M.link.store('sbo-arrival-space.txt') or none
+local space=Space.new({log=log,actors=require('core.actors'),player=player,unreal=require('core.unreal'),load=load,
+    store=space_store})
+local sweep=Pods.sweeper({stores={fall_store,stand_store,space_store},actors=require('core.actors'),player=player,
+    marks=Space.MARKS})
 local pods=Pods.new({log=log,now=os.clock,actors=require('core.actors'),player=player,
     unreal=require('core.unreal'),load=load,store=fall_store})
 local stand=require('online.arrival.pods.stand').new({log=log,actors=require('core.actors'),player=player,load=load,
@@ -72,11 +81,12 @@ local function stand_tick()
 end
 local function movie() return screen~=nil and screen.is_open() end
 local cinema=nil -- movie/movie.lua's, made below.
--- Everything down: the view to EVE, the bars, the splash and the hint gone, the input back. The movie hears of it
+-- Everything down: the view to EVE, Earth, the bars, the name and the hint gone, the input back. The movie hears of it
 -- from its screen and puts EVE at her landing.
 local function stop()
     camera.stop()
     if screen then screen.stop() end
+    space.clear()
 end
 -- SB's loading screen is gone: it covers the map until SB's warp ends (warp=busy in the DLL's engine line).
 local function warp(state)
@@ -88,6 +98,7 @@ local function free() return (M.open_screen() or M.arrival)==M.arrival end
 local Music=require('online.arrival.movie.music')
 local lily=require('main.loader').get(M,'online.tour','tour_intro')
 local realm=require('main.loader').get(M,'online.mmo','realm')
+local daynight=require('main.loader').get(M,'world.daynight','daynight')
 local content=require('core.pak_gate').paks_of(M.folder)
 local music=Music.new({log=log,now=os.clock,store=M.link and M.link.store('sbo-arrival-music.txt') or none,
     game=Music.engine(require('core.unreal'),require('core.actors').same),
@@ -107,8 +118,12 @@ local music=Music.new({log=log,now=os.clock,store=M.link and M.link.store('sbo-a
     end,
     -- Memories, missions, Survival Protocol and raids leave the city, as a booth's travel does: each is SB's warp.
     ends=function() return warp('busy') and 'a travel or a respawn' or M.chat_guard and M.chat_guard() or nil end})
-cinema=require('online.arrival.movie.movie').new({log=log,now=os.clock,mark=mark,camera=camera,music=music,pods=pods,
-    landing=landing,screen=function() return screen end,lifted=lifted,
+local Movie=require('online.arrival.movie.movie')
+cinema=Movie.new({log=log,now=os.clock,mark=mark,camera=camera,music=music,pods=pods,
+    space=space,landing=landing,night=function(on)
+        local d=daynight()
+        if d then d.hold(on and NIGHT or nil) end
+    end,screen=function() return screen end,lifted=lifted,
     stands=function() return stand.own() or pods.is_on() end,
     free=function() return free() and not (M.kit.paused() or M.kit.menu_held()) end})
 M.arrival={is_open=function() return camera.is_on() or movie() or cinema.is_open() end,stop=stop,
@@ -132,6 +147,7 @@ M.arrival={is_open=function() return camera.is_on() or movie() or cinema.is_open
         if cinema.is_open() then cleared=false end
         local looked=camera.tick()
         if pods.is_on() and (M.off or not in_xion()) then pods.clear() end
+        if space.is_on() and not (camera.is_on() or cinema.is_open()) then space.clear() end -- A held shot is over.
         if not swept and not looked then -- One look-up a pass (Pods.sweeper).
             local ok,why=pcall(sweep)
             if not ok then log('pods: '..tostring(why)) end
@@ -139,6 +155,7 @@ M.arrival={is_open=function() return camera.is_on() or movie() or cinema.is_open
         end
         if swept then
             pods.tick()
+            space.tick()
             stand_tick()
         end
         if M.off or not in_xion() then landing.stop() end
@@ -149,29 +166,32 @@ M.arrival={is_open=function() return camera.is_on() or movie() or cinema.is_open
         screen.bars(camera.is_on())
         screen.tick()
     end}
-local function play(points)
+local Shots=require('online.arrival.movie.shots')
+-- The cuts from one second to another, then held.
+local function play(from,to)
     if not in_xion() then return nil,'EVE is not in SBO Xion' end
     if not free() then return nil,'another screen of SBO is open' end
     if movie() or cinema.is_open() then return nil,'the movie is on' end
-    return camera.play(points)
+    local ok,why=camera.play(Shots.CUTS,from,to)
+    if ok then space.prepare() space.show() end
+    return ok,why
 end
-local Shots=require('online.arrival.movie.shots')
-return require('online.arrival.commands').new({mark=mark,id=id,state=cinema.state,skip=cinema.skip,play=function()
+return require('online.arrival.commands').new({mark=mark,id=id,state=cinema.state,skip=cinema.skip,play=function(second)
     if not in_xion() then return nil,'EVE is not in SBO Xion' end
     if not free() then return nil,'another screen of SBO is open' end
     if movie() and not cinema.is_on() then return nil,'sbo arrival screen is on' end
-    return cinema.play()
+    return cinema.play(second)
 end,off=function()
     if cinema.is_open() then return nil,'the movie is on: sbo arrival skip' end
     stop()
     return true
-end,shot=function(points)
-    local ok,why=play(points)
+end,shot=function(from,to)
+    local ok,why=play(from,to)
     if ok and screen then screen.bars(true) end
     return ok,why
 end,screen=function(splash,last)
     if not screen then return nil,'the UI is not up' end
-    local ok,why=play(Shots.LIST[10])
+    local ok,why=play(Movie.SPLASH,51) -- The title's cut.
     if not ok then return nil,why end
     ok,why=screen.open({splash=splash,last=last,done=camera.stop})
     if not ok then stop() end

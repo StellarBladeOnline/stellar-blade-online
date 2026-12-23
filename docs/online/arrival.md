@@ -1,8 +1,9 @@
 # Arrival
 
-Module `online.arrival`. It is a new character's first way into SBO Xion on the Online save. A movie of 60 s flies
-through the city, shows the splash and lets the drop pods fall. Then EVE stands beside her open pod on the gate road and
-the player walks into the city. The tests pass. Nothing of it has run in the game yet. Its music waits for its pak.
+Module `online.arrival`. It is a new character's first way into SBO Xion on the Online save. A movie of 61 s
+shows the drop pods over Earth, the city at night and its people, the name of the game and the fall onto the gate road.
+Then EVE stands beside her open pod there and the player walks into the city. The tests pass. Its pictures were filmed
+in the game with a prototype. The module itself has not run in the game yet. Its music waits for its pak.
 
 ## Which character has had it
 
@@ -31,31 +32,31 @@ One small file a character, `sbo-arrival-<character id>.txt` in the mod's folder
 
 It plays once a character, by the mark. Only this player sees it. The world runs on.
 
-| Second | Shot | Picture | With it |
+| Second | Cuts | Picture | With it |
 |---|---|---|---|
-| 0 to 9 | 1 | Along the long bridge into the city | "Xion" at the lower left, second 4 to 7 |
-| 9 to 15.5 | 3 | Kaya in her shop | |
-| 15.5 to 22 | 4 | Kasim in front of his salon | |
-| 22 to 31 | 5 | Over the north bridge to the hangar square | |
-| 31 to 34 | 6 | Aria | |
-| 34 to 37 | 7 | Adam and the memory pod | |
-| 37 to 40 | 8 | Captain Nova with the raid terminal | |
-| 40 to 45 | 9 | From the gate bridge to the square at the end of the long bridge | |
-| 45 to 51 | 10 | Up to the crack in the rock | The splash from second 47 to 51 |
-| 51 to 54.4 | 11 | Down the rock, Xion below | The pods start to fall at second 51 and shoot past the camera |
-| 54.4 to 57 | 12 | The own pod hits the road | It is black from the hit at second 56 on. EVE is put at her landing then |
-| 57 to 60 | 13 | The open pod with EVE before it, then the view over her shoulder | From second 58.8 on the view blends to her own camera |
+| 0 to 7 | 1, 2 | Four closed pods over Earth | It fades in over 0.8 s |
+| 7 to 47 | 3 to 49 | Turns between the pods, the city and the faces of its people | "Xion" at the lower left, second 7.3 to 10 |
+| 47 to 51 | 50 | Earth again, the pods below | The name of the game, second 47 to 51. The flames of the pods start |
+| 51 to 53.3 | 51, 52 | Beside the pods, then down with them | |
+| 53.3 to 54.9 | 53 | Down the crack in the rock | |
+| 54.9 to 57 | 54 | The gate road | The pods hit at 55.2, 55.45 and 55.7. The own pod hits at 56 |
+| 57 to 59.3 | 55 | EVE from the front, before her open pod | Black from 56.9 to 57.6. EVE is put at her landing then |
+| 59.3 to 60.8 | 56 | Behind her, the bridge and the city before her | From second 59.6 on the view blends to her own camera |
 
-- **Black.** Between two shots at different places the picture goes dark for 0.2 s, stays black for 0.3 s and comes
-  back in 0.2 s. Shot 10 goes on where shot 9 ends, so there is none between them.
+- **Cuts.** Every cut is a hard one. It is black at the start, over the landing and after a skip only.
+- **Night.** The city was filmed at 23:00. The movie holds that hour from the load on
+  ([Time of day](../world/daynight-internals.md)). It lets it go under the landing's black and at each other end. While
+  `world.daynight` is off, the movie plays in the light there is. `sbo daynight` stays as it is set.
 - **Start.** The module reads the mark when EVE comes to SBO Xion. A movie that is due counts as an open screen of SBO
   from then on. So [Lily's intro](tour.md#lilys-intro), the menu hints and the quest line wait. The movie starts once
   EVE has stood there for 1 s, SB's loading screen is gone and no other screen or menu is open. SB's loading screen is
   waited for 10 s at most.
 - **Loading.** The pods are made ready while SB's loading screen is still up. The movie begins black with the input
-  held and plays when they are ready, after 10 s at most. Pods that come later still fall when they
-  are ready by second 51. Without them it plays with no fall. When another camera keeps the view for those 10 s, EVE
-  is put at her landing and there is no movie.
+  held until the pods and Earth are ready, 10 s at most. Pods that come later join it where they should be by then. An
+  Earth that is late is left out. When another camera keeps the view for those 10 s, EVE is put at her landing and there
+  is no movie.
+- **The first look.** The game stalls for 1.3 s when it first draws Earth. So the camera looks at the first picture
+  while it is still black. Second 0 begins once ten frames in a row took 50 ms or less, after 4 s at most.
 - **Skip.** Esc or B twice, or two clicks on the hint ([The screen](#the-screen)). It works while the movie loads too.
   The picture is black at once. EVE is put at her landing and the open pod stands on the road, 1.5 s at most. Then the
   black goes.
@@ -73,12 +74,12 @@ In Online only `status` and `skip` are open to every player. The other words are
 (main/lock.lua).
 
 For a test, `sbo arrival play` plays the movie again for any character in SBO Xion. It never touches the mark. Start it
-on the arrival square: farther away Kaya and Kasim have no bodies. `sbo arrival skip` ends the movie as the skip on
-screen does.
+on the arrival square: farther away Kaya and Kasim have no bodies. `sbo arrival play 44` starts at that second.
+`sbo arrival skip` ends the movie as the skip on screen does.
 
 ## The music
 
-One track in three parts (`movie/music.lua`): hopeful over the city, tense from the first falling pod on, mysterious
+One track in three parts (`movie/music.lua`): hopeful over the city, tense from second 51 on, mysterious
 again as EVE stands before her pod. The third part goes on after the movie, through [Lily's intro](tour.md#lilys-intro).
 Then the music of the game comes back. It has not been heard in the game yet.
 
@@ -119,34 +120,53 @@ adds the 0.25 s itself. Its cook has not run yet.
 
 ## The shots
 
-`sbo arrival shot <n>` plays one shot of the movie on SBO Xion's map. It then holds the last picture until
-`sbo arrival shot off`. Another `shot <n>` goes on from one shot to the next. The numbers are the storyboard's, 1 to 13.
-Shot 2 is left out: in the game it showed a fence.
+`sbo arrival shot <n>` plays one cut of the movie on SBO Xion's map. It then holds the last picture until
+`sbo arrival shot off`. Another `shot <n>` goes on from one to the next. The numbers are those of the table above, 1 to
+56. The hour is not held for a shot: `sbo daynight hour 23` shows it as in the movie.
 
 - Only this player's camera moves. EVE stays where she is. The world runs on.
 - The shot counts as an open screen of SBO too. The game keeps its
   input, so the console still works. `menu_key` ends the shot too.
-- Kaya, Kasim, Aria, Adam and Nova have bodies only within 150 m of EVE. For shots 3 to 8 she stands on the arrival
+- Kaya, Kasim, Aria, Adam and Nova have bodies only within 150 m of EVE. For their cuts she stands on the arrival
   square.
 - The view is taken only from EVE. A cutscene, a talk or a boss fight that has the view keeps it. When something else
   takes the view, the shot ends.
 - A map change, `sbo ui reset` and `sbo off` end it. After a Lua reload the first pass gives the view back to EVE and
   removes the camera. Its path is kept in `sbo-arrival-camera.txt` until then.
 
-A path is a list of points with a time, a place, a turn, a field of view and a light (`movie/shots.lua`). The light is
-the bias of the exposure in stops. The map's own bias shows the city too dark from far off. Between two points
-everything moves with a soft start and end. Two points at one time are a cut. The movie is all shots as one path.
+A cut (`movie/shots.lua`) has its second and two points. A point is a place, a turn, a field of view and a light. The
+light is the bias of the exposure in stops. The map's own bias shows the city too dark from far off. The camera goes
+from one to the other at one speed. `movie/path.lua` adds these:
+
+- **Look.** The colours, the bloom, the dark rim, the grain and the fringe of a cut: `Shots.LOOKS`.
+- **Focus.** On a face the rest is out of focus. In some cuts of the city the focus is pulled from near to far.
+- **Beat.** The fringe and the view pulse with the music, twice as often from second 26 on and again from 40 on.
+- **Blow.** A cut may start with a wider view (`punch`) and more light (`kick`). The camera may shake (`shake`).
+- **Jumps.** A cut of 1.5 s or more of the city or a face, from second 7 to 40, shows its last second closer and tilted
+  to the other side. When it is shorter than 2 s that is its last half second.
+
+For players sensitive to light no second has more than three kicks of light. `path_test.lua` checks each second. The
+quick cuts at 46.25, 46.5 and 46.75 have none.
+
+The look is written on the movie's own camera, only what changed. EVE's camera is never touched. So the look is gone
+with the movie's camera at every end.
+
+**Faces.** `Shots.HEADS` holds the place and the direction of each head. `Shots.face()` works out a camera before it. A
+person who moves in the city is one changed line there.
+
+**Earth.** Earth and the stars are two actors 60 km beside SBO Xion (`movie/space.lua`), without collision, seen by this
+player only. Each 250 ms pass makes one, hidden, once its assets are in memory. The assets load from the start of the
+game on, as the pods' do. They are gone with the landing, the skip, each other end, a held shot's end, another map and
+`sbo off`. After a Lua reload the first passes remove them. Their paths are kept in `sbo-arrival-space.txt` until then.
 
 ## The screen
 
-This lies over the picture of the movie. `sbo arrival screen` plays shot 10 with it alone. The splash starts at second 2
-then. The screen ends by the skip, or by itself after 30 s.
+This lies over the picture of the movie. `sbo arrival screen` plays cut 50 with it alone. The name shows from second 2
+on then. The screen ends by the skip, or by itself after 30 s.
 
 - **Bars.** Two black bars leave a picture of 2.39 to 1. On a screen wider than that there are none. A held shot has
   the bars too.
-- **Splash.** It takes 4 s. The bars open. Two thin gold lines draw outwards from the middle. The name comes in
-  between them. One flash follows. Then everything fades and the bars come back. It is made of kit images and one kit
-  text.
+- **Name.** STELLAR BLADE ONLINE stands in the middle for 4 s, as plain text.
 - **Skip.** The hint shows at the bottom right from second 2 on, with the game's own glyph for Back: Esc, or B on a
   controller. Pressed once, it reads "Press again to skip". Pressed again within 3 s, it skips. A click on the hint
   counts as a press. Enter, A, `menu_key`, the right mouse button and a click elsewhere do nothing.
@@ -178,16 +198,16 @@ the spot. Then one more try follows after 250 ms. Refused twice, she stays where
 
 ## The pods
 
-`sbo arrival pods` lets four of SB's drop pods fall onto the gate road, once. It moves no camera: hold shot 11 or 12
-first to see them. `sbo arrival pods clear` takes them away. Only this player sees the fall. The movie starts the same
-fall at second 51.
+`sbo arrival pods` lets four of SB's drop pods fall onto the gate road, once. It moves no camera: hold shot 54
+first to see them. `sbo arrival pods clear` takes them away. Only this player sees the fall. In the movie the same pods
+are over Earth first.
 
-- **Path.** The sky over Xion is only a narrow crack in the rock. Each pod falls along the same line from the crack to
-  its own place: 460 m, seen from below at yaw -5 and pitch 40, in 4.2 s. In the last 0.4 s it turns upright. The camera
-  of shot 11 goes down beside the line, slower than the pods, so change both together.
-- **Times.** The first three pods start at 0, 0.25 and 0.5 s. The own pod starts at 0.8 s and lands at 5 s. 0.3 s later
-  an open pod stands in its place.
-- **Numbers.** The line, the times and the four places are in `pods/fall.lua`, nowhere else.
+- **Path.** Up to second 53.3 the pods are over Earth, where the cuts need them. The sky over Xion is only a narrow
+  crack in the rock. Each pod falls along the same line from the crack to its own place, seen from below at yaw -5 and
+  pitch 40, at 110 m/s. With the hit it stands upright. The cameras of cuts 50 to 53 go with the pods. Change both together.
+- **Times.** All are seconds of the movie. The flames start at 47. The hits are at 55.2, 55.45, 55.7 and 56, the own pod
+  last. 0.95 s after it an open pod stands in its place, under the black. `sbo arrival pods` starts at second 53.3.
+- **Numbers.** The lines, the times and the four places are in `pods/fall.lua`, nowhere else.
 - **Models.** SB's burnt pods, `DropPod_Static` and `DropPod_Open_Static`. The trail, the fire and the hit on the
   ground are SB's effects for its own pods. The pods have no collision.
 - **Loading.** The two meshes and the three effects load off the game thread from the start of the game and stay in
@@ -218,14 +238,15 @@ that came long ago. Each player's own mod makes the same four, so nothing is sen
 | `movie/movie.lua` | The movie: when it is due, its order, its black, the skip and its end, no engine call |
 | `movie/music.lua` | The music: its waves, the mute of the game's music, what ends it |
 | `movie/path.lua` | Where the camera is at a time, no engine call |
-| `movie/shots.lua` | The points of each shot, and all of them as one path |
-| `movie/camera.lua` | The camera: the view taken, moved each frame, given back |
+| `movie/shots.lua` | The cuts: their places, looks, blows and the faces |
+| `movie/camera.lua` | The camera: the view taken, moved each frame with its look, given back |
+| `movie/space.lua` | Earth and the stars: made, shown, taken away |
 | `landing.lua` | EVE put at her landing, declared first |
-| `pods/fall.lua` | The fall's numbers and where a pod is at a time, no engine call |
-| `pods/pods.lua` | The falling pods: made, moved each frame, taken away |
+| `pods/fall.lua` | The pods' numbers, over Earth and in the fall, and where a pod is at a time, no engine call |
+| `pods/pods.lua` | The pods of the movie: made, moved each frame, taken away |
 | `pods/stand.lua` | The pods that stay on the gate road for everybody |
 | `pods/load.lua` | The pods' assets, loaded off the game thread |
-| `ui/screen.lua` | The bars, the black, the name of the city, the splash, the skip hint and the input |
+| `ui/screen.lua` | The bars, the black, the name of the city, the name of the game, the skip hint and the input |
 | `wiring.lua` | Builds them and sets `M.arrival`, which `main/pass.lua` ticks, `main/frame.lua` runs each frame and `main/base.lua` asks for the keys |
 
 ## Tests
@@ -233,19 +254,22 @@ that came long ago. Each player's own mod makes the same four, so nothing is sen
 `tests/lua/online/arrival/mark_test.lua` covers the four contents of the file, a broken one, an old character, no
 character, the two tries and `sbo arrival status`.
 `tests/lua/online/arrival/movie/movie_test.lua` covers the movie: the order and the black by the second, the waits before
-the start, the skip in each shot with the keyboard, the controller, the mouse and the command, each part that fails, the
-two tries, another map, `sbo off`, `sbo ui reset`, Lily's intro that waits and `sbo arrival play`.
+the start, the first look at Earth, a start in the middle, the night and Earth at each end, the skip at many seconds
+with the keyboard, the controller, the mouse and the command, each part that fails, the two tries, another map, `sbo off`, `sbo ui reset`, Lily's intro that waits and `sbo arrival play`.
 `tests/lua/online/arrival/movie/music_test.lua` covers the music: the mute before second 0, the switch to the loop, the
 skip, each end and its fade, a missing pak or wave, a Lua reload and its calls into the game.
 `tests/tools/arrival_audio_test.py` covers `tools/arrival_audio.py` up to the import, which it fakes.
-`tests/lua/online/arrival/movie/path_test.lua` covers a path and the table of shots.
-`tests/lua/online/arrival/movie/camera_test.lua` covers the view, a map change, a Lua reload and `sbo arrival shot`.
+`tests/lua/online/arrival/movie/path_test.lua` covers the path, the cuts, the faces, pictures as they
+were filmed and the kicks of light in each second.
+`tests/lua/online/arrival/movie/camera_test.lua` covers the view, the look, a map change, a Lua reload and
+`sbo arrival shot`. `tests/lua/online/arrival/movie/space_test.lua` covers Earth and the stars: hidden, shown,
+gone, late, missing.
 `tests/lua/online/arrival/landing_test.lua` covers the landing: declared first, refused once and twice.
 `tests/lua/online/arrival/pods/pods_test.lua` covers the path, the fall, a missing asset, a map change, a Lua reload and
 `sbo arrival pods`. `tests/lua/online/arrival/pods/load_test.lua` covers the loader.
 `tests/lua/online/arrival/pods/stand_test.lua` covers the standing pods: the two distances, a late mesh, a Lua reload
 and the change from the fallen ones.
-`tests/lua/online/arrival/ui/screen_test.lua` covers the bars, the splash, the skip with the keyboard, the mouse and the
+`tests/lua/online/arrival/ui/screen_test.lua` covers the bars, the name, the skip with the keyboard, the mouse and the
 controller and the input that comes back.
 `tests/lua/online/lobby/wiring_test.lua` covers the game's HUD: hidden with the movie, back after it, nothing asked
 while `online.arrival` is off.

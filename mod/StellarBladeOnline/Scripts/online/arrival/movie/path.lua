@@ -1,22 +1,56 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- online/arrival/movie/path.lua: where the camera of the arrival's movie is at a time, no engine call. A path is a list
--- of points {t=s, at={X,Y,Z}, pitch=, yaw=, fov=, light=} in the order of their times. Between two points everything
--- moves with a soft start and end. The turn goes the short way round. Two points at one time are a cut. light: the
--- exposure's bias in stops.
+-- online/arrival/movie/path.lua: the picture of the arrival's movie at a second, no engine call. The path is a list of
+-- cuts in the order of their times (movie/shots.lua). A cut lasts until the next one, the last one until the list's
+-- ends: {t=, from=, to=, look=, shake=, punch=, kick=, rack=}. from and to are points {x, y, z, pitch, yaw, field of
+-- view, light, roll, focus=}: cm, degrees, stops of exposure, cm to what is sharp. The camera goes from one to the other
+-- at one speed.
 local Path={}
-local function soft(p) return p*p*(3-2*p) end
--- The place, the turn, the field of view, whether the path is over (the last point then) and the light.
-function Path.at(points,t)
-    local i=#points
-    while i>1 and t<points[i].t do i=i-1 end
-    local a,b=points[i],points[i+1]
-    local p=b and soft(math.max(0,t-a.t)/(b.t-a.t)) or 0
-    b=b or a
-    local function mix(x,y) return x+(y-x)*p end
-    return {X=mix(a.at.X,b.at.X),Y=mix(a.at.Y,b.at.Y),Z=mix(a.at.Z,b.at.Z)},
-        {Pitch=mix(a.pitch,b.pitch),Yaw=a.yaw+((b.yaw-a.yaw+180)%360-180)*p,Roll=0},
-        mix(a.fov,b.fov),i==#points,mix(a.light,b.light)
+-- A blow that dies away e s after it, from 1. It ends at 0, so nothing is written for it any more.
+local function fade(e,rate)
+    local v=math.exp(-e*rate)
+    return v<0.01 and 0 or v
+end
+-- Two waves for a hand that holds the camera and two for a hard shake, k apart from each other.
+local function wave(t,k,a,b,far) return math.sin(t*2*math.pi*a+k)*0.6+math.sin(t*2*math.pi*b+k*far)*0.4 end
+local function slow(t,k) return wave(t,k,0.43,1.1,1.9) end
+local function hard(t,k) return wave(t,k,7.3,11.9,2.7) end
+-- The music's beat as the picture shows it: every 2 s, every second from 26 on, every half second from 40 on.
+local FIRST_BEAT=10
+local function beat(t)
+    if t<FIRST_BEAT then return 0 end
+    return fade(t%(t<26 and 2 or t<40 and 1 or 0.5),9)
+end
+-- The place, the turn, the field of view and the FPostProcessSettings fields by name at second t. held: at a cut's
+-- time the end of the cut before it.
+function Path.at(cuts,t,held)
+    local i=#cuts
+    while i>1 and (t<cuts[i].t or held and t==cuts[i].t) do i=i-1 end
+    local c=cuts[i]
+    local a,b,look=c.from,c.to,c.look
+    local e=math.max(0,t-c.t)
+    local p=math.min(1,e/((cuts[i+1] and cuts[i+1].t or cuts.ends)-c.t))
+    local function mix(k) return a[k]+(b[k]-a[k])*p end
+    local shake=c.shake or 0
+    local hand,rough=math.min(1,shake*3),shake>=0.5 and shake or 0
+    local pulse=look and beat(t) or 0
+    local post={AutoExposureBias=mix(7)+(c.kick or 0)*fade(e,12)}
+    if look then
+        for field,v in pairs(look) do post[field]=v end
+        post.SceneFringeIntensity=look.SceneFringeIntensity+pulse*(t<26 and 4 or 7)
+        if a.focus then
+            post.DepthOfFieldFocalDistance=mix('focus')
+            post.DepthOfFieldFstop=a.focus<44 and 5 or 1.6
+            post.DepthOfFieldSensorWidth=36
+        elseif c.rack and e<0.6 then -- The focus pulled from near to far.
+            local k=e/0.6
+            post.DepthOfFieldFocalDistance,post.DepthOfFieldFstop=60+900*k^3,1.2+18*k^2
+        else post.DepthOfFieldFocalDistance,post.DepthOfFieldFstop=0,22 end -- All sharp.
+    end
+    return {X=mix(1),Y=mix(2),Z=mix(3)},
+        {Pitch=mix(4)+slow(t,1)*0.5*hand+hard(t,1)*rough,Yaw=mix(5)+slow(t,4)*0.6*hand+hard(t,5)*rough,
+            Roll=mix(8)+hard(t,9)*rough*0.8},
+        math.min(150,mix(6)*(1+(c.punch or 0)*fade(e,9))*(1-pulse*0.02)),post
 end
 return Path

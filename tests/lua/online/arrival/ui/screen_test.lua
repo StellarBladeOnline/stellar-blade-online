@@ -4,7 +4,7 @@
 -- online/arrival/ui/screen.lua with a fake kit: the bars of a held shot without the input; the movie's screen with the
 -- input held; the skip hint from second 2; Esc or B twice within 3 s, a late second press, a doubled press, a press
 -- before the hint, a click on the hint and one elsewhere; Enter, the arrows and the right button do nothing; the
--- splash's times; the end; the input back after a delay, after a map change and at once on stop; the screen lost to
+-- seconds of the game's name; the end; the input back after a delay, after a map change and at once on stop; the screen lost to
 -- another holder. Then through main.lua: the keys, the mouse and the pad, sbo arrival screen, the map, sbo off.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FText,FName=function(s) return s end,function(s) return s end
@@ -104,22 +104,13 @@ fake(); k.no_part=true; k.open(nil); k.go(2)
 local own=k.views[G.hint].own
 assert(own[1].s==W.skip and own.icons[1].on); k.no_part=nil; k.go(0.25); assert(own[1].s=='' and not own.icons[1].on)
 
--- the splash
-local look=Screen.look
-assert(look(-0.1)==nil and look(4)==nil)
-assert(look(0).open==0 and look(0).draw==0 and look(0).name==0 and look(0).flash==0)
-assert(look(0.5).open==1 and look(0.7).draw>0 and look(0.7).name==0,'the bars open, the lines draw, then the name')
-assert(look(1.1).draw==1 and look(1.5).name==1 and look(1.56).flash==0.85 and look(2.3).flash==0 and look(3).name==1)
-assert(look(3.9).name<0.2 and look(3.9).lines<0.2 and look(3.9).open<0.2,'all fades, the bars come back')
-fake(); k.open(2,30); k.go(1.9); assert(not k.shown[G.name] and bars)
+-- the game's name between the bars, for its seconds alone
+fake(); k.open(2,30); k.go(1.9); assert(not k.shown[G.name])
 bars=k.views[G.bars]
-k.go(0.1); assert(k.shown[G.name] and k.alpha[G.flash]==0 and k.alpha[G.name]==0,'nothing flashes up at its start')
-k.go(1.56); local lines=k.views[G.lines]
-assert(bars.top.h==0 and k.views[G.name].text.s=='STELLAR BLADE ONLINE' and k.alpha[G.name]==1 and k.alpha[G.flash]==0.85)
-assert(lines[1].w==2600 and lines[1].x==620 and lines[1].y<1080 and lines[2].y>1080,'the name between the lines')
-k.go(2.5); assert(not k.shown[G.name] and not k.shown[G.flash] and bars.top.h==high and k.shown[G.bars])
+k.go(0.2); assert(k.shown[G.name] and k.views[G.name].text.s=='STELLAR BLADE ONLINE' and bars.top.h==high)
+k.go(3.9); assert(k.shown[G.name]); k.go(0.1); assert(not k.shown[G.name] and k.shown[G.bars])
 -- the end by itself
-k.go(24); assert(k.why[1]=='end' and not k.screen.is_open() and up()==0); k.go(1); assert(k.holder==nil)
+k.go(23.9); assert(k.why[1]=='end' and not k.screen.is_open() and up()==0); k.go(1); assert(k.holder==nil)
 
 -- no player controller at the give-back (a map change): asked until the game has its input
 fake(); k.open(nil); k.gone=true; k.screen.nav('back'); t=t+1; k.screen.nav('back'); k.go(1); assert(k.holder)
@@ -135,18 +126,18 @@ fake(); k.off=true; assert(not k.open(nil) and not k.screen.is_open())
 fake(); k.ready=false; assert(not k.open(nil))
 fake(); k.gone=true; assert(select(2,k.open(nil))=='the input was not given' and up()==0 and k.alone==nil)
 
--- the movie's screen: its own clock and black, the name of the place for 3 s, a skip that is only told and then muted,
+-- the movie's screen: its own clock and black, the name of the place for its seconds, a skip that is only told and then muted,
 -- the end by close
 fake()
 local at,dark,skips=-1,1,0
-assert(k.screen.open({clock=function() return at end,black=function() return dark end,place=4,splash=47,
+assert(k.screen.open({clock=function() return at end,black=function() return dark end,place=7.3,splash=47,
     skip=function() skips=skips+1 k.screen.mute() end,done=function(why) k.why[#k.why+1]=why end}))
 assert(k.shown[G.black] and k.alpha[G.black]==1); k.go(9); assert(label()==nil and not k.shown[G.place],'it loads')
 k.screen.nav('back'); assert(label()==W.again,'the skip works while it loads'); k.go(4)
-at,dark=3.9,0.25; k.go(0.1); assert(k.alpha[G.black]==0.25 and label()==W.skip and not k.shown[G.place])
-dark,at=0,4.6; k.go(0.1); assert(not k.shown[G.black] and k.shown[G.place] and k.alpha[G.place]==1)
-assert(k.views[G.place].text.s=='Xion' and Screen.place(0)==0 and Screen.place(2.4)==1 and Screen.place(3)==0)
-at=7; k.go(0.1); assert(not k.shown[G.place]); at=48.5; k.go(0.1); assert(k.shown[G.name] and k.shown[G.lines])
+at,dark=7.2,0.25; k.go(0.1); assert(k.alpha[G.black]==0.25 and label()==W.skip and not k.shown[G.place])
+dark,at=0,8; k.go(0.1); assert(not k.shown[G.black] and k.shown[G.place] and k.alpha[G.place]==1)
+assert(k.views[G.place].text.s=='Xion' and Screen.place(0)==0 and Screen.place(2.1)==1 and Screen.place(2.7)==0)
+at=10; k.go(0.1); assert(not k.shown[G.place]); at=48.5; k.go(0.1); assert(k.shown[G.name])
 at=1e6; k.go(0.1); assert(k.screen.is_open(),'no end of its own')
 at=math.huge; k.go(0.1); assert(k.screen.is_open() and #k.why==0,"nor at the movie's clock after a skip")
 k.screen.nav('back'); t=t+1; k.screen.nav('back')
@@ -161,10 +152,15 @@ local Loader=require('main.loader')
 local M
 local run=Loader.run
 Loader.run=function(m,list) M=m; return run(m,list) end
-local on,path=false,nil
+local on,from,to=false,nil,nil
 require('online.arrival.movie.camera').new=function()
-    return {play=function(p) on,path=true,p return true end,is_on=function() return on end,frame=function() end,
+    return {play=function(_,a,b) on,from,to=true,a,b return true end,is_on=function() return on end,frame=function() end,
         tick=function() end,stop=function() on=false end}
+end
+local earth=false
+require('online.arrival.movie.space').new=function()
+    return {prepare=function() earth=true end,show=function() end,tick=function() end,is_on=function() return earth end,
+        ready=function() return earth end,clear=function() earth=false end}
 end
 load_main(true)
 in_world,kit_ready=true,true
@@ -172,16 +168,16 @@ bt.me={map='/game/sbo_world/xion_p',at={X=0,Y=0,Z=0}}
 quarter()
 local function screen() local ok,why=M.commands.arrival('screen') assert(ok,why) return why end
 local function pass(s) clock=clock+s loops[1].f() quarter() end
-assert(screen()=='arrival: the splash in 2 s, the end after 30 s or by the skip')
+assert(screen()=='arrival: the name in 2 s, the end after 30 s or by the skip')
 assert(M.open_screen()==M.arrival and kit_holder==G.hint and kit_input and kit_alone and kit_shown[G.hint])
-assert(path==require('online.arrival.movie.shots').LIST[10])
-pass(2.1); assert(kit_shown[G.name],'the splash over shot 10')
+assert(from==47 and to==51 and earth,"the title's cut over Earth")
+pass(2.1); assert(kit_shown[G.name],'the name over it')
 local ok,why=M.commands.arrival('screen'); assert(not ok and why=='the movie is on',why)
 key('F5'); assert(M.arrival.is_open(),'menu_key does not end the movie')
 key('RETURN'); key('RIGHT_MOUSE_BUTTON'); key('RIGHT_MOUSE_BUTTON'); assert(M.arrival.is_open(),'nor Enter')
 key('ESCAPE'); assert(M.arrival.is_open()); clock=clock+1; key('ESCAPE')
 assert(not M.arrival.is_open() and not on and kit_alone==nil and not kit_shown[G.bars],'Esc twice')
-pass(0.3); assert(not kit_input,'the input back')
+pass(0.3); assert(not kit_input and not earth,'the input back, Earth gone')
 screen(); M.pad_event('select'); M.pad_event('back'); clock=clock+1; M.pad_event('select')
 assert(M.arrival.is_open()); M.pad_event('back'); assert(not M.arrival.is_open(),'B twice'); pass(0.3)
 screen(); on=false; pass(0.3); assert(not M.arrival.is_open() and not kit_input,'something else took the view')

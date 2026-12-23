@@ -1,47 +1,56 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- online/arrival/movie/movie.lua: the movie at a character's first login, no engine call. It plays shots.lua's MOVIE,
--- 60 s, and says when each part has its turn: the pods fall at FALL, EVE is put at her landing at LAND under black, her
--- own camera blends in from GIVE on.
+-- online/arrival/movie/movie.lua: the movie at a character's first login, no engine call. It plays shots.lua's CUTS
+-- and says when each part has its turn: the pods are in it from second 0 on, EVE is put at her landing at LAND under
+-- black, her own camera blends in from GIVE on. From the start to LAND the city is held at night.
 -- One stay in SBO Xion reads the mark (mark.lua) once. A movie that is due counts as an open screen from then on, so
 -- Lily's intro waits. It starts ARRIVE passes after EVE came, once SB's loading screen is gone and nothing else is
--- open. The try is written first. Then it is black with the input held until the pods are made, LOAD s at most.
+-- open. The try is written first. Then it is black with the input held until the pods and Earth are made, LOAD s at
+-- most. Then the camera looks at Earth and the pods, still under black, until STEADY frames in a row came quickly: the
+-- game stalls for 1.3 s when it first draws Earth. Only then second 0 begins.
 -- Each end but one leaves EVE at her landing, the pods on the road, the mark written, her camera, her HUD and her input
 -- back: the last second, the skip, a part that fails, a camera or a screen that something else took, sbo ui reset. The
 -- one is a map change, a Lua reload or sbo off: all is given back, EVE stays, the try stays on the disk, so the
 -- movie is due at the next login.
 local Shots=require('online.arrival.movie.shots')
-local Movie={PLACE=4,SPLASH=47,FALL=51,LAND=56,LIFT=57,GIVE=58.8,END=60, -- s of the movie.
-    DIP=0.2,DARK=0.3, -- s: the picture takes DIP to go dark and to come back, and stays dark for DARK over a cut.
+local Movie={PLACE=7.3,SPLASH=47,LAND=56.9,LIFT=57.6,GIVE=59.6,END=Shots.CUTS.ends, -- s of the movie.
+    FADE=0.8,DIP=0.2, -- s: the picture comes out of the first black, and out of the landing's.
+    DARK=0.3, -- s: after a skip it stays black this long at least and comes back over the same.
     ARRIVE=4,LATE=40, -- 250 ms passes: before the start, then until it goes on without what is not there.
-    LOAD=10, -- s: the longest wait for the pods and for the view.
+    LOAD=10, -- s: the longest wait for the pods, for Earth and for the view.
+    QUICK=0.05,STEADY=10,SETTLE=4, -- A quick frame's s, how many in a row, and the longest wait for them in s.
     ROAD=1.5} -- s: the longest wait for the open pod after a skip.
--- The black over the picture at second t, 0 to 1: over each cut between two shots, and from the pod's hit to shot 13.
+-- The black over the picture at second t, 0 to 1: at the start and over the landing. Every other cut is open.
 function Movie.black(t)
-    if t<0 then return 1 end
-    local function dark(from,to) return math.min(1,(t-from)/Movie.DIP+1,(to-t)/Movie.DIP+1) end
-    local most=t>=Movie.LAND and dark(Movie.LAND,Movie.LIFT) or 0 -- At once with the hit.
-    for _,c in ipairs(Shots.CUTS) do most=math.max(most,dark(c,c+Movie.DARK)) end
-    return math.max(0,most)
+    if t<Movie.LAND then return math.max(0,math.min(1,1-t/Movie.FADE)) end
+    return math.max(0,math.min(1,(Movie.LIFT-t)/Movie.DIP+1))
 end
--- o: mark (mark.lua's), camera (camera.lua's), music (music.lua's), pods (pods/pods.lua's), landing (landing.lua's),
--- screen() (ui/screen.lua's or nil while the UI is not up), stands() whether an open pod is on the road, lifted() SB's
--- loading screen is gone, free() no other screen and no menu is open, log(m), now() in s.
+-- o: mark (mark.lua's), camera (camera.lua's), music (music.lua's), pods (pods/pods.lua's), space (space.lua's),
+-- landing (landing.lua's), night(on) the city held at night or let go, screen() (ui/screen.lua's or nil while the UI is
+-- not up), stands() whether an open pod is on the road, lifted() SB's loading screen is gone, free() no other screen and
+-- no menu is open, log(m), now() in s.
 function Movie.new(o)
     local self={}
     local here,asked,refused=0,false,0 -- This stay: its passes, whether the mark was read, the starts refused.
     local due=nil -- 'movie', 'again' or 'place' until this stay had it.
     local phase,at=nil,0 -- 'load', 'play', 'leave' (black, EVE is put), 'lift' (the black goes); its start.
-    local first,fell,landed,given=false,false,false,false -- first: a first login, so the mark is written.
+    local first,landed,given=false,false,false -- first: a first login, so the mark is written.
+    local from=0 -- The second it starts with (sbo arrival play).
+    local settle=nil -- While it loads and looks at Earth: {at= since when, last= the last frame, n= quick ones so far}.
     local function part(f,...) -- One part's failure never keeps the others from their turn.
         local ok,why=pcall(f,...)
         if not ok then o.log('movie: '..tostring(why)) end
     end
     local function since() return o.now()-at end
-    local function go(to) phase,at=to,o.now() end
+    local function go(to) phase,at,settle=to,o.now(),nil end
+    local function strike() -- What only the picture needs: Earth gone, the hour let go.
+        part(o.space.clear)
+        part(o.night,false)
+    end
     local function land()
         landed=true
+        strike()
         part(function()
             local ok,why=o.landing.land()
             if not ok then o.log('movie: landing: '..tostring(why)) end
@@ -70,7 +79,7 @@ function Movie.new(o)
     -- The end with no black, for the cases in which the screen is gone or must go.
     local function drop(why)
         if not phase then return end
-        phase=nil
+        phase,settle=nil,nil
         o.log('movie: ends at once: '..why)
         part(o.music.skip)
         home()
@@ -82,17 +91,25 @@ function Movie.new(o)
         shut()
         o.log('movie: over')
     end
+    local function begin() -- Second 0, or the one asked for.
+        local ok,why=o.camera.play(Shots.CUTS,from)
+        if not ok then return leave(tostring(why)) end
+        go('play')
+        at=at-from
+        o.log('movie: plays'..(o.pods.ready() and '' or o.pods.is_on() and ', its pods still load' or ' without pods'))
+        if o.pods.is_on() then o.pods.play(from) end
+        part(o.music.play,from)
+    end
+    local function look() -- Each frame while it looks at Earth.
+        local now=o.now()
+        settle.n=now-settle.last<=Movie.QUICK and settle.n+1 or 0
+        settle.last=now
+        if settle.n>=Movie.STEADY or now-settle.at>=Movie.SETTLE then begin() end
+    end
     local function step()
         local t=since()
-        if phase=='play' then
-            if t>=Movie.FALL and not fell then
-                fell=true
-                if o.pods.ready() then o.pods.play()
-                else
-                    o.pods.clear()
-                    o.log('movie: no pod falls')
-                end
-            end
+        if settle then look()
+        elseif phase=='play' then
             if t>=Movie.LAND and not landed then land() end
             if t>=Movie.GIVE and not given then
                 given=true
@@ -120,25 +137,28 @@ function Movie.new(o)
         if phase=='play' then return since() end
         return (phase=='leave' or phase=='lift') and math.huge or -1
     end
-    -- login: a first login, so the mark is written. True once it is black with the input held; nil and why.
-    local function start(login)
+    -- login: a first login, so the mark is written. second: what it starts with. True once it is black
+    -- with the input held; nil and why.
+    local function start(login,second)
         local screen=o.screen()
         if not screen then return nil,'the UI is not up' end
         local ok,why=screen.open({clock=clock,black=black,place=Movie.PLACE,splash=Movie.SPLASH,
             skip=function() leave('skipped') end,done=function(w) drop('the screen is gone ('..w..')') end})
         if not ok then return nil,why end
-        first,fell,landed,given=login,false,false,false
+        first,landed,given,from=login,false,false,second or 0
         if not login then o.pods.clear() end -- Those of an earlier fall. A login's are being made already.
         o.pods.prepare()
+        o.space.prepare()
+        part(o.night,true)
         part(o.music.prepare)
         go('load')
         o.log('movie: '..(login and 'a first login' or 'played again, the mark stays'))
         return true
     end
-    -- sbo arrival play.
-    function self.play()
+    -- sbo arrival play. second: the one it starts with, nil for the first.
+    function self.play(second)
         if phase or due then return nil,phase and 'the movie is on' or 'the movie is due and starts by itself' end
-        return start(false)
+        return start(false,second)
     end
     -- sbo arrival skip.
     function self.skip()
@@ -149,15 +169,16 @@ function Movie.new(o)
     function self.is_on() return phase~=nil end
     function self.is_open() return phase~=nil or due~=nil end
     function self.state()
-        if phase=='play' then return 'second '..math.floor(since())..' of '..Movie.END end
+        if phase=='play' then return 'second '..math.floor(since())..' of '..math.floor(Movie.END) end
         return phase=='load' and 'loads' or phase and 'ends' or due and 'due' or 'off'
     end
     -- Every frame, before the screen's.
     function self.frame() if phase then guard(step) end end
     -- Everything given back with EVE where she is.
     local function forget(why)
+        if phase or due then strike() end
         if phase then
-            phase=nil
+            phase,settle=nil,nil
             o.log('movie: stopped, EVE stays where she is: '..why)
             part(o.camera.stop)
             shut()
@@ -176,6 +197,7 @@ function Movie.new(o)
         if not (called and ok) then
             why=called and why or ok
             phase=nil
+            part(o.night,false)
             shut()
             refused=refused+1
             if refused<Movie.LATE then return end
@@ -186,18 +208,24 @@ function Movie.new(o)
         if o.mark.try() then return end
         phase=nil -- A movie that is not on the disk would play at each login.
         o.log('movie: the try was not written, no movie')
+        strike()
         part(o.pods.clear)
         shut()
     end
-    local function load() -- The pods are made and the view is ours: it plays.
+    local function load() -- The pods and Earth are made and the view is ours: a look at Earth under the black.
+        if settle then return end
         local late=since()>=Movie.LOAD
-        if o.pods.is_on() and not o.pods.ready() and not late then return end
-        local ok,why=o.camera.play(Shots.MOVIE)
+        local function waits(x) return x.is_on() and not x.ready() end
+        if (waits(o.pods) or waits(o.space)) and not late then return end
+        local ok,why=o.camera.play(Shots.CUTS,0,0)
         if ok then
-            go('play')
-            part(o.music.play)
-            o.log('movie: plays'..(o.pods.ready() and '' or o.pods.is_on() and ', its pods still load'
-                or ' without falling pods'))
+            if o.space.ready() then o.space.show()
+            else -- One that came later would stall the picture.
+                o.space.clear()
+                o.log('movie: no Earth in it')
+            end
+            o.pods.show()
+            settle={at=o.now(),last=o.now(),n=0}
         elseif late then leave(tostring(why)) end
     end
     -- Every 250 ms. there: EVE stands in SBO Xion. off: after sbo off, which ends this stay's movie.
@@ -218,6 +246,7 @@ function Movie.new(o)
                 due=word
                 if word~='place' then
                     o.pods.prepare()
+                    o.space.prepare()
                     part(o.music.prepare) -- SB's music is silent before the picture comes.
                 end
             end

@@ -83,12 +83,12 @@ function Music.new(o)
         o.store.save('-')
         if not call('mute',g.mute) then finish(0,'no mute') end
     end
-    -- The movie's second 0.
-    function self.play()
+    -- The movie starts, with this second of it (0 without one).
+    function self.play(from)
         if not muted or lift_at then return end
         fresh()
-        if not start(Music.MOVIE,Music.SWITCH,0) then return finish(0,'its wave does not play') end
-        part,at='movie',o.now()
+        if not start(Music.MOVIE,Music.SWITCH,from or 0) then return finish(0,'its wave does not play') end
+        part,at='movie',o.now()-(from or 0)
         o.log('music: plays')
     end
     -- The movie ends early: part three from its beginning. Already in it, it goes on.

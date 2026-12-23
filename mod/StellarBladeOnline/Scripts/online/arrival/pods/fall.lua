@@ -1,45 +1,71 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- online/arrival/pods/fall.lua: the fall of the four arrival pods onto the gate road of SBO Xion, no engine call. All
--- its numbers are here: cm, degrees and seconds after the first pod starts.
+-- online/arrival/pods/fall.lua: the way of the four arrival pods, no engine call: over Earth, then down onto the gate
+-- road of SBO Xion. All its numbers are here: cm, degrees and the movie's seconds. Its seconds are cuts of
+-- movie/shots.lua, whose cameras stand in the same two frames (over and beside): change both together.
 -- The sky over Xion is only a narrow crack in the rock. Each pod comes along the same line, down from the crack to its
 -- own place: seen from a place, the crack's lower, wide part lies at YAW and PITCH. The line is in free air over its
--- whole length (seen in the game on 22 December 2026). The camera of shot 11 goes down beside it (movie/shots.lua):
--- change both together.
+-- whole length (seen in the game on 22 December 2026).
 local Fall={YAW=-5,PITCH=40,
-    FAR=46000, -- The length of the line.
-    TIME=4.2, -- One pod's fall, at one speed.
-    UPRIGHT=0.4, -- The last part of it: the pod turns from its line to upright.
-    OPEN=0.3, -- After the own pod's landing: it is open. In the movie the picture is black then.
-    REST=8} -- After the last landing: the time its effects have to end.
+    SPEED=11000, -- cm a second down the line.
+    LIT=47, -- The flames start.
+    START=53.3, -- They come out of the crack. Before it they are over Earth.
+    OPEN=0.95, -- s after the own pod's landing: it is open. In the movie the picture is black then.
+    REST=8} -- s after the last landing: the time its effects have to end.
 -- at: the pod's origin once it stands. A pod is 5.3 m high. Its foot is 24 cm above its origin (the bounds of SB's
 -- meshes, build 26123051). The ground was reckoned from SB's navigation mesh, less the 17 cm it lies too high where EVE
 -- stood at the landing (22 December 2026). Each foot is 10 cm in the ground. Look at them in the game.
 -- yaw: its open side is the mesh's +Y. The own pod (opens) faces the gate bridge.
--- start: in the movie the first is shot 11's first moment. The pods land in shot 12, the own one last, at 5 s.
+-- hit: it lands. The own one is the last, on the music's hit.
+-- off, spin: its place among the four over Earth, m ahead, right and down, and its first turn there.
 Fall.PODS={
-    {at={X=-18600,Y=17725,Z=504},yaw=-126,start=0.8,opens=true},
-    {at={X=-19040,Y=17680,Z=548},yaw=20,start=0},
-    {at={X=-19520,Y=18220,Z=553},yaw=140,start=0.25},
-    {at={X=-20600,Y=18220,Z=669},yaw=75,start=0.5},
+    {at={X=-18600,Y=17725,Z=504},yaw=-126,hit=56,off={0,0,0},spin=70,opens=true},
+    {at={X=-19040,Y=17680,Z=548},yaw=20,hit=55.2,off={14,-6,3},spin=140},
+    {at={X=-19520,Y=18220,Z=553},yaw=140,hit=55.45,off={30,9,5},spin=210},
+    {at={X=-20600,Y=18220,Z=669},yaw=75,hit=55.7,off={52,-14,9},spin=280},
 }
 Fall.OVER=0 -- When the last landing has had its REST.
-for _,p in ipairs(Fall.PODS) do Fall.OVER=math.max(Fall.OVER,p.start+Fall.TIME+Fall.REST) end
-local function soft(p) return p*p*(3-2*p) end
--- A pod's place and turn at t, and whether it stands. Its top points back to the crack while it falls. The yaw is its
--- last one all the way, so it does not spin when it turns upright.
+for _,p in ipairs(Fall.PODS) do Fall.OVER=math.max(Fall.OVER,p.hit+Fall.REST) end
+-- A place over Earth (movie/space.lua), m ahead, right and up as a camera there sees it that looks along yaw 240.
+function Fall.over(ahead,right,up)
+    local c,s=math.cos(math.rad(240)),math.sin(math.rad(240))
+    return {X=6000000+100*(ahead*c-right*s),Y=100*(ahead*s+right*c),Z=7150000+100*up}
+end
+-- A place beside the own pod's line, m up the line from where it stands, m to the side and m square to both.
+function Fall.beside(far,side,up)
+    local a,b,at=math.rad(Fall.YAW),math.rad(Fall.PITCH),Fall.PODS[1].at
+    far,side,up=far*100,side*100,up*100
+    return {X=at.X+far*math.cos(b)*math.cos(a)-side*math.sin(a)-up*math.cos(a)*math.sin(b),
+        Y=at.Y+far*math.cos(b)*math.sin(a)+side*math.cos(a)-up*math.sin(a)*math.sin(b),
+        Z=at.Z+far*math.sin(b)+up*math.cos(b)}
+end
+-- The turn with this yaw whose top points to side and up degrees. A rotation without yaw turns +Z to (-cos R sin P,
+-- sin R, cos R cos P).
+local function lean(side,up,yaw)
+    local own=math.rad(side-yaw)
+    up=math.rad(up)
+    return {Pitch=math.deg(math.atan(-math.cos(up)*math.cos(own),math.sin(up))),Yaw=yaw,
+        Roll=math.deg(math.asin(math.cos(up)*math.sin(own)))}
+end
+-- A pod's place and turn at the movie's second t, and whether it stands.
 function Fall.at(pod,t)
-    local left=Fall.TIME-math.max(0,t-pod.start) -- s until it lands.
-    if left<=0 then return pod.at,{Pitch=0,Yaw=pod.yaw,Roll=0},true end
-    local up,side=math.rad(Fall.PITCH),math.rad(Fall.YAW)
-    local far=Fall.FAR*left/Fall.TIME
-    -- The line in the pod's own axes: a rotation without yaw turns +Z to (-cos R sin P, sin R, cos R cos P).
-    local own=side-math.rad(pod.yaw)
-    local x,y,z=math.cos(up)*math.cos(own),math.cos(up)*math.sin(own),math.sin(up)
-    local lean=soft(math.min(1,left/Fall.UPRIGHT))
-    return {X=pod.at.X+far*math.cos(up)*math.cos(side),Y=pod.at.Y+far*math.cos(up)*math.sin(side),
-            Z=pod.at.Z+far*math.sin(up)},
-        {Pitch=math.deg(math.atan(-x,z))*lean,Yaw=pod.yaw,Roll=math.deg(math.asin(y))*lean},false
+    if t>=pod.hit then return pod.at,{Pitch=0,Yaw=pod.yaw,Roll=0},true end
+    if t>=Fall.START then
+        local far=Fall.SPEED*(pod.hit-t)
+        local a,b,at=math.rad(Fall.YAW),math.rad(Fall.PITCH),pod.at
+        return {X=at.X+far*math.cos(b)*math.cos(a),Y=at.Y+far*math.cos(b)*math.sin(a),Z=at.Z+far*math.sin(b)},
+            lean(Fall.YAW,Fall.PITCH,pod.yaw),false
+    end
+    local a,r,d=pod.off[1],pod.off[2],pod.off[3]
+    if t<4 then return Fall.over(20+a-t*0.8,r,-6-d*0.6+t*0.1),lean(60,35+t*1.5,t*4+pod.spin),false end
+    if t<47 then return Fall.over(18+a,r-2,-6.5-d*0.6),lean(60,35+t*1.5,t*4+pod.spin),false end
+    if t<51 then -- Away from the title, faster and faster.
+        local s=(t-47)^2
+        return Fall.over(16+a+s*9,r*1.2,-2-d*0.4-s*4),lean(60,22,pod.spin),false
+    end
+    local yaw=pod.spin+t*30
+    if t<52.2 then return Fall.over(9+a*0.8,r-1,-1-d),lean(60,30,yaw),false end
+    return Fall.over(7+a*0.25,r*0.8,-16-a*0.9-(t-52.2)*14),lean(60,72,yaw),false
 end
 return Fall

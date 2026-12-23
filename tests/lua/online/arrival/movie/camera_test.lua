@@ -2,17 +2,20 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/arrival/movie/camera.lua with a fake engine: the view is taken only from EVE or our own camera, moved each
--- frame along the path, held at its end; a second shot uses the same camera; stop gives the view back, then the camera
--- goes; a cutscene's view, a map change and a missing controller; a camera a Lua reload left in the middle; a failure.
+-- frame along the path, held at its end; a second shot uses the same camera; the fields of each cut's look written on
+-- change only and off again after it; a start in the middle and a held picture; stop gives the view back, then the
+-- camera goes; a cutscene's view, a map change and a missing controller; a camera a Lua reload left in the middle; a failure.
 -- Then through main.lua: sbo arrival shot, its screen, the map change and sbo off.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Camera=require('online.arrival.movie.camera')
-local function point(t,x,fov) return {t=t,at={X=x,Y=0,Z=0},pitch=0,yaw=0,fov=fov,light=fov/40} end
-local A,B={point(0,0,60),point(4,100,80)},{point(0,900,50),point(1,900,50)}
+local function point(x,fov) return {x,0,0,0,0,fov,fov/40,0} end
+local L={ColorSaturation={X=1,Y=2,Z=3,W=1},SceneFringeIntensity=2}
+local A,B={{t=0,from=point(0,60),to=point(100,80)},ends=4},{{t=0,from=point(900,50),to=point(900,50)},ends=1}
+local C={{t=0,from=point(0,60),to=point(100,60),look=L},{t=4,from=point(500,60),to=point(500,60)},ends=6}
 local f
 local function fake(stored)
     f=f and stored and {stored=f.stored,view=f.view,made=f.made} or {made={},view='eve'}
-    f.t,f.logs,f.blends,f.removed,f.swept=100,{},{},{},{}
+    f.t,f.logs,f.blends,f.removed,f.swept,f.writes=100,{},{},{},{},{}
     local eve={GetWorld=function() return 'world' end}
     local pc={}
     function pc:GetViewTarget() return f.view=='eve' and eve or f.view end
@@ -28,7 +31,10 @@ local function fake(stored)
                 assert(world=='world' and look.camera and at and rot)
                 if f.fails then error('no camera',0) end
                 local c={actor={},path='Cam '..#f.made+1,puts=0}
-                c.mesh={PostProcessSettings={},SetFieldOfView=function(_,v) c.fov=v end,
+                local fields={ColorSaturation={}} -- Each write is told.
+                c.post=setmetatable({},{__index=fields,
+                    __newindex=function(_,k,v) f.writes[#f.writes+1]=k fields[k]=v end})
+                c.mesh={PostProcessSettings=c.post,SetFieldOfView=function(_,v) c.fov=v end,
                     K2_SetWorldLocationAndRotation=function(_,p,r,sweep,_,teleport)
                         assert(r.Roll==0 and sweep==false and teleport==true)
                         if f.fails then error('no move',0) end
@@ -58,6 +64,19 @@ f.t=f.t+2; f.cam.frame(); assert(c.x==50 and c.fov==70 and light()==1.75,'half w
 f.t=f.t+9; f.cam.frame(); f.cam.tick(); assert(c.x==100 and c.fov==80 and f.cam.is_on() and f.view==c.actor,'held')
 -- the next shot: the same camera, the view stays
 assert(f.cam.play(B) and #f.made==1 and #f.blends==1 and c.x==900 and c.fov==50 and f.view==c.actor)
+-- a look: every field with its override bit, each only when it changes, all but the light off again without one
+f.writes={}; assert(f.cam.play(C,1)); local post=c.post
+local function wrote(field) local n=0 for _,k in ipairs(f.writes) do if k==field then n=n+1 end end return n end
+assert(c.x==25 and post.bOverride_ColorSaturation and post.ColorSaturation.Z==3 and post.SceneFringeIntensity==2
+    and post.bOverride_SceneFringeIntensity and post.DepthOfFieldFstop==22 and wrote('ColorSaturation')==0,'from second 1 on')
+f.writes={}; f.t=f.t+1; f.cam.frame(); assert(c.x==50 and #f.writes==0,'nothing changed: nothing written')
+f.t=f.t+2; f.cam.frame()
+assert(c.x==500 and post.bOverride_ColorSaturation==false and post.bOverride_SceneFringeIntensity==false
+    and post.bOverride_DepthOfFieldFstop==false and post.bOverride_AutoExposureBias)
+-- one cut, then its last picture held
+f.cam.play(C,1,4); f.t=f.t+3; f.cam.frame(); assert(c.x==100 and post.bOverride_ColorSaturation)
+f.t=f.t+9; f.cam.frame(); assert(c.x==100 and f.cam.is_on())
+f.cam.play(B)
 -- the end: EVE's view at once, the camera gone once the view is hers
 f.cam.stop(); assert(f.view=='eve' and f.blends[2]==0 and #f.removed==0 and f.stored=='Cam 1' and not f.cam.is_on())
 f.cam.tick(); assert(f.removed[1]=='Cam 1' and f.stored==nil); f.cam.tick(); assert(#f.removed==1,'once')
@@ -108,9 +127,15 @@ local run=Loader.run
 Loader.run=function(m,list) M=m; return run(m,list) end
 Camera.new=function(o)
     made={o=o,on=false,frames=0,ticks=0,stops=0}
-    return {play=function(p) made.on,made.points=true,p return true end,is_on=function() return made.on end,
+    return {play=function(p,from,hold) made.on,made.points,made.from,made.hold=true,p,from,hold return true end,is_on=function() return made.on end,
         frame=function() made.frames=made.frames+1 end,tick=function() made.ticks=made.ticks+1 end,
         stop=function() made.on,made.stops=false,made.stops+1 end}
+end
+local space={}
+require('online.arrival.movie.space').new=function()
+    return {prepare=function() space.on='made' end,show=function() space.on='shown' end,tick=function() end,
+        is_on=function() return space.on~=nil end,ready=function() return space.on~=nil end,
+        clear=function() space.on=nil end}
 end
 load_main(true)
 local Shots=require('online.arrival.movie.shots')
@@ -118,29 +143,29 @@ local function arrival(...) return M.commands.arrival(...) end
 bt.me={map='/game/x',at={X=0,Y=0,Z=0}}
 ok,why=arrival('shot','4'); assert(not ok and why=='EVE is not in SBO Xion',why)
 bt.me.map='/game/sbo_world/xion_p'
-ok,why=arrival('shot','2'); assert(not ok and why=='shot 2 is left out: it showed a fence',why)
-for _,n in ipairs({'0','14','1.5','x'}) do
+for _,n in ipairs({'0','57','1.5','x'}) do
     ok,why=arrival('shot',n)
-    assert(not ok and why=='Use: sbo arrival [status|play|skip|shot <1-13>|shot off|screen|pods [clear]|land]',why)
+    assert(not ok and why=='Use: sbo arrival [status|play [<second>]|skip|shot <1-56>|shot off|screen|pods [clear]|land]',why)
 end
 assert(not arrival('shot') and not arrival('shot','1','x') and not made.on)
 assert(M.open_screen()==nil)
 ok,why=arrival('shot','4')
-assert(ok and why=='arrival: shot 4, 6.5 s, then held until sbo arrival shot off',why)
-assert(made.points==Shots.LIST[4] and M.open_screen()==M.arrival,'a shot counts as an open screen')
+assert(ok and why=='arrival: shot 4, second 10 to 11, then held until sbo arrival shot off',why)
+assert(made.points==Shots.CUTS and made.from==10 and made.hold==11 and space.on=='shown' and M.open_screen()==M.arrival,'a shot counts as an open screen')
 M.open_screen().nav('back'); M.open_screen().nav('select'); assert(made.on,'a key does not end it')
-assert(arrival('shot','5') and made.points==Shots.LIST[5],'from one shot to the next')
+assert(arrival('shot','56') and made.from==59.3 and made.hold==60.8,'from one shot to the next')
 local frames,ticks=made.frames,made.ticks
 loops[1].f(); quarter()
 assert(made.frames==frames+1 and made.ticks>ticks and made.on,'the frame loop and the 250 ms pass run it')
 ok,why=arrival('shot','off')
-assert(ok and why=="arrival: EVE's camera is back" and not made.on and M.open_screen()==nil)
-arrival('shot','1'); bt.me.map='/game/x'; M.arrival.tick(); assert(not made.on,'another map: over')
+assert(ok and why=="arrival: EVE's camera is back" and not made.on and M.open_screen()==nil and not space.on)
+arrival('shot','1'); bt.me.map='/game/x'; M.arrival.tick(); assert(not made.on and not space.on,'another map: over')
 bt.me.map='/game/sbo_world/xion_p'
-arrival('shot','1'); M.ui_reset(); assert(not made.on,'sbo ui reset ends it')
+arrival('shot','1'); made.on=false; M.arrival.tick(); assert(not space.on,'the view went to something else')
+arrival('shot','1'); M.ui_reset(); assert(not made.on and not space.on,'sbo ui reset ends it')
 local menu=M.menu.is_open
 M.menu.is_open=function() return true end
 ok,why=arrival('shot','1'); assert(not ok and why=='another screen of SBO is open',why)
 M.menu.is_open=menu
-arrival('shot','1'); sbo('off'); quarter(); assert(not made.on,'sbo off ends it')
+arrival('shot','1'); sbo('off'); quarter(); assert(not made.on and not space.on,'sbo off ends it')
 print('arrival_camera_test ok')

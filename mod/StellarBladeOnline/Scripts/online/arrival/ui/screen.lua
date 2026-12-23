@@ -3,13 +3,13 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Its input hold and give-back are a copy of online/tour/ui/intro_box.lua's.
 -- online/arrival/ui/screen.lua: what lies over the picture of the arrival's movie, on the Uplink kit (ui/kit/kit.lua):
--- two black bars, the black over a cut, the name of the place, the splash and the skip hint. While it is up, no other
+-- two black bars, the black, the name of the place, the name of the game and the skip hint. While it is up, no other
 -- group of SBO draws (kit.alone): no menu hint, no notice, no partner card. They come back as they should be by then.
 -- - bars(true): the bars alone, for one held shot. The game keeps its input.
 -- - open(o): the movie's screen. It holds the game's input with the mouse cursor (kit.input), so EVE does not move and
---   SB's pause menu cannot open. The game is not paused. The splash starts at o.splash. It ends by itself at o.last.
---   The movie (movie/movie.lua) brings its own clock and its black and ends it with close(). A skip is told to it, and
---   the screen stays up until then.
+--   SB's pause menu cannot open. The game is not paused. The game's name shows from o.splash on. It ends by
+--   itself at o.last. The movie (movie/movie.lua) brings its own clock and its black and ends it with close(). A skip
+--   is told to it. The screen stays up until then.
 -- The skip: the hint shows at the bottom right from HINT s on, with SB's own glyph of the button for Back (Esc, or B on
 -- a pad: ui/kit/parts.lua). Back once, or a click on the hint: "Press again to skip". The same again within AGAIN s
 -- skips. A first press before HINT shows the hint at once. Enter, A, the arrows and a click elsewhere do nothing.
@@ -19,28 +19,19 @@
 local THEME=require('ui.kit.kit').THEME
 local Parts=require('ui.kit.parts')
 local Screen={HINT=2,AGAIN=3,TWICE=0.2,BACK=0.15, -- s. TWICE: two presses closer than this are one.
-    SPLASH=4, -- s: the splash's length.
-    PLACE=3, -- s: how long the name of the place shows.
+    SPLASH=4.05, -- s: how long the game's name shows.
+    PLACE=2.7, -- s: how long the name of the place shows.
     WIDE=2.39, -- The picture between the bars, its width by its height.
     GROUPS={black='arrival_black',bars='arrival_bars',place='arrival_place',
-        lines='arrival_splash',name='arrival_name',flash='arrival_flash',hint='arrival_hint'}}
+        name='arrival_name',hint='arrival_hint'}}
 local G=Screen.GROUPS
 local NAMES={}
 for _,name in pairs(G) do NAMES[name]=true end
 local FULL={x=0,y=0,w=3840,h=2160,fixed=true}
-local BLACK,GOLD={R=0,G=0,B=0,A=1},{R=0.73,G=0.49,B=0.16,A=1}
-local LINE_W,LINE_H,LINE_UP=2600,4,130 -- A gold line's full width, its height, its distance from the middle.
+local BLACK={R=0,G=0,B=0,A=1}
 local HINT_X,HINT_Y,ZONE_W,ZONE_H=2860,1984,900,100 -- The hint, and the box a click on it counts in.
 local function ramp(t,from,to) return math.max(0,math.min(1,(t-from)/(to-from))) end
 local function soft(p) return p*p*(3-2*p) end
--- The splash t s after its start, each from 0 to 1: how far the bars are open and the lines drawn, the opacity of the
--- lines, the name and the flash. The bars come back while everything fades. nil once it is over.
-function Screen.look(t)
-    if t<0 or t>=Screen.SPLASH then return nil end
-    local out=1-ramp(t,3.3,4)
-    return {open=soft(ramp(t,0,0.5))*soft(out),draw=soft(ramp(t,0.3,1.1)),lines=out,name=soft(ramp(t,0.9,1.5))*out,
-        flash=ramp(t,1.5,1.56)*(1-soft(ramp(t,1.56,2.2)))*0.85}
-end
 -- The opacity of the place's name t s after it came.
 function Screen.place(t) return soft(ramp(t,0,0.6))*(1-soft(ramp(t,Screen.PLACE-0.6,Screen.PLACE))) end
 -- The height of one bar on a screen of w by h.
@@ -63,43 +54,28 @@ function Screen.new(o)
     kit.add(G.place,FULL,function(b) -- At the left, over the lower bar.
         return {text=b.text(200,1800,'','display',THEME.white,{X=0,Y=1},{shadow={3,3,0,0,0,0.6}})}
     end)
-    kit.add(G.lines,FULL,function(b)
-        return {b.image(1920,1080-LINE_UP,0,LINE_H,nil,GOLD),b.image(1920,1080+LINE_UP,0,LINE_H,nil,GOLD)}
-    end)
     kit.add(G.name,FULL,function(b)
         return {text=b.text(1920,1080,'','splash',THEME.white,{X=0.5,Y=0.5},{shadow={3,3,0,0,0,0.6}})}
     end)
-    kit.add(G.flash,FULL,function(b) b.image(-1920,-1080,7680,4320,nil,THEME.white) return {} end)
     kit.add(G.hint,{x=0,y=0,w=3840,h=2160,fixed=true,hit=true},function(b)
         return {zone=b.zone(HINT_X-20,HINT_Y-20,ZONE_W,ZONE_H),own=b.hints(HINT_X,HINT_Y,0,{{'escape',''}})}
     end)
-    local function draw_bars(open)
+    local function draw_bars()
         local v,s=kit.view(G.bars),kit.screen() or {w=3840,h=2160}
         if not v then return s end
-        local high=Screen.bar(s.w,s.h)*(1-open)
+        local high=Screen.bar(s.w,s.h)
         v.top.size(7680,high)
         v.bottom.size(7680,high)
         v.bottom.move(-1920,s.h-high)
         return s
     end
-    local function draw_splash(look,s)
-        if look then -- Before they show: a group shows at its opacity.
-            kit.fade(G.lines,look.lines)
-            kit.fade(G.name,look.name)
-            kit.fade(G.flash,look.flash)
-        end
-        for _,name in ipairs({G.lines,G.name,G.flash}) do
-            kit.show(name,look~=nil)
-            if look then kit.move(name,(s.w-3840)/2,(s.h-2160)/2) end
-        end
-        if not look then return end
-        local lines,name=kit.view(G.lines),kit.view(G.name)
-        if not (lines and name) then return end
-        for i,line in ipairs(lines) do
-            line.size(LINE_W*look.draw,LINE_H)
-            line.move(1920-LINE_W*look.draw/2,1080+(i==1 and -LINE_UP or LINE_UP))
-        end
-        name.text.set(run.words.name)
+    local function draw_name(t,s)
+        local on=run.splash~=nil and t>=run.splash and t<run.splash+Screen.SPLASH
+        kit.show(G.name,on)
+        if not on then return end
+        kit.move(G.name,(s.w-3840)/2,(s.h-2160)/2)
+        local v=kit.view(G.name)
+        if v then v.text.set(run.words.name) end
     end
     local function draw_place(t,s)
         local a=run.place and Screen.place(t-run.place) or 0
@@ -131,10 +107,9 @@ function Screen.new(o)
     -- One frame of what is up. again: from the tick.
     local function draw(again)
         local t=run and run.clock()
-        local look=run and run.splash and Screen.look(t-run.splash) or nil
-        local s=draw_bars(look and look.open or 0)
-        draw_splash(look,s)
+        local s=draw_bars()
         if not run then return end
+        draw_name(t,s)
         draw_place(t,s)
         draw_black(s)
         run.hint=run.hint or t>=Screen.HINT

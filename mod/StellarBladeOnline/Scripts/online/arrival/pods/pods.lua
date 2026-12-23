@@ -1,15 +1,14 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- online/arrival/pods/pods.lua: the arrival pods while they fall (fall.lua's path): four of SB's drop pods, closed and
--- burnt, each with SB's fire trail, then the hit on the ground. The own pod is a second, open one that takes the place
--- of the closed one. Only this player sees them. No collision (core/actors.lua).
+-- online/arrival/pods/pods.lua: the arrival pods on their way (fall.lua's path): four of SB's drop pods, closed and
+-- burnt, over Earth, then with SB's fire trail, then the hit on the ground. The own pod is a second, open one
+-- that takes the place of the closed one. Only this player sees them. No collision (core/actors.lua).
 -- Everything is there before the first pod moves. The assets load off the game thread (load.lua). Then each pass makes
 -- one actor, hidden, with its effects asleep. So the fall itself loads and makes nothing: it moves, shows and wakes.
 -- The wiring has the assets kept (core/keep.lua) from the start of the game, because a load asked for at the arrival
 -- waits behind the map's. While the pods are only made ready, one that is late is asked for again until LATE. After
--- that, or in a fall that is asked for already, an effect is left out and without a mesh nothing falls. Each is said
--- once.
+-- that, or in sbo arrival pods' fall, an effect is left out and without a mesh nothing falls. Each is said once.
 -- After the fall the pods stand until clear(), which the wiring calls once stand.lua's stand in their place. The paths
 -- of the actors stay in the store, so the next Lua load removes the ones this one left (Pods.sweeper).
 local Fall=require('online.arrival.pods.fall')
@@ -19,8 +18,8 @@ local MESH,FX='/Game/Art/Character/ETC/Droppod/','/Game/Art/FX/Enviroment/Beach/
 -- and _02). The trail hangs on the pod's top as SB's own BP_FarDropPod has it: 526 cm up, turned by 90 degrees. Its
 -- fixed bounds reach 50 m along its +X. All its emitters and those of the fire are in local space, so they fly with
 -- the pod at any speed.
--- LATE: s from prepare() on. The movie needs the pods FALL s after its start (movie/movie.lua), so the rest is enough
--- to make them.
+-- LATE: s from prepare() on. Late pods join the movie where they should be by then. From second 47 on they are its
+-- picture (movie/shots.lua), so the rest is enough to make them.
 local Pods={LATE=30,CLOSED=named(MESH..'DropPod_Static'),OPEN=named(MESH..'DropPod_Open_Static'),
     FX={ -- z: cm over the pod's origin. hit: it starts at the landing. The others end there.
         {path=named(FX..'NS_A_Dropshuttle_Thruster_Far'),z=526,pitch=90},
@@ -45,18 +44,19 @@ function Pods.entries(list)
     for _,p in ipairs(list) do out[#out+1]=(p.open and '*' or '')..p.path end
     return table.concat(out,' ')
 end
--- o: stores, actors (core/actors.lua), player (core/player.lua). Gives a step() a pass: it takes one pod away that an
--- earlier Lua load left in the stores, once EVE is there. True once none is left. Before that no pod may be made or
--- stored. One a pass, because a path that is not in memory costs a walk of 4 to 35 ms (core/unreal.lua). After the
--- game was closed with the pods up none of the paths is.
+-- o: stores, actors (core/actors.lua), player (core/player.lua), marks (the mesh by the sign before an actor's path,
+-- movie/space.lua's). Gives a step() a pass: it takes one pod away that an earlier Lua load left in the stores, once EVE
+-- is there. True once none is left. Before that no pod may be made or stored. One a pass, because a path that is
+-- not in memory costs a walk of 4 to 35 ms (core/unreal.lua). After the game was closed with the pods up none of the
+-- paths is.
 function Pods.sweeper(o)
     local left=nil
     return function()
         if not left then
             left={}
             for _,store in ipairs(o.stores) do
-                for open,path in (store.load() or ''):gmatch('(%*?)([^%s*]+)') do
-                    left[#left+1]={path=path,mesh=open=='*' and Pods.OPEN or Pods.CLOSED}
+                for mark,path in (store.load() or ''):gmatch('([*+~]?)([^%s*+~]+)') do
+                    left[#left+1]={path=path,mesh=o.marks and o.marks[mark] or mark=='*' and Pods.OPEN or Pods.CLOSED}
                 end
             end
         end
@@ -74,8 +74,9 @@ function Pods.new(o)
     local self={}
     local U,actors=o.unreal,o.actors
     local got,missing={},{} -- The assets by path; the effects that are not on this PC.
-    local made={} -- By MAKE's index: {d= core/actors.lua's spawn, fx= its effects, down=, shown=}.
-    local wanted,playing,began=false,false,nil
+    local made={} -- By MAKE's index: {d= core/actors.lua's spawn, fx= its effects, down=, shown=, lit=}.
+    local wanted,playing,began=false,false,nil -- began: when fall.lua's second 0 was, once they move.
+    local zero=nil -- The same as the movie gave it, also while they still load; nil for sbo arrival pods.
     local since=0 -- When prepare() first asked.
     local said={}
     local function once(m)
@@ -86,7 +87,7 @@ function Pods.new(o)
     function self.clear()
         for _,m in pairs(made) do pcall(actors.remove,m.d) end -- Never a call on an actor that is gone.
         if #made>0 then o.store.clear() end
-        made,got,wanted,playing,began={},{},false,false,nil
+        made,got,wanted,playing,began,zero={},{},false,false,nil,nil
     end
     -- After an error (said once) the pods are gone.
     local function guard(f)
@@ -101,7 +102,7 @@ function Pods.new(o)
         local function ask(path,need)
             if missing[path] then return end
             local a=o.load(path)
-            if a==nil and not playing and o.now()-since<Pods.LATE then
+            if a==nil and (zero or not playing) and o.now()-since<Pods.LATE then
                 once(path:match('[^.]+$')..' is late, asked for again')
                 a=false
             end
@@ -151,15 +152,30 @@ function Pods.new(o)
         wanted=true
     end
     function self.ready() return #made==#MAKE end
+    -- The closed ones at second 0 of the movie, so the game draws them first under its black.
+    function self.show()
+        guard(function()
+            for i,want in ipairs(MAKE) do
+                local m=made[i]
+                if m and not want.open then
+                    if not here(m) then return self.clear() end
+                    local at,turn=Fall.at(want.pod,0)
+                    m.d.mesh:K2_SetWorldLocationAndRotation(at,turn,false,{},true)
+                    m.d.mesh:SetVisibility(true,false)
+                end
+            end
+        end)
+    end
     local function start()
         if not playing or began or not self.ready() then return end
-        began=o.now()
+        began=zero or o.now()-Fall.START
         o.log('pods: they fall')
     end
-    -- The fall from its start: now when they are ready, else as soon as they are.
-    function self.play()
+    -- from: the movie's second now. They join it as soon as they are ready. Without one (sbo arrival pods) the fall down
+    -- the crack starts, now when they are ready, else once they are.
+    function self.play(from)
         if began then self.clear() end -- Again: made anew, the effects of the last fall may still run.
-        wanted,playing=true,true
+        wanted,playing,zero=true,true,from and o.now()-from
         start()
     end
     function self.is_on() return wanted end
@@ -175,10 +191,10 @@ function Pods.new(o)
         local t=o.now()-began
         for i,want in ipairs(MAKE) do
             local m,pod=made[i],want.pod
-            if not m.down and t>=pod.start then
+            if not m.down then
                 if not here(m) then return self.clear() end
                 if want.open then
-                    if t>=pod.start+Fall.TIME+Fall.OPEN then
+                    if t>=pod.hit+Fall.OPEN then
                         m.down=true
                         m.d.mesh:SetVisibility(true,false)
                         made[i-1].d.mesh:SetVisibility(false,false) -- The closed one. Its hit goes on.
@@ -189,6 +205,9 @@ function Pods.new(o)
                     if not m.shown then
                         m.shown=true
                         m.d.mesh:SetVisibility(true,false)
+                    end
+                    if not m.lit and t>=Fall.LIT then
+                        m.lit=true
                         wake(m)
                     end
                     if down then
@@ -199,7 +218,7 @@ function Pods.new(o)
             end
         end
     end
-    -- Each frame while they fall.
+    -- Each frame while they are on their way.
     function self.frame() if began and not self.over() then guard(step) end end
     -- Every 250 ms, once Pods.sweeper's step is done.
     function self.tick()

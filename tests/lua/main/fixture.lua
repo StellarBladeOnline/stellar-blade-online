@@ -1219,7 +1219,7 @@ USAGE='Use: sbo puppet | host [public|friends|invitation|closed] | invite | list
     ..'menu [protocol|rewards|jukebox|settings]] | '
     ..'tiers [on|off|pay|force <1-3|boss>] | '
     ..'raid [status|list|go <tier>|leave|spot|zones|try <boss> <tier>|try off|gap <0|1|2|auto>] | '
-    ..'arrival [status|play|skip|shot <1-13>|shot off|screen|pods [clear]|land] | tour [status|here] | '
+    ..'arrival [status|play [<second>]|skip|shot <1-56>|shot off|screen|pods [clear]|land] | tour [status|here] | '
     ..'class [status|pick <name|none>|tool <1-3>|wheel|ready|band <a|b|c|auto>] | difficulty [status] | '
     ..'recruiter [off] | '
     ..'gift [send <item> [count]|take [n]] | '

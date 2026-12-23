@@ -53,6 +53,10 @@ local function three() -- Part three with the player in control, after a skip.
     assert(story()=='mute, '..PLAY..', play loop 0.6 1 0, fade movie 1' and f.stored=='loop')
 end
 
+-- from a second of the movie on (sbo arrival play): the wave from there, the loop that much earlier
+fake(); tick(); f.movie=true; f.music.prepare(); tick(); f.music.play(44)
+assert(story()=='mute, play movie 0.6 0.03 44'); go(77.75); assert(story()==''); go(0.1); assert(story():find('^play loop'))
+
 -- muted before second 0, the first wave from its start, the loop from its end on, for as long as nothing ends it
 fake(); tick(); assert(story()==''); f.movie=true; f.music.prepare(); assert(story()=='mute' and f.stored=='-')
 tick(); f.music.prepare(); assert(story()=='mute','SB loaded more since'); go(8); assert(story()=='','nothing plays yet')
