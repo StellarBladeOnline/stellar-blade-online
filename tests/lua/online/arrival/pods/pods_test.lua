@@ -102,7 +102,7 @@ local function fake(loader) -- loader: in place of the load below.
         end,
         actors={same=alive,
             spawn=function(world,at,turn,look)
-                assert(world=='world' and look.static)
+                assert(world=='world' and look.static and turn.Pitch==turn.Pitch and turn.Roll==turn.Roll and at.Z==at.Z,'NaN')
                 local d={actor={},path='Pod'..#f.made+1,look=look.path}
                 d.mesh={fx={},shown=true,at=at,turn=turn,moves=0,
                     SetVisibility=function(m,on,all) assert(all==false); m.shown=on end,

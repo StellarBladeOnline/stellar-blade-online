@@ -60,6 +60,7 @@ local function lean(side,up,yaw)
 end
 -- A landed pod's place and turn, e s after its hit: its top swings from the line to its lean and rocks a little.
 local function stuck(pod,yaw,e)
+    e=math.min(e,60) -- Still long before. An endless e (pods.lua's open one) has no sine.
     local k=math.exp(-Fall.SETTLE*e)
     local a,b,side,up=math.rad(Fall.YAW),math.rad(Fall.PITCH),math.rad(pod.lean[1]),
         math.rad(pod.lean[2]+2.5*math.exp(-5*e)*math.sin(38*e))
@@ -70,7 +71,7 @@ local function stuck(pod,yaw,e)
         lean(math.deg(math.atan(y,x)),math.deg(math.atan(z,math.sqrt(x*x+y*y))),yaw)
 end
 -- Where and how the pod stands for good.
-function Fall.stands(pod) return stuck(pod,pod.yaw,60) end
+function Fall.stands(pod) return stuck(pod,pod.yaw,math.huge) end
 -- A pod's place and turn at the movie's second t, and whether it stands.
 function Fall.at(pod,t)
     if t>=pod.hit then
