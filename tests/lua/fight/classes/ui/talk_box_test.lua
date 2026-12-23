@@ -21,10 +21,11 @@ local function row()
     return r
 end
 local kit={shown=false,inputs={},sounds={}}
-local view
+local view,shade
 function kit.add(name,_,build)
     assert(name==Box.GROUP)
-    view=build({text=function() return txt() end,row=function() return row() end})
+    view=build({image=function(_,_,_,_,name) shade=name end,
+        text=function() return txt() end,row=function() return row() end})
 end
 function kit.view() return view end
 function kit.off() return false end
@@ -67,6 +68,7 @@ local talk=Talk.new({words=function() return W end,state=function() return 'lanc
     now=function() return t end,rand=function() return 1 end})
 local box=Box.new({kit=kit,talk=talk,words=function() return W end,now=function() return t end,
     fighting=function() return fight end,away=function() return false end})
+assert(shade=='shade_bottom','the shade behind the line')
 box.tick()
 assert(not box.is_open() and not kit.shown and #kit.inputs==0,'closed: nothing shown, no input taken')
 talk.start(); box.tick()

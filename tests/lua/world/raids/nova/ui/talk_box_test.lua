@@ -11,8 +11,9 @@ local T=W.nova.talk
 local t,fight=0,false
 local function widget() local w={v='',hover=false}
     w.set=function(a,_,state) w.v=a w.state=state end w.hovered=function() return w.hover end return w end
-local view,shown,input={rows={}},false,nil
-local kit={add=function(_,_,build) view=build({text=function() return widget() end,row=function() return widget() end})
+local view,shown,input,shade={rows={}},false,nil,nil
+local kit={add=function(_,_,build) view=build({image=function(_,_,_,_,name) shade=name end,
+        text=function() return widget() end,row=function() return widget() end})
     end,view=function() return view end,show=function(_,on) shown=on end,input=function(on) input=on end,
     sound=function() end,off=function() return false end}
 -- SB's hint parts (ui/kit/parts.lua): the live ones left to right, 'text action1 [action2]' each.
@@ -43,7 +44,7 @@ local talk=Talk.new({words=function() return W end,met=function() return false e
     random=function() return 1 end})
 local box=Box.new({kit=kit,talk=talk,words=function() return W end,now=function() return t end,
     fighting=function() return fight end,away=function() return false end})
-assert(#view.rows==2,'two rows')
+assert(#view.rows==2 and shade=='shade_bottom','two rows, the shade behind the line')
 talk.start(); box.tick()
 assert(shown and input==true and view.who.v==T.who and view.line.v==T.first[1],'open: Nova and her first line')
 assert(hints()=='Select Positive | Back Negative','over the lines: Select and Back')
