@@ -565,7 +565,7 @@ passives=require('fight.classes.passives.engine').new({off=use.off,bought=bought
         M.tell(function(w) return w.classes[word]:format(table.unpack(numbers)) end)
     end})
 passives.power('look',lights.start)
--- What the Tachyon's Counter Window does at a perfect parry or dodge.
+-- What the Tachyon's Counter Window and Surge do at a perfect parry, a perfect dodge or a kill.
 tachyon=require('fight.classes.tools.tachyon').new({
     ready=function() return rows~=nil and rows.ready()==true end,
     values=function(id)

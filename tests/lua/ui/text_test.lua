@@ -943,7 +943,7 @@ for name in pairs(CULTURES) do
             -- No two nodes of a skill of these classes have one word or one sentence.
             local words={}
             for i in ipairs((class.id=='vitalist' or class.id=='exoguard' or class.id=='descender'
-                or id=='counter_window') and nodes or {}) do
+                or class.id=='tachyon') and nodes or {}) do
                 for _,text in ipairs({page_words.word(y,id,i),page_words.does(c,id,i)}) do
                     assert(not words[text],name..'.classes.steps: '..id..' says twice: '..text)
                     words[text]=true

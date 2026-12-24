@@ -235,7 +235,8 @@ const std::set<std::pair<std::string, uint16_t>> kLive = {
     {"SBOClass_BreakerStun", life}, {"SBOClass_BreakerStunElite", life}, {"SBOClass_SentryTwo", life},
     {"SBOClass_SentryTwo", loop},   {"SBOClass_Revive", loop},         {"SBOClass_ReviveNow", value},
     {"SBOClass_PlateStun", life},   {"SBOClass_PlateStunElite", life}, {"SBOClass_DropStun", life},
-    {"SBOClass_DropStunElite", life}, {"SBOClass_CounterBalance", value}, {"SBOClass_CounterStrike", value}};
+    {"SBOClass_DropStunElite", life}, {"SBOClass_CounterBalance", value}, {"SBOClass_CounterStrike", value},
+    {"SBOClass_SurgeSpeed", life}};
 
 std::map<std::string, Fields> build() {
   std::map<std::string, Fields> rows;
@@ -296,7 +297,7 @@ int main() {
   // IDs and names: 11 filters, then the 80 effects of the skills and the node steps in ID order, then the Burst skills'
   // 11 rows, then the only CharacterTable row, then Field dressing's two effects, then Long Shot's drone shot, then the
   // passives' 17 effects, then the rows of the starter classes' skills. Every one unique and every patch of one row.
-  assert(kClassesRows == 219 && !std::strcmp(kClasses.word, "classes"));
+  assert(kClassesRows == 221 && !std::strcmp(kClasses.word, "classes"));
   const struct {
     Table table;
     const char *name;
@@ -366,7 +367,8 @@ int main() {
                {Table::effect, "MomentumNext", 9101464}, {Table::effect, "MomentumTwo", 9101465},
                {Table::effect, "AfterStrike", 9101508}, {Table::effect, "CounterBalance", 9101511},
                {Table::effect, "CounterStrike", 9101512}, {Table::result, "ParryResult", 9102240},
-               {Table::result, "DodgeResult", 9102241}, {Table::step, "CounterCast", 9102160}};
+               {Table::result, "DodgeResult", 9102241}, {Table::step, "CounterCast", 9102160},
+               {Table::effect, "SurgeSpeed", 9101513}, {Table::step, "SurgeCast", 9102161}};
   constexpr size_t kTools = 91; // The rows before them.
   assert(sizeof rest / sizeof rest[0] == kClassesRows - kTools);
   size_t filters = 0, patches = 0;
@@ -477,7 +479,8 @@ int main() {
     if (flags.count(bare))
       assert(own == kept(flags));
     else
-      assert(own.empty() || own == "SBOClass_Brace" || own == "SBOClass_Cover" || own == "SBOClass_Stasis");
+      assert(own.empty() || own == "SBOClass_Brace" || own == "SBOClass_Cover" || own == "SBOClass_Stasis" ||
+             own == "SBOClass_SurgeSpeed");
     if (shows.count(bare))
       assert(effect == kept(shows));
     else
@@ -875,7 +878,8 @@ int main() {
                {"ShockwaveCast", "CH_P_EVE_01/Skill/P_Eve_Sword_Beta_ChargeSlash1"},
                {"RicochetCast", "CH_P_EVE_01/Skill/P_Eve_Sword_Beta_ChargeSlash1_Charge"},
                {"FrenzyCast", "Test/T_Eve_Sword_Normal_TestBuff", "", 0.7f, "SBOClass_FrenzyRise"},
-               {"CounterCast", "CH_P_EVE_01/Skill/P_Eve_Tachy_Skill_ParrySlash1_Parry"}};
+               {"CounterCast", "CH_P_EVE_01/Skill/P_Eve_Tachy_Skill_ParrySlash1_Parry"},
+               {"SurgeCast", "Test/T_Eve_Sword_Normal_TestBuff"}};
   for (const auto &c : casts) {
     assert(std::string(c.show).find("_Burst_") == std::string::npos);
     Fields want = row("BurstCast");
@@ -1086,6 +1090,13 @@ int main() {
   assert(two.size() == both.size());
   for (const auto &[at, v] : both)
     assert(num(two, Field(at)) == v.f && text(two, Field(at)) == v.s);
+  // Surge: its attack speed beside it is the game's own row under a flag of ours, 0 before its node. Asked again both
+  // replace the ones that run. It has the light of the fusion form.
+  const Fields &surge_speed = row("SurgeSpeed");
+  assert(num(surge_speed, stat_type) == 36 && num(surge_speed, calc) == 8 && num(surge_speed, value) == 0 &&
+         num(surge_speed, restore) == 1 && num(surge_speed, overlap) == 1 && num(surge_speed, life) == 10 &&
+         text(surge_speed, flag) == "SBOClass_SurgeSpeed" && num(row("Surge"), overlap) == 1 &&
+         text(row("Surge"), show) == "CH_P_EVE_01/Skill/P_Eve_FusionMode_FX");
   // Counter Window: asked again it replaces the one that runs. Its parry has all that EVE's own gives her and what it
   // takes from the attacker, then our balance and our strike. Its dodge takes the same balance and gives nothing.
   assert(num(row("Counter"), overlap) == 1 && num(row("Counter"), life) == 8 && num(row("Counter"), stat_type) == 119);

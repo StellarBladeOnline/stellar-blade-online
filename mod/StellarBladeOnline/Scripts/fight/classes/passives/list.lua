@@ -149,6 +149,8 @@ List.PASSIVES={
     end},
     -- Counter Window (tools/tachyon.lua): what a perfect parry or dodge does while it runs.
     counter_window={on={'parry','dodge'},run=function(x,name) x.p.tachyon(x.id,name) end},
+    -- Surge (tools/tachyon.lua): a kill or a perfect parry makes it longer.
+    surge={on={'kill','parry'},run=function(x,name) x.p.tachyon(x.id,name) end},
     -- An elite or a boss sends elite beside kill, so its heal comes on top.
     blood_rush={on={'kill','elite'},run=function(x,name)
         x.p.look(x.id)

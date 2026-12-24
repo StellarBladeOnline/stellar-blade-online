@@ -163,7 +163,11 @@ List.LOOKS={
         }},
     surge={move={clip=clip('P_Eve_Sword_Beta_ChargeSlash_Charging'),seconds=1},
         glow={at=0.3,material=fx('Char/PC/Common/ExMode/MI_A_ObjDecal_TachyModeSkill')},
-        lights={light(0.3,BOLTS,BODY,GOLD,1.2),light(0.5,CLOTH,BODY,GOLD,1.5)}},
+        lights={light(0.3,BOLTS,BODY,GOLD,1.2),light(0.5,CLOTH,BODY,GOLD,1.5)},
+        rows={
+            SBOClass_SurgeCast={show='move',fields={ShowPath={'Test/T_Eve_Sword_Normal_TestBuff'}}},
+            SBOClass_Surge={show='glow',fields={ActiveShowPath={'CH_P_EVE_01/Skill/P_Eve_FusionMode_FX'}}},
+        }},
     blink_strike={}, -- The game's own show: CH_P_EVE_01/Skill/P_Eve_Tachy_Normal_DashAttackCombo1.
     afterimage={move={clip='/Game/DLC_2/Art/Character/Monster/CH_M_NA_961/Animation/M_Scarlet_CounterMove',seconds=1},
         glow={at=0.15},

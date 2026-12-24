@@ -87,7 +87,8 @@ local WANT={
     long_shot={'600 10 40 1 hit=7 after=1 reach=40','600 8 60 2 hit=9.81 after=0.4 reach=60'},
     counter_window={'300 15 nil 1 time=8 longer=0.1 balance=1 strike=0',
         '300 13 nil 1 time=12.98 longer=0.14 balance=2 strike=1.5 dodge=true extend=true'},
-    surge={'600 20 nil 1 time=10 attack=0.15 heal=1.5 shield=0','600 17 nil 1 time=13 attack=0.25 heal=2 shield=40'},
+    surge={'600 20 nil 1 time=10 attack=0.15 heal=1.5 shield=0 speed=0',
+        '600 17 nil 1 time=13 attack=0.25 heal=2 shield=40 speed=15 extend=true'},
     stasis={'500 15 15 1 normal=4/3/2 elite=2.5/1.9/1.3 boss=1.5/1.1/0.8 beta=0',
         '500 12 15 2 normal=4.72/4.72/3.54 elite=2.95/2.95/2.242 boss=1.77/1.77/1.298 beta=100'},
     shield_breaker={'500 10 6 1 breaks=35 boss=20 stun=0.1 elite=0.1 shield=0 reach=6',
@@ -269,7 +270,7 @@ for _,id in ipairs(IDS) do
     for _,n in ipairs(Nodes[id].nodes) do if not n.to and n.sold~=0 then fillers=fillers+1 end end
     assert(fillers<=2 and (fillers==0)==(Nodes[id].more==nil),id)
 end
-assert(steps==1684 and sum==3365000,steps..' steps, '..sum..' XP')
+assert(steps==1694 and sum==3440000,steps..' steps, '..sum..' XP')
 -- The less damage of one class's skills together, at their highest. passives/list.lua's CUTS has each of them. Purge and
 -- Revive cut 70 % together, Brace, Challenge and Counter Plate 115 %, 130 % with Iron stance: passives/engine.lua takes
 -- back what is over 60 (its test).

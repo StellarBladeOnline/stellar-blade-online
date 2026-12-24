@@ -1,13 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- fight/classes/tools/tachyon.lua: what the Tachyon's Counter Window does when EVE parries or dodges while it runs.
--- Two parts, on the game thread:
--- * The hit result of the game's perfect parry step, and with node 4 of its perfect dodge steps, is ours while the skill
---   runs (SkillActiveStepTable, SkillResultAlias, an FName at +0xcc on build 26123051). FUN_141bffc30 starts that step
---   and applies its result to exactly the attacker, so our rows need no range and no target.
--- * The mastery asks the running row again with the seconds left and one more. Its Overlap is Change, so the new one
---   takes the place of the old one.
+-- fight/classes/tools/tachyon.lua: what the Tachyon's Counter Window and Surge do when EVE parries, dodges or
+-- kills while they run. Two parts, on the game thread:
+-- * The hit result of the game's perfect parry step, and with node 4 of its perfect dodge steps, is ours while Counter
+--   Window runs (SkillActiveStepTable, SkillResultAlias, an FName at +0xcc on build 26123051). FUN_141bffc30 starts
+--   that step and applies its result to exactly the attacker, so our rows need no range and no target.
+-- * The mastery of each asks its running rows again with the seconds left and one more. Their Overlap is Change, so the
+--   new ones take the place of the old ones.
 -- The shipped names are constants, so a Lua reload can put back what the last load wrote. No row is kept.
 local Live=require('fight.classes.rows.live')
 local Tachyon={
@@ -16,7 +16,7 @@ local Tachyon={
     SEEN=1,              -- Seconds after a start in which the status need not show the row yet.
     BALANCE=6,WINDOW=10, -- The balance our rows may take in so many seconds.
 }
-local COUNTER=9101061
+local COUNTER,SURGE,SPEED=9101061,9101062,9101513
 -- The steps by what the player did: {step, its result as shipped}. Tachy Mode's parry takes no balance in the game. It
 -- stays so. Her fusion form dodges with steps of its own.
 local STEPS={
@@ -27,7 +27,8 @@ local STEPS={
 }
 local OURS={parry='SBOClass_ParryResult',dodge='SBOClass_DodgeResult'}
 -- By skill: the rows its mastery asks again, with the name of each. The first one is on EVE while the skill runs.
-local RUNS={counter_window={{COUNTER,'SBOClass_Counter'}}}
+local RUNS={counter_window={{COUNTER,'SBOClass_Counter'}},
+    surge={{SURGE,'SBOClass_Surge'},{SPEED,'SBOClass_SurgeSpeed'}}}
 -- o: ready() whether our rows are in; values(id) the numbers of a skill the class may use now, nil else; runs(id) the
 -- seconds its effect still runs; longer(id, by, most) (cooldown.lua's) adds to them, the seconds left then or nil;
 -- shown(row) whether the status shows the row on EVE; ask(row) one row put on her, raises when the game does not take
@@ -97,7 +98,7 @@ function Tachyon.new(o)
         if due then checked=t end
         aim(due)
     end
-    -- An event of an active (passives/list.lua): name parry or dodge.
+    -- An event of an active (passives/list.lua): name parry, dodge or kill.
     function self.event(id,name)
         local v=o.values(id)
         if id=='counter_window' and pointed[name] then

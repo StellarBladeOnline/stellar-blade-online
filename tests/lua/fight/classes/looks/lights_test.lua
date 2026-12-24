@@ -121,7 +121,7 @@ check(frames(0.3),'0.25 NS_A_LightningForce on FX_WeaponFX_Begin of EVE\n0.25 Co
 frames(3); start('second_wind'); assert(frames(2)~='','again once it is over')
 -- No lights: the game's own show, a move with no row yet, a skill of another class, no skill
 looks=0
-for _,id in ipairs({'blink_strike','surge','scanner','nothing'}) do start(id); assert(frames(1)=='',id) end
+for _,id in ipairs({'blink_strike','afterimage','scanner','nothing'}) do start(id); assert(frames(1)=='',id) end
 assert(looks==0)
 -- A pause holds what waits and what shines
 start('purge'); frames(0.1); paused=true; assert(frames(5)==''); paused=false

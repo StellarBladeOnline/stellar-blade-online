@@ -403,5 +403,8 @@ L.ROWS={
     row('SkillResultTable','DodgeResult',9102241,{{'ResultTargetCommonEffect','s',
         '[{"Alias":"P_Eve_SkillTree_JustParry_StaminaDamage", "CalculationValue":-1}]'}}),
     step('CounterCast',9102160,{}),
+    -- Surge: its attack speed, its cast.
+    effect('SurgeSpeed',9101513,{{'Flag','n','SBOClass_SurgeSpeed'}}),
+    step('SurgeCast',9102161,{}),
 }
 return L

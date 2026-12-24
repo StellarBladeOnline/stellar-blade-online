@@ -29,7 +29,7 @@ for s in pairs(results) do
             results[s]=v.text
         end})
 end
-local effects={SBOClass_Counter={LifeTime=0}}
+local effects={SBOClass_Counter={LifeTime=0},SBOClass_Surge={LifeTime=0},SBOClass_SurgeSpeed={LifeTime=0}}
 function StaticFindObject(path)
     local rows=assert(({['/Game/Local/Data/SkillActiveStepTable.SkillActiveStepTable']=steps,
         ['/Game/Local/Data/EffectTable.EffectTable']=effects})[path],path)
@@ -48,10 +48,11 @@ local function new()
 end
 local t=new()
 local function pass(n) for _=1,n or 1 do now=now+0.25; cooldown.tick(); t.tick() end end
+local ROWS={counter_window={'SBOClass_Counter'},surge={'SBOClass_Surge','SBOClass_SurgeSpeed'}}
 local function start(id)
     local v=Steps.values(id,bought)
     cooldown.start(id,v.cooldown,v.time)
-    for _,r in ipairs({'SBOClass_Counter'}) do effects[r].LifeTime=v.time end
+    for _,r in ipairs(ROWS[id]) do effects[r].LifeTime=v.time end
 end
 local function are(parry,dodge)
     assert(results[PARRY]==(parry and 'SBOClass_ParryResult' or PARRY),results[PARRY])
@@ -110,4 +111,19 @@ start('counter_window'); shown[9101061]=true; pass(20)
 assert(results[PARRY]=='Other_Result' and results[DODGES[1]]=='SBOClass_DodgeResult' and #logs==1,logs[2])
 assert(logs[1]:find('step '..PARRY..' not changed: ',1,true) and logs[1]:find('another mod changed it',1,true),logs[1])
 t.stop(); assert(results[PARRY]=='Other_Result' and results[DODGES[1]]=='None' and #logs==1)
+-- Surge: nothing below ten steps of its mastery. Then a kill and a perfect parry add a second to both rows, 20 s in all.
+-- It leaves the steps alone
+results[PARRY]=PARRY; shown={}; pass(90); cooldown.reset(); asked,writes={},0
+bought={10,10,10,10,10,9}; start('surge'); shown[9101062]=true; pass()
+t.event('surge','kill'); assert(#asked==0); shown={}; pass(90); cooldown.reset()
+bought={10,10,10,10,10,10}; time=Steps.values('surge',bought).time
+start('surge'); shown[9101062]=true; pass(); t.event('surge','kill')
+assert(table.concat(asked,' ')=='9101062 9101513',table.concat(asked,' '))
+local want=time-0.25+1
+assert(math.abs(effects.SBOClass_Surge.LifeTime-want)<1e-4 and math.abs(effects.SBOClass_SurgeSpeed.LifeTime-want)<1e-4)
+t.event('surge','parry'); assert(#asked==4)
+for _=1,20 do t.event('surge','kill') end
+assert(#asked==2*math.ceil(20-time),#asked); are(false,false); assert(writes==0)
+shown={}; pass(4); asked={}; t.event('surge','kill'); assert(#asked==0); pass(90)
+assert(math.abs(effects.SBOClass_Surge.LifeTime-time)<1e-4 and math.abs(effects.SBOClass_SurgeSpeed.LifeTime-time)<1e-4)
 print('classes tachyon_test ok')

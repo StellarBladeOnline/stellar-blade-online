@@ -288,6 +288,12 @@ now=now+9; e.event('parry'); pass(0,'9101306'); stop(9,'9101316 9101316 9101316'
 List.PASSIVES.t_just=nil
 Skills.PASSIVE.tachyon={'t_all'}
 Nodes.t_all={passive=true,cooldown=60,numbers={},nodes={{},{},{}}}
+-- The shipped one of Surge hands a kill and a perfect parry to tools/tachyon.lua
+local handed={}
+for _,name in ipairs(List.PASSIVES.surge.on) do
+    List.PASSIVES.surge.run({id='surge',p={tachyon=function(id,what) handed[#handed+1]=id..' '..what end}},name)
+end
+assert(table.concat(handed,', ')=='surge kill, surge parry')
 List.PASSIVES.surge={on={'kill'},run=function(x,name) ran[#ran+1]=x.id..' '..name..' '..x.v.heal end}
 start('tachyon'); ran={}; pass(1); e.event('kill'); assert(#ran==0,'closed')
 g.steps.surge={0,0,0}; pass(1,'9101300'); e.event('kill')
