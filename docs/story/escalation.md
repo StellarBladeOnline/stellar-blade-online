@@ -279,10 +279,11 @@ through online.entry's `entry_api`).
   server did not credit stays where she is.
 - **Home from an ending.** The game would go to its title after its ending screen. On the Online save it waits there
   instead ([The hold](replay.md#the-hold-after-an-ending)). She goes home at the first quiet moment, without the 10
-  seconds. Only an open menu, a warp and a Survival Protocol run hold her there. When no way home began within 40 s, she
-  goes all the same, with no notice and no result: the server did not take the done, she has no open run or it was not
+  seconds. Only an open SBO menu, a menu of the game in a Coop session, a warp and a Survival Protocol run hold her
+  there. When no way home began within 40 s, she goes all the same, with no notice and no result: the server did not take the done, she has no open run or it was not
   her run's ending. Her run stays open and a kept win is posted from SBO Xion. A credited member waits 40 s at most for
-  the host. A member who is not credited yet goes after 40 s too. Her credit then shows its notice only. The trip needs an
+  the host. A member who is not credited yet goes after 40 s too. Her credit then shows its notice only. She may start a
+  mission of her own before it. The trip needs an
   answer of the SBO server. With none in 75 s the game goes to its title.
 - **The result.** The mod keeps the result of the mission she goes home from, for the results page of story.adam. A
   host's comes from the done answer, a member's from the record. The missions newly open and a raised tier show against

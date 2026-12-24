@@ -115,7 +115,7 @@ local sp_party,sp_world=view(M,'sp_party'),view(M,'sp_world')
 -- Whether nothing holds her where she is, for the way home: true, or false and what does. A scene and EVE down are
 -- fight.classes' copy of main/ui.lua's cutscene read. M.hud_shown: a world is loaded and neither photo mode is on.
 -- After an ending (story.replay's held()) the last film stays paused for ever. Only the save, a Survival Protocol run,
--- a warp and an open menu hold her then.
+-- a warp, an open SBO menu and, in a Coop session, a menu of SB's (menu_held) hold her then.
 local Player=require('core.player')
 local NEAR=3000 -- cm: an engaged enemy that near is a fight (the SBO menu's, main/ui.lua).
 local function held() return replay('held')==true end
