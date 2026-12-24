@@ -541,23 +541,6 @@ do
     go(31004) assert(pending() and pending().verb=='GET','read before POST s')
     answer(200,with({joined=jc}))
     go(31006) go(31016) assert(way.asks==1)
-    -- The host's session over: she waits for nobody.
-    joined(32000,true)
-    go(32030) answer(200,with({joined=jc}))
-    go(32032) go(32044) assert(way.asks==0)
-    mid.session=nil
-    go(32046) assert(way.asks==1)
-    -- No credit, or she never was in the mission: she stays where she is.
-    joined(33000,true)
-    go(33030) jo.open=false answer(200,with({joined=jo})) jo.open=true
-    way.heard={LINE}
-    go(33032) go(33050) assert(way.asks==0 and homes(11)==0)
-    joined(34000,false)
-    go(34030) answer(200,with({joined=jc}))
-    way.heard={LINE}
-    go(34032) go(34050) assert(way.asks==0 and homes(11)==0)
-    assert(x.result()==nil and told[#told]==W.adam.page.mid.credited:format(11,W.difficulty[2],800))
-
     -- in_play: she stays in the host's mission after her part in it, so her own open run is not the one in play until
     -- she resumes it, plays from the title or starts one.
     local function leaves(t)
@@ -578,6 +561,22 @@ do
     joined(39000,false)
     mid.session=nil go(39006)
     assert(x.member()==nil and x.in_play().run==RUN,'she never was in the host\'s mission')
+    -- The host's session over: she waits for nobody.
+    joined(32000,true)
+    go(32030) answer(200,with({joined=jc}))
+    go(32032) go(32044) assert(way.asks==0)
+    mid.session=nil
+    go(32046) assert(way.asks==1)
+    -- No credit, or she never was in the mission: she stays where she is.
+    joined(33000,true)
+    go(33030) jo.open=false answer(200,with({joined=jo})) jo.open=true
+    way.heard={LINE}
+    go(33032) go(33050) assert(way.asks==0 and homes(11)==0)
+    joined(34000,false)
+    go(34030) answer(200,with({joined=jc}))
+    way.heard={LINE}
+    go(34032) go(34050) assert(way.asks==0 and homes(11)==0)
+    assert(x.result()==nil and told[#told]==W.adam.page.mid.credited:format(11,W.difficulty[2],800))
 
     -- The result of the mission, for the results page.
     local DONE=W.adam.page.server.done
