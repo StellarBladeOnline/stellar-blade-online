@@ -187,4 +187,9 @@ return {
     executioner={passive=true,numbers={deals={20,'ExecutionerMark.CalculationValue',factor=-1},
             under={30,'ExecutionerMark.ConditionActive_ActorStatCheckValue1'}},
         nodes={{to={deals=25}},{to={under=40}},{to={deals=40}}}},
+    -- two: it counts for two hits.
+    momentum={passive=true,more='bonus',
+        numbers={bonus={0.5,'Momentum.CalculationValue','MomentumTwo.CalculationValue'},
+            time={10,'Momentum.LifeTime','MomentumTwo.LifeTime'}},
+        nodes={{to={bonus=0.65}},{last={two=true}},{to={bonus=1}}}},
 }

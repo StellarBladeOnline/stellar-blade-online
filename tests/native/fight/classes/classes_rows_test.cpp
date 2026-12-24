@@ -286,7 +286,7 @@ int main() {
   // IDs and names: 11 filters, then the 80 effects of the skills and the node steps in ID order, then the Burst skills'
   // 11 rows, then the only CharacterTable row, then Field dressing's two effects, then Long Shot's drone shot, then the
   // passives' 17 effects, then the rows of the starter classes' skills. Every one unique and every patch of one row.
-  assert(kClassesRows == 209 && !std::strcmp(kClasses.word, "classes"));
+  assert(kClassesRows == 213 && !std::strcmp(kClasses.word, "classes"));
   const struct {
     Table table;
     const char *name;
@@ -351,7 +351,9 @@ int main() {
                {Table::effect, "FrenzyHit", 9101456},  {Table::effect, "FrenzyEnd", 9101457},
                {Table::effect, "Frenzy", 9101458},     {Table::effect, "FrenzyMore", 9101459},
                {Table::step, "FrenzyCast", 9102152},   {Table::step, "FrenzyRise", 9102156},
-               {Table::effect, "ExecutionerMark", 9101460}, {Table::effect, "Executioner", 9101461}};
+               {Table::effect, "ExecutionerMark", 9101460}, {Table::effect, "Executioner", 9101461},
+               {Table::effect, "MomentumSpent", 9101462}, {Table::effect, "Momentum", 9101463},
+               {Table::effect, "MomentumNext", 9101464}, {Table::effect, "MomentumTwo", 9101465}};
   constexpr size_t kTools = 91; // The rows before them.
   assert(sizeof rest / sizeof rest[0] == kClassesRows - kTools);
   size_t filters = 0, patches = 0;
@@ -382,7 +384,7 @@ int main() {
                                             "Item_P_GrenadeAreaKnockBack"},
                               filters_ok = {"Self"};
   // Those that wait, those that end early, EVE's damage reduction by Flag (the rows of one Flag never run together).
-  const std::map<std::string, float> waits = {
+  const std::map<std::string, float> waits = {{"MomentumSpent", 0.1f}, {"MomentumNext", 0.1f},
       {"ShieldFill", 0.1f}, {"LongShot", 1}, {"LongShotLock", 1}, {"DroneShot", 1}, {"DroneShotLock", 1},
       {"AfterGlow", 5},
       {"PulseShield", 0.1f}, {"StrikeShield", 0.1f}, {"FieldShield", 0.1f}, {"BraceShield", 0.1f},
@@ -407,7 +409,9 @@ int main() {
                  {"RiposteEnd", "SBOClass_Riposte"}, {"PlateStun", "BlockIntgerForAction"},
                  {"PlateStunElite", "BlockIntgerForAction"}, {"ShockStun", "BlockIntgerForAction"},
                  {"ShockStunElite", "BlockIntgerForAction"}, {"DropStun", "BlockIntgerForAction"},
-                 {"DropStunElite", "BlockIntgerForAction"}, {"FrenzyEnd", "SBOClass_FrenzyStack"}},
+                 {"DropStunElite", "BlockIntgerForAction"}, {"FrenzyEnd", "SBOClass_FrenzyStack"},
+                 {"MomentumSpent", "SBOClass_Momentum"}, {"MomentumNext", "SBOClass_MomentumTwo"},
+                 {"MomentumTwo", "SBOClass_Momentum"}},
       flags = {{"FieldCover", "SBOClass_FieldCover"}, {"Field", "Summon"}, {"SecondWind", "SBOClass_Passive"},
                {"OnKill", "SBOClass_Passive"}, {"OnHit", "SBOClass_Passive"}, {"OnHurt", "SBOClass_Passive"},
                {"Guard", "SBOClass_Guard"}, {"Power", "SBOClass_Power"}, {"PowerGun", "SBOClass_PowerGun"},
@@ -418,7 +422,8 @@ int main() {
                {"HealUp", "SBOClass_HealUp"}, {"Riposte", "SBOClass_Riposte"},
                {"FrenzyStack", "SBOClass_FrenzyStack"}, {"Frenzy", "SBOClass_Frenzy"},
                {"FrenzyMore", "SBOClass_Frenzy"}, {"ExecutionerMark", "SBOClass_Marked"},
-               {"Executioner", "SBOClass_Passive"}},
+               {"Executioner", "SBOClass_Passive"}, {"Momentum", "SBOClass_Momentum"},
+               {"MomentumTwo", "SBOClass_MomentumTwo"}},
       shows = {{"FieldSetup", "Item/P_Item_Heal_Setup"}, {"FieldArea", "Item/P_Item_Heal_Idle"},
                {"FieldHeal", "Item/P_Item_Heal_Effect"}, {"PurgeHeal", "Item/P_Item_Heal_Effect"},
                {"ReviveHeal", "Item/P_Item_Heal_Effect"}, {"ReviveNow", "Item/P_Item_Heal_Effect"}};
@@ -1048,6 +1053,23 @@ int main() {
                                 "FinalHPDamageReduceRate100_Skill", "FinalHPDamageReduceRate100_Step",
                                 "FinalHPDamageReduceRate100_Infinite", "M_Crawler_DamageReduceHP",
                                 "M_Tachy_DamageReduceHP"}));
+  // Momentum: EVE's attack is up for 10 s until a hit of hers, 0.1 s after it. The row for two hits ends in the one for
+  // the last. Neither runs beside the other.
+  const Fields &momentum = row("Momentum"), &spent_row = row("MomentumSpent"), &two = row("MomentumTwo"),
+               &next_row = row("MomentumNext");
+  assert(num(momentum, stat_type) == 28 && num(momentum, calc) == 0 && near(num(momentum, value), 0.5f) &&
+         num(momentum, life) == 10 && num(momentum, overlap) == 1 && text(momentum, filter) == "Self" &&
+         num(momentum, chain_type) == 1 && text(momentum, hit_chain) == "SBOClass_MomentumSpent" &&
+         text(momentum, target_chain).empty());
+  assert(text(spent_row, dispel) == text(momentum, flag) && text(spent_row, children).empty() &&
+         near(num(spent_row, delay), 0.1f) && num(spent_row, overlap) == 2 && text(spent_row, filter) == "Self");
+  assert(text(next_row, dispel) == text(two, flag) && text(next_row, children) == "SBOClass_Momentum" &&
+         near(num(next_row, delay), 0.1f) && num(next_row, overlap) == 2);
+  Fields both = momentum;
+  both[flag] = "SBOClass_MomentumTwo", both[dispel] = "SBOClass_Momentum", both[hit_chain] = "SBOClass_MomentumNext";
+  assert(two.size() == both.size());
+  for (const auto &[at, v] : both)
+    assert(num(two, Field(at)) == v.f && text(two, Field(at)) == v.s);
   // Counter Plate: a cut on EVE that a hit on her ends, 0.1 s later so that this hit still finds it. It has none of the
   // other cuts' flags and cuts nothing before its node.
   const Fields &riposte = row("Riposte"), &riposte_end = row("RiposteEnd");

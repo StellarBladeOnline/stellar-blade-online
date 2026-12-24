@@ -525,6 +525,13 @@ lit={}
 start('descender',{executioner={0,0,0}}); pass(1,'9101300 9101461'); e.event('boss_share'); assert(#lit==0)
 e.event('kill'); pass(0); assert(#lit==1 and lit[1]=='executioner'); lit={}
 
+-- Momentum: a perfect parry or dodge asks its row, once a second. The row for two hits comes with the tenth step of
+-- node 2 alone
+start('descender',{momentum={0,0,0}}); pass(1); e.event('parry'); pass(0,'9101463')
+assert(#lit==1 and lit[1]=='momentum'); e.event('dodge'); pass(0); pass(1); e.event('dodge'); pass(0,'9101463')
+g.steps.momentum={0,9,0}; pass(1); e.event('parry'); pass(0,'9101463')
+g.steps.momentum={0,10,0}; pass(1); e.event('parry'); pass(0,'9101465'); lit={}
+
 -- sbo class events on: the holders of every trigger with no passive that needs them. Not with a friend linked
 start('exoguard'); pass(1); e.events(true); pass(1,'9101300 9101302 9101304'); g.linked=true; pass(1,'9101316')
 g.linked=nil; pass(1,'9101300 9101302 9101304'); e.events(false); pass(1,'9101316')

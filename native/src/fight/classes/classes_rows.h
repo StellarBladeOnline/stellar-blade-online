@@ -201,6 +201,12 @@
 //   and a Descender on one enemy the last one counts and they never add up. No class has both. A mark works only in the
 //   game that runs the enemy.
 //
+// Momentum's rows. Lua asks Momentum at a perfect parry or dodge, MomentumTwo once node 2 has all its steps.
+// - Momentum raises EVE's attack for 10 s. A hit of hers starts MomentumSpent, which ends it 0.1 s later. So one swing
+//   that reaches several enemies is stronger for each of them.
+// - MomentumTwo ends in MomentumNext instead, which starts Momentum for the second hit. It ends a Momentum that still
+//   runs, so the two never add up.
+//
 // The looks. fight/classes/looks/shows.lua writes the show of a move into ShowPath (+0x160) of a cast and the show of a
 // glow into ActiveShowPath (+0x250) of an effect (fight/classes/looks/list.lua). Here such a field has the show of the
 // game that stands there until ours is made. rows/list.lua does not check it.
@@ -1055,6 +1061,26 @@ constexpr Patch kClassesPatches[] = {
     // SBOClass_Executioner
     {0x418, Kind::names, 0, ""},                         // ConditionChainSelfEffectAliasArray
     {0x428, Kind::names, 0, "SBOClass_ExecutionerMark"}, // ConditionChainTargetEffectAliasArray
+    // Momentum's rows.
+    // SBOClass_MomentumSpent
+    {0x020, Kind::names, 0, "SBOClass_Momentum"}, // DispelFlagsArray
+    {0x193, Kind::u8, 2, nullptr},                // Overlap
+    {0x1a0, Kind::f32, 0.1f, nullptr},            // StartDelayTime
+    // SBOClass_Momentum
+    {0x014, Kind::name, 0, "SBOClass_Momentum"},       // Flag
+    {0x174, Kind::f32, 0.5f, nullptr},                 // CalculationValue
+    {0x193, Kind::u8, 1, nullptr},                     // Overlap
+    {0x198, Kind::u8, 2, nullptr},                     // LifeType
+    {0x19c, Kind::f32, 10.0f, nullptr},                // LifeTime
+    {0x414, Kind::u8, 1, nullptr},                     // ConditionChainType
+    {0x418, Kind::names, 0, "SBOClass_MomentumSpent"}, // ConditionChainSelfEffectAliasArray
+    // SBOClass_MomentumNext
+    {0x020, Kind::names, 0, "SBOClass_MomentumTwo"}, // DispelFlagsArray
+    {0x1c0, Kind::names, 0, "SBOClass_Momentum"},    // ActiveTargetEffectAliasArray
+    // SBOClass_MomentumTwo
+    {0x014, Kind::name, 0, "SBOClass_MomentumTwo"},   // Flag
+    {0x020, Kind::names, 0, "SBOClass_Momentum"},     // DispelFlagsArray
+    {0x418, Kind::names, 0, "SBOClass_MomentumNext"}, // ConditionChainSelfEffectAliasArray
 };
 constexpr Row kClassesRecipe[] = {
     {Table::filter, "SBOClass_Area600", "Item_P_GrenadeArea_Target", 9101901u, 0, 1},
@@ -1266,6 +1292,10 @@ constexpr Row kClassesRecipe[] = {
     {Table::step, "SBOClass_FrenzyRise", "SBOClass_BurstFinish", 9102156u, 465, 1},
     {Table::effect, "SBOClass_ExecutionerMark", "SBOClass_Mark", 9101460u, 466, 8},
     {Table::effect, "SBOClass_Executioner", "SBOClass_OnHit", 9101461u, 474, 2},
+    {Table::effect, "SBOClass_MomentumSpent", "T_Buff_Dispel", 9101462u, 476, 3},
+    {Table::effect, "SBOClass_Momentum", "StoryEffect_IncreaseDamage1", 9101463u, 479, 7},
+    {Table::effect, "SBOClass_MomentumNext", "SBOClass_MomentumSpent", 9101464u, 486, 2},
+    {Table::effect, "SBOClass_MomentumTwo", "SBOClass_Momentum", 9101465u, 488, 3},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

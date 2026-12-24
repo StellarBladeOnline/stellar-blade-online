@@ -152,6 +152,7 @@ List.LOOKS={
         }},
     chain_reaction={lights={light(0,BOLTS,BODY,RED,0.8)}},
     executioner={lights={light(0,RADIAL,FEET,RED,1,CUSTOM)}},
+    momentum={lights={light(0.25,BOLTS,BLADE,RED,0.5)}}, -- After SB's own flash of a perfect parry.
     -- Tachyon
     counter_window={move={clip=clip('P_Eve_Tachy_Skill_ParrySlash1_Parry'),seconds=1},glow={at=0.15},
         lights={light(0.2,BOLTS,BLADE,GOLD,1)}},

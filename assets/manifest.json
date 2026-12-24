@@ -889,6 +889,11 @@
     "size": 11540,
     "version": "2026.12.22"
   },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/variants/momentum.png": {
+    "sha256": "3523942b1501a3287cffd386a72aac78e9f311d0dd718860a1c469af6d162f18",
+    "size": 11213,
+    "version": "2026.12.24"
+  },
   "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/variants/purge.png": {
     "sha256": "98178daeaa5f70cc5d9b26dda1d4f8549fdadbec737cbae0f27f1861b9c07899",
     "size": 10624,

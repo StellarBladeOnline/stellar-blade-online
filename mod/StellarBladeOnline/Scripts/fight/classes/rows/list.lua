@@ -382,5 +382,14 @@ L.ROWS={
         {'LifeTime','f',0.5},{'ActorState1','e',0}}),
     effect('Executioner',9101461,{{'ConditionChainSelfEffectAliasArray','N',''},
         {'ConditionChainTargetEffectAliasArray','N','SBOClass_ExecutionerMark'}}),
+    -- Momentum: its end at a hit, the skill, the end of the first of two hits, the skill for two hits.
+    effect('MomentumSpent',9101462,{{'DispelFlagsArray','N','SBOClass_Momentum'},{'Overlap','e',2},
+        {'StartDelayTime','f',0.1}}),
+    effect('Momentum',9101463,{{'Flag','n','SBOClass_Momentum'},{'Overlap','e',1},{'LifeType','e',2},
+        {'ConditionChainType','e',1},{'ConditionChainSelfEffectAliasArray','N','SBOClass_MomentumSpent'}}),
+    effect('MomentumNext',9101464,{{'DispelFlagsArray','N','SBOClass_MomentumTwo'},
+        {'ActiveTargetEffectAliasArray','N','SBOClass_Momentum'}}),
+    effect('MomentumTwo',9101465,{{'Flag','n','SBOClass_MomentumTwo'},{'DispelFlagsArray','N','SBOClass_Momentum'},
+        {'ConditionChainSelfEffectAliasArray','N','SBOClass_MomentumNext'}}),
 }
 return L
