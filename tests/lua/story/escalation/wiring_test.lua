@@ -6,7 +6,8 @@
 -- and of missions=, its file, a v1 file, tier 1 with world tiers off, a write that stopped beside it, a replay save, a
 -- new game with an old file kept, Online, the player's own save and sbo off. The notices name each tier. The way home:
 -- what holds her where she is (never quiet on a coop save, in a Survival Protocol run, in a scene, a load, a menu, a
--- fight, photo mode or while she is down), online.entry's entry_home and the mode line between host and members.
+-- fight, photo mode or while she is down), online.entry's entry_home and the mode line between host and members. The
+-- result of a mission: given in Online only until it was seen; story.adam's shows_results() asked.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')
 local M
@@ -162,6 +163,25 @@ do
     assert(E.tier()==3 and E.top()==3 and E.state()=='open' and E.done_at(5,2)==true and E.done_at(5,3)==false)
     assert(E.open(2)==true and E.open(3)==false and E.missions()==nil and E.framing()==false)
     assert(E.start(1,3,function() end)==true and calls[2].path=='/v1/me/missions/start')
+    -- The result of a mission: the record's here, nothing off Online.
+    local entry_home=M.entry_home
+    M.entry_home={plays=function() return 1 end}
+    calls[2].done(201,{run='00000000000000aa',mission=1,tier=3})
+    for _,r in ipairs({'1','2'}) do
+        status='missions='..r..NONE:sub(2)..'\n' clock=clock+3 E.tick()
+        local c=calls[#calls]
+        if c.path:find('character=',1,true) then
+            c.done(200,{tier=3,marks={ALL,ALL,NONE,NONE,NONE,NONE},open={1,2},framing=false,
+                run={run='00000000000000aa',mission=1,tier=3,step=0}})
+        end
+    end
+    assert(calls[#calls].path=='/v1/me/missions/done',calls[#calls].path)
+    calls[#calls].done(200,{verdict='ok',tier=3,run_tier=3,xp=1200,first=true,open={1,2},framing=false,
+        marks={ALL,ALL,'1'..NONE:sub(2),NONE,NONE,NONE}})
+    assert(E.result().run=='00000000000000aa' and E.result().xp==1200)
+    online=false assert(E.result()==nil) online=true
+    assert(E.result()) E.result_seen('00000000000000aa') assert(E.result()==nil)
+    M.entry_home,status=entry_home,COOP
     online=false
     assert(E.tier()==4 and E.framing()==nil and select(2,E.start(1,1,function() end))=='online')
     M.entry_api=entry_api
@@ -208,6 +228,12 @@ do
     assert(given.home()==M.entry_home)
     M.off_modules['online.entry']='off' assert(given.home()==nil) M.off_modules['online.entry']=nil
     M.entry_home=entry_home
+    -- story.adam's answer whether his results page can show: none while that module is off or has none.
+    local adam=M.adam
+    M.adam=require('main.loader').STUB assert(not given.shows())
+    M.adam={} assert(not given.shows())
+    M.adam={shows_results=function() return true end} assert(given.shows()==true)
+    M.adam=adam
     local line,take=M.link.mode_line,M.link.take_mode
     local sent
     M.link.mode_line=function(...) sent=table.concat({...},' ') return true end

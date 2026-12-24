@@ -23,11 +23,12 @@
 -- (Adam's Start row); framing() and mark_framing() keep Adam's framing line heard. An SBO server without these routes
 -- leaves them nil in Online, as before. Once the server marked the mission in play done, she is brought back to SBO
 -- Xion (online.entry's entry_home), while quiet() finds nothing that holds her. The host tells his members with a mode
--- line.
+-- line. result() and result_seen(run) give the result of that mission for a results page. The notice of the done is not
+-- said while story.adam's shows_results() answers true: his page shows it.
 -- In a replay save (story.replay, read through M.story_replay.source()) the key is that of the save it came from. One
 -- that names no save counts for nobody: no key.
 return {
-uses={'world.raids','online.entry','online.modes.sp','story.replay','fight.tiers'},
+uses={'world.raids','online.entry','online.modes.sp','story.replay','fight.tiers','story.adam'},
 exports={'escalation','escalation_page'},
 new=function(M)
 local log=function(m) M.print('[SBO][ESC] '..tostring(m)..'\n') end
@@ -141,7 +142,8 @@ local online=require('story.escalation.online').new({api=require('main.loader').
     keep=function(c,run,step,mission) return replay('keep',c,run,step,mission) end,
     keep_off=function() return replay('keep_off') end,
     load=function(mission,on) return replay('online',mission,on) end,
-    session=session,quiet=quiet,home=require('main.loader').get(M,'online.entry','entry_home'),
+    session=session,quiet=quiet,shows=function() local f=M.adam.shows_results return f and f() end,
+    home=require('main.loader').get(M,'online.entry','entry_home'),
     send=function(run) return M.link.mode_line(WORD,run) end,
     heard=function() return M.link and M.link.take_mode(WORD) end})
 local function here() return M.off~=true and M.online()==true end
@@ -160,9 +162,10 @@ function escalation.start(i,t,done)
 end
 function escalation.framing() if here() then return online.framing() end end
 -- Mid-mission play, in Online only: her open run, whether its mission save resumes, the host's invite, the host's run
--- she plays, give up and join (each true once asked, or false and why).
-for _,k in ipairs({'run','resumable','invite','member'}) do
-    escalation[k]=function() if here() then return online[k]() end end
+-- she plays, the result of the mission she came home from and its seen, give up and join (each true once asked, or
+-- false and why).
+for _,k in ipairs({'run','resumable','invite','member','result','result_seen'}) do
+    escalation[k]=function(...) if here() then return online[k](...) end end
 end
 for _,k in ipairs({'giveup','join'}) do
     escalation[k]=function(done)

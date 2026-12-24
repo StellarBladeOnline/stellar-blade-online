@@ -15,7 +15,11 @@
 -- server marked the mission done, nothing for a done it did not mark, asked once after CALM quiet seconds and one
 -- notice, waiting while something holds her, asked again after a try that did not start with a longer wait, ended by
 -- another Play and by a new start, a done whose answer was lost, a member only after her credit and her host's word (or
--- his session's end), her own run left alone until she is home.
+-- his session's end), her own run left alone until she is home. The result kept for the results page: a first clear, one
+-- with 0 XP, a repeat, a dup and a lost answer (no XP, first not known), the missions opened, a raised tier, the credited
+-- members, home only in SBO Xion, a member's from the record; given until seen, dropped at another Play, for another
+-- character, at a Start and at a join. The notice of a done: not said while the page can show, said when it cannot or
+-- when she does not go home.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Online=require('story.escalation.online')
 local Z=('0'):rep(15)
@@ -409,6 +413,7 @@ do
         -- A start's answer names no step: story.replay refuses that ask until the record is read.
         t.keep=function(_,run,step) if step then mid.keeps[#mid.keeps+1]=run end return step~=nil end
         t.quiet=function() if way.quiet then return true end return false,'a scene plays' end
+        t.shows=function() return way.shows end
         t.send=function(run) way.sent[#way.sent+1]=run end
         t.heard=function() local l=way.heard way.heard={} return l end
         return t
@@ -424,12 +429,12 @@ do
     local x
     local function go(t) g.clock=t x.tick() end
     -- Her run of mission 2, open and over in the game: the done is posted and not answered yet.
-    local function over(t)
+    local function over(t,rec)
         calls,told,logs={},{},{}
         way.asks,way.on,way.sent,way.heard,way.refuse,way.quiet=0,nil,{},{},nil,true
         mid.saved={run=RUN,step=0,resumable=true,playing=true}
         x=Online.new(hopts())
-        g.reads='11'..('0'):rep(13) go(t) answer(200,with({run=own}))
+        g.reads='11'..('0'):rep(13) go(t) answer(200,rec or with({run=own}))
         go(t+2)
         if pending() then answer(200,{}) end -- The invite of her member.
         g.reads='12'..('0'):rep(13) go(t+4)
@@ -549,6 +554,118 @@ do
     go(34030) answer(200,with({joined=jc}))
     way.heard={LINE}
     go(34032) go(34050) assert(way.asks==0 and homes(11)==0)
+    assert(x.result()==nil and told[#told]==W.adam.page.mid.credited:format(11,W.difficulty[2],800))
+
+    -- The result of the mission, for the results page.
+    local DONE=W.adam.page.server.done
+    local function count(l) local n=0 for _,s in ipairs(told) do if s==l then n=n+1 end end return n end
+    local function list(t) return table.concat(t,',') end
+    local function record(t) -- A record with missions 1 and 2 open and mission 1 done, tier 2.
+        local v=with({open={1,2},marks={'100000000000000',Z,Z,Z,Z,Z}})
+        for k,y in pairs(t) do v[k]=y end
+        return v
+    end
+    local function open(t,shows) over(t,record({run=own})) way.shows=shows end
+    local function ends(t,v,status) -- Her run of mission 2 over, its done answered with v. The page can show.
+        open(t,true)
+        assert(x.result()==nil,'nothing before the answer')
+        answer(status or 200,v)
+        return x.result()
+    end
+    local function arrive(t) -- The way home to its end.
+        go(t) go(t+2) go(t+14) assert(way.on,'asked')
+        way.on(true)
+        assert(x.result().home==false,'SB still loads')
+        g.reads=('0'):rep(15) go(t+18)
+    end
+    local M2={'100000000000000','010000000000000',Z,Z,Z,Z}
+    -- A first clear that opens a mission. The members credited. No notice of the done: the page says it.
+    mid.session={host=true,members={GUEST}}
+    way.plays=1
+    local r=ends(50000,record({verdict='ok',mission=2,run_tier=2,xp=800,first=true,open={1,2,3},marks=M2,
+        members={{steamid=GUEST,first=false,xp=0},{steamid=1},'x'}}))
+    assert(r.run==RUN and r.mission==2 and r.tier==2 and r.verdict=='ok' and r.first==true and r.xp==800)
+    assert(list(r.opened)=='3' and r.raised==nil and r.host==nil and r.character=='0123456789abcdef')
+    assert(#r.members==1 and r.members[1].steamid==GUEST and r.members[1].first==false and r.members[1].xp==0)
+    assert(r.home==false and count(DONE:format(2,W.difficulty[2],800))==0)
+    arrive(50200)
+    assert(x.result().home==true and homes(2)==1,'she is told that she goes back')
+    go(50400) if pending() then answer(200,record({marks=M2,open={1,2,3}})) end
+    assert(list(x.result().opened)=='3','a later read changes nothing')
+    x.result_seen(HRUN) assert(x.result(),'another run')
+    x.result_seen(RUN) assert(x.result()==nil,'given once')
+    mid.session=nil
+    -- A first clear with 0 XP (the server's day limit), which raises the tier and opens three missions.
+    r=ends(51000,record({verdict='ok',mission=2,run_tier=1,tier=3,xp=0,first=true,open={1,2,13,14,15},
+        marks={'110000000000000',Z,Z,Z,Z,Z}}))
+    assert(r.first==true and r.xp==0 and r.tier==1 and r.raised==3 and list(r.opened)=='13,14,15')
+    -- A repeat.
+    r=ends(52000,record({verdict='ok',mission=2,run_tier=2,xp=0,first=false,marks=M2}))
+    assert(r.verdict=='ok' and r.first==false and r.xp==0 and #r.opened==0 and r.raised==nil and #r.members==0)
+    -- An answer sent again (dup), and a done that found no open run: the end counted, its XP is not known.
+    r=ends(53000,record({verdict='dup',mission=2,run_tier=2,xp=0,first=false,marks=M2,open={1,2,3}}))
+    assert(r.verdict=='dup' and r.first==nil and r.xp==nil and list(r.opened)=='3')
+    assert(ends(54000,{error='no_run'},409)==nil)
+    go(54006) answer(200,record({marks=M2,open={1,2,3}}))
+    r=x.result()
+    assert(r.verdict=='dup' and r.run==RUN and r.tier==2 and r.first==nil and r.xp==nil and list(r.opened)=='3')
+    arrive(54302) assert(x.result().home==true)
+    -- A done the server did not mark: no result, the notice of an ok stays.
+    assert(ends(55000,record({verdict='ok',mission=2,run_tier=2,xp=0}))==nil)
+    assert(count(DONE:format(2,W.difficulty[2],0))==1,'she does not go home')
+    -- The kit cannot show the page: the notice. The result is kept all the same.
+    open(56000,false)
+    answer(200,record({verdict='ok',mission=2,run_tier=2,xp=800,first=true,marks=M2}))
+    assert(count(DONE:format(2,W.difficulty[2],800))==1 and x.result().xp==800)
+    way.shows=true
+    -- Another Play: before she is home and after it. The Play itself took her out of the mission: the notice, no result.
+    way.plays=2 assert(x.result()==nil)
+    way.plays=1 assert(x.result()==nil,'dropped for good')
+    ends(57000,record({verdict='ok',mission=2,run_tier=2,xp=800,first=true,marks=M2}))
+    arrive(57200) assert(x.result().home) way.plays=2 assert(x.result()==nil)
+    open(58000,true) way.plays=3
+    answer(200,record({verdict='ok',mission=2,run_tier=2,xp=800,first=true,marks=M2}))
+    assert(x.result()==nil and count(DONE:format(2,W.difficulty[2],800))==1)
+    -- Another character.
+    assert(ends(59000,record({verdict='ok',mission=2,run_tier=2,xp=800,first=true,marks=M2})))
+    local character=api.character
+    api.character=function() return 'fedcba9876543210' end
+    assert(x.result()==nil) api.character=character assert(x.result()==nil)
+    -- Another Start, once the server took it.
+    assert(ends(60000,record({verdict='ok',mission=2,run_tier=2,xp=800,first=true,marks=M2})))
+    arrive(60200)
+    if pending() then answer(200,record({marks=M2})) end
+    assert(x.start(9,2,function() end)==true) answer(409,{error='locked'}) assert(x.result())
+    assert(x.start(1,2,function() end)==true) answer(201,{run=HRUN,mission=1,tier=2}) assert(x.result()==nil)
+
+    -- A member: from the record. Her first clear by her marks before it. No notice of the credit with the page.
+    local function member(t,had,xp,open)
+        jo.mission,jc.mission,jc.xp=3,3,xp
+        joined(t,true)
+        go(t+Online.POST) answer(200,record({run=own,joined=jo,marks=had}))
+        go(t+2*Online.POST) answer(200,record({joined=jc,open=open,marks={'100000000000000','001000000000000',Z,Z,Z,Z}}))
+        go(t+2*Online.POST+2)
+        return x.result()
+    end
+    local CREDIT=W.adam.page.mid.credited
+    r=member(61000,{'100000000000000',Z,Z,Z,Z,Z},800,{1,2,3,4})
+    assert(r.run==HRUN and r.mission==3 and r.tier==2 and r.verdict=='ok' and r.first==true and r.xp==800)
+    assert(r.host==HOST and #r.members==0 and list(r.opened)=='3,4' and r.home==false and count(CREDIT:format(3,W.difficulty[2],800))==0)
+    way.heard={LINE} arrive(61200) assert(x.result().home==true)
+    r=member(62000,{'100000000000000','001000000000000',Z,Z,Z,Z},0,{1,2})
+    assert(r.first==false and r.xp==0 and #r.opened==0,'cleared before: a repeat')
+    way.shows=false
+    member(63000,{'100000000000000',Z,Z,Z,Z,Z},800,{1,2}) assert(count(CREDIT:format(3,W.difficulty[2],800))==1)
+    -- A join drops the result.
+    way.shows=true
+    local iv={run='00000000000000dd',mission=1,tier=2,host=HOST}
+    for at=63070,63200,2 do
+        go(at)
+        if pending() then answer(200,record({joined=jc,invite=iv})) break end
+    end
+    assert(x.result() and x.join()==true and x.result())
+    answer(200,record({joined={run=iv.run,mission=1,tier=2,host=HOST,open=true,credited=false,xp=0}}))
+    assert(x.result()==nil)
 end
 mid.session,mid.saved=nil,nil
 -- An SBO server without the routes.
