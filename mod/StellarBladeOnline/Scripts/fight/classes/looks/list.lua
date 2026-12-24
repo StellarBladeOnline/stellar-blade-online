@@ -180,5 +180,6 @@ List.LOOKS={
     rhythm={lights={light(0.25,BOLTS,BODY,GOLD,0.5)}}, -- After SB's own flash of a perfect parry.
     quick_hands={lights={light(0.45,BOLTS,BLADE,GOLD,0.5)}}, -- After Rhythm's, which comes at the same trigger.
     flow={lights={light(0,BOLTS,BLADE,GOLD,0.8)}},
+    even_keel={lights={light(0,CLOTH,BODY,GOLD,1)}},
 }
 return List

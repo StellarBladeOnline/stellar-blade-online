@@ -197,5 +197,18 @@ List.PASSIVES={
         x.top=top
         return {power=power}
     end},
+    -- The light comes when her HP cross 50 %, once in 5 s. They have to be 5 points past it first.
+    even_keel={sum=function(x,s)
+        local v,over=x.v,s.share>50
+        if not v.both and math.abs(s.share-50)>=5 then
+            if x.over~=nil and over~=x.over and s.now>=(x.again or 0) then
+                x.p.look(x.id)
+                x.again=s.now+5
+            end
+            x.over=over
+        end
+        local high,low=over or v.both,not over or v.both
+        return {power=high and v.power or 0,speed=high and v.speed or 0,guard=low and v.guard or 0}
+    end},
 }
 return List

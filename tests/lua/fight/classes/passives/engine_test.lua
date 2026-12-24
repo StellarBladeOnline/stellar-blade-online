@@ -604,6 +604,26 @@ flow({9,0,0},{4,1},'0 3.3'); flow({10,0,0,variant=true},{23,1,-4.9,-0.2},'16.4 1
 start('tachyon',{flow={0,0,0}}); pass(1,'9101302 9101304'); for _=1,5 do e.event('hit') end
 pass(0.25,'9101311 9101312'); assert(holds('Power',0.03) and holds('PowerGun',0.03)); lit={}
 
+-- Even Keel: over 50 % HP more damage, at 50 % and under it less damage taken. Everything at any HP with its last step
+local function keel(steps,want)
+    local got={}
+    start('tachyon',{even_keel=steps}); lit={}
+    for _,hp in ipairs({1000,510,500,100}) do
+        g.hp=hp; now=now+0.25; e.tick()
+        got[#got+1]=('%s/%s/%s'):format(e.line():match('guard ([%d.]+), heal 0, power ([%d.]+), speed ([%d.]+)'))
+    end
+    asks={}
+    assert(table.concat(got,' ')==want,table.concat(got,' '))
+end
+keel({0,0,0},'0/10/0 0/10/0 10/0/0 10/0/0'); assert(#lit==1 and lit[1]=='even_keel')
+keel({10,10,9},'0/14.7/5 0/14.7/5 14.7/0/0 14.7/0/0'); keel({10,10,10},'15/15/5 15/15/5 15/15/5 15/15/5')
+assert(#lit==0)
+keel({0,0,0,variant=true},'0/15/0 0/15/0 0/0/0 0/0/0')
+-- its light: not within 5 points of 50 %, not twice in 5 s
+start('tachyon',{even_keel={0,0,0}}); lit={}
+local function at(...) for _,hp in ipairs({...}) do g.hp=hp; now=now+0.25; e.tick() end return #lit end
+assert(at(560,460,540)==0 and at(440)==1 and at(560)==1); now=now+5; assert(at(560)==1 and at(440)==2); asks,lit={},{}
+
 -- sbo class events on: the holders of every trigger with no passive that needs them. Not with a friend linked
 start('exoguard'); pass(1); e.events(true); pass(1,'9101300 9101302 9101304'); g.linked=true; pass(1,'9101316')
 g.linked=nil; pass(1,'9101300 9101302 9101304'); e.events(false); pass(1,'9101316')

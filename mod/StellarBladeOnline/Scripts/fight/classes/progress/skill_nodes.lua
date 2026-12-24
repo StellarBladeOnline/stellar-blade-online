@@ -217,4 +217,7 @@ return {
     -- Percent more damage for every so many hits, the most of it and the seconds it stays. half: a hit taken takes half.
     flow={passive=true,more='add',numbers={add={3},most={15},hits={5},hold={10}},
         nodes={{last={hits=4}},{to={most=21}},{to={most=30},last={half=true}}}},
+    -- Over 50 % HP power and speed, at 50 % and under it guard. both: all of it at any HP.
+    even_keel={passive=true,numbers={power={10},guard={10},speed={0}},
+        nodes={{to={power=12,guard=12}},{to={speed=5}},{to={power=15,guard=15},last={both=true}}}},
 }

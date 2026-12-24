@@ -859,6 +859,11 @@
     "size": 14627,
     "version": "2026.12.24"
   },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/variants/even_keel.png": {
+    "sha256": "33a60c75cb64bc06112c928afdc9c556f1b3d5f622eb3383584c605757d61e77",
+    "size": 11123,
+    "version": "2026.12.24"
+  },
   "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/variants/executioner.png": {
     "sha256": "0f42c7eb06185268fcabffeabdf5619ba274c902b6b7ded304ee212132c5eb98",
     "size": 7744,
