@@ -919,6 +919,11 @@
     "size": 9558,
     "version": "2026.12.22"
   },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/variants/rhythm.png": {
+    "sha256": "b18fccb82afc0340efda94f383b90cf4025484a8b78d0f3e85c967280387efb3",
+    "size": 14789,
+    "version": "2026.12.24"
+  },
   "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/variants/ricochet.png": {
     "sha256": "4f789d8e5c78bfe1bc4b32ee89ef412b89912749bcf2dc45fc62f03a557b9723",
     "size": 12619,

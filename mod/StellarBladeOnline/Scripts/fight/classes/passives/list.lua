@@ -168,5 +168,10 @@ List.PASSIVES={
         x.top=top
         return {guard=math.min(n*v.each,v.most),power=math.min(n*v.hit,v.hits)}
     end},
+    rhythm={on={'just'},run=function(x)
+        x.p.look(x.id)
+        x.p.burst(x.v.burst)
+        x.p.heal(x.v.heal)
+    end},
 }
 return List

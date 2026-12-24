@@ -203,6 +203,7 @@ g.harms='3000300'; harms('3000300'); g.line='-'; harms(''); g.line=nil; harms('3
 
 -- Made-up passives of a class: one entry each, beside their ids and their numbers
 local ran={}
+local shipped=Skills.PASSIVE.tachyon
 Skills.PASSIVE.tachyon={'t_just','t_bad','t_sum'}
 for _,id in ipairs(Skills.PASSIVE.tachyon) do
     Nodes[id]={passive=true,cooldown=60,numbers={heal={3},less={8}},nodes={{to={heal=5}},{to={less=80}},{}}}
@@ -343,7 +344,7 @@ for _,c in ipairs({{true,true,true},{'surge',true,false},{nil,false,false}}) do
 end
 List.PASSIVES.t_all.soon=function() error('no number') end
 assert(e.soon('surge')==false and logs[#logs]:find('t_all: .*no number'),logs[#logs])
-Skills.PASSIVE.tachyon,List.PASSIVES.t_all=nil,nil
+Skills.PASSIVE.tachyon,List.PASSIVES.t_all=shipped,nil
 
 -- the 60 % with no passive that adds to a sum: Brace cuts 45 %, a second row 20 %. 5 % are given back while both run
 List.CUTS[9101024]={'brace','less'}
@@ -555,6 +556,16 @@ g.steps.blood_rush={0,10,0}; pass(1); e.event('elite'); pass(0,'9101306'); asser
 g.hp=1000; g.shield='0/200'; g.steps.blood_rush={10,0,9}; pass(1); e.event('kill'); pass(0,'9101306'); pass(10)
 g.steps.blood_rush={10,0,10}; pass(1); e.event('kill'); pass(0,'9101306 9101307'); assert(value.SBOClass_GiveShield)
 pass(10); lit={}
+
+-- Rhythm: a perfect parry or dodge gives 100 Burst, once a second. The heal comes with node 2, 200 with the mastery
+start('tachyon',{rhythm={0,0,0}}); g.hp=500; pass(1); e.event('parry'); pass(0,'9101308')
+assert(holds('GiveBurst',100) and #lit==1 and lit[1]=='rhythm'); e.event('dodge'); pass(0); assert(#lit==1); pass(20)
+g.steps.rhythm={10,10,0}; pass(1); e.event('dodge'); pass(0,'9101306 9101308')
+assert(holds('GiveBurst',130) and holds('GiveHeal',2)); pass(20)
+g.steps.rhythm={10,10,10}; pass(1); e.event('parry'); pass(0,'9101306 9101308'); assert(holds('GiveBurst',200))
+-- Hard beat: half as much again, no heal
+pass(20); g.steps.rhythm={10,10,10,variant=true}; pass(1); e.event('parry'); pass(0,'9101308')
+assert(holds('GiveBurst',300)); pass(10); lit={}
 
 -- sbo class events on: the holders of every trigger with no passive that needs them. Not with a friend linked
 start('exoguard'); pass(1); e.events(true); pass(1,'9101300 9101302 9101304'); g.linked=true; pass(1,'9101316')

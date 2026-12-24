@@ -45,7 +45,7 @@ four pairs, then "No class". The chosen one says "Chosen".
 | Defense | Mechanist | Barrier 45 s, Beta battery 60 s |
 | Attack | Descender | Shockwave 30 s, Ricochet 40 s, Drop strike and Frenzy (Burst buttons only), Chain reaction, Executioner, Momentum and Blood rush (passives) |
 | Attack | Lancer | Scanner 35 s, Long shot 35 s |
-| Balanced | Tachyon | Counter window 30 s, Surge 60 s, Blink strike and Afterimage (Burst buttons only) |
+| Balanced | Tachyon | Counter window 30 s, Surge 60 s, Blink strike and Afterimage (Burst buttons only), Rhythm (a passive) |
 | Balanced | Beta Splicer | Stasis 45 s, Shield breaker 30 s, Slow field 50 s |
 
 The first two skills of a class are open from the start. The others are closed until the player opens them with XP.
@@ -368,6 +368,9 @@ tenth step of node 2 it counts for two hits: `SBOClass_MomentumTwo` ends in `SBO
 Blood rush heals 3 % of max HP at a kill, 4 % with node 1. Each 5 % of its max HP that a boss loses counts as a kill,
 once in 10 s. With node 2 an elite or a boss that EVE kills heals another 6 %. With the mastery a heal at full HP fills
 the shield instead.
+
+Rhythm gives 100 Burst at a perfect parry or dodge, once a second. Node 1 makes it 130, the mastery 200. With node 2 it
+heals 2 % of max HP too. The limit of 400 Burst in 10 s holds for it.
 
 - The passives run where the tools run (see [A tool used](#a-tool-used)). Anywhere else, with another class and after
   `sbo off` their rows are taken off EVE.
@@ -915,8 +918,9 @@ tenth would reach.
 | Executioner | an enemy under 30 % HP takes 20 % more damage | 25 % | under 40 % HP | 40 % |
 | Momentum | the next hit within 10 s of a perfect parry or dodge 50 % stronger | 65 % | +1 % of that, then the next two hits | 100 % |
 | Blood rush | a kill heals 3 % | 4 % | an elite or a boss heals 6 % more | +1 % of that, then what is over her max HP fills the shield |
+| Rhythm | a perfect parry or dodge gives 100 Burst | 130 | heals 2 % too | 200 |
 
-All 37 skills sell 1,814 steps for 3,678,000 XP. `steps_test.lua` holds these limits at every step that is sold: no
+All 38 skills sell 1,844 steps for 3,762,000 XP. `steps_test.lua` holds these limits at every step that is sold: no
 button has a cooldown under 3 s. Healing over time and from hits gives 8 % of max HP a second at most. Revive is no such
 heal: it is one heal in six parts, once in 50 s at most. The general damage cuts of one class are 60 % at most together.
 Those of Purge and Revive make 70 %, those of Brace, Challenge and Counter plate 115 %. The engine holds them to 60
@@ -996,6 +1000,7 @@ itself or as its variant.
 | Surge | Red surge | 50 % more attack, hits heal nothing |
 | Blink strike | Close cut | 40 % more damage, 40 % less reach |
 | Afterimage | Short shadow | stuns 50 % longer, runs half as long |
+| Rhythm | Hard beat | 50 % more Burst, no heal |
 | Stasis | Cheap freeze | costs 200 less, holds 30 % shorter in every band |
 | Shield breaker | Wide break | 50 % more reach, breaks a third less of a shield and of a boss's |
 | Slow field | Deep field | 25 % less reach, runs 40 % longer in every band |
@@ -1256,7 +1261,7 @@ What sets these numbers:
 | `burst/skills_test.lua` | the skill of each button with its Burst and cooldown |
 | `burst/slots_test.lua` | the live rows written, repaired and put back, the cast of each skill in the row it shares, the 3 s of a skill with two charges and of one that a passive makes ready sooner, a start through a stun, a price of 0 |
 | `burst/watch_test.lua` | the poll, a start, the gauge, a trigger of the passives, the poll for them with no button ours |
-| `passives/engine_test.lua` | made-up passives and Second wind: a row asked, put back and ended, each case in which nothing is asked, the triggers, the clocks, the sums and their limit, also with no passive, the end after `sbo off`. An entry of an active skill and each thing an entry can do. Triage: its share, a heal that finds her under it. Good timing: once a second, Heal pulse sooner with its mastery alone. Field medic: the heal of each potion, what the tenth steps add. Counter plate: once a second, a dodge with its node alone, the cut with its mastery. Stand together: its cut, its light once a fight, its variant at half of her HP. Last plate: one blast in 45 s, the stun with its node alone, the shield on its own clock. Drop strike's mastery: a kill in time, one too late, a second one. Frenzy's mastery: the time left and its most, none without a running Frenzy. Surrounded: a boss as three, its most, its reach, the 60 % with the other cuts. Chain reaction: every active, a boss's shield with the tenth step alone, the Burst. Executioner: its row, its light. Momentum: once a second, the row for two hits with the tenth step alone. Blood rush: a kill, an elite, the shield at full HP. Field dressing: the 30 %, the 180 s over a change of the class, a pause, each case in which it does not start |
+| `passives/engine_test.lua` | made-up passives and Second wind: a row asked, put back and ended, each case in which nothing is asked, the triggers, the clocks, the sums and their limit, also with no passive, the end after `sbo off`. An entry of an active skill and each thing an entry can do. Triage: its share, a heal that finds her under it. Good timing: once a second, Heal pulse sooner with its mastery alone. Field medic: the heal of each potion, what the tenth steps add. Counter plate: once a second, a dodge with its node alone, the cut with its mastery. Stand together: its cut, its light once a fight, its variant at half of her HP. Last plate: one blast in 45 s, the stun with its node alone, the shield on its own clock. Drop strike's mastery: a kill in time, one too late, a second one. Frenzy's mastery: the time left and its most, none without a running Frenzy. Surrounded: a boss as three, its most, its reach, the 60 % with the other cuts. Chain reaction: every active, a boss's shield with the tenth step alone, the Burst. Executioner: its row, its light. Momentum: once a second, the row for two hits with the tenth step alone. Blood rush: a kill, an elite, the shield at full HP. Rhythm: the Burst once a second, the heal with node 2. Field dressing: the 30 %, the 180 s over a change of the class, a pause, each case in which it does not start |
 | `passives/give_test.lua` | 8 % HP a second with the rest later, less where heals are stronger, 400 Burst in 10 s, a cost given back whole, HP over the full bar to the shield, 0.25 s between two asks |
 | `progress/steps_test.lua` | each skill with no step and with all, a made-up node whose tenth step brings more, the drone shot's wait, the limits, the prices and their sum, each reason a step is refused. Each variant: the numbers it changes after the steps, the limits at every sold step with it, the numbers of its words, its price |
 | `progress/store_test.lua` | the file and every wrong line, a file of the first format, a damaged and a held one, a purchase, the XP limits, the catch-up bonus, a variant's word, its purchase once with grade points, a switch and each refusal |

@@ -45,6 +45,7 @@ return {
     surge={{'attack',times=1.5},{'heal',times=0}},                             -- Red surge
     blink_strike={{'rate',times=1.4},{'reach',times=0.6}},                     -- Close cut
     afterimage={{{'stun','elite'},times=1.5},{'time',times=0.5}},              -- Short shadow
+    rhythm={{'burst',times=1.5},{'heal',times=0}},                            -- Hard beat
     stasis={{'cost',plus=-200},{{'normal','elite','boss'},times=0.7}},         -- Cheap freeze
     shield_breaker={{'reach',times=1.5},{{'breaks','boss'},times=2/3}},        -- Wide break
     slow_field={{'reach',times=0.75},{'time',times=1.4}},                      -- Deep field

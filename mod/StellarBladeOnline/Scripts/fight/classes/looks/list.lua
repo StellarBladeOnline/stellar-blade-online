@@ -177,5 +177,6 @@ List.LOOKS={
             SBOClass_AfterCast={show='move',fields={ShowPath={'CH_M_NA_961_Scarlet/Skill/M_Scarlet_CounterMove'}}},
             SBOClass_Afterimage={show='glow',fields={ActiveShowPath={''}}},
         }},
+    rhythm={lights={light(0.25,BOLTS,BODY,GOLD,0.5)}}, -- After SB's own flash of a perfect parry.
 }
 return List

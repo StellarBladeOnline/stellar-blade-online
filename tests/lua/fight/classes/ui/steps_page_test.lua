@@ -294,6 +294,7 @@ for _,c in ipairs({
         'Each step makes Afterimage 1% stronger. The last one: it stops two hits. 1600 XP.'},
     {'afterimage','10.10.10.10.10.0',6,
         'Afterimage: each hit it stops strikes back for 300% of your attack. Now 0%, next step 30%.'},
+    {'rhythm','0.0.0',1,'Rhythm gives 130 Burst, not 100. Now 100, next step 103.'},
     {'stasis','10.0.0.0.0.0',2,'Stasis also gives 100 Beta. Now 0, next step 10.'},
     {'stasis','10.10.2.0.0.0',3,
         'Stasis lasts up to 1 s longer against enemies of tier 3 and up. Now +0.2 s, next step +0.3 s.'},
