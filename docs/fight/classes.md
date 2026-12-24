@@ -64,8 +64,9 @@ Under it the tab has a row "Class tree" once a class is chosen. Its page has the
 | the [variant](#variants) of the skill that is unfolded, below its nodes, as `Slow pulse` | `60 grade points`, then `On` or `Off` | buys it with grade points, then switches it on or off |
 
 - One press buys one step, by pad, keyboard or mouse. Nothing asks again, since every step can be bought in the end.
-- A node is named by what it improves. No two nodes of a skill of the Vitalist or the Exoguard have the same name:
-  `WORDS` in `ui/steps_page.lua` gives the second one a word of its own. Its picture stays that of its kind.
+- A node is named by what it improves. No two nodes of a skill of the Vitalist, the Exoguard or the Descender have
+  the same name: `WORDS` in `ui/steps_page.lua` gives the second one a word of its own. Its picture stays that of its
+  kind.
 - Left, right and Select say what the node does, what it gives now and after its next step. Then comes the price or why
   the step cannot be bought.
 - One skill is unfolded at a time. For 0.5 s after the rows moved, a Select buys and opens nothing. The second click of
@@ -498,6 +499,9 @@ is stunned: it loses 1 balance, once in 5 s.
 - One player takes 5 balance from a boss in 10 s at most this way. Each player's game counts alone, so two players can
   take more than 6 together.
 
+With Ricochet's mastery each melee hit strikes the enemies near its target twice, the second time 0.2 s later
+(`SBOClass_RicochetStorm`). Both jumps heal once node 5 has a step, 2.5 % of max HP a second at most.
+
 - A button takes the Burst with no enemy near, as EVE's own Burst skills do. The wheel refuses there.
 - Both ways share one clock a skill. A start from a button adds the button's cooldown. A use from the wheel adds the
   wheel's. The button refuses and takes no Burst while the skill owes more than its spare charge. The wheel waits until
@@ -797,7 +801,7 @@ tenth would reach.
 | Barrier | 500, 15 s. 10 s, 30 % less damage from shots | 12 s | 14 s long | 15 % less from all damage too | fills 40 % of the shield | +1 % time, then enemies within 6 m 30 % slower | 30 % less from all damage |
 | Beta battery | 500, 20 s. 300 Beta | 17 s | 400 Beta | heals 10 % | fills 40 % of the shield | +1 % Beta, then two charges | +1 % Beta (9) |
 | Shockwave | 500, 8 s. 450 % attack in 6 m, stuns 1.5 s, an elite 0.75 s, takes 1 balance from a boss | 6 s | 600 % attack | 9 m | strikes again after 2 s, 600 % attack | +1 % damage, then two charges | +1 % damage, then every third one hits twice and takes 2 balance |
-| Ricochet | 500, 18 s. 10 s, 35 % attack in 6 m | 15 s | 14 s long | 50 % attack | 9 m | a hit heals 0.5 % | +1 % damage (9) |
+| Ricochet | 500, 18 s. 10 s, 35 % attack in 6 m | 15 s | 14 s long | 50 % attack | 9 m | a hit heals 0.5 % | +1 % damage, then every hit jumps twice |
 | Scanner | 400, 15 s. 10 s, the enemy takes 26 % more damage | 12 s | 14 s long | 35 % more | +1 % time, then a second enemy | 300 Burst | 45 % more (9) |
 | Long shot | 600, 10 s. 700 % attack after 1 s, up to 40 m | 8 s | 900 % attack | after 0.4 s | 60 m | +1 % damage, then two charges | later |
 | Counter window | 300, 15 s. 8 s, the window 0.1 s longer | 13 s | 11 s long | 0.14 s longer | +1 % time (9) | later | +1 % time (9) |
@@ -817,7 +821,7 @@ tenth would reach.
 | Last plate | 45 s. A blast within 6 m when the shield breaks | 35 s | stuns 1.5 s, an elite 0.75 s, takes 1 balance from a boss | fills the whole shield, every 90 s |
 | Surrounded | 5 % less damage for each enemy within 8 m, 20 % at most | 6 %, 24 % at most | 10 m | 30 % at most, 3 % more damage for each enemy, 15 % at most |
 
-All 29 skills sell 1,431 steps for 2,750,200 XP. `steps_test.lua` holds these limits at every step that is sold: no
+All 29 skills sell 1,432 steps for 2,762,200 XP. `steps_test.lua` holds these limits at every step that is sold: no
 button has a cooldown under 3 s. Healing over time and from hits gives 8 % of max HP a second at most. Revive is no such
 heal: it is one heal in six parts, once in 50 s at most. The general damage cuts of one class are 60 % at most together.
 Those of Purge and Revive make 70 %, those of Brace, Challenge and Counter plate 115 %. The engine holds them to 60
@@ -965,7 +969,7 @@ player's own screen alone. A light may reach a friend as any effect on her body 
 effects](../online/partner-internals.md)), without our colour. SBO puts no light on a friend's or an Online player's
 body.
 
-The active skills of the Vitalist and the Exoguard and Shockwave have `rows` today. The others share
+The active skills of the Vitalist, the Exoguard and the Descender have `rows` today. The others share
 `SBOClass_BurstCast` and look as before, with no light. Not tried in the game yet.
 
 ### A new skill
@@ -1027,15 +1031,15 @@ then selects it as the game's wheel does.
 
 ## The skills' rows
 
-A skill is one EffectTable row put on EVE. The `classes` batch adds 179 rows through SB's own AddRow, as every batch of
+A skill is one EffectTable row put on EVE. The `classes` batch adds 183 rows through SB's own AddRow, as every batch of
 `native/src/rows/rows.h`. It needs no pak and no Survival Protocol.
 
 | Table | Rows | IDs |
 |---|---|---|
 | TargetFilterTable | 13 | 9101901 to 9101905, 9101911 to 9101916, 9101925 Challenge, 9101926 Guard slam |
-| EffectTable | 139 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives, 9101320 and 9101321 Heal pulse, 9101324 to 9101327 Purge, 9101328 to 9101331 Revive, 9101323 Triage, 9101322 and 9101332 to 9101334 Field medic, 9101389 Brace, 9101380 to 9101383 Challenge, 9101384 to 9101388 Guard slam, 9101390 and 9101391 Counter plate, 9101392 to 9101396 Last plate, 9101318 and 9101440 to 9101443 Shockwave |
+| EffectTable | 142 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives, 9101320 and 9101321 Heal pulse, 9101324 to 9101327 Purge, 9101328 to 9101331 Revive, 9101323 Triage, 9101322 and 9101332 to 9101334 Field medic, 9101389 Brace, 9101380 to 9101383 Challenge, 9101384 to 9101388 Guard slam, 9101390 and 9101391 Counter plate, 9101392 to 9101396 Last plate, 9101318 and 9101440 to 9101443 Shockwave, 9101444 to 9101446 Ricochet |
 | SkillResultTable | 4 | 9102201 Vital strike's hit, 9102202 the drone missile's hit, 9102220 Challenge's, 9102221 Guard slam's |
-| SkillActiveStepTable | 14 | 9102101 to 9102104, 9102110 Heal pulse's cast, 9102111 Purge's, 9102112 Revive's, 9102120 Shield boost's, 9102121 Brace's, 9102122 and 9102123 Challenge's, 9102124 and 9102125 Guard slam's, 9102150 Shockwave's |
+| SkillActiveStepTable | 15 | 9102101 to 9102104, 9102110 Heal pulse's cast, 9102111 Purge's, 9102112 Revive's, 9102120 Shield boost's, 9102121 Brace's, 9102122 and 9102123 Challenge's, 9102124 and 9102125 Guard slam's, 9102150 Shockwave's, 9102151 Ricochet's |
 | SkillTable | 7 | 9102001 to 9102005, 9102020 Challenge, 9102021 Guard slam |
 | CharacterTable | 1 | 9102301, the Mending field's actor |
 | ProjectileTable | 1 | 9102401, the drone missile |
@@ -1080,7 +1084,7 @@ gives the addresses that show how SB runs them.
 | Field dressing | `SBOClass_Dressing` | `SBOClass_DressingHeal` gives 10 % of max HP after 1, 2 and 3 s |
 
 The rows 9101201 to 9101233 are for the nodes and the Mending field. A shield, a heal or a damage cut that a node adds
-holds 0 until that node has a step. `StrikeShield`, `RicochetHeal`, `FieldCover`, `DareFill`, `DareMark`,
+holds 0 until that node has a step. `StrikeShield`, `RicochetHeal`, `RicochetAgainHeal`, `FieldCover`, `DareFill`, `DareMark`,
 `SlamBalance` and `PlateBoss` start from another row, so they run before that. Their 0 changes nothing. `DareMark` also
 leaves out the scanner's state `ActiveWeakPointDamage`, which would let hits on a weak point deal more.
 
@@ -1096,7 +1100,8 @@ mastery has all ten steps. For 5 s EVE has the state of SB's own `Immortal`, wit
 `SBOClass_PurgePrice` takes 400 Burst after a Purge that the button let start for nothing. `SBOClass_ReviveCover` and
 `SBOClass_ReviveNow` come with Revive from the first step of their node on.
 `SBOClass_BraceSteady` comes with Brace once its mastery has all ten steps, for as long as Brace.
-`SBOClass_Cataclysm` comes with every third Shockwave once its mastery has all ten steps.
+`SBOClass_Cataclysm` comes with every third Shockwave once its mastery has all ten steps, `SBOClass_RicochetStorm` with
+every Ricochet once its own has them.
 
 What sets these numbers:
 

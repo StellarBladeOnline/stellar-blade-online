@@ -56,7 +56,8 @@ local List={
     CUTS={[9101023]={'brace','less'},[9101143]={'barrier','less'},[9101207]={'mending_field','cover'},
         [9101324]={'purge','less'},[9101331]={'revive','cover'},[9101381]={'challenge','less'},
         [9101390]={'counter_plate','half'}},
-    HEALS={[9101062]={'surge','heal',seconds=0.4},[9101041]={'ricochet','heal',seconds=0.4}},
+    HEALS={[9101062]={'surge','heal',seconds=0.4},[9101041]={'ricochet','heal',seconds=0.4},
+        [9101444]={'ricochet','heal',seconds=0.4}},
 }
 -- What each potion heals in all, in percent of max HP, and the row that puts one back.
 local DOSE={potion={40,9101332},sip={40,9101333},tumbler={60,9101334}}

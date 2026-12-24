@@ -255,7 +255,7 @@ int main() {
   // IDs and names: 11 filters, then the 80 effects of the skills and the node steps in ID order, then the Burst skills'
   // 11 rows, then the only CharacterTable row, then Field dressing's two effects, then Long Shot's drone shot, then the
   // passives' 17 effects, then the rows of the starter classes' skills. Every one unique and every patch of one row.
-  assert(kClassesRows == 179 && !std::strcmp(kClasses.word, "classes"));
+  assert(kClassesRows == 183 && !std::strcmp(kClasses.word, "classes"));
   const struct {
     Table table;
     const char *name;
@@ -305,7 +305,9 @@ int main() {
                {Table::effect, "PlateBoss", 9101396},  {Table::effect, "BossSway", 9101318},
                {Table::effect, "ShockStun", 9101440},  {Table::effect, "ShockStunElite", 9101441},
                {Table::effect, "CataclysmSway", 9101442}, {Table::effect, "Cataclysm", 9101443},
-               {Table::step, "ShockwaveCast", 9102150}};
+               {Table::step, "ShockwaveCast", 9102150}, {Table::effect, "RicochetStorm", 9101444},
+               {Table::effect, "RicochetAgain", 9101445}, {Table::effect, "RicochetAgainHeal", 9101446},
+               {Table::step, "RicochetCast", 9102151}};
   constexpr size_t kTools = 91; // The rows before them.
   assert(sizeof rest / sizeof rest[0] == kClassesRows - kTools);
   size_t filters = 0, patches = 0;
@@ -343,7 +345,7 @@ int main() {
       {"BarrierShield", 0.1f}, {"BatteryShield", 0.1f}, {"SurgeShield", 0.1f}, {"BreakerShield", 0.1f},
       {"Slam1", 0.1f}, {"Slam2", 0.1f}, {"Slam3", 0.1f}, {"Slam4", 0.1f},
       {"ScanNext", 0.1f}, {"StasisNextA", 0.1f}, {"StasisNextB", 0.1f}, {"StasisNextC", 0.1f},
-      {"ShockAgain", 2}, {"ShieldAgain", 8}, {"RiposteEnd", 0.1f}};
+      {"ShockAgain", 2}, {"ShieldAgain", 8}, {"RiposteEnd", 0.1f}, {"RicochetAgain", 0.2f}};
   const std::set<std::string> early = {"SecondWind", "Mark", "DareMark", "Barrier"};
   // What a few of the node steps' rows keep of their template's job: the field's actor sets up, heals and dies, the
   // stun ends an enemy's skill.
@@ -677,10 +679,10 @@ int main() {
   assert(text(rows.at("CharacterTable SBOClass_Field"), default_effects) ==
          "SBOClass_FieldSetup|Off_Hud|Item_Check|DisableRuleMoveBlockArea");
   // Started by a row and not by Lua, so they run before their node is bought: nothing to see and nothing changed.
-  for (const char *name : {"StrikeShield", "FieldCover", "RicochetHeal"})
+  for (const char *name : {"StrikeShield", "FieldCover", "RicochetHeal", "RicochetAgainHeal"})
     assert(num(row(name), value) == 0 && text(row(name), show).empty());
   // A heal for each hit, or from a field that stands in another one, counts once in 0.4 s.
-  for (const char *name : {"FieldHeal", "SurgeHeal", "RicochetHeal", "VitalHeal"})
+  for (const char *name : {"FieldHeal", "SurgeHeal", "RicochetHeal", "RicochetAgainHeal", "VitalHeal"})
     assert(num(row(name), overlap) == 2 && near(num(row(name), life), 0.4f));
   // A recast replaces what runs: Change (1) ends the row with the same ID or the same Flag (0x141ba7560, None never
   // counts). So the two sentries have no Flag and run side by side. No other row has the cover's.
@@ -797,7 +799,8 @@ int main() {
                {"ReviveCast", "CH_P_EVE_01/Basic/P_Eve_Sword_Use_HealGrenade"},
                {"ShieldBoostCast", "Test/T_Eve_Sword_Normal_TestBuff"},
                {"BraceCast", "CH_P_EVE_01/Skill/P_Eve_Sword_Normal_Guard1", "", 0.6f},
-               {"ShockwaveCast", "CH_P_EVE_01/Skill/P_Eve_Sword_Beta_ChargeSlash1"}};
+               {"ShockwaveCast", "CH_P_EVE_01/Skill/P_Eve_Sword_Beta_ChargeSlash1"},
+               {"RicochetCast", "CH_P_EVE_01/Skill/P_Eve_Sword_Beta_ChargeSlash1_Charge"}};
   for (const auto &c : casts) {
     assert(std::string(c.show).find("_Burst_") == std::string::npos);
     Fields want = row("BurstCast");
@@ -938,6 +941,15 @@ int main() {
   assert(row("Cataclysm").size() == second_blast.size());
   for (const auto &[at, v] : second_blast)
     assert(num(row("Cataclysm"), Field(at)) == v.f && text(row("Cataclysm"), Field(at)) == v.s);
+  // Ricochet's second jump: a second row on EVE for the same time with no show of its own. It strikes the same enemies
+  // for the same damage 0.2 s after the first one. Its delay and its life are the 0.4 s of the first, so it comes as
+  // often. It starts no jump.
+  const Fields &storm = row("RicochetStorm"), &again = row("RicochetAgain"), &jump = row("RicochetArea");
+  assert(text(storm, hit_chain) == "SBOClass_RicochetAgain|SBOClass_RicochetAgainHeal" && text(storm, show).empty() &&
+         num(storm, chain_type) == 1 && num(storm, life) == num(row("Ricochet"), life));
+  assert(near(num(again, delay) + num(again, life), num(jump, life)) && near(num(again, delay), 0.2f) &&
+         num(again, overlap) == 2 && text(again, filter) == text(jump, filter) &&
+         text(again, children) == "SBOClass_RicochetHit" && text(again, hit_chain).empty());
   // Field dressing: a loop on EVE of three heals of 10 % in 3 s. SB ends a life before it counts the loop of that tick
   // (0x141bc5780), so the life must outlast the third heal, late frames included. A fourth never comes.
   const Fields &dressing = row("Dressing"), &drip = row("DressingHeal");

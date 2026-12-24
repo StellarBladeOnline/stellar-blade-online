@@ -54,7 +54,7 @@ local OWN={
     barrier={less={'less','cuts_too','percent'},last={'time','slows'}},
     beta_battery={heal={'healing','heal','percent'}},
     shockwave={again={'damage','again','percent',100},last={'damage','third'}},
-    ricochet={heal={'healing','melee','percent'}},
+    ricochet={heal={'healing','melee','percent'},last={'targets','twice'}},
     scanner={last={'targets','second'}},
     surge={heal={'healing','melee','percent'}},
     stasis={beta={'beta','beta'},normal={'time','tiers','seconds'},last={'targets','second'}},

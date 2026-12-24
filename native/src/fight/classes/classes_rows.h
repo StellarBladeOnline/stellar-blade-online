@@ -161,6 +161,11 @@
 // Both sways are Unique: a boss loses 1 in 5 s and an enemy 2 in 10 s, 5 in 10 s at most. That is from one player.
 // Nothing counts over two games, so two players can take more than 6 together.
 //
+// Ricochet's rows. RicochetCast is its cast. RicochetStorm runs beside Ricochet for the same time once the mastery is
+// whole. Then each hit of EVE's starts RicochetAgain too: the same jump, 0.2 s later. Its delay and its life make the
+// 0.4 s of the first jump, in which both are Unique. A jump is damage of an effect, so it starts no jump itself.
+// RicochetAgainHeal is what the second jump heals. Lua writes the time and the heal into both pairs.
+//
 // The looks. fight/classes/looks/shows.lua writes the show of a move into ShowPath (+0x160) of a cast and the show of a
 // glow into ActiveShowPath (+0x250) of an effect (fight/classes/looks/list.lua). Here such a field has the show of the
 // game that stands there until ours is made. rows/list.lua does not check it.
@@ -904,6 +909,17 @@ constexpr Patch kClassesPatches[] = {
     {0x1c0, Kind::names, 0, "SBOClass_ShockwaveHit|SBOClass_CataclysmSway"}, // ActiveTargetEffectAliasArray
     // SBOClass_ShockwaveCast
     {0x160, Kind::name, 0, "CH_P_EVE_01/Skill/P_Eve_Sword_Beta_ChargeSlash1"}, // ShowPath
+    // Ricochet's rows.
+    // SBOClass_RicochetStorm
+    {0x250, Kind::string, 0, ""}, // ActiveShowPath
+    {0x418, Kind::names, 0, "SBOClass_RicochetAgain|SBOClass_RicochetAgainHeal"}, // ConditionChainSelfEffectAliasArray
+    // SBOClass_RicochetAgain
+    {0x19c, Kind::f32, 0.2f, nullptr}, // LifeTime
+    {0x1a0, Kind::f32, 0.2f, nullptr}, // StartDelayTime
+    // SBOClass_RicochetAgainHeal
+    {0x174, Kind::f32, 0.0f, nullptr}, // CalculationValue
+    // SBOClass_RicochetCast
+    {0x160, Kind::name, 0, "CH_P_EVE_01/Skill/P_Eve_Sword_Beta_ChargeSlash1_Charge"}, // ShowPath
 };
 constexpr Row kClassesRecipe[] = {
     {Table::filter, "SBOClass_Area600", "Item_P_GrenadeArea_Target", 9101901u, 0, 1},
@@ -1085,6 +1101,10 @@ constexpr Row kClassesRecipe[] = {
     {Table::effect, "SBOClass_CataclysmSway", "SBOClass_SlamBalance", 9101442u, 401, 3},
     {Table::effect, "SBOClass_Cataclysm", "SBOClass_Shockwave", 9101443u, 404, 1},
     {Table::step, "SBOClass_ShockwaveCast", "SBOClass_BurstCast", 9102150u, 405, 1},
+    {Table::effect, "SBOClass_RicochetStorm", "SBOClass_Ricochet", 9101444u, 406, 2},
+    {Table::effect, "SBOClass_RicochetAgain", "SBOClass_RicochetArea", 9101445u, 408, 2},
+    {Table::effect, "SBOClass_RicochetAgainHeal", "SBOClass_SurgeHeal", 9101446u, 410, 1},
+    {Table::step, "SBOClass_RicochetCast", "SBOClass_BurstCast", 9102151u, 411, 1},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

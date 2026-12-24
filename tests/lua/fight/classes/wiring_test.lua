@@ -830,7 +830,7 @@ files['sbo-class-7656-2.txt']='v1 class=lancer\n'
 -- The Burst buttons (burst/) over the fake tables: the class's skills on them, their start, the gauge, EVE's own four
 -- back. The rows line of the native part says that ours are in the tables.
 local BURST='burst=%d/1600 open=%d cool=0.0,0.0,0.0,0.0\n'
-local IN='classes=rows added=179/179 asks=1 spawns=0\n'
+local IN='classes=rows added=183/183 asks=1 spawns=0\n'
 local function points(want) -- The four buttons, - for EVE's own as shipped.
     local out={}
     for i,b in ipairs(Skills.BUTTONS) do
@@ -988,7 +988,7 @@ assert(#asks==before and table.concat(printed,'|'):find('heal_pulse took its Bur
 status=COOP..READY..IN..BURST:format(1600,1)
 -- the test words: any built skill on a button, gone at auto, another class or another save
 assert(M.run('class','burst','3','ricochet')==true)
-quarter(); points('Burst1 VitalStrike Burst3 -'); num('Ricochet','LifeTime',10)
+quarter(); points('Burst1 VitalStrike Burst3 -'); num('Ricochet','LifeTime',10); num('RicochetStorm','LifeTime',10)
 before=#asks; ct.burst={3}; frame(); assert(asks[#asks]=='228 SBApplyEffectMe 9101041' and #asks==before+1)
 M.run('class','ready')
 M.run('class','burst','1','vital_strike'); quarter(); points('VitalStrike VitalStrike Burst3 -')

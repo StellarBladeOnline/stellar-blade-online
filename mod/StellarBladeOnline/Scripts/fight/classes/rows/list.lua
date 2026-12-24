@@ -84,7 +84,6 @@ L.ROWS={
     effect('Barrier',9101032,{{'Flag','n','None'},{'CalculationValue','f',0.3},{'Overlap','e',1},{'LifeType','e',2},
         {'bKeepPlayedShowWhenDeactive','b',0},{'ActiveShowPath','s',''},{'ConditionEnd1','s',BARRIER_END}}),
     effect('Ricochet',9101041,{{'StartDelayTime','f',0},
-        {'ActiveShowPath','s','CH_P_EVE_01/Skill/P_Eve_Sword_Burst_MeleeCombatBuffAtk_FX'},
         {'ConditionChainSelfEffectAliasArray','N','SBOClass_RicochetArea|SBOClass_RicochetHeal'}}),
     effect('RicochetArea',9101042,{{'StatType','e',0},{'CalculationValue','f',0},{'bStatRestore','b',0},
         {'Overlap','e',2},{'LifeTime','f',0.4},{'ActiveTargetFilterAlias','n','SBOClass_RicochetFilter'},
@@ -330,5 +329,11 @@ L.ROWS={
     effect('CataclysmSway',9101442,{{'CalculationValue','f',-2},{'Overlap','e',2},{'bAggroToConstructorActor','b',0}}),
     effect('Cataclysm',9101443,{{'ActiveTargetEffectAliasArray','N','SBOClass_ShockwaveHit|SBOClass_CataclysmSway'}}),
     step('ShockwaveCast',9102150,{}),
+    -- Ricochet's second jump with its heal, then its cast.
+    effect('RicochetStorm',9101444,{{'ActiveShowPath','s',''},
+        {'ConditionChainSelfEffectAliasArray','N','SBOClass_RicochetAgain|SBOClass_RicochetAgainHeal'}}),
+    effect('RicochetAgain',9101445,{{'LifeTime','f',0.2},{'StartDelayTime','f',0.2}}),
+    effect('RicochetAgainHeal',9101446,{}),
+    step('RicochetCast',9102151,{}),
 }
 return L

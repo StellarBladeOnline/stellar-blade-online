@@ -183,7 +183,8 @@ for _,c in ipairs({{'heal_pulse','10.10.0.0.0.0',''},{'heal_pulse','10.10.1.0.0.
         {'sentry','10.10.10.10.10.0','9101209'},{'stasis','10.10.10.10.0.0','9101224 9101225/9101226/9101227'},
         {'shield_breaker','10.10.10.10.10.10','9101229 9101228'},
         {'barrier','10.10.10.10.10.10','9101143 9101215 9101216'},
-        {'mending_field','10.10.10.10.10.10','9101208'},{'ricochet','10.10.10.10.10.10',''}}) do
+        {'mending_field','10.10.10.10.10.10','9101208'},{'ricochet','10.10.10.10.10.9',''},
+        {'ricochet','10.10.10.10.10.10','9101444'}}) do
     local _,got=tool(c[1],c[2])
     assert(got==c[3],c[1]..' '..c[2]..': '..got)
 end
@@ -235,6 +236,9 @@ for _,id in ipairs(IDS) do
         for row,by in pairs({FieldHeal=2,SurgeHeal=1/0.4,RicochetHeal=1/0.4}) do
             assert((field(id,with,row,'CalculationValue') or 0)*by<=8,id..' '..row)
         end
+        -- With the mastery each hit heals for both jumps.
+        assert(field(id,with,'RicochetAgainHeal','CalculationValue')==field(id,with,'RicochetHeal','CalculationValue'))
+        assert((field(id,with,'RicochetHeal','CalculationValue') or 0)*2/0.4<=8)
         assert(id~='guard_slam' or near(3*v.fill+v.fourth,60),id) -- Four enemies fill 60 % of the shield at every step.
         assert(id~='revive' or v.heal<=100 and v.now<=100 and v.cooldown>=50,id)
         steps,sum=steps+1,sum+Steps.price(id,n,s)
@@ -244,7 +248,7 @@ for _,id in ipairs(IDS) do
     for _,n in ipairs(Nodes[id].nodes) do if not n.to and n.sold~=0 then fillers=fillers+1 end end
     assert(fillers<=2 and (fillers==0)==(Nodes[id].more==nil),id)
 end
-assert(steps==1431 and sum==2750200,steps..' steps, '..sum..' XP')
+assert(steps==1432 and sum==2762200,steps..' steps, '..sum..' XP')
 -- The less damage of one class's skills together, at their highest. passives/list.lua's CUTS has each of them. Purge and
 -- Revive cut 70 % together, Brace, Challenge and Counter Plate 115 %, 130 % with Iron stance: passives/engine.lua takes
 -- back what is over 60 (its test).

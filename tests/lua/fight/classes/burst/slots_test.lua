@@ -136,7 +136,7 @@ assert(skills.SBOClass_Burst1.CoolTime==15 and skills.SBOClass_Burst2.CoolTime==
 s.tick({})
 assert(pass(Skills.OF.descender):find([[SBOClass_Burst1 FirstSkillActiveAlias=SBOClass_ShockwaveCast
 P_Eve_Sword_Burst_SpinAttack1_1 SkillAlias=SBOClass_Burst1]],1,true),table.concat(writes,'\n'))
-assert(cast('Burst1')=='SBOClass_ShockwaveCast' and cast('Burst2')=='SBOClass_BurstCast')
+assert(cast('Burst1')=='SBOClass_ShockwaveCast' and cast('Burst2')=='SBOClass_RicochetCast')
 own={shockwave={cast='SBOClass_NextCast'}}
 assert(pass(Skills.OF.descender)=='SBOClass_Burst1 FirstSkillActiveAlias=SBOClass_NextCast',table.concat(writes,'\n'))
 own={}; pass(Skills.OF.descender); assert(cast('Burst1')=='SBOClass_ShockwaveCast')

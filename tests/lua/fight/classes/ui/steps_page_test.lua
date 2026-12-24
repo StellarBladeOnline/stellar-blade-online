@@ -309,6 +309,8 @@ made('shockwave',6,{last={again=true}},
     'Each step makes Shockwave 1% stronger. The last one: Shockwave strikes again after 2 s. 3000 XP.','damage')
 made('shockwave',6,Nodes.shockwave.nodes[6],'Each step makes Shockwave 1% stronger. '
     ..'The last one: every third one hits twice and takes 2 balance. 3000 XP.','damage')
+made('ricochet',6,Nodes.ricochet.nodes[6],
+    'Each step makes Ricochet 1% stronger. The last one: every hit jumps twice. 3000 XP.','targets')
 -- every node whose tenth step brings something says so
 for id,e in pairs(Nodes) do for i,node in ipairs(e.nodes) do
     assert((StepsPage.does(t,id,i):find('The last one: ',1,true)~=nil)==(node.last~=nil),id..' '..i)

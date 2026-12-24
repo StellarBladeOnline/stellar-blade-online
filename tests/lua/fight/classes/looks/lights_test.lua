@@ -87,7 +87,7 @@ local function frames(s)
 end
 local function check(got,want) assert(got==want,'\n'..got..'\n-- not\n'..want) end
 
-for _,id in ipairs({'purge','guard_slam','ricochet'}) do List.LOOKS[id].rows={} end -- As with their rows.
+for _,id in ipairs({'purge','guard_slam'}) do List.LOOKS[id].rows={} end -- As with their rows.
 new()
 for _=1,9 do lights.frame() end; assert(looks==0,'a frame with no light reads nothing')
 -- Two lights: each at its time, its values before its start, gone after its seconds

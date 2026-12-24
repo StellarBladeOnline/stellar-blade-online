@@ -120,7 +120,13 @@ List.LOOKS={
             SBOClass_Cataclysm={show='glow',fields={StartDelayTime={0,0.38}}}, -- No show: the glow above is for both.
         }},
     ricochet={move={clip=clip('Proto_Sword_Parryattack_01'),seconds=1.4},glow={at=0.15},
-        lights={light(0.25,BOLTS,BLADE,RED,1.5)}},
+        lights={light(0.25,BOLTS,BLADE,RED,1.5)},
+        rows={
+            SBOClass_RicochetCast={show='move',fields={
+                ShowPath={'CH_P_EVE_01/Skill/P_Eve_Sword_Beta_ChargeSlash1_Charge'}}},
+            SBOClass_Ricochet={show='glow',fields={
+                ActiveShowPath={'CH_P_EVE_01/Skill/P_Eve_Sword_Burst_MeleeCombatBuffAtk_FX'}}},
+        }},
     drop_strike={move={clip=clip('P_Eve_Sword_SlotNormal_PushBackAttack2'),seconds=1.4},glow={at=0.2},
         lights={light(0.7,fx('Char/PC/Skill/BurstStance/NS_A_PCBurstFinishImpact_Heavy'),FEET,nil,1.5),
             light(0.7,RADIAL,FEET,RED,1.2,CUSTOM)}},

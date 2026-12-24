@@ -274,6 +274,10 @@ start('tachyon',{t_just={0,0,0}}); List.PASSIVES.t_just.run=function(x) x.p.heal
 g.shield,g.hp='0/200',980; pass(0.5,'9101302'); g.rows[9101062]=true; pass(0.25); e.event('parry')
 assert(math.abs(value.SBOClass_GiveHeal.CalculationValue-4.25)<1e-6)
 assert(math.abs(value.SBOClass_GiveShield.CalculationValue-30)<1e-6,'80 - 20 HP over of 200')
+-- less too for each of Ricochet's two jumps, which run side by side: 0.5 % each 0.4 s
+start('tachyon',{t_just={0,0,0},ricochet={10,10,10,10,10,10}}); pass(0.5,'9101302')
+g.rows[9101041],g.rows[9101444]=true,true; pass(0.25); e.event('parry')
+assert(math.abs(value.SBOClass_GiveHeal.CalculationValue-5.5)<1e-6)
 -- what of a heal still waits is lost with the class and with sbo off: another class or a later sbo on gets none of it
 List.PASSIVES.t_just.run=function(x) x.p.heal(20) end
 start('tachyon',{t_just={0,0,0}}); pass(1,'9101302'); e.event('parry'); pass(0,'9101306')

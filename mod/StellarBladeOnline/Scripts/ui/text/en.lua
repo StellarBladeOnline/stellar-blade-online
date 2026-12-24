@@ -1334,7 +1334,8 @@ return {
             plate_fills='%s also fills %d%% of the shield, every %d s.',
             each_cuts='%s cuts damage by %d%% for each enemy close to you, %d%% at most.',
             each_hits='%s cuts up to %d%%. Each enemy adds %d%% damage, %d%% at most.',
-            third='every third one hits twice and takes 2 balance.'},
+            third='every third one hits twice and takes 2 balance.',
+            twice='every hit jumps twice.'},
         page_tools='Tools',page_grenades='Grenades',ready='%s: ready',left='%s: %d s',release='Release: use',
         why_wait='This tool is ready again in %d s.'},
     -- Raid bosses (world/raids/raid.lua): near, the boss is up; paid, its kill paid; refund, the warp's price paid
