@@ -24,7 +24,8 @@ COPY = ('mod', 'native/src', 'tests/lua', 'tests/native', 'tests/tools/modules_t
         'assets/sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/closet/ui/icons',
         'assets/sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes',
         'assets/sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/online/arrival/ui/title',
-        'assets/sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/missions/emblems', 'LICENSE',
+        'assets/sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/missions/emblems',
+        'assets/sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/results/emblems', 'LICENSE',
         'NOTICE', 'INSTALL.md', 'EXCLUDED-PARTIES.md')
 LICENSE = 'Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors'
 

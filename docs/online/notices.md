@@ -4,7 +4,7 @@ The module `online.notices` shows what the SBO server holds for players in Onlin
 a banner over the game and its menus. The player's own notices (sanctions, lifts, appeal answers, staff messages) are
 listed on the Online page of the pause menu. Each sanction that keeps the sign-in or gives it back has an Appeal row
 there. A staff kick or a play ban shows the sanction card over the paused game. A chat mute shows on the banner and
-in the chat's feed.
+as a [notice](../players/interface.md#notices).
 
 It needs the [SBO sign-in](auth.md) and online.entry's API client ([Online entry](entry.md#server-calls)).
 Its lines go to `UE4SS.log` as `[SBO][NT]`.
@@ -174,8 +174,8 @@ from the start after it:
 - head: "Muted in the chat until" the end in her local date and time, or "Muted in the chat" with no end;
 - text: "Reason:" and the reason, then the rule ("Rule 4.2", when it has one) with "SBO staff" or "SBO staff, case n".
 
-The chat's feed gets the head as a line too, or the line above EVE while the UI is down. When the mute ends, by a lift
-or at its end, the banner says "The chat is open again." as an info for 8 s, as does the feed. The end is said only
+The head shows as a notice too, or the line above EVE while the UI is down. When the mute ends, by a lift
+or at its end, the banner says "The chat is open again." as an info for 8 s, as does a notice. The end is said only
 after a mute was said this Lua load. A reason the SBO server's cleaning left empty reads "No reason given." in her
 language.
 

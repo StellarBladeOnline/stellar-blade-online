@@ -9,6 +9,8 @@
 -- idle: its looped clip. hello: the clip when EVE comes close. talk: the clips while its talk is open.
 -- acts: what it does in the arrival's movie (online/arrival/movie/acts.lua), by name. online: on the
 -- Online save only, as Adam. light: an own point light, at in world cm, cd candelas, reach cm.
+-- parts: more meshes and lights on the same actor (post.lua). solid: EVE cannot walk through it.
+local Post=require('world.residents.post')
 local Cast={}
 Cast.MAP='/game/sbo_world/xion_p' -- SBO Xion's map. Copy of world.maps.sboxion's D.MAP (world/maps/sboxion/data.lua).
 Cast.FOOT=97 -- cm from the capsule centre to the feet: the Z of EVE's Mesh and of SB's SBSpawnPoint actors.
@@ -34,11 +36,9 @@ Cast.LIST={
         light={at={X=-8130,Y=-1990,Z=150},cd=25,reach=350,color={R=1,G=0.78,B=0.5,A=1}}},
     {key='kasim',online=true,mesh=kasim,at={X=-4368.2,Y=2802.2,Z=109},yaw=-47.8,idle=kasim_clip('Idle'),
         hello=kasim_clip('Proud'),acts={proud=kasim_clip('Proud')}},
-    {key='raid desk',static=true,mesh=named('/Game/Art/BG/Actor/Deco/Controller/001_B_SM'),
-        at={X=-12330,Y=18860,Z=-10},yaw=16,
-        light={at={X=-12520,Y=18880,Z=300},cd=70,reach=650,color={R=0.75,G=0.88,B=1,A=1}}},
+    {key='raid desk',static=true,mesh=Post.ROOT.mesh,at=Post.ROOT.at,yaw=Post.ROOT.yaw,solid=true,parts=Post.PARTS},
     {key='raid terminal',static=true,mesh=named('/Game/Art/BG/Actor/Interaction/ControlMachine/002_A_SM'),
-        at={X=-12400,Y=18690,Z=-10},yaw=196},
+        at={X=-12330,Y=19245,Z=-12},yaw=210,solid=true},
     {key='nova',online=true,mesh=nova,at={X=-12475,Y=18965,Z=-10},yaw=204,idle=nova_clip('Idle1'),
         hello=nova_clip('Stand_WaveHand'),talk={nova_clip('Stand_Give'),nova_clip('Stand_Affirm')}},
 }

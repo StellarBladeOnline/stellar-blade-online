@@ -1080,7 +1080,7 @@ return {
                 first_online={{{'aria','Dus jij bent degene die Lily stuurde. Laat me raden. Ze noemde me chagrijnig.'},
                     {'eve','Ik ben EVE. Lily zei dat je kon helpen.'},
                     {'aria','Lieutenant Aria, Starfall Squad. Ik train wie van plan is in leven te blijven.'},
-                    {'aria','Adam wacht met je missies. Hij stuurt niemand op pad zonder discipline. Kies er een.'}}},
+                    {'aria','Adam wacht met je missies. Hij stuurt niemand op pad zonder discipline. Kies er een, je kunt altijd terugkomen.'}}},
                 handoff={{{'aria','Goed. Ga nu naar Adam. Hij wacht.'}}},
                 none_solo={{{'aria','Weer terug, en nog steeds geen discipline. Kies. De Naytiba wachten niet op je.'}}},
                 common_solo={{{'aria','Nog heel. Goed. Wat heb je nodig?'}},
@@ -1212,6 +1212,10 @@ return {
             'Terug naar de Woestenij, voor het laatste stuk dat EVE nodig heeft.',
             'Het einde van EVE\'s herinneringen. Het kan op drie manieren aflopen.',
         }},
+    -- Adam's results page (story/adam/ui/results/): en.lua's comment says what each text is.
+    results={title='Herinnering voltooid',played='Gespeeld als',opened='Nieuwe herinnering open',
+        opened_many='Nieuwe herinneringen open: %d',raised='Nieuw niveau open',first='Eerste voltooiing',again='Herhaling',
+        no_xp='Geen klasse-XP',no_xp_limit='XP-limiet bereikt',no_xp_again='Alleen XP de eerste keer',next='Doorgaan'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: missies',talk='Praat met Adam',none='Missies zijn nog niet beschikbaar',
@@ -1221,22 +1225,23 @@ return {
         is_done='Voltooid',is_open='Open',locked='Vergrendeld',locked_why='Voltooi eerst missie %d.',
         picked='Missie %d gekozen. Kies Starten.',start='Starten',no_pick='Kies eerst een missie.',
         no_class='Kies eerst een discipline bij Lieutenant Aria.',
-        server={asked='De SBO-server wordt gevraagd missie %d te starten.',wait='Er loopt al een andere aanvraag naar de SBO-server. Probeer het zo opnieuw.',started='Missie %d gestart op %s. Eidos 7 wordt geladen.',no_load='Missie %d gestart op %s. Eidos 7 is niet geladen. Probeer het opnieuw.',
+        server={asked='De SBO-server wordt gevraagd missie %d te starten.',wait='Er loopt al een andere aanvraag naar de SBO-server. Probeer het zo opnieuw.',started='Missie %d gestart op %s. De missie wordt geladen.',no_load='Missie %d gestart op %s. De missie is niet geladen. Probeer het opnieuw.',
             done='Missie %d voltooid op %s: %d klasse-XP.',refused='De SBO-server weigerde het: %s',
             words={no_answer='geen antwoord.',bad_request='het verzoek was ongeldig.',character_unknown='dit personage is onbekend.',character_deleted='dit personage is verwijderd.',banned='dit account is verbannen.',no_class='kies eerst een klasse bij luitenant Aria.',locked='deze missie is vergrendeld.',
                 tier='dit niveau is niet open voor jou.',too_soon='de missie eindigde te vroeg.',no_run='geen open run.',
                 rate_limited='te veel aanvragen. Probeer het zo opnieuw.'}},
-        no_instance='Missies kunnen nog niet starten. De server heeft nog geen missie-instanties.',
+        no_instance='Deze missie kan nog niet starten.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='Hervatten',giveup='Opgeven',join='Meedoen met host',run_value='Missie %d, %s',
         mid={invited='De host speelt missie %d op %s. Open Adams pagina om mee te doen.',
-            joined='Je doet mee met missie %d van de host op %s. Eidos 7 wordt geladen.',
-            no_load='Je doet mee met missie %d van de host op %s. Eidos 7 is niet geladen. Probeer het opnieuw.',
+            joined='Je doet mee met missie %d van de host op %s. De missie wordt geladen.',
+            no_load='Je doet mee met missie %d van de host op %s. De missie is niet geladen. Probeer het opnieuw.',
             credited='Missie %d met de host voltooid op %s: %d klasse-XP.',
             ended='Missie %d van de host is afgelopen. Die telt niet voor jou.',
             left='Je hebt de sessie van de host verlaten. Missie %d telt niet voor jou.',
+            home='Missie %d is voorbij. Je gaat zo terug naar SBO Xion.',
             given_up='Missie %d opgegeven. Start haar opnieuw op Adams pagina.',
             giveup_asked='De SBO-server wordt gevraagd missie %d te beëindigen.',join_asked='Deelname aan missie %d gevraagd aan de SBO-server.',
             resumed='Missie %d op %s gaat verder vanaf je laatste save.',

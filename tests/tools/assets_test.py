@@ -78,6 +78,20 @@ for name in ('zSBO_AriaVoice_P.', 'zSBO_AdamVoice_P.', 'zSBO_LilyVoice_P.', 'zSB
              'SBO_Title.bk2'):
     assert any(Path(rel).name.startswith(name) for rel in install.asset_names('sbo')), name
     assert not any(Path(rel).name.startswith(name) for rel in install.zip_assets()), name
+# Each voice pak holds every wave its lengths.lua names. A wave the pak lacks plays nothing (Aria's Online lines, 2026-12-22).
+# The .utoc keeps the waves' names as plain text. A pointer (a clone without Git LFS) has none to read.
+for pak, tables in (('Aria', ('fight/classes/trainer',)), ('Adam', ('story/adam/voice',)),
+                    ('Lily', ('online/tour/voice', 'world/areas'))):
+    toc = (install.ASSETS / f'sbo/SB/Content/Paks/~mods/SBO{pak}Voice/zSBO_{pak}Voice_P.utoc').read_bytes()
+    if toc.startswith(install.LFS_POINTER):
+        print(f'assets_test: the waves of zSBO_{pak}Voice_P not checked: Git LFS file not pulled')
+        continue
+    for table in tables:
+        text = (ROOT / 'mod/StellarBladeOnline/Scripts' / table / 'lengths.lua').read_text(encoding='utf-8')
+        waves = set(re.findall(r'^\W*(SBO_\w+)\W*=', text, re.M))
+        assert waves, table
+        lacks = sorted(wave for wave in waves if not re.search(rf'{wave}\W'.encode(), toc))
+        assert not lacks, f'zSBO_{pak}Voice_P lacks {len(lacks)} of the {len(waves)} waves of {table}: {lacks}'
 # INSTALL.md ships in the zip: its Install, Off and Uninstall sections name each pak the zip carries (and their
 # ~mods subfolders), or zip players keep them loaded after they turn the mod off or remove it.
 guide = (ROOT / 'INSTALL.md').read_text(encoding='utf-8').split('\n## ')

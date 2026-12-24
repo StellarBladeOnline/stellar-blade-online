@@ -169,9 +169,11 @@ colour.
 
 ### Lieutenant Aria's training ground
 
-In SBO Xion a small training ground stands around Lieutenant Aria: a light post over her, a hologram of SB's common
-infected soldier on a projector plate, a crate with a case, a cabinet and an ammunition dispenser. Every part is a mesh of
-SB on one plain actor with no collision. The hologram is no SB character. It has no row and no AI, so it cannot fight,
+In SBO Xion a small training ground stands around Lieutenant Aria: her workbench with swords, tools and robot parts on a
+perforated wall, a tool chest, two forms to train cuts on and a hologram of SB's common infected soldier on a projector
+plate. Every part is a mesh of SB on one plain actor. The bench, the chest and one case block EVE. The rest has no
+collision. The steel frame over the bench belongs to the [raid post](../world/residents.md) beside it. The hologram is no
+SB character. It has no row and no AI, so it cannot fight,
 die or reach a save. The ground stands while her body stands and goes with it, also at `sbo off`. Its parts load off the
 game thread, one prop a pass. A part that is late or missing is said once in the log and the others stand without it.
 
@@ -198,7 +200,7 @@ The game is not paused: in a Coop session the world goes on. Each line is voiced
 plays: the waves of `zSBO_AriaVoice_P` (`/Game/Sound/SBO/Aria/SBO_Aria_<kind>_<set>_<line>_<who>_VO`, English for
 every language), built by `tools/classes/aria_voice/build.py` (each line at -22 LUFS, the level of SB's Roxanne talk, peaks under -1 dBTP; mono 24 kHz, Ogg Vorbis at
 CompressionQuality 25, about
-516 KB). Aria is ElevenLabs' Eryn (eleven_v4). EVE is an
+946 KB, 57 waves). Aria is ElevenLabs' Eryn (eleven_v4). EVE is an
 ElevenLabs baseline through Schizo's Applio EVE model. Without the pak a line shows its text for at least 2 s,
 longer for a long line. A fight, a cutscene or EVE down closes the talk. The words are
 `classes.trainer.talk` in `ui/text/`. The start set depends on the talks before: the first talk, no class, a class

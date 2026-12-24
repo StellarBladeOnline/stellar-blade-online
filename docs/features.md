@@ -78,11 +78,11 @@ taken back.
 - Your friend's EVE appears in your world as a ghost: a display-only copy that moves as she moves, wears her outfit and
   has your friend's Steam name above it. Her ponytail moves as cloth, as in solo (on by default). Her hair colour and
   her attack and skill effects are optional looks, on by default. None of the three looks is tested in game yet.
-- Session notices show in a feed at the top left of the screen, for example when a friend joins or leaves, when the
+- Session notices show in small text above your health bars, for example when a friend joins or leaves, when the
   connection is lost or when the two versions do not match. If a guest loses the host's session, their game tries to
   rejoin it for 60 s.
 - During a session, Enter opens a text box to chat with your friend, and in the SBO lobby with the players of your
-  match lobby. Chat lines show in the same feed and are kept in memory only.
+  match lobby. Chat lines show in a feed at the top left of the screen and are kept in memory only.
 - Your friend's card at the top left shows their name with their ping and map, then their HP, shield and Beta. A
   marker over their ghost shows their name and HP, and an arrow at the edge of the screen points to them when they are
   out of view. The card, marker and arrow stay inside the screen at any resolution and menu size.

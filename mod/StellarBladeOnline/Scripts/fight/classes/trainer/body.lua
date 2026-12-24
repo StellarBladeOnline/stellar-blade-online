@@ -55,16 +55,57 @@ local function animate(mesh,stand)
     end
     mesh:PlayAnimation(stand,true)
 end
--- The parts as one actor: {actor=, path=, mesh=, face=, anim= (animate's)}. Raises with nothing left behind.
+-- fight.classes's copy of online/mmo/bodies/build.lua's look (a copy of characters/fit.lua's Fit.look).
+-- The mesh c lit as leader (EVE's own Mesh): her four lighting channels and her custom depth with its stencil. A new
+-- component has the engine's defaults: channel 0 alone, no custom depth. SB lights its characters on more channels. On
+-- the defaults the hair drew flat and in blocks, the skin grey (seen in game on 23 December 2026: EVE has channels 0
+-- and 1 and stencil 10). bChannel3 is written on the field, then SetLightingChannels sets channels 0 to 2. When only
+-- bChannel3 changed, channel 0 is turned over and back, so that the call runs with a change and passes the channels
+-- on. Channels that do not read as booleans on the leader are left as they are. Returns words for the log.
+-- UPrimitiveComponent (SB-Win64-Shipping.exe, build 26123051, Ghidra): SetLightingChannels (parameters 0x146e64be0),
+-- SetRenderCustomDepth (0x146e65270), SetCustomDepthStencilValue (0x146e646e0), LightingChannels (property
+-- 0x146627430), bRenderCustomDepth (0x1466273c8), CustomDepthStencilValue (0x146626ea8), bChannel3 (0x1465453b8).
+local function look(c,leader)
+    local function read(o)
+        local out={}
+        pcall(function()
+            local l=o.LightingChannels
+            for i=0,3 do out[i+1]=l['bChannel'..i] end
+        end)
+        for i=1,4 do if type(out[i])~='boolean' then return nil end end
+        return out
+    end
+    local function word(ch)
+        local out=''
+        for i=1,4 do out=out..(ch[i] and '1' or '0') end
+        return out
+    end
+    local want,had=read(leader),read(c)
+    if want then
+        c.LightingChannels.bChannel3=want[4]
+        if had and had[1]==want[1] and had[2]==want[2] and had[3]==want[3] and had[4]~=want[4] then
+            c:SetLightingChannels(not want[1],want[2],want[3])
+        end
+        c:SetLightingChannels(want[1],want[2],want[3])
+    end
+    local depth,stencil=leader.bRenderCustomDepth==true,tonumber(leader.CustomDepthStencilValue) or 0
+    c:SetRenderCustomDepth(depth)
+    c:SetCustomDepthStencilValue(stencil)
+    return string.format('channels %s, custom depth %s stencil %d',want and word(want) or 'left',depth and 1 or 0,
+        stencil)
+end
+-- The parts as one actor, lit: her light in words, for the log.
+-- {actor=, path=, mesh=, face=, anim= (animate's)}. Raises with nothing left behind.
 function Body.spawn(got,at,yaw)
     local eve=assert(valid(UE.GetPlayer()),'no EVE in the world')
     local d=Actors.spawn(eve:GetWorld(),{X=at.X,Y=at.Y,Z=at.Z-down(eve)},{Pitch=0,Yaw=yaw,Roll=0},
         {path=Aria.PARTS[1].path})
+    local hair
     local ok,why=pcall(function()
         d.mesh.VisibilityBasedAnimTickOption=ONLY_WHEN_RENDERED
         d.anim=animate(d.mesh,got.stand)
         d.face=follow(d.actor,d.mesh,got.face)
-        local hair=follow(d.actor,d.mesh,got.hair,Aria.HAIR.socket)
+        hair=follow(d.actor,d.mesh,got.hair,Aria.HAIR.socket)
         hair:K2_SetRelativeRotation(Aria.HAIR.rotation,false,{},false)
         hair:K2_SetRelativeLocation(Aria.HAIR.location,false,{},false)
         hair:SetAnimClass(got.hair_anim)
@@ -73,6 +114,14 @@ function Body.spawn(got,at,yaw)
         Actors.remove(d)
         error(why,0)
     end
+    -- A call the engine refuses leaves her standing as she is.
+    local lit,words=pcall(function()
+        local leader=assert(valid(eve.Mesh),'EVE has no Mesh')
+        look(d.mesh,leader)
+        look(d.face,leader)
+        return look(hair,leader)
+    end)
+    d.lit=lit and 'lit as EVE: '..words or 'not lit as EVE: '..tostring(words)
     return d
 end
 function Body.same(d) return Actors.same(d.actor,d.path)~=nil end

@@ -44,6 +44,17 @@ assert(not ok and said=='no EVE','here without EVE')
 c=Commands.new({pod=function() return 'Stand.POD.X,Y,Z,yaw=1,2,3,4' end})
 ok,said=c.adam('pod')
 assert(ok and said=='adam pod: Stand.POD.X,Y,Z,yaw=1,2,3,4','pod says the numbers')
+local shown={}
+c=Commands.new({results=function(i) shown[#shown+1]=i return i~=4,i==4 and 'busy' or nil end})
+ok,said=c.adam('results','13')
+assert(ok and shown[1]==13 and said=='adam results: mission 13, made-up values','the results page of mission 13')
+assert(c.adam('results') and shown[2]==2,'mission 2 unless given')
+ok,said=c.adam('results','4')
+assert(not ok and said=='adam results: busy','the page did not open')
+for _,bad in ipairs({'0','16','2.5','x'}) do
+    ok,said=c.adam('results',bad)
+    assert(not ok and said==Commands.USE and #shown==3,'no mission '..bad)
+end
 ok,said=c.adam('x')
 assert(not ok and said==Commands.USE,'another word shows the use')
 print('probe_test ok')

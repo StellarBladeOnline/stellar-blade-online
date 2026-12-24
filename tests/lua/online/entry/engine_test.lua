@@ -59,6 +59,12 @@ FName=function(alias,how)
         ToString=function() return index>0 and alias or 'None' end,GetComparisonIndex=function() return index end}
 end
 assert(E.zone_index('Zone_SBO_Online')==4321)
+-- Then the FName's number: SB keeps the last _<digits> there, plus 1. Not with a leading 0 or with no _ before them.
+made.Zone_WLA_10,made.Zone_WLA_0,made.Zone_ME_01,made.Zone_DED10=7,7,8,9
+for alias,want in pairs({Zone_SBO_Online=0,Zone_WLA_10=11,Zone_WLA_0=1,Zone_ME_01=0,Zone_DED10=0}) do
+    local index,number=E.zone_index(alias)
+    assert(index==made[alias] and number==want,alias..' '..tostring(number))
+end
 made.Zone_SBO_Online=nil
 assert(E.zone_index('Zone_SBO_Online')==nil,'a name not made yet has no index')
 -- pawn: EVE hidden and held (DisableMovement), then shown and walking (MOVE_Walking 1).

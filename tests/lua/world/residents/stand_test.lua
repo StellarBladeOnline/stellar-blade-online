@@ -27,7 +27,7 @@ local kaya,nova=Cast.of('kaya').at,Cast.of('nova').at
 assert(kaya.X==-8178.9 and kaya.Y==-2105.1 and math.abs(kaya.Z+Cast.FOOT-11.3)<0.01)
 assert(nova.X==-12475 and nova.Y==18965 and nova.Z+Cast.FOOT==87)
 
-local f={online=true,off=false,me=nil,talking=false,stored='',logs={},swept={},missing={},loading={}}
+local f={online=true,off=false,me=nil,talking=false,stored='',logs={},parts={},swept={},missing={},loading={}}
 local alive,made={},0
 local shown={} -- The clips shown, in order.
 local busy=false
@@ -41,6 +41,11 @@ local stand=Stand.new({me=function() return f.me end,online=function() return f.
             local d={path='/Game/Map.Map:PersistentLevel.Actor_'..made,actor='actor',face=r.face and 'face'}
             alive[d.path]=r.key
             return d
+        end,
+        add=function(d,p,got)
+            assert(alive[d.path]=='raid desk' and got.mesh==p.mesh and got.clip==p.clip and got.look==p.look)
+            if f.no_part==p then error('no material') end
+            f.parts[#f.parts+1]=p
         end,
         same=function(d) return alive[d.path]~=nil end,remove=function(d) alive[d.path]=nil end,
         sweep=function(path,mesh) f.swept[#f.swept+1]=path..' '..mesh end},
@@ -66,6 +71,28 @@ f.loading={}
 run(6)
 assert(stand.stands('nova') and stand.stands('raid desk') and stand.stands('raid terminal'))
 assert(select(2,f.stored:gsub('|',''))==count() and #shown==0,'The store holds them all; 5 m away nobody greets')
+-- the raid post: a part a pass after its console, in their order, then nothing more to do
+local Post=require('world.residents.post')
+run(#Post.PARTS+5)
+assert(#f.parts==#Post.PARTS and f.parts[1]==Post.PARTS[1] and f.logs[#f.logs]=='raid desk is complete',#f.parts)
+for _,p in ipairs(Post.PARTS) do
+    assert(p.light or p.at.X and p.yaw and p.scale.X>0 and p.mesh:match('^/Game/.+/([^/.]+)%.([^/.]+)$'))
+    local a=p.at or p.light.at
+    assert(math.abs(a.X+12270)<600 and math.abs(a.Y-18790)<600 and a.Z>-150 and a.Z<500,p.mesh)
+    -- nothing solid but the frame, whose middle is open, within a step of the raid captain or in front of the terminal
+    if p.solid and p~=Post.PARTS[1] then
+        assert(math.sqrt((a.X-nova.X)^2+(a.Y-nova.Y)^2)>120,p.mesh)
+    end
+end
+-- a part that is missing and one that raises: each said once, the others stand, both asked for again; gone with the post
+f.me=nil; run(1); f.me={map=Cast.MAP,at={X=-12000,Y=18965,Z=87}}
+f.parts,f.missing[Post.PARTS[2].mesh],f.no_part={},true,Post.PARTS[5]
+local first=#f.logs
+run(#Post.PARTS+3*Stand.RETRY)
+local lacks=0
+for i=first+1,#f.logs do if f.logs[i]:find('raid desk lacks a part',1,true) then lacks=lacks+1 end end
+assert(#f.parts==#Post.PARTS-2 and lacks==2,#f.parts..' '..lacks)
+f.missing,f.no_part={},nil; run(2*Stand.RETRY+5); assert(#f.parts==#Post.PARTS and f.logs[#f.logs]=='raid desk is complete')
 -- the greeting, once a visit
 at('nova',300); run(3); assert(#shown==1 and shown[1]=='N_Scavenger_Stand_WaveHand',tostring(shown[1]))
 at('nova',900); run(1); at('nova',300); run(1); assert(#shown==1,'Not again after a few steps')

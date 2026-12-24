@@ -113,7 +113,8 @@ end
 -- number, nil while '?'), and the others as written (added, char, skills, stance, why, table, row, detail; where, the
 -- rest of the line). nil without one: no native part, or one older than the batch.
 function Enemy.parse(status,word)
-    local line=('\n'..(status or '')):match('\n'..word..'=([^\r\n]*)')
+    status=status or '' -- Searched as it is: a copy of the text at each read is garbage for the Lua GC.
+    local line=status:match('^'..word..'=([^\r\n]*)') or status:match('\n'..word..'=([^\r\n]*)')
     if not line then return nil end
     local s={state=line:match('^(%a+)'),line=word..'='..line}
     for k,v in line:gmatch(' (%a+)=(%S+)') do s[k]=v end

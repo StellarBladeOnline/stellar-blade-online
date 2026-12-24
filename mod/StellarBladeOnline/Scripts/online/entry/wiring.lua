@@ -22,6 +22,9 @@
 -- the outfit and the look wait too while the flow holds a ban (online/entry/flow.lua's banned): only the flow asks the
 -- server then. entry_card() gives the card of the last 403 banned to a call of the flow, with n= the
 -- count of them, or nil (online.notices shows each new one).
+-- entry_home brings EVE home from a mission (story.escalation asks it once the SBO server marked the mission done):
+-- go(still, on) is the flow's home() while entry_api would be ready. fresh(on) is its fresh(), the same way:
+-- story.replay asks it before a mission's start is made from sbo-online.txt. plays() counts the Plays.
 -- The native part runs one call at a time: a second API client would not know of this one's call.
 -- Its late reads, each at call time: the title stage (M.entry_title: SB's loading screen), the characters' creator and
 -- menu stage on the Online map (M.character_title), the characters' roster (M.character_roster, the characters' names
@@ -38,7 +41,7 @@
 -- its stop stops it.
 return {
 uses={'characters','closet','online.mmo','world.maps.sboxion'},
-exports={'entry','entry_flow','entry_title','entry_rules','entry_api','entry_card'},
+exports={'entry','entry_flow','entry_title','entry_rules','entry_api','entry_card','entry_home'},
 new=function(M)
 local log=function(m) M.print('[SBO][EN] '..tostring(m)..'\n') end
 M.entry=M.link and require('online.entry.entry').new({log=log,engine=require('online.entry.engine'),
@@ -141,10 +144,14 @@ flow=function(M,Ui)
             local me=require('core.where').me()
             return me and me.map
         end,
+        area=function()
+            local _,area=link.zone()
+            return area
+        end,
         xion=require('online.entry.entry').XION,
         zone_index=function(alias)
-            local ok,index=pcall(require('online.entry.engine').zone_index,alias)
-            return ok and index or nil
+            local ok,index,number=pcall(require('online.entry.engine').zone_index,alias)
+            if ok then return index,number end
         end,
         enter_xion=function()
             local ok,why=M.sboxion.enter('city')
@@ -193,6 +200,13 @@ flow=function(M,Ui)
     M.entry_api={call=api.call,busy=api.busy,ready=function() return may_call() and idle() end,
         character=flow.played,null=require('online.entry.api').null}
     M.entry_card=flow.card
+    local function when_ready(ask)
+        return function(...)
+            if not (may_call() and idle()) then return false,'the sign-in or the Online flow is not ready' end
+            return ask(...)
+        end
+    end
+    M.entry_home={plays=flow.plays,go=when_ready(flow.home),fresh=when_ready(flow.fresh)}
 end,
 },
 }

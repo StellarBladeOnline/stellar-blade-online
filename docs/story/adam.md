@@ -14,7 +14,9 @@ end of SB's story.
 - `body/stand.lua` puts his body at the spot while EVE is near it in Xion on the Online save. It takes the body away
   otherwise and on `sbo off`.
 - `body/holo.lua` gives his body SB's own hologram materials, the ones SB draws Raven's hologram with. Each slot keeps
-  his own textures. He stands in his normal look until all of them are loaded.
+  his own textures. He stands in his normal look until all of them are loaded. His meshes write custom depth. Without it
+  his eyeballs, his teeth and the far side of his head show through his face. The bands that run over him tear 4 cm
+  sideways in place of SB's 30.
 - The pod is SB's open drop pod (`DropPod_Open_Static`), 2 to 3 m behind him, without collision. Its open side faces the
   place EVE arrives at. Nothing starts at the pod itself: his talk opens the missions screen.
 - The pod has a look of its own, so it is not one of the burnt [arrival pods](../online/arrival.md). It wears SB's clean
@@ -57,23 +59,55 @@ cutscene, with EVE down, on `sbo ui reset` and on `sbo off`.
 
 While the UI kit cannot show the screen, Missions opens the page below.
 
+## The results page
+
+A player finished a mission and is back in SBO Xion: a page over the whole view shows once what the run brought her
+(`ui/results/`). story.escalation keeps the result (its export `result()`). It drops it at another Play, on another
+character and at the next Start.
+
+- The left column holds the mission's number and name, the tier, the class XP and the class she played. Under them are
+  the missions the run opened, at most two, or the new tier. Then come the tier's 13 clears with the new one lit, and
+  the button Continue.
+- The right side shows SB's cut-out of the boss. The background is the mission's painting. The missions without a boss
+  (4, 8, 9 and 12 to 15) show the painting alone.
+- Every value is one the SBO server sent. A first clear with 0 XP says that the XP limit is reached,
+  or without a class that there is no class XP. A repeat says so.
+  An answer sent again has no XP column. No deaths, no time and no kills: nothing counts them.
+- A run that opened nothing has no such block. The clears and the button move up.
+
+It opens once EVE stands in SBO Xion with the loading screen gone and SBO's HUD shown. No screen of SBO or of the game
+may be open. No scene and no fight may run. Until then it waits. Enter, Space, Esc, a right click, a left click on the
+button and the pad's A and B close it, from 0.3 s after it opened. The game is not paused. It closes too in a fight, in
+a cutscene, with EVE down, on a map change, on `sbo ui reset` and on `sbo off`.
+
+The files: `model.lua` holds what it shows, without the engine. `view.lua` draws it. The class and tier emblems are
+read one a tick before it opens. The painting and the cut-out load off the game thread and fade in. The columns take
+the first look that fits their words: two font sizes with the note beside the XP, then three with the note under it.
+
+While the UI kit cannot show the page, the notice of the mission done shows in its place, once.
+
+`sbo adam results [mission]` shows the page with made-up values of a first clear of that mission (1 to 15, 2 unless
+given). It writes nothing and pays nothing.
+
 ## The missions page
 
 On the SBO menu's Modes tab in Online (never on a coop save: Adam is Online's), the page **Adam: missions**:
 
 | Row | What it does |
 | --- | --- |
-| Join the host | On top while the host of her Coop session invited her into a running mission. Its value names the mission and the tier. Select joins it: Eidos 7's start loads (see [Difficulty](escalation.md), mid-mission play). |
-| Resume | While her own run is open. It plays on from her last save in the mission when that save is on this PC. Otherwise Eidos 7 starts again. |
+| Join the host | On top while the host of her Coop session invited her into a running mission. Its value names the mission and the tier. Select joins it: the start of that mission loads (see [Difficulty](escalation.md), mid-mission play). |
+| Resume | While her own run is open. It plays on from her last save in the mission when that save is on this PC. Otherwise that mission starts again. |
 | Give up | While her own run is open. It ends the run with no credit. |
 | Talk to Adam | Closes the menu and opens his talk, as his spot in SBO Xion does. |
 | Missions are not available yet | Shown in place of the rows below while there is no mission record. The SBO server keeps the record in Online (ESC-4). Until it does, the page shows this row. |
 | Tier | Left and right change the tier, within the tiers every squad member has open. It starts at the highest of them. The squad is the player alone until the Online party exists. |
 | 1 to 15 | Each mission at that tier: Done, Open or Locked. Select on a locked one names the mission to finish first (the one before it; mission 12 for the three endings). Select on another one picks it. The names follow the rule of the missions screen: a locked mission shows its place without its boss. A finale shows its name only once it was done. |
-| Start | Refuses with a reason: without a class, "See Lieutenant Aria for a discipline first". With one, mission instances are not on the server yet. |
+| Start | Asks the SBO server to start the picked mission, then loads its [start](replay.md#a-missions-start-in-online). Refuses with a reason: without a class, "See Lieutenant Aria for a discipline first". For a mission without a start yet (missions 13 to 15 so far), "This mission cannot start yet". The server opens no run then. |
 
 The mission record is Difficulty's (`story.escalation`, exports `open`, `done_at`, `top`, `name`, `run`, `resumable`,
-`invite`, `giveup` and `join`). Resume calls story.replay's `resume()` or `online()`.
+`invite`, `giveup` and `join`). Start asks story.replay's `has_start()` first and calls its `online()`. Resume calls its
+`resume()` or `online()`. Each takes the mission's number. `online()` reads her state from the SBO server first. So the
+notice that the mission started, or that it did not load, comes after that answer.
 
 ## His talk
 
@@ -103,7 +137,9 @@ on `sbo off`.
 - `adam`: `talk()` starts his talk (true, or false and why). `seen()` is whether the framing line was heard on this
   save (nil off a save of ours). Lily's guide reads it for its objective. `at()` is his spot's place for Lily's world
   marker: `{at=the anchor over him, feet=his floor, yaw=the way his body faces}` (yaw nil without a body), nil off the Online save and after `sbo off`.
-- `adam_talk`: the talk box as a screen (`main/base.lua`'s `open_screen`, ticked by `main/pass.lua`).
+  `shows_results()` is true while the results page can show. story.escalation then keeps back its notice of a mission
+  done.
+- `adam_talk`: the talk box, the missions screen and the results page as one screen (`main/base.lua`'s `open_screen`, ticked by `main/pass.lua`).
 - `adam_page`: his missions page on the Modes tab.
 
 ## The squad's ready check

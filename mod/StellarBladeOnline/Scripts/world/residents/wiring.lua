@@ -22,6 +22,7 @@ local stand=require('world.residents.stand').new({me=me,
     online=function() return M.online()==true end,off=function() return M.off end,
     talking=function(key) return key=='nova' and M.nova_talk.is_open()==true end,
     game={load=function(...) return engine().load(...) end,spawn=function(...) return engine().spawn(...) end,
+        add=function(...) return engine().add(...) end,
         same=function(d) return engine().same(d) end,remove=function(d) return engine().remove(d) end,
         sweep=function(...) return engine().sweep(...) end},
     gestures=function(d)

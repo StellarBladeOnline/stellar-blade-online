@@ -994,6 +994,46 @@
     "size": 22348,
     "version": "2026.12.22"
   },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/results/emblems/descender.png": {
+    "sha256": "2261f3ddd32556817cb116795183931da83c4de351c2178dba4636b08ed0a22c",
+    "size": 6768,
+    "version": "2026.12.24"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/results/emblems/exoguard.png": {
+    "sha256": "2e6f4d027dfb1e7a4b216198384793a96032f313ae86ebb529849fbd5175f6ed",
+    "size": 9571,
+    "version": "2026.12.24"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/results/emblems/lancer.png": {
+    "sha256": "a62f3c24261ec8c09f2cd4a93571eea6cdb98e82864f7f8e2e6df97e0b3ebab7",
+    "size": 6799,
+    "version": "2026.12.24"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/results/emblems/mechanist.png": {
+    "sha256": "6e2cd51732a5de712dd56fc453cad1c0ed87f7c63731972c3ec169959fcb70f8",
+    "size": 8369,
+    "version": "2026.12.24"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/results/emblems/overseer.png": {
+    "sha256": "66bd0d0512808636cd42065961a9fd0b055acb54dfc44f5e7689f43d23e5e55a",
+    "size": 10245,
+    "version": "2026.12.24"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/results/emblems/splicer.png": {
+    "sha256": "662c7922317e6292e338cdc35dcfa95c4106d8659bd48d4fcfae86abb49e8fe6",
+    "size": 5433,
+    "version": "2026.12.24"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/results/emblems/tachyon.png": {
+    "sha256": "b62eeada212c798a56c99699a7f96a4990fb3cbd571177ac355887f1404e067a",
+    "size": 6154,
+    "version": "2026.12.24"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/results/emblems/vitalist.png": {
+    "sha256": "3f676e6b3e3b165d104516b32765fdb9ec2733468c6c63654b0ec873ee8f5eb3",
+    "size": 6715,
+    "version": "2026.12.24"
+  },
   "sbo/SB/Content/Movies/SBO_Title.bk2": {
     "sha256": "dc4226d23d13d5717f5475cc9e752a5a71bdcc8058da7a04c54ef31503802d34",
     "size": 17835572,
@@ -1017,17 +1057,17 @@
   "sbo/SB/Content/Paks/~mods/SBOAriaVoice/zSBO_AriaVoice_P.pak": {
     "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",
     "size": 347,
-    "version": "2026.12.16"
+    "version": "2026.12.22"
   },
   "sbo/SB/Content/Paks/~mods/SBOAriaVoice/zSBO_AriaVoice_P.ucas": {
-    "sha256": "7c89d6f24b489606b0dd36a22d44d378c99d69eb3bebdacd2563e8a02941d568",
-    "size": 518089,
-    "version": "2026.12.16"
+    "sha256": "4d38e14574e8d3e4708084aa0a6e9381463b13da6c71569e071cf489af13ff29",
+    "size": 965112,
+    "version": "2026.12.22"
   },
   "sbo/SB/Content/Paks/~mods/SBOAriaVoice/zSBO_AriaVoice_P.utoc": {
-    "sha256": "c6dfffb6de317f8d015e460b8eae5efcccff67a70e64a2d33b1a55eadf3bc768",
-    "size": 4688,
-    "version": "2026.12.16"
+    "sha256": "34ac1770a37eee8d4d76cc13b008a26bfc8e00c72b40bfbb0f926e842994472d",
+    "size": 7325,
+    "version": "2026.12.22"
   },
   "sbo/SB/Content/Paks/~mods/SBOArrival/zSBO_Arrival_P.pak": {
     "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",

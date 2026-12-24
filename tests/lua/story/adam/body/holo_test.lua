@@ -23,11 +23,13 @@ local function component(slots)
     function c:GetNumMaterials() return #self.slots end
     function c:GetMaterial(i) return self.slots[i+1] end
     function c:SetMaterial(i,m) self.slots[i+1]=m end
+    function c:SetRenderCustomDepth(on) self.depth=on end
     function c:CreateDynamicMaterialInstance(i,parent,name)
         assert(name=='None' and parent)
         if broken==parent then self.slots[i+1]=parent; return nil end
         local mid={parent=parent,tex={}}
         function mid:SetTextureParameterValue(n,t) self.tex[n]=t end
+        function mid:SetScalarParameterValue(n,v) self[n]=v end
         self.slots[i+1]=mid
         return mid
     end
@@ -50,6 +52,10 @@ assert(f.slots[5].parent=='MI_Holograms_Hair_1' and tex(f,4,'Alpha')=='CH_NPC_Ad
 assert(f.slots[4].parent=='MI_Holograms_Face_03' and tex(f,3,'BaseColor')=='CH_NPC_Adam_01_Eyebrow_Alpha','beard and brows share one sheet')
 assert(Holo.SLOTS.MA_TeethOcculusion_Adam.tex.Alpha:find('T_A_DefaultBlack',1,true),'a thin sheet is not seen: an empty opacity picture')
 for _,c in ipairs({b,f}) do for i,m in ipairs(c.slots) do assert(type(m)=='table','slot '..(i-1)..' kept its own material') end end
+for _,c in ipairs({b,f}) do
+    assert(c.depth==true,'nothing behind his face shows through it')
+    for _,m in ipairs(c.slots) do assert(m.WorldPosOffsetStrength==Holo.TEAR and Holo.TEAR<10,'small tears') end
+end
 -- another mod's Adam: its material is no slot of ours, nothing changes
 local was=BODY[2]; BODY[2]='MI_Other'
 b,f,ok,why=dress(); assert(not ok and why:find('MI_Other',1,true) and own(b) and own(f)); BODY[2]=was
@@ -57,4 +63,5 @@ gone=Holo.SLOTS.MI_CH_NPC_Adam_01_Eyebrow.tex.BaseColor
 b,f,ok,why=dress(); assert(not ok and why:find('CH_NPC_Adam_01_Eyebrow_Alpha',1,true) and own(b) and own(f)); gone=nil
 broken='MI_Holograms_Hair_1'
 b,f,ok,why=dress(); assert(not ok and own(b) and own(f),'every slot has its own material back')
+assert(not b.depth and not f.depth)
 print('story.adam body holo_test ok')

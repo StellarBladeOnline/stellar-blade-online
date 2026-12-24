@@ -1080,7 +1080,7 @@ return {
                 first_online={{{'aria','Sinut siis Lily lähetti. Annas kun arvaan. Hän sanoi minua äreäksi.'},
                     {'eve','Olen EVE. Lily sanoi, että voisit auttaa.'},
                     {'aria','Lieutenant Aria, Starfall Squad. Koulutan niitä, jotka aikovat pysyä hengissä.'},
-                    {'aria','Adam odottaa tehtäviesi kanssa. Hän ei lähetä ketään ilman oppia. Valitse yksi.'}}},
+                    {'aria','Adam odottaa tehtäviesi kanssa. Hän ei lähetä ketään ilman oppia. Valitse yksi, voit aina palata.'}}},
                 handoff={{{'aria','Hyvä. Mene nyt Adamin luo. Hän odottaa.'}}},
                 none_solo={{{'aria','Taas täällä, eikä vieläkään oppia. Päätä. Naytiba ei odota sinua.'}}},
                 common_solo={{{'aria','Yhä yhtenä kappaleena. Hyvä. Mitä tarvitset?'}},
@@ -1207,6 +1207,10 @@ return {
             'Takaisin joutomaalle hakemaan viimeistä osaa, jonka EVE tarvitsee.',
             'EVEn muistojen loppu. Tarina voi päättyä kolmella tavalla.',
         }},
+    -- Adam's results page (story/adam/ui/results/): en.lua's comment says what each text is.
+    results={title='Muisto suoritettu',played='Pelattu luokka',opened='Uusi muisto avattu',
+        opened_many='Uusia muistoja avattu: %d',raised='Uusi taso avattu',first='Ensimmäinen läpäisy',again='Uusinta',
+        no_xp='Ei luokan kokemusta',no_xp_limit='Kokemusraja täynnä',no_xp_again='Kokemusta vain 1. kerralla',next='Jatka'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: tehtävät',talk='Puhu Adamin kanssa',none='Tehtävät eivät ole vielä saatavilla',
@@ -1216,22 +1220,23 @@ return {
         is_done='Tehty',is_open='Tekemättä',locked='Lukittu',locked_why='Suorita ensin tehtävä %d.',
         picked='Tehtävä %d valittu. Valitse Aloita.',start='Aloita',no_pick='Valitse ensin tehtävä.',
         no_class='Hae ensin oppi luutnantti Arialta.',
-        server={asked='SBO-palvelinta pyydetään aloittamaan tehtävä %d.',wait='Toinen kutsu SBO-palvelimelle on käynnissä. Yritä hetken päästä uudelleen.',started='Tehtävä %d aloitettu tasolla %s. Eidos 7 latautuu.',no_load='Tehtävä %d aloitettu tasolla %s. Eidos 7 ei latautunut. Yritä uudelleen.',
+        server={asked='SBO-palvelinta pyydetään aloittamaan tehtävä %d.',wait='Toinen kutsu SBO-palvelimelle on käynnissä. Yritä hetken päästä uudelleen.',started='Tehtävä %d aloitettu tasolla %s. Se latautuu.',no_load='Tehtävä %d aloitettu tasolla %s. Se ei latautunut. Yritä uudelleen.',
             done='Tehtävä %d suoritettu tasolla %s: %d luokka-XP.',refused='SBO-palvelin hylkäsi sen: %s',
             words={no_answer='ei vastausta.',bad_request='pyyntö ei kelpaa.',character_unknown='tätä hahmoa ei tunneta.',character_deleted='tämä hahmo on poistettu.',banned='tämä tili on estetty.',no_class='valitse ensin luokka luutnantti Arialta.',locked='tämä tehtävä on lukittu.',
                 tier='tämä taso ei ole sinulle auki.',too_soon='tehtävä päättyi liian aikaisin.',no_run='ei avointa kierrosta.',
                 rate_limited='liian monta kutsua. Yritä hetken päästä uudelleen.'}},
-        no_instance='Tehtäviä ei voi vielä aloittaa. Palvelimella ei ole vielä tehtäväinstansseja.',
+        no_instance='Tätä tehtävää ei voi vielä aloittaa.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='Jatka',giveup='Luovuta',join='Liity isännän peliin',run_value='Tehtävä %d, %s',
         mid={invited='Isäntä pelaa tehtävää %d tasolla %s. Liity siihen Adamin sivulla.',
-            joined='Liityit isännän tehtävään %d tasolla %s. Eidos 7 latautuu.',
-            no_load='Liityit isännän tehtävään %d tasolla %s. Eidos 7 ei latautunut. Yritä uudelleen.',
+            joined='Liityit isännän tehtävään %d tasolla %s. Se latautuu.',
+            no_load='Liityit isännän tehtävään %d tasolla %s. Se ei latautunut. Yritä uudelleen.',
             credited='Tehtävä %d tehty isännän kanssa tasolla %s: luokan kokemus +%d.',
             ended='Isännän tehtävä %d päättyi. Sitä ei laskettu sinulle.',
             left='Poistuit isännän istunnosta. Tehtävää %d ei lasketa sinulle.',
+            home='Tehtävä %d on ohi. Palaat pian SBO Xioniin.',
             given_up='Luovutit tehtävässä %d. Aloita se uudelleen Adamin sivulla.',
             giveup_asked='SBO-palvelinta pyydetään lopettamaan tehtävä %d.',join_asked='SBO-palvelimelta pyydetään pääsyä tehtävään %d.',
             resumed='Tehtävä %d tasolla %s jatkuu viimeisimmästä tallennuksestasi.',

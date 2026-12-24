@@ -14,6 +14,7 @@ local Gestures=require('world.residents.gestures')
 local valid,find=U.valid,U.find
 local Game={}
 local KEEP_RELATIVE,ONLY_WHEN_RENDERED,MOVABLE,CANDELAS=0,3,2,1
+local SOLID=3 -- ECollisionEnabled::QueryAndPhysics.
 -- Off the game thread (load.lua). Found by core/unreal.lua's object_at: no walk of the object array.
 local uuid=3300000 -- LatentInfo UUIDs of their own (closet: from 1, 1000000 and 2000000; Lily 3000000; Aria 3100000;
 -- Adam 3200000).
@@ -77,12 +78,42 @@ function Game.spawn(r,got)
         end
         if r.face then d.face=follow(d.actor,d.mesh,got.face) end
         if r.light then light(d,r.light) end
+        if r.solid then -- core/actors.lua turns the actor's collision off. Each part has its own switch.
+            d.actor:SetActorEnableCollision(true,false)
+            d.mesh:SetCollisionEnabled(SOLID)
+        end
     end)
     if not ok then
         Actors.remove(d)
         error(why,0)
     end
     return d
+end
+-- One more part p of post.lua's on d, with got's objects. Raises with nothing of it left. SetRenderCustomDepth (params
+-- 0x146e65270) makes the hologram's material hide its inner surfaces.
+function Game.add(d,p,got)
+    if not p.mesh then return light(d,p.light) end
+    local identity=find('/Script/Engine.Default__KismetMathLibrary'):MakeTransform({X=0,Y=0,Z=0},
+        {Pitch=0,Yaw=0,Roll=0},{X=1,Y=1,Z=1})
+    local class=p.skinned and '/Script/Engine.SkeletalMeshComponent' or '/Script/Engine.StaticMeshComponent'
+    local c=assert(valid(d.actor:AddComponentByClass(find(class),false,identity,false)),'a part could not be added')
+    local ok,why=pcall(function()
+        c:SetMobility(MOVABLE)
+        c:SetCollisionEnabled(p.solid and SOLID or 0)
+        if p.skinned then
+            c.VisibilityBasedAnimTickOption=ONLY_WHEN_RENDERED
+            c:SetSkeletalMesh(got.mesh,true)
+            for i=0,c:GetNumMaterials()-1 do c:SetMaterial(i,got.look) end
+            c:SetRenderCustomDepth(true)
+            c:PlayAnimation(got.clip,true)
+        else c:SetStaticMesh(got.mesh) end
+        c:K2_SetWorldLocationAndRotation(p.at,{Pitch=0,Yaw=p.yaw,Roll=0},false,{},true)
+        c:SetWorldScale3D(p.scale)
+    end)
+    if not ok then
+        pcall(function() c:K2_DestroyComponent(d.actor) end)
+        error(why,0)
+    end
 end
 function Game.same(d) return Actors.same(d.actor,d.path)~=nil end
 Game.remove,Game.sweep=Actors.remove,Actors.sweep

@@ -35,14 +35,15 @@ load_main(true)
 assert(not M.off_modules['story.adam'],tostring(M.off_modules['story.adam']))
 local online=false
 M.online=function() return online end
-M.link.status=function() return 'mod=x steamid=7656\nslot=online index=0 marker=none saves=online\n' end
+M.link.status=function() return 'mod=x steamid=7656\nslot=online index=0 marker=none saves=online\n'..
+    'mission_starts=100000000000000\n' end
 M.link.read_file=function() end
 M.link.write_file=function() return true end
 M.link.me=function() return 'Tester' end
 M.classes={state=function() return 'vitalist' end}
 M.tell=function() end
 local asked={}
-M.escalation={top=function() return 2 end,run=function() end,resumable=function() end,invite=function() end,
+M.escalation={result=function() end,top=function() return 2 end,run=function() end,resumable=function() end,invite=function() end,
     open=function(i) return i==1 end,done_at=function() return false end,name=function() end,framing=function() return true end,
     mark_framing=function() end,start=function(i,t) asked[#asked+1]=i..'@'..t return true end}
 local frames={}

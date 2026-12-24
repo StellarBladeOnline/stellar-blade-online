@@ -260,9 +260,9 @@ std::string ask_shortcut_load(int file);
 // Worker, every pass: once the game thread read the file asked, true with the cleaned save in save (empty when it was
 // refused) and the line for the log; false while nothing is asked or the read is still to come.
 bool shortcut_load_pass(std::string &save, std::string &line);
-// Worker, the replay save's quest (story/replay/quest.h): every 250 ms, whether a replay save is loaded and whether a
-// session is open. The game thread reads the quests only within a second of a loaded one and asks only without a
-// session.
+// Worker, the replay save's quest (story/replay/quest.h): every 250 ms, whether a replay save or a mission's start on
+// the Online save is loaded and whether a session is open that holds the ask (never on the Online save). The game
+// thread reads the quests only within a second of a loaded one and asks only without such a session.
 void replay_allow(bool loaded, bool session);
 // Worker: whether the quests of the save replay_allow() named were read and are a replay save's, or cannot be read any
 // more (a fault), so that its mark alone decides.
@@ -313,9 +313,12 @@ std::string ask_sboxion(const sbo::Request &request);
 // answer.
 std::string ask_outlands(const sbo::Request &request);
 // Worker thread, the Online save (online/saves/play.h): SB's in-game reload of StellarBladeOnln00.sav, only from the
-// asked zone (the Online map's), at the game thread's next frame. Refused off the pinned build, after sbo off and after
-// its latch's fault. Returns the line for the log; online_play_pass logs the game thread's answer.
+// asked zone (its FName: index | number << 32), at the game thread's next frame. Refused off the pinned build, after
+// sbo off and after its latch's fault. Returns the line for the log; online_play_pass logs the game thread's answer.
 std::string ask_online_play(uint64_t zone);
+// Worker thread, the same part: why that reload would be refused now (the guard's word), empty when it would run. Asked
+// before the save file is written.
+std::string online_play_check(uint64_t zone);
 // Worker thread, the same part: SB's return to the title from the asked zone (the Online map's), refused like the reload.
 std::string ask_online_back(uint64_t zone);
 // Worker thread, the same part: the title's slot list read again (SB's 0x141cd7310) at the title, after sbo off too.
@@ -421,6 +424,9 @@ bool can_freeze();
 // sbo freeze whose time is up, logs what the game thread did (a hold a new world ended, a pause applied again, a
 // fault) and returns a line for the player's screen (the fault's), or empty.
 std::string freeze_pass(bool sync, uint64_t now_ms);
+// Every pass: logs a pack ponytail drawn without cloth in a photo mode pose (online/photo/pose_hair.h), its cloth on
+// again, a refusal and the fault.
+void pose_hair_pass();
 // Worker: our pause tag is held (sbo-status.txt's frozen=).
 bool frozen();
 // The sbo freeze request (the solo tests): on, our pause tag held for ms, until sbo freeze off, sbo off or the
@@ -493,6 +499,9 @@ void scaling_pass();
 // Every pass: logs the class wheel's detour as it goes in and out, its refusal and its fault once
 // (fight/classes/wheel_worker.inc).
 void tool_pass();
+// Every pass: logs the first cut of SB's endless route search, its refusal and its fault once
+// (story/escalation/route_game.inc).
+void route_pass();
 // Every pass: logs the photo hunt's fault once (online/modes/photohunt/photohunt_worker.inc).
 void photohunt_pass();
 // The pause menu's Online tab (ui/pause_tab_game.inc, ui/pause_tab.h), worker thread. Lua's pausetab on or off

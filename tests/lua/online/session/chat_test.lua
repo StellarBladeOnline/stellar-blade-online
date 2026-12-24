@@ -204,6 +204,7 @@ end
 function kit.ready() return state.ready and not state.off end
 function kit.view(name) return kit.ready() and built[name].view or nil end
 function kit.off() return state.off end
+function kit.move(name,x,y) built[name].at=x..' '..y end -- On change only in the kit: no call counted.
 function kit.paused() return state.paused end
 function kit.menu_held() return state.held==true end -- A game menu held while the world runs (no_pause).
 function kit.language() return state.language end
@@ -226,8 +227,9 @@ local model=Chat.new()
 local glyphs_found=false
 local function texture(path) return glyphs_found and {path=path} or nil end
 local view=Chat.view({kit=kit,model=model,settings=settings,theme=TH,covered=function() return menu_open end,
-    texture=texture})
-assert(placed[1]=='chat' and placed[2]=='feed' and placed[3]=='chat_quick' and placed[4]=='chat_keys'
+    texture=texture,title=function() return state.title end})
+assert(placed[1]=='chat' and placed[2]=='feed' and placed[3]=='notice'
+    and placed[4]=='chat_quick' and placed[5]=='chat_keys'
     and built.chat.place.hit and not built.chat.place.shown
     and built.feed.place.shown and not built.feed.place.hit,
     'The glass and the box under the feed; only the box takes the mouse')
@@ -236,6 +238,15 @@ assert(#rows==12)
 local function shown()
     local out={}
     for _,r in ipairs(rows) do if r.on then out[#out+1]=r.s end end
+    return table.concat(out,'\n')
+end
+-- The notices above SB's gauges, the box closed.
+local notes,spot=built.notice.view.rows,built.notice.place
+assert(#notes==4 and spot.shown and not spot.hit and spot.x==290 and spot.y+spot.h==1820,
+    'Clear of the item slots (x 230) and of the gauges (Beta from y 1886)')
+local function noted()
+    local out={}
+    for _,r in ipairs(notes) do if r.on then out[#out+1]=r.s end end
     return table.concat(out,'\n')
 end
 local function since(n) return table.concat(calls,'|',n+1) end
@@ -285,7 +296,7 @@ assert(shown()=='[21:04] You: Bonjour é à ç\n[21:04] Kaanta: salut' and rows[
 local n=#calls
 view.slow(10.5); assert(#calls==n,'The sound once a line')
 assert(view.say('Kaanta: connection lost.')==true and rows[12].s=='[21:04] Kaanta: connection lost.'
-    and rows[12].c=='grey')
+    and rows[12].c=='grey' and noted()=='','The box open: the notice in its history only')
 -- Four waiting at most: the fifth stays in the box to send again.
 for _,t in ipairs({'a','b','c','d'}) do box.text=t; view.send() end
 box.text='e'; view.send()
@@ -317,13 +328,14 @@ assert(since(n)=='show chat true|show chat false|input false chat')
 
 -- Closed, the feed shows the lines under 8 s old, 6 rows at most; open, the last 12, wrapped at a space.
 model.session(false); model.session(true)
-for i=1,8 do model.system('n'..i,20) end
+for i=1,8 do model.receive('','n'..i,20) end
 view.slow(20)
-assert(shown()=='[21:04] n3\n[21:04] n4\n[21:04] n5\n[21:04] n6\n[21:04] n7\n[21:04] n8' and not rows[6].on)
+assert(shown()==('[21:04] Partner: n3|[21:04] Partner: n4|[21:04] Partner: n5|[21:04] Partner: n6|[21:04] Partner: n7|'
+    ..'[21:04] Partner: n8'):gsub('|','\n') and not rows[6].on,shown())
 view.slow(27.75); assert(select(2,shown():gsub('\n',''))==5)
 view.slow(28); assert(shown()=='','Faded 8 s after')
 view.open()
-assert(shown():find('^%[21:04%] n1\n') and select(2,shown():gsub('\n',''))==7,'Open: all of them')
+assert(shown():find('^%[21:04%] Partner: n1\n') and select(2,shown():gsub('\n',''))==7,'Open: all of them')
 local long=string.rep('word ',38)..'end'
 model.receive('Kaanta',long,28)
 view.slow(28)
@@ -360,6 +372,31 @@ assert(wrapped(('ก'):rep(69)..'เ'..KO..'ข',70)==('ก'):rep(69)..'|เ'..K
 assert(wrapped(('ก'):rep(68)..KO..'เ'..'ข',70)==('ก'):rep(68)..KO..'|เข','After a letter with its marks')
 assert(wrapped(('ก'):rep(40)..'เ '..('ข'):rep(40),70)==('ก'):rep(40)..'เ|'..('ข'):rep(40),'At a space: as before')
 
+-- Notices, the box closed: above the gauges and never in the feed, without the time, 5 s for one row, 8 s at most, the newest at the bottom.
+view.close()
+model.session(false); model.session(true)
+view.slow(40)
+view.say('Second wind healed you.')
+assert(noted()=='Second wind healed you.' and notes[4].on and shown()=='')
+view.slow(41); view.say('Alex joined.'); view.say('Second wind healed you.')
+assert(noted()=='Alex joined.\nSecond wind healed you.','One said twice shows once, at its last place')
+model.receive('Alex','hi',41); view.slow(41)
+assert(shown()=='[21:04] Alex: hi' and noted()=='Alex joined.\nSecond wind healed you.','A chat line stays in the feed')
+view.slow(45.75); assert(noted()=='Alex joined.\nSecond wind healed you.')
+view.slow(46); assert(noted()=='' and shown()~='','Gone after 5 s')
+view.say(string.rep('word ',39)..'end')
+assert(notes[1].on and select(2,noted():gsub('\n',''))==3 and noted():find('end$'),'200 bytes: 4 rows hold it')
+view.slow(53.75); assert(notes[1].on,'A long one stays longer')
+view.slow(54); assert(noted()=='','8 s at most')
+for i=1,6 do view.say('n'..i) end
+assert(noted()=='n3\nn4\nn5\nn6','4 rows at most')
+view.open(); assert(noted()=='' and shown():find('] n6',1,true),'The box open: in its history'); view.close()
+assert(noted()=='n3\nn4\nn5\nn6')
+assert(built.notice.at=='290 1660')
+state.title=true; view.slow(47); assert(built.notice.at=='230 1980','The title screen: under its menu')
+state.title=nil; view.slow(47); assert(built.notice.at=='290 1660')
+view.slow(60); view.open()
+
 -- The session ends: the box closes and empties, the history goes (the notice that says so comes after).
 box.text='half typed'
 n=#calls
@@ -378,26 +415,26 @@ settings.chat=false
 view.slow(30.25)
 assert(not view.is_open() and shown()=='' and not view.can())
 view.say('Kaanta left.')
-assert(shown()=='[21:04] Kaanta left.')
+assert(noted()=='Kaanta left.')
 assert(model.receive('Kaanta','hidden',30.25)==nil and select(2,model.send('x',30.25))=='off','The model off too')
-view.slow(30.5); assert(shown()=='[21:04] Kaanta left.')
+view.slow(30.5); assert(noted()=='Kaanta left.' and shown()=='')
 assert(select(2,view.open())=='Chat is off (SBO menu, Settings, Chat).')
 settings.chat=true
 view.slow(41)
 -- The menu open over the feed: the feed hides, once, and comes back after.
 n=#calls
 menu_open=true; view.slow(41); view.slow(41.25)
-assert(since(n)=='show feed false')
-menu_open=false; view.slow(41.5); assert(since(n)=='show feed false|show feed true')
+assert(since(n)=='show feed false|show notice false')
+menu_open=false; view.slow(41.5); assert(since(n)=='show feed false|show notice false|show feed true|show notice true')
 -- SB's pause menu (or one of its screens, SBO's Online and Shop tabs among them) over the feed: hidden the same way.
 n=#calls
 state.paused=true; view.slow(41.5); view.slow(41.5)
-assert(since(n)=='show feed false','Paused: the feed hides, once')
-state.paused=false; view.slow(41.5); assert(since(n)=='show feed false|show feed true')
+assert(since(n)=='show feed false|show notice false','Paused: the feed hides, once')
+state.paused=false; view.slow(41.5); assert(since(n)=='show feed false|show notice false|show feed true|show notice true')
 -- A game menu held while the world runs (no_pause): the same.
 n=#calls
-state.held=true; view.slow(41.5); assert(since(n)=='show feed false','Held: the feed hides')
-state.held=false; view.slow(41.5); assert(since(n)=='show feed false|show feed true')
+state.held=true; view.slow(41.5); assert(since(n)=='show feed false|show notice false','Held: the feed hides')
+state.held=false; view.slow(41.5); assert(since(n)=='show feed false|show notice false|show feed true|show notice true')
 -- Meanwhile the menu shows the newest notice under 8 s old (UI-DESIGN 4.4), past a chat line after it.
 assert(view.notice()==nil,'The last notice is older than 8 s')
 view.say('Kaanta joined.'); model.receive('Kaanta','hi',41.5)

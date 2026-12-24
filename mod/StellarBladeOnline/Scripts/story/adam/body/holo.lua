@@ -9,15 +9,19 @@
 -- Read from the game's pakchunk0 on 21 Dec 2026 (retoc to-legacy, UAssetGUI):
 --   MI_Holograms_03 is the suit's (BaseColor, AORM, Normal). Face_05 is the head's, with the same three. Face_01 is the
 --   eye's with an eye picture of its own (T_eye_Map_edit). Face_04 is the teeth's. Face_03 takes its opacity from
---   BaseColor (static switch UseBaseColoToAlpha) and is the brows'. Hair_1 takes its opacity from Alpha. All are translucent and unlit; MA_Holograms is cooked for skinned
---   meshes (bUsedWithSkeletalMesh, bUsedWithMorphTargets).
+--   BaseColor (static switch UseBaseColoToAlpha) and is the brows'. Hair_1 takes its opacity from Alpha. All are
+--   translucent and unlit; MA_Holograms is cooked for skinned meshes (bUsedWithSkeletalMesh, bUsedWithMorphTargets).
 --   Adam's slots and their textures: the material imports of CH_NPC_Adam_01_Body and CH_NPC_Adam_01_Face_Jali, and
 --   those of each material. CH_NPC_Adam_01_Beard_A and _Eyebrow_Alpha hold the same strands at the same places.
 -- The engine's calls, read in Ghidra (SB-Win64-Shipping.exe, build 26123051), native entries: GetNumMaterials
 -- 0x14662af80, GetMaterial 0x14662af60, SetMaterial 0x14662b380, CreateDynamicMaterialInstance 0x14662ae80 (exec
--- 0x1448f4660: a SourceMaterial is set on the slot first), SetTextureParameterValue 0x1465e0fd0 (exec 0x144883de0
--- reads a name and an object and calls FUN_14430e910(this, name, texture)).
-local Holo={}
+-- 0x1448f4660: a SourceMaterial is set on the slot first), SetTextureParameterValue 0x1465e0fd0 (exec 0x144883de0 reads
+-- a name and an object and calls FUN_14430e910(this, name, texture)), SetScalarParameterValue (name 0x146577870).
+-- UPrimitiveComponent's SetRenderCustomDepth (name 0x146624690) and bRenderCustomDepth (name 0x1461462b8).
+-- MA_Holograms writes custom depth (AllowTranslucentCustomDepthWrites) and hides what lies behind it. On a mesh without
+-- custom depth his eyeballs, teeth and the far side of his head show through his face (film of 23 December 2026).
+-- TEAR: cm, how far the bands that run over him tear sideways. SB's 30 tears his head apart in a close shot.
+local Holo={TEAR=4}
 local RAVEN='/Game/Art/Character/Monster/CH_M_NA_53/Materials/HologramMat/MI_Holograms_'
 local ADAM='/Game/Art/Character/NPC/CH_NPC_Adam_01/'
 local ORAL='/Game/Art/Character/Generic/GlobalMasterMaterials/Oral/CH_MaleOral_01_'
@@ -73,10 +77,13 @@ function Holo.dress(meshes,got,o)
         for _,p in ipairs(plan) do
             local mid=assert(o.valid(p.c:CreateDynamicMaterialInstance(p.i,p.look,o.fname('None'))),'no instance')
             for param,t in pairs(p.tex) do mid:SetTextureParameterValue(o.fname(param),t) end
+            mid:SetScalarParameterValue(o.fname('WorldPosOffsetStrength'),Holo.TEAR)
         end
+        for _,c in ipairs(meshes) do c:SetRenderCustomDepth(true) end
     end)
     if not ok then
         for _,p in ipairs(plan) do pcall(p.c.SetMaterial,p.c,p.i,p.was) end
+        for _,c in ipairs(meshes) do pcall(c.SetRenderCustomDepth,c,false) end
         error(why,0)
     end
 end

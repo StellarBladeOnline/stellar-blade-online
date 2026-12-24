@@ -1100,7 +1100,7 @@ return {
                 first_online={{{'aria','Quindi ti manda Lily. Fammi indovinare. Ti ha detto che sono scorbutica.'},
                     {'eve','Sono EVE. Lily ha detto che potevi aiutarmi.'},
                     {'aria','Lieutenant Aria, Starfall Squad. Addestro chi intende restare vivo.'},
-                    {'aria','Adam ti aspetta con le tue missioni. Non manda fuori nessuno senza una disciplina. Scegline una.'}}},
+                    {'aria','Adam ti aspetta con le tue missioni. Non manda fuori nessuno senza una disciplina. Scegline una, puoi sempre tornare.'}}},
                 handoff={{{'aria','Bene. Ora vai da Adam. Ti sta aspettando.'}}},
                 none_solo={{{'aria','Di nuovo qui, e ancora senza disciplina. Deciditi. I Naytiba non aspettano.'}}},
                 common_solo={{{'aria','Ancora in piedi. Bene. Di cosa hai bisogno?'}},
@@ -1231,6 +1231,10 @@ return {
             'Ritorno alla Terra desolata, per l\'ultimo pezzo che serve a EVE.',
             'La fine dei ricordi di EVE. Può concludersi in tre modi.',
         }},
+    -- Adam's results page (story/adam/ui/results/): en.lua's comment says what each text is.
+    results={title='Ricordo completato',played='Classe giocata',opened='Nuovo ricordo disponibile',
+        opened_many='Nuovi ricordi disponibili: %d',raised='Nuovo livello disponibile',first='Prima vittoria',again='Ripetizione',
+        no_xp='Nessuna ESP di classe',no_xp_limit='Limite di ESP raggiunto',no_xp_again='ESP solo la prima volta',next='Continua'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: missioni',talk='Parla con Adam',none='Missioni non ancora disponibili',
@@ -1240,22 +1244,23 @@ return {
         is_done='Completata',is_open='Da fare',locked='Bloccata',locked_why='Completa prima la missione %d.',
         picked='Missione %d scelta. Seleziona Avvia.',start='Avvia',no_pick='Scegli prima una missione.',
         no_class='Prima chiedi una disciplina alla tenente Aria.',
-        server={asked='Si chiede al server SBO di avviare la missione %d.',wait='C\'è già un\'altra chiamata al server SBO. Riprova tra un momento.',started='Missione %d avviata a %s. Eidos 7 si sta caricando.',no_load='Missione %d avviata a %s. Eidos 7 non si è caricato. Riprova.',
+        server={asked='Si chiede al server SBO di avviare la missione %d.',wait='C\'è già un\'altra chiamata al server SBO. Riprova tra un momento.',started='Missione %d avviata a %s. Si sta caricando.',no_load='Missione %d avviata a %s. Non si è caricata. Riprova.',
             done='Missione %d completata a %s: %d PE di classe.',refused='Il server SBO ha rifiutato: %s',
             words={no_answer='nessuna risposta.',bad_request='la richiesta non era valida.',character_unknown='questo personaggio non è noto.',character_deleted='questo personaggio è stato eliminato.',banned='questo account è bandito.',no_class='scegli prima una classe dal tenente Aria.',locked='questa missione è bloccata.',
                 tier='questo livello non è aperto per te.',too_soon='la missione è finita troppo presto.',no_run='nessuna partita aperta.',
                 rate_limited='troppe chiamate. Riprova tra un momento.'}},
-        no_instance='Le missioni non possono ancora partire. Le loro istanze non sono ancora sul server.',
+        no_instance='Questa missione non può ancora partire.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='Riprendi',giveup='Abbandona',join="Unisciti all'host",run_value='Missione %d, %s',
         mid={invited="L'host sta giocando la missione %d a %s. Unisciti dalla pagina di Adam.",
-            joined="Sei nella missione %d dell'host a %s. Eidos 7 si sta caricando.",
-            no_load="Sei nella missione %d dell'host a %s. Eidos 7 non si è caricato. Riprova.",
+            joined="Sei nella missione %d dell'host a %s. Si sta caricando.",
+            no_load="Sei nella missione %d dell'host a %s. Non si è caricata. Riprova.",
             credited="Missione %d completata con l'host a %s: %d ESP di classe.",
             ended="La missione %d dell'host è finita. Non conta per te.",
             left="Hai lasciato la sessione dell'host. La missione %d non conta per te.",
+            home='La missione %d è finita. Tra un momento torni a SBO Xion.',
             given_up='Missione %d abbandonata. Riavviala dalla pagina di Adam.',
             giveup_asked='Si chiede al server SBO di chiudere la missione %d.',join_asked="Si chiede al server SBO l'accesso alla missione %d.",
             resumed='La missione %d a %s riprende dal suo ultimo salvataggio.',

@@ -191,7 +191,7 @@ part checks the code: most codes with a wrong character get `That is not a join 
 A player who is not your Steam friend waits for your answer, whatever Who can join says. With Friends join without
 asking set to Off, your Steam friends wait too. Both games show the game's own popup
 ([Join popups](interface.md#join-popups)). Yours plays the game's alert and asks `<name> wants to join`, with the
-game's Accept and Decline buttons. Theirs shows `Joined <host>'s game. Waiting to be let in.` in the feed and a popup,
+game's Accept and Decline buttons. Theirs shows `Joined <host>'s game. Waiting to be let in.` as a notice and a popup,
 `Waiting for <host>'s answer`, with one Close button. Each popup shows the seconds left.
 
 Your question opens on its own, maybe while you walk, fight or use the menu. Decline has the focus. For 1 s after it
@@ -495,8 +495,8 @@ loaded.`). The question then starts with `Your friend's invite waits until your 
 Play solo normally or Decide later on that title screen, it asks once more when the invite comes.
 
 `auto_coop_save=always` makes the copies and switches to them at each title screen without asking; `off` turns the
-question and the automatic copies off. Options > Saves > Coop saves changes it at once. The result shows as a notice in
-the feed (see [Notices](interface.md#notices)). While the game uses the coop copies, the title screen shows `COOP SAVES` at the
+question and the automatic copies off. Options > Saves > Coop saves changes it at once. The result shows as a notice
+(see [Notices](interface.md#notices)). While the game uses the coop copies, the title screen shows `COOP SAVES` at the
 top right, whatever `auto_coop_save` says, and the question does not show.
 
 To go on with a coop character alone, without the mod, type `sbo saves export N M` twice within 10 s at the title: it
@@ -532,7 +532,7 @@ the game's own pause, held in memory only, and nothing is saved. This has not be
 - The pause ends when the photographer leaves photo mode, when the connection is lost (after 10 s; it comes back if
   they are still in photo mode when they return), when either of you leaves (F8), with `sbo off`, and after
   `photo_freeze_max` seconds (10 min by default) until the photographer's next photo session.
-- During your own photo or selfie mode, the mod's screen is hidden (the feed, the menu, the partner HUD), and notices
+- During your own photo or selfie mode, the mod's screen is hidden (the feed, the notices, the menu, the partner HUD), and notices
   wait until it ends, then show above EVE. Your friend's ghost stays in the shot unless `photo_ghost=off`, and its name
   tag too unless `photo_name_tag=off`.
 - The pause works on game build 26123051 only. On another build, or after a fault (`photo pause off: ...` in the log),
@@ -558,6 +558,18 @@ differs from the setting. The game reads it each time photo mode opens, so a cha
 says `photo pause: no player controller at sbo off`. Whether the game keeps the value after it exits has not been
 checked, so choose Full before you remove the mod. The setting does not change your friend's game, and the synced photo
 pause above works the same with both values.
+
+### Pack ponytails in a pose
+
+When you pick a pose in photo mode, the game lays cloth points it stored for EVE's own ponytail on the ponytail she
+wears. A ponytail from a hair pack has other points, so it came out deformed. The mod now draws such a ponytail without
+cloth while the pose is on: it keeps its rest shape and follows her head and back. Its cloth moves again once the pose
+is None or you leave photo mode. EVE's own long and short ponytails keep the game's poses as they are. The mod tells
+them apart by the number of points in each cloth piece.
+
+This works alone and in every mode, on game build 26123051 only. It changes your own character, not the others in the
+photo. `sbo off` gives the game's drawing back. The log says `photo pose hair: ...` when a ponytail loses its cloth and
+when it has it again. This has not been tested in game yet.
 
 ### Cutscene wait
 

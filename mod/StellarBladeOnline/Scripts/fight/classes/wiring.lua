@@ -69,7 +69,9 @@ exports={'classes','classes_page','class_tree_page','class_rows','class_spot','c
     'class_skills_key'},
 new=function(M)
 local function steamid()
-    return ('\n'..(M.link and M.link.status() or '')):match('\nmod=[^\r\n]* steamid=([1-9]%d*)')
+    -- Asked several times a frame: the text is searched as it is, with no copy (main/base.lua's slot_line).
+    local text=M.link and M.link.status() or ''
+    return text:match('^mod=[^\r\n]* steamid=([1-9]%d*)') or text:match('\nmod=[^\r\n]* steamid=([1-9]%d*)')
 end
 -- The class record of the Online save (online/record.lua).
 local record=require('fight.classes.online.record').new({api=require('main.loader').get(M,'online.entry','entry_api'),
@@ -278,7 +280,13 @@ M.class_rows=M.link and require('fight.classes.rows.rows').new({log=log,
 local NEAR=30 -- Metres within which an enemy of world tiers sets the band.
 local BODY=3  -- Metres added to a tool's range: SB measures to an enemy's side (TargetFilterRadius, 2.91 m at most).
 -- The native status text. The tools read the link only past state(), which needs it.
-local function status() return '\n'..(M.link.status() or '') end
+-- Made once for each new text: the tools ask about 30 times a second.
+local read,lines
+local function status()
+    local text=M.link.status() or ''
+    if text~=read then read,lines=text,'\n'..text end
+    return lines
+end
 -- Her life state on the engine line: 2 (Coma) to 5 (Destroy) is down, as gun mode reads it.
 local function down(text) return text:match('\nengine=[^\r\n]* bike_life=[2-5]%f[%D]')~=nil end
 -- Whether EVE cannot use a tool: she is down or in a cutscene (fight.classes' copy of main/ui.lua's cutscene read).
