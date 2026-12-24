@@ -558,6 +558,27 @@ do
     go(34032) go(34050) assert(way.asks==0 and homes(11)==0)
     assert(x.result()==nil and told[#told]==W.adam.page.mid.credited:format(11,W.difficulty[2],800))
 
+    -- in_play: she stays in the host's mission after her part in it, so her own open run is not the one in play until
+    -- she resumes it, plays from the title or starts one.
+    local function leaves(t)
+        joined(t,true)
+        go(t+4) mid.session=nil go(t+6)
+        assert(x.member()==nil and x.run().run==RUN and x.in_play()==nil,'she stands in the host\'s mission')
+    end
+    leaves(35000)
+    x.resumed() assert(x.in_play().run==RUN)
+    leaves(36000)
+    way.plays=way.plays+1 assert(x.in_play().run==RUN,'a Play takes her out of it')
+    leaves(37000)
+    if pending() then answer(200,with({run=own,joined=jo})) end
+    assert(x.start(3,1,function() end)) answer(201,{run=HRUN}) assert(x.in_play().run==HRUN)
+    joined(38000,true)
+    go(38030) jo.open=false answer(200,with({run=own,joined=jo})) jo.open=true
+    go(38032) assert(x.member()==nil and x.run().run==RUN and x.in_play()==nil,'closed without her credit')
+    joined(39000,false)
+    mid.session=nil go(39006)
+    assert(x.member()==nil and x.in_play().run==RUN,'she never was in the host\'s mission')
+
     -- The result of the mission, for the results page.
     local DONE=W.adam.page.server.done
     local function count(l) local n=0 for _,s in ipairs(told) do if s==l then n=n+1 end end return n end

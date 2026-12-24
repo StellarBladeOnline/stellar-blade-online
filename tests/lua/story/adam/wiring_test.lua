@@ -28,8 +28,10 @@ local class=nil
 M.classes={state=function() return class end}
 local asked,answer,refuse={},nil,nil
 local framing=nil
+local played=0
 local open_run,kept,invite,gave,joined=nil,false,nil,nil,nil
-M.escalation={top=function() return 2 end,run=function() return open_run end,resumable=function() return kept end,
+M.escalation={top=function() return 2 end,run=function() return open_run end,resumed=function() played=played+1 end,
+    resumable=function() return kept end,
     invite=function() return invite end,
     giveup=function() if not open_run then return false,'no_run' end gave=open_run.run return true end,
     join=function() if not invite then return false,'no_invite' end joined=invite.run return true end,open=function() return true end,done_at=function() return false end,
@@ -112,6 +114,7 @@ load_ok=true
 kept=true
 ok,why=row('resume').select()
 assert(ok and why==p.mid.resumed:format(9,W.difficulty[2]) and resumes==1 and resumed==9,tostring(why))
+assert(played==2,'the start again and the resume are told to the record, the refused ones not')
 M.story_replay.resume=function() return false,'no zone' end
 ok,why=row('resume').select()
 assert(not ok and why==p.mid.no_resume:format(9))

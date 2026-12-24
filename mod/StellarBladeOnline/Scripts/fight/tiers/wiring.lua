@@ -44,7 +44,7 @@ M.tiers=Tiers.new({
     run=function()
         if M.online()~=true then return nil end
         local host=M.escalation.member()
-        local r=host or M.escalation.run()
+        local r=host or M.escalation.in_play()
         return r and {tier=r.tier,joined=host~=nil} or false
     end,
     paused=function() return M.kit~=nil and M.kit.paused(true) end,

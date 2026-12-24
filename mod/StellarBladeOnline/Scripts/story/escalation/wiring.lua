@@ -164,7 +164,7 @@ function escalation.framing() if here() then return online.framing() end end
 -- Mid-mission play, in Online only: her open run, whether its mission save resumes, the host's invite, the host's run
 -- she plays, the result of the mission she came home from and its seen, give up and join (each true once asked, or
 -- false and why).
-for _,k in ipairs({'run','resumable','invite','member','result','result_seen'}) do
+for _,k in ipairs({'run','in_play','resumed','resumable','invite','member','result','result_seen'}) do
     escalation[k]=function(...) if here() then return online[k](...) end end
 end
 for _,k in ipairs({'giveup','join'}) do

@@ -24,7 +24,7 @@
 -- not the native part's) first marks the ring's events as taken, so a kill of the save before is not taken twice.
 -- On the Online save the tiers run only while a memory mission is in play (o.run()): at the tier of that run, not the
 -- character's highest. The rolls are always on there. No journal is opened: the SBO server decides the pay, so the
--- kills pay nothing here. A member who plays the host's mission follows his line. Each other game uses its own run.
+-- kills pay nothing here. The switches of `sbo tiers bosshp` and `sbo tiers remix` count on a coop save only. A member who plays the host's mission follows his line. Each other game uses its own run.
 -- SP's names stay here: the native part gets numbers only.
 local Pay=require('fight.tiers.pay')
 -- BATCH: seconds between two batches; TIERS: SP's tiers; WORD: the mode word of the host's line; EVERY: seconds
@@ -228,7 +228,7 @@ function Tiers.new(o)
         for n=1,Tiers.TIERS do if w.tiers[n] then out[#out+1]={n,w.tiers[n]} end end
         for t=1,open do
             local l=w.bosses[t]
-            if l and not boss_hp then l={hp=0,atk=l.atk,effects=l.effects,name=l.name} end
+            if l and not boss_hp and online()==nil then l={hp=0,atk=l.atk,effects=l.effects,name=l.name} end
             if l then out[#out+1]={t+Tiers.TIERS,l} end
         end
         return out
@@ -262,7 +262,7 @@ function Tiers.new(o)
             if why then return false,why end
         end
         if follows then return true,nil,host_plan end
-        return true,nil,{seed=Tiers.seed_of(native and native.run),base=base,only=p~=nil and not p.on(),remix=remix,
+        return true,nil,{seed=Tiers.seed_of(native and native.run),base=base,only=p~=nil and not p.on(),remix=remix or run~=nil,
             sets=sets_of(w,base)}
     end
     -- Mode word tiers in: a guest keeps the host's newest good line. A line from any member but the host of the Coop

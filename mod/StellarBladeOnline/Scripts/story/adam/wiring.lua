@@ -232,6 +232,7 @@ local calls={
         local function loads(went,said)
             log('run '..r.run..': mission '..r.mission..(kept and ' resume' or ' again')
                 ..(went and ' asked: ' or ' refused: ')..tostring(said))
+            if went then M.escalation.resumed() end
         end
         local went,said
         if kept then

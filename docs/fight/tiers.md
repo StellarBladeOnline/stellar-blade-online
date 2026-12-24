@@ -80,10 +80,15 @@ It has not been tested in game.
 On the Online save the tiers run while a memory mission is in play. They use the tier picked at Adam for that run, not
 the character's highest tier. A member who joined the host's mission gets the tier of his run and follows his line. The
 rules are those of a coop save: the raises, the rolled tiers with their colours, the story bosses, the remixes. The
-rolls are always on. `sbo tiers on`, `off` and `pay` and the World tiers page belong to a coop save.
+rolls are always on. `sbo tiers on`, `off`, `pay`, `bosshp` and `remix` and the World tiers page belong to a coop save.
 
-The kills pay no Beta Seeds: the SBO server decides the pay in Online. No journal is opened. A kill made in Online is
-never paid on a coop save opened later in the same game run. In SBO Xion and with no open run the tiers are off.
+A member who leaves the host's session, or whose host's run ends without her credit, still stands in his mission. The
+tiers are off for her there, also with an open run of her own. They come back when she resumes it, starts or joins a
+mission or presses Play.
+
+The kills pay no Beta Seeds: the SBO server decides the pay in Online. No journal is opened. A coop save opened later in
+the same game run skips the kills made in Online. With no open run the tiers are off. SBO Xion is not a public zone, so
+no enemy is raised there with a run open.
 [Enemy density](density.md) does not run in Online.
 
 ## The roll

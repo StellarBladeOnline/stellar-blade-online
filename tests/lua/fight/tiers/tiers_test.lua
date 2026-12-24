@@ -816,6 +816,19 @@ do
     s.online={tier=2,joined=false}
     tick(s)
     assert(asks(s)==at(2,true) and s.tiers.base()==2 and s.tiers.line():find('^tiers: on Online, difficulty tier 2,'))
+    -- the switches of a coop save's rules change nothing here
+    s.tiers.boss_hp(false)
+    s.tiers.remix(false)
+    tick(s)
+    assert(asks(s)=='')
+    s.online={tier=1,joined=false}
+    tick(s)
+    assert(asks(s)==at(1),'the boss lines keep their HP and the remixes stay on')
+    s.tiers.boss_hp(true)
+    s.tiers.remix(true)
+    s.online={tier=2,joined=false}
+    tick(s)
+    asks(s)
     s.t=s.t+100
     tick(s)
     assert(s.files[FILE]==kept and #s.told==0 and next(s.paid)==nil and s.tiers.set(false)==false)

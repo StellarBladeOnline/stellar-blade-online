@@ -50,7 +50,7 @@ M.tiers.tick()
 assert(not M.tiers.line():find('difficulty',1,true),M.tiers.line())
 -- on the Online save the base is the run's tier, a joined run's before her own, and the page has no title
 local own,joined
-M.escalation={tier=function() return 6 end,run=function() return own end,member=function() return joined end}
+M.escalation={tier=function() return 6 end,in_play=function() return own end,member=function() return joined end}
 M.online=function() return true end
 M.link.status=function() return 'slot=online index=0\n' end
 M.tiers.tick()
