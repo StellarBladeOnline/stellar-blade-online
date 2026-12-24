@@ -29,7 +29,7 @@ for s in pairs(results) do
             results[s]=v.text
         end})
 end
-local effects={SBOClass_Counter={LifeTime=0},SBOClass_Surge={LifeTime=0},SBOClass_SurgeSpeed={LifeTime=0}}
+local effects={SBOClass_CounterBalance={CalculationValue=-2},SBOClass_Counter={LifeTime=0},SBOClass_Surge={LifeTime=0},SBOClass_SurgeSpeed={LifeTime=0}}
 function StaticFindObject(path)
     local rows=assert(({['/Game/Local/Data/SkillActiveStepTable.SkillActiveStepTable']=steps,
         ['/Game/Local/Data/EffectTable.EffectTable']=effects})[path],path)
@@ -37,6 +37,7 @@ function StaticFindObject(path)
         FindRow=function(_,key) return rows[key] end}
 end
 local now,ready,shown,bought,asked,logs=0,true,{},nil,{},{}
+local points=0 -- How often a step became ours: the wiring starts its guard then.
 local cooldown=Cooldown.new({clock=function() return now end,paused=function() return false end})
 local function new()
     return Tachyon.new({ready=function() return ready end,
@@ -44,7 +45,7 @@ local function new()
         runs=function(id) return select(2,cooldown.left(id)) end,longer=cooldown.longer,
         shown=function(row) return shown[row]==true end,
         ask=function(row) asked[#asked+1]=row end,clock=function() return now end,
-        log=function(m) logs[#logs+1]=m end})
+        log=function(m) logs[#logs+1]=m end,pointing=function() points=points+1 end})
 end
 local t=new()
 local function pass(n) for _=1,n or 1 do now=now+0.25; cooldown.tick(); t.tick() end end
@@ -61,7 +62,7 @@ end
 -- nothing runs: nothing is written, also without our rows
 ready=false; pass(4); ready,bought=true,{0,0,0,0,0,0}; pass(40); assert(writes==0); are(false,false)
 -- a start: the parry step is ours in that pass. The row is not on her a second later: put back. Shown: ours again
-start('counter_window'); pass(); are(true,false)
+assert(points==0); start('counter_window'); pass(); are(true,false); assert(points==1)
 pass(2); are(true,false); pass(2); are(false,false)
 shown[9101061]=true; pass(); are(true,false); assert(t.line()=='tachyon: parry ours, dodge own, balance left 6')
 -- 6 balance in 10 s: five parries leave it ours, the sixth puts it back. After 10 s it is ours again, if it still runs
@@ -96,22 +97,30 @@ pass(8); assert(runs()==0); are(false,false)
 assert(math.abs(effects.SBOClass_Counter.LifeTime-time)<1e-4,'its time is put back')
 asked,shown={},{}; pass(60); start('counter_window'); shown[9101061]=true; pass()
 for _=1,12 do t.event('counter_window','parry') end
-assert(#asked==math.ceil(20-time) and math.abs(runs()-(20-0.25))<1e-9,#asked); are(false,false)
+assert(#asked==math.ceil(20-time) and math.abs(runs()-(20-0.25))<1e-9,#asked)
+-- at the limit a parry with node 5 is still ours and strikes back. The row that takes balance holds 0 until 10 s later
+local function takes() return effects.SBOClass_CounterBalance.CalculationValue end
+are(true,false); assert(takes()==0 and t.line():find('left 0',1,true),t.line())
+pass(39); assert(takes()==0); pass(2); assert(takes()==-2 and t.line():find('left 6',1,true)); are(true,true)
+for _=1,3 do t.event('counter_window','parry') end; assert(takes()==0)
 -- a row that is no longer on her is not asked again
 pass(4); shown,asked={},{}; t.event('counter_window','parry'); assert(#asked==0); pass(90)
-assert(math.abs(effects.SBOClass_Counter.LifeTime-time)<1e-4)
+assert(math.abs(effects.SBOClass_Counter.LifeTime-time)<1e-4 and takes()==-2)
 -- sbo off while it runs: all as shipped
 start('counter_window'); shown[9101061]=true; pass(); t.event('counter_window','parry'); are(true,true)
 t.stop(); are(false,false); assert(math.abs(effects.SBOClass_Counter.LifeTime-time)<1e-4)
 -- a Lua reload while it runs: the next load, whose clocks are at 0, puts the names back in its first pass
 pass(); are(true,true); cooldown.reset(); shown={}; t=new(); pass(); are(false,false); assert(#logs==0,logs[1])
+-- sbo off before the first pass of that load: the same
+shown[9101061]=true; start('counter_window'); pass(); are(true,true); cooldown.reset(); shown={}; t=new(); t.stop()
+are(false,false); assert(#logs==0,logs[1])
 -- Afterimage in the last 10 s may have taken 2 of the 6: the second parry of 2 balance is the last, not the third. 10 s
 -- after its end all 6 are there again
 t.stop(); shown={}; pass(90); cooldown.reset(); bought={0,0,0,0,0,0}; assert(t.line():find('left 6',1,true))
 cooldown.start('afterimage',15,6); pass(23); assert(t.line():find('left 4',1,true),t.line())
 bought={10,10,10,10,10,10}; start('counter_window'); shown[9101061]=true; pass(); are(true,true)
 t.event('counter_window','parry'); are(true,true)
-t.event('counter_window','parry'); are(false,false); assert(t.line():find('left 0',1,true),t.line())
+t.event('counter_window','parry'); are(true,false); assert(takes()==0 and t.line():find('left 0',1,true),t.line())
 pass(41); assert(t.line():find('left 6',1,true),t.line()); t.stop(); shown={}; asked={}
 -- another mod's name is left alone: one line, the others written
 results[PARRY]='Other_Result'

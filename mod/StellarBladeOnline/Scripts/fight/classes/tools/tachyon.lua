@@ -33,13 +33,14 @@ local RUNS={counter_window={{COUNTER,'SBOClass_Counter'}},
 -- o: ready() whether our rows are in; values(id) the numbers of a skill the class may use now, nil else; runs(id) the
 -- seconds its effect still runs; longer(id, by, most) (cooldown.lua's) adds to them, the seconds left then or nil;
 -- shown(row) whether the status shows the row on EVE; ask(row) one row put on her, raises when the game does not take
--- it; clock() seconds; log(text).
+-- it; clock() seconds; log(text); pointing() when a step becomes ours, nil without.
 function Tachyon.new(o)
     local self={}
     local now={}      -- By skill, while it runs: at (its start), base (its seconds), more (whether some were added).
     local pointed={}  -- By kind: true while its steps are ours, nil until the first look.
     local checked=nil -- The last look at the steps.
     local spent={}    -- {when, balance} of our rows.
+    local dry=nil     -- What CounterBalance held before its limit made it 0, nil while it holds that.
     local after=nil   -- When Afterimage last ran.
     local said={}     -- By step: why its result is not written, logged once.
     local function point(kind,on)
@@ -55,6 +56,16 @@ function Tachyon.new(o)
             said[s[1]]=why
         end
         pointed[kind]=on
+        if on and o.pointing then o.pointing() end
+    end
+    -- At the limit a perfect parry still strikes back: only the row that takes balance holds 0 until there is room.
+    local function dries(v)
+        if (v~=nil)==(dry~=nil) then return end
+        local ok,why=pcall(function()
+            Live.number(Live.row('EffectTable','SBOClass_CounterBalance'),'CalculationValue',v and 0 or -dry)
+        end)
+        if not ok then o.log('its balance is not written: '..tostring(why)) return end
+        dry=v and v.balance or nil
     end
     -- The balance left to our rows now.
     local function left(t)
@@ -72,7 +83,9 @@ function Tachyon.new(o)
     local function aim(due)
         local v=on_her('counter_window') and o.values('counter_window')
         local room=v and left(o.clock()) or 0
-        for kind,want in pairs({parry=v and room>=v.balance or false,dodge=v and v.dodge and room>=1 or false}) do
+        local strikes=v and v.strike>0 and room<v.balance
+        dries(strikes and v or nil)
+        for kind,want in pairs({parry=v and (room>=v.balance or strikes and dry~=nil) or false,dodge=v and v.dodge and room>=1 or false}) do
             if pointed[kind]~=want or due and (want or next(said)) then point(kind,want) end
         end
     end
@@ -106,7 +119,7 @@ function Tachyon.new(o)
     function self.event(id,name)
         local v=o.values(id)
         if id=='counter_window' and pointed[name] then
-            spent[#spent+1]={o.clock(),name=='parry' and v and v.balance or 1}
+            if name~='parry' or not dry then spent[#spent+1]={o.clock(),name=='parry' and v and v.balance or 1} end
             aim(false)
         end
         if name=='dodge' or not (v and v.extend and on_her(id)) then return end
@@ -119,7 +132,11 @@ function Tachyon.new(o)
     -- After sbo off: all as shipped.
     function self.stop()
         for id in pairs(RUNS) do if now[id] then ended(id) end end
-        for kind in pairs(STEPS) do if pointed[kind] then point(kind,false) end end
+        -- nil: this Lua load has not looked yet. The names of the last one may stand there.
+        if o.ready() then
+            dries(nil)
+            for kind in pairs(STEPS) do if pointed[kind]~=false then point(kind,false) end end
+        end
         spent,after={},nil
     end
     -- For sbo class.

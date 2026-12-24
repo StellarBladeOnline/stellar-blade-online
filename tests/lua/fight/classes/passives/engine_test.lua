@@ -598,6 +598,10 @@ end
 flow({0,0,0},{4,1,20,-9,5,-9.75,-0.25,5,'hurt',200,'hurt'},'0 3 15 15 15 15 0 3 0 15 0')
 assert(lit[1]=='flow' and #lit==2,'at its most, again 10 s later')
 flow({10,10,10},{3,1,36,200,'hurt','hurt',-10},'0 3.3 30 30 16.4 6.5 0')
+-- a pause of 60 s does not end it, 10 s of play after it do
+start('tachyon',{flow={0,0,0}}); pass(1,'9101302 9101304'); for _=1,5 do e.event('hit') end
+pass(5,'9101311 9101312'); g.paused=true; pass(60); g.paused=nil; pass(4); assert(e.line():find('power 3',1,true),e.line())
+pass(1.5,'9101311 9101312'); assert(e.line():find('power 0',1,true),e.line())
 -- the tenth step of node 1 alone makes it four hits. Fast current: 30 % more at most, 5 s
 flow({9,0,0},{4,1},'0 3.3'); flow({10,0,0,variant=true},{23,1,-4.9,-0.2},'16.4 19.5 19.5 0')
 -- the rows: melee and shots alike

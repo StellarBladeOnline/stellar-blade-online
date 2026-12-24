@@ -411,18 +411,20 @@ local lights=require('fight.classes.looks.lights').new({get=require('core.keep')
     paused=M.logic_paused,eve=function() return Player.her() end,
     off=function() return M.off or M.off_modules['fight.classes']~=nil or away(status()) end})
 local shows,guarded,tachyon=nil,false,nil
+-- From the first change to a row of the game on: a kit step that raises turns this module off after its load
+-- (main/loader.lua). None of its ticks run then.
+local function guard()
+    if guarded then return end
+    guarded=true
+    LoopInGameThreadWithDelay(1000,function()
+        if not M.off_modules['fight.classes'] then return end
+        lights.stop()
+        shows.stop()
+        tachyon.stop()
+    end)
+end
 shows=require('fight.classes.looks.shows').new({get=require('core.keep').get,log=log,
-    ready=function() return rows~=nil and rows.ready()==true end,written=function()
-        if guarded then return end
-        guarded=true
-        -- A kit step that raises turns this module off after its load (main/loader.lua). None of its ticks run then.
-        LoopInGameThreadWithDelay(1000,function()
-            if not M.off_modules['fight.classes'] then return end
-            lights.stop()
-            shows.stop()
-            tachyon.stop()
-        end)
-    end})
+    ready=function() return rows~=nil and rows.ready()==true end,written=guard})
 -- A skill started. The blow of Vital Strike comes after this, so its shield row gets the number of this strike.
 local function started(id)
     lights.start(id)
@@ -578,7 +580,7 @@ tachyon=require('fight.classes.tools.tachyon').new({
         local guid,pc=target()
         if guid then Effect.apply(pc,guid,row) end
     end,
-    clock=os.clock,log=log})
+    clock=os.clock,log=log,pointing=guard})
 passives.power('tachyon',tachyon.event)
 -- SBO's drawn icons on SB's Burst slots of the HUD (burst/hud_icons.lua), for the class skills on the buttons.
 local hud_icons=require('fight.classes.burst.hud_icons').new({id=slots.id,picture=skill_icon,keep=require('core.keep'),

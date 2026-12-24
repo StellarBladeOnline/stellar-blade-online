@@ -55,6 +55,7 @@ function Engine.new(o)
     local ended,holding=nil,false -- When END was asked; whether a holder ran at the last look.
     local guid,used,stops,stopped=nil,false,0,nil -- For stop: the EVE seen last, whether rows of ours may run on her.
     local just,counts,all=nil,{},false -- all: sbo class events on.
+    local idle,passed=0,o.clock() -- The seconds of pauses so far, which no entry's own clock counts. The last pass.
     local failed,told,broken=nil,false,{} -- What was logged once.
     -- One row put on EVE, with its number written first where it has one. False when the game did not take it.
     local function ask(pc,who,row,value)
@@ -174,7 +175,7 @@ function Engine.new(o)
         if not summed then return nil end
         local total={}
         for _,name in ipairs(SUMS) do total[name]=0 end
-        local s={share=hp/max*100,shield=top>0 and shield/top*100 or 0,now=o.clock(),near=function(metres)
+        local s={share=hp/max*100,shield=top>0 and shield/top*100 or 0,now=o.clock()-idle,near=function(metres)
             local n,bosses=0,0
             for _,e in ipairs(near) do
                 if e[1]<=metres then n,bosses=n+1,bosses+(e[2] and 1 or 0) end
@@ -214,7 +215,11 @@ function Engine.new(o)
         local text=o.status()
         read(text)
         list()
-        if not (class or holding) or o.paused() then return end -- Nothing to do: the game is asked nothing.
+        local t=o.clock()
+        local waits=(class or holding) and o.paused()
+        if waits then idle=idle+t-passed end
+        passed=t
+        if not (class or holding) or waits then return end -- Nothing to do: the game is asked nothing.
         dress()
         if state~='on' then
             if not state and open[1] and not told and text:find('\nburst=',1,true) then
@@ -269,7 +274,7 @@ function Engine.new(o)
         if group=='just' and not early then just=now end
         for _,x in ipairs(open) do
             local p=List.PASSIVES[x.id]
-            x.now=now
+            x.now=now-idle
             if p.fires==name and o.cooldown.owed(x.id)==0 then
                 local seconds=math.floor(x.v.cooldown+0.5)
                 o.cooldown.start(x.id,x.v.cooldown,0)
