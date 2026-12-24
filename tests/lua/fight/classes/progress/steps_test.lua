@@ -48,7 +48,7 @@ for _,c in ipairs(Classes.LIST) do
         IDS[#IDS+1]=id
     end
 end
-assert(next(left)==nil and #IDS==24)
+assert(next(left)==nil and #IDS==25)
 
 -- No step, then every sold step: cost, cooldown, reach, charges, then the skill's numbers.
 local WANT={
@@ -64,6 +64,8 @@ local WANT={
     brace={'400 15 nil 1 time=8 less=35 shield=0 attack=0','400 13 nil 2 time=10.9 less=45 shield=40 attack=0.2'},
     challenge={'300 12 nil 1 time=6 reach=12 less=10 fill=0 mark=0',
         '300 10 nil 1 time=8 reach=16 less=20 fill=5 mark=20'},
+    guard_slam={'600 10 nil 1 rate=6 reach=5 fill=15 fourth=15 balance=0',
+        '450 8 nil 1 rate=7.5 reach=7 fill=20 fourth=0 balance=3'},
     barrier={'500 15 nil 1 time=10 less=0 shield=0','500 12 nil 1 time=15.26 less=30 shield=40'},
     beta_battery={'500 20 nil 1 beta=300 heal=0 shield=0','500 17 nil 2 beta=472 heal=10 shield=40'},
     shockwave={'500 8 6 1 hit=4.5 reach=6 again=0','500 6 9 2 hit=7.08 reach=9 again=6'},
@@ -161,6 +163,8 @@ t=tool('purge')
 assert(t.id=='purge' and t.row==nil and t.active==0 and t.charges==1)
 t=tool('challenge','10.10.10.10.10.10')
 assert(t.id=='challenge' and t.row==nil and t.active==8 and t.near==nil and t.charges==1)
+t=tool('guard_slam')
+assert(t.id=='guard_slam' and t.row==nil and t.active==0 and t.near==nil and t.charges==1)
 t=tool('revive')
 assert(t.id=='revive' and t.row==9101328 and t.active==0 and t.charges==1)
 for _,c in ipairs({{'heal_pulse','10.10.0.0.0.0',''},{'heal_pulse','10.10.1.0.0.0','9101201'},
@@ -224,6 +228,7 @@ for _,id in ipairs(IDS) do
         for row,by in pairs({FieldHeal=2,SurgeHeal=1/0.4,RicochetHeal=1/0.4}) do
             assert((field(id,with,row,'CalculationValue') or 0)*by<=8,id..' '..row)
         end
+        assert(id~='guard_slam' or near(3*v.fill+v.fourth,60),id) -- Four enemies fill 60 % of the shield at every step.
         assert(id~='revive' or v.heal<=100 and v.now<=100 and v.cooldown>=50,id)
         steps,sum=steps+1,sum+Steps.price(id,n,s)
     end)
@@ -232,7 +237,7 @@ for _,id in ipairs(IDS) do
     for _,n in ipairs(Nodes[id].nodes) do if not n.to and n.sold~=0 then fillers=fillers+1 end end
     assert(fillers<=2 and (fillers==0)==(Nodes[id].more==nil),id)
 end
-assert(steps==1250 and sum==2283200,steps..' steps, '..sum..' XP')
+assert(steps==1310 and sum==2402200,steps..' steps, '..sum..' XP')
 -- The less damage of one class's skills together, at their highest. passives/list.lua's CUTS has each of them. Purge and
 -- Revive cut 70 % together, Brace and Challenge 65 %, 80 % with Iron stance: passives/engine.lua takes back what is
 -- over 60 (its test).
@@ -320,6 +325,8 @@ for _,c in ipairs({
     {'shield_boost','10.10.10.10.10.0','cost',200},{'shield_boost','10.10.0.0.0.0','time',10},
     {'brace','0.0.0.0.0.0','less',52.5},{'brace','10.10.10.0.0.0','less',60},{'brace','10.10.0.0.0.0','time',5},
     {'challenge','10.10.10.0.0.0','time',12},{'challenge','10.10.10.0.0.0','cooldown',14},
+    {'guard_slam','10.10.0.0.0.0','rate',10.5},{'guard_slam','10.10.10.0.0.0','fill',0},
+    {'guard_slam','0.0.0.0.0.0','fourth',0},
     {'barrier','0.0.0.0.0.0','time',16},{'barrier','0.0.0.0.0.0','cost',700},
     {'beta_battery','10.10.0.0.0.0','beta',200},{'beta_battery','10.0.0.0.0.0','cooldown',8.5},
     {'beta_battery','0.0.0.0.0.0','cost',250},
@@ -362,7 +369,8 @@ assert(near(Steps.values('second_wind',on('10.10.9')).cooldown,1.26))
 Variants.beta_battery,Variants.second_wind=trickle,last
 -- The numbers its words show, in order.
 for id,want in pairs({heal_pulse='60 8',vital_strike='40',purge='3 50',revive='300 40',
-        triage='50 30',good_timing='40',field_medic='60 1',brace='50 60 50',challenge='50 4',sentry='100 100 100',
+        triage='50 30',good_timing='40',field_medic='60 1',brace='50 60 50',challenge='50 4',guard_slam='40',
+        sentry='100 100 100',
         beta_battery='50 50 50',shield_breaker='50 33',stasis='200 30',scanner='10 45 50',long_shot='35',
         barrier='60 200',slow_field='25 40'}) do
     assert(table.concat(Steps.says(id),' ')==want,id..': '..table.concat(Steps.says(id),' '))

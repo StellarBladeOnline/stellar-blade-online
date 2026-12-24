@@ -14,7 +14,7 @@ local Skills={BUTTONS={
 },OF={
     vitalist={'heal_pulse','vital_strike','purge','revive'},
     overseer={'mending_field','sentry'},
-    exoguard={'shield_boost','brace','challenge'},
+    exoguard={'shield_boost','brace','challenge','guard_slam'},
     mechanist={'barrier','beta_battery'},
     descender={'shockwave','ricochet'},
     lancer={'scanner','long_shot'},
@@ -24,7 +24,8 @@ local Skills={BUTTONS={
 -- ROW: the SkillTable row of a skill that has one of its own. Every other skill starts the row of its button,
 -- SBOClass_Burst1 to 4. slots.lua writes the skill's first step into that row. CAST names it. A skill that is not there
 -- has SBOClass_BurstCast.
-Skills.ROW={vital_strike='SBOClass_VitalStrike',challenge='SBOClass_Challenge'}
+Skills.ROW={vital_strike='SBOClass_VitalStrike',challenge='SBOClass_Challenge',
+    guard_slam='SBOClass_GuardSlam'}
 Skills.CAST={heal_pulse='SBOClass_PulseCast',purge='SBOClass_PurgeCast',revive='SBOClass_ReviveCast',
     shield_boost='SBOClass_ShieldBoostCast',brace='SBOClass_BraceCast'}
 -- The skills with no button. passives/list.lua says what each does.

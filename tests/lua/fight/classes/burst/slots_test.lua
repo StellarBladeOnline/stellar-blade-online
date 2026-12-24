@@ -24,13 +24,16 @@ local function row(key,fields) -- As a live row: reads give what was written las
     end})
 end
 local commands,skills={},{}
+-- The skills with a row and a first step of their own.
+local FIRST={SBOClass_VitalStrike='SBOClass_VitalCast',SBOClass_Challenge='SBOClass_DareCast',
+    SBOClass_GuardSlam='SBOClass_SlamCast'}
 for _,b in ipairs(Skills.BUTTONS) do
     commands[b.command]=row(b.command,{SkillAlias=name(b.skill),SkillPriorityAlias=name(b.priority)})
 end
-for _,n in ipairs({'Burst1','Burst2','Burst3','Burst4','VitalStrike'}) do
+for _,n in ipairs({'Burst1','Burst2','Burst3','Burst4','VitalStrike','Challenge','GuardSlam'}) do
     n='SBOClass_'..n
     skills[n]=row(n,{CoolTime=1.0,UseEnergyAmount=600.0,bIgnoreBlockSkill=false,
-        FirstSkillActiveAlias=name(n=='SBOClass_VitalStrike' and 'SBOClass_VitalCast' or 'SBOClass_BurstCast')})
+        FirstSkillActiveAlias=name(FIRST[n] or 'SBOClass_BurstCast')})
 end
 local function data(rows) -- A table as StaticFindObject gives it.
     return {type=function() return 'UObject' end,IsValid=function() return true end,
@@ -140,6 +143,7 @@ assert(pass(Skills.OF.descender)=='SBOClass_Burst1 FirstSkillActiveAlias=SBOClas
 own={}; pass(Skills.OF.descender); assert(cast('Burst1')=='SBOClass_WaveCast')
 pass(Skills.OF.lancer); assert(cast('Burst1')=='SBOClass_BurstCast')
 pass(Skills.OF.exoguard); assert(cast('Burst1')=='SBOClass_ShieldBoostCast' and cast('Burst2')=='SBOClass_BraceCast')
+assert(names(3)=='SBOClass_Challenge None' and names(4)=='SBOClass_GuardSlam None')
 pass(VITALIST); assert(cast('Burst1')=='SBOClass_PulseCast' and cast('VitalStrike')=='SBOClass_VitalCast')
 Skills.CAST.shockwave=nil
 -- back: at once, with no pass

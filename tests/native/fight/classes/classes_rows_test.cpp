@@ -29,8 +29,9 @@ namespace {
 
 // The fields read here, by their offset (read in Ghidra, see classes_rows.h).
 enum Field : uint16_t {
-  flag = 0x14, dispel = 0x20, check_none = 0x90, ranks = 0xe0, stat_type = 0x164, calc = 0x170, value = 0x174,
-  restore = 0x192, overlap = 0x193, life_type = 0x198, life = 0x19c, delay = 0x1a0, loop = 0x1a4, filter = 0x1b8,
+  flag = 0x14, dispel = 0x20, check_effects = 0x80, check_none = 0x90, ranks = 0xe0,
+  stat_type = 0x164, calc = 0x170, value = 0x174, restore = 0x192,
+  overlap = 0x193, life_type = 0x198, life = 0x19c, delay = 0x1a0, loop = 0x1a4, filter = 0x1b8,
   children = 0x1c0, loop_filter = 0x1e4, loop_children = 0x1f0, keep_show = 0x24a, show = 0x250, chain = 0x290,
   state1 = 0x2c8, action1 = 0x2fc, action_value1 = 0x300, immune = 0x380, end1 = 0x3a0, save = 0x3f1,
   ignore_time = 0x400, aggro = 0x401, dead_type = 0x404, chain_type = 0x414, hit_chain = 0x418, target_chain = 0x428,
@@ -137,6 +138,8 @@ const std::map<std::string, Fields> kShipped = {
       {immune, "Airborne|Down|Groggy|KnockBack|KnockDown|WallHit|ShieldZero|StaminaDamage"}}},
     {"AddHitDefense3_Infinite", {{flag, "HitDefense"}, {stat_type, 37}, {value, 3}, {restore, 1}, {overlap, 1},
       {life_type, 3}, {filter, "Self"}}},
+    {"Item_Flash_GrenadeAreaEffect2", {{stat_type, 12}, {value, -2}, {life_type, 2}, {life, 0.1f}, {filter, "Self"},
+      {children, "M_Hydra_InvisibleOff"}, {aggro, 1}}},
     {"KeepDetectTarget_10s", {{flag, "KeepDetect"}, {life_type, 2}, {life, 10}, {filter, "Self"}, {state1, 44}}},
     // SkillTable. Its two rows have no second upgrade.
     {"P_Eve_Sword_Burst_MeleeCombatBuff1_1", {{tags, "BurstSkill"},
@@ -251,7 +254,7 @@ int main() {
   // IDs and names: 11 filters, then the 80 effects of the skills and the node steps in ID order, then the Burst skills'
   // 11 rows, then the only CharacterTable row, then Field dressing's two effects, then Long Shot's drone shot, then the
   // passives' 17 effects, then the rows of the starter classes' skills. Every one unique and every patch of one row.
-  assert(kClassesRows == 156 && !std::strcmp(kClasses.word, "classes"));
+  assert(kClassesRows == 166 && !std::strcmp(kClasses.word, "classes"));
   const struct {
     Table table;
     const char *name;
@@ -289,7 +292,12 @@ int main() {
                {Table::effect, "DareGuard", 9101381},  {Table::effect, "DareFill", 9101382},
                {Table::effect, "DareMark", 9101383},   {Table::step, "DareCast", 9102122},
                {Table::step, "DareBlow", 9102123},     {Table::result, "DareHit", 9102220},
-               {Table::skill, "Challenge", 9102020}};
+               {Table::skill, "Challenge", 9102020},
+               {Table::filter, "SlamFilter", 9101926}, {Table::effect, "Slam1", 9101384},
+               {Table::effect, "Slam2", 9101385},      {Table::effect, "Slam3", 9101386},
+               {Table::effect, "Slam4", 9101387},      {Table::effect, "SlamBalance", 9101388},
+               {Table::step, "SlamCast", 9102124},     {Table::step, "SlamBlow", 9102125},
+               {Table::result, "SlamHit", 9102221},    {Table::skill, "GuardSlam", 9102021}};
   constexpr size_t kTools = 91; // The rows before them.
   assert(sizeof rest / sizeof rest[0] == kClassesRows - kTools);
   size_t filters = 0, patches = 0;
@@ -323,6 +331,7 @@ int main() {
       {"AfterGlow", 5},
       {"PulseShield", 0.1f}, {"StrikeShield", 0.1f}, {"FieldShield", 0.1f}, {"BraceShield", 0.1f},
       {"BarrierShield", 0.1f}, {"BatteryShield", 0.1f}, {"SurgeShield", 0.1f}, {"BreakerShield", 0.1f},
+      {"Slam1", 0.1f}, {"Slam2", 0.1f}, {"Slam3", 0.1f}, {"Slam4", 0.1f},
       {"ScanNext", 0.1f}, {"StasisNextA", 0.1f}, {"StasisNextB", 0.1f}, {"StasisNextC", 0.1f},
       {"ShockAgain", 2}, {"ShieldAgain", 8}};
   const std::set<std::string> early = {"SecondWind", "Mark", "DareMark", "Barrier"};
@@ -400,9 +409,9 @@ int main() {
       assert(num(f, action1) == action->second && num(f, at_place) == 0);
     else
       assert(num(f, action1) == 0 || (num(f, action1) == 11 && num(f, at_place) == 1));
-    // A stat changed for a time comes back. HP, shield, Beta and Burst are spent or gained, never restored.
+    // A stat changed for a time comes back. HP, shield, balance, Beta and Burst are spent or gained, never restored.
     const float s = num(f, stat_type);
-    const bool spent = s == 1 || s == 7 || s == 14 || s == 18;
+    const bool spent = s == 1 || s == 7 || s == 12 || s == 14 || s == 18;
     assert((s == 0 && num(f, value) == 0) || num(f, restore) == !spent);
     if (s == 71 && num(f, value) > 0)
       reduce[own] = std::max(reduce[own], num(f, value) / 100);
@@ -746,7 +755,7 @@ int main() {
     }
     return out;
   };
-  for (const char *name : {"Burst1", "Burst2", "Burst3", "Burst4", "VitalStrike", "Challenge"}) {
+  for (const char *name : {"Burst1", "Burst2", "Burst3", "Burst4", "VitalStrike", "Challenge", "GuardSlam"}) {
     const Fields &f = row(name);
     // None of EVE's own: no achievement counts it, she need not have learned it, no upgrade of hers changes it.
     assert(text(f, tags).empty() && text(f, acquire).empty() && text(f, upgrade1).empty() &&
@@ -835,6 +844,41 @@ int main() {
          text(row("Mark"), flag).empty());
   for (const Fields *f : {&dare, &dare_guard, &dare_mark})
     assert(num(*f, life) == 6 && text(*f, filter) == "Self");
+  // Guard Slam: a blow of 600 % on every enemy around EVE. It throws enemies down, bosses never.
+  assert((chain_of("GuardSlam") ==
+          std::vector<std::string>{"SBOClass_SlamCast", "SBOClass_SlamBlow", "SBOClass_BurstFinish"}));
+  const Fields &slam_cast = row("SlamCast"), &slam_blow = row("SlamBlow"), &slam_hit = row("SlamHit");
+  assert(near(num(slam_cast, duration), 0.25f) &&
+         text(slam_cast, step_show) == "CH_P_EVE_01/Skill/P_Eve_Sword_Normal_StrongAttack1_Lfront" &&
+         text(slam_cast, self_move) == "P_Eve_Sword_Normal_StrongAttack1_Move1_RM" &&
+         text(slam_cast, start_self) == text(row("VitalCast"), start_self));
+  assert(num(slam_blow, step_type) == 1 && text(slam_blow, step_result) == "SBOClass_SlamHit" &&
+         text(slam_blow, step_filter) == "SBOClass_SlamFilter");
+  assert(num(row("SlamFilter"), target) == 1 && num(row("SlamFilter"), many) == 1 &&
+         num(row("SlamFilter"), far) == 500);
+  assert(num(row("GuardSlam"), hurt) == 6 && num(row("GuardSlam"), shield_hurt) == 6);
+  assert(text(slam_hit, target_effects) ==
+         "[{\"Alias\":\"DisableDeadSkill_Lurker\"}, {\"Alias\":\"SkillDamage_Eve\"}, "
+         "{\"Alias\":\"SBOClass_SlamBalance\"}]");
+  assert(text(slam_hit, hit_effects).find("KnockDown") != std::string::npos &&
+         text(slam_hit, hit_effects).find("_Boss") == std::string::npos &&
+         text(slam_hit, hit_effects).find("P_Eve_SkillTree") == std::string::npos);
+  // The shield for four enemies at most. The hit starts all four rows for each enemy, from the last to the first. Each
+  // needs the one before it and is refused while it runs itself. They outlast the 0.15 s of the blow. 60 % in all.
+  assert(text(slam_hit, self_effects) == "[{\"Alias\":\"SBOClass_Slam4\"}, {\"Alias\":\"SBOClass_Slam3\"}, "
+                                         "{\"Alias\":\"SBOClass_Slam2\"}, {\"Alias\":\"SBOClass_Slam1\"}]");
+  float slams = 0;
+  for (int k = 1; k <= 4; ++k) {
+    const Fields &f = row("Slam" + std::to_string(k));
+    assert(text(f, check_effects) == (k == 1 ? "" : "SBOClass_Slam" + std::to_string(k - 1)));
+    assert(num(f, stat_type) == 7 && num(f, overlap) == 2 && num(f, life) > 0.15f && text(f, filter) == "Self" &&
+           text(f, show).empty());
+    slams += num(f, value);
+  }
+  assert(slams == 60);
+  const Fields &balance = row("SlamBalance");
+  assert(num(balance, stat_type) == 12 && num(balance, calc) == 0 && num(balance, value) == 0 &&
+         num(balance, life) == 10 && text(balance, children).empty() && text(balance, filter) == "Self");
   // Field dressing: a loop on EVE of three heals of 10 % in 3 s. SB ends a life before it counts the loop of that tick
   // (0x141bc5780), so the life must outlast the third heal, late frames included. A fourth never comes.
   const Fields &dressing = row("Dressing"), &drip = row("DressingHeal");

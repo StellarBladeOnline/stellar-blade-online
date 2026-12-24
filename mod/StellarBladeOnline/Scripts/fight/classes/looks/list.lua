@@ -95,9 +95,16 @@ List.LOOKS={
             SBOClass_DareCast={show='move',fields={ShowPath={'CH_P_EVE_01/Basic/Eve_Drawing'},Duration={0.7,0.5}}},
             SBOClass_DareGuard={show='glow',fields={ActiveShowPath={''}}},
         }},
-    guard_slam={move={clip=clip('P_Eve_Sword_SlotNormal_ShieldCrush'),seconds=1.5},glow={at=0.2},
+    -- Its glow comes with the shield of the first enemy, 0.1 s after the hit, which is 0.62 s into the clip.
+    guard_slam={move={clip=clip('P_Eve_Sword_SlotNormal_ShieldCrush'),seconds=1.5},glow={at=0},
         lights={light(0.62,fx('Char/Monster/Juggernaut/NS_C_Juggernaut_ShockWv_02'),FEET,nil,2.5),
-            light(0.62,RADIAL,FEET,BLUE,1.2,CUSTOM)}},
+            light(0.62,RADIAL,FEET,BLUE,1.2,CUSTOM)},
+        rows={
+            SBOClass_SlamCast={show='move',fields={
+                ShowPath={'CH_P_EVE_01/Skill/P_Eve_Sword_Normal_StrongAttack1_Lfront'},Duration={0.25,0.62},
+                SelfMoveAliasArray={{'P_Eve_Sword_Normal_StrongAttack1_Move1_RM'},{}}}},
+            SBOClass_Slam1={show='glow',fields={ActiveShowPath={''},bKeepPlayedShowWhenDeactive={false,true}}},
+        }},
     -- Descender
     shockwave={move={clip=clip('Proto_Sword_Chargeattack_01_end'),seconds=1.4},glow={at=0.2},
         lights={light(0.38,RADIAL,FEET,RED,1.5,WIDE),light(0.38,BOLTS,BODY,RED,0.8)}},

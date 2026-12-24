@@ -127,6 +127,17 @@
 //   is hers and not the enemies', so passives/engine.lua counts it into the 60 %.
 // - on EVE DareFill, a share of the shield for each enemy. 0 before its node.
 //
+// Guard Slam's rows. Built like Vital Strike too. Its blow hits every enemy of SlamFilter around EVE for 600 %.
+// - SlamHit throws enemies down with KnockDownBackward and KnockDownForward (3000305 and 3000306), one for each half of
+//   the circle an enemy stands in. Both take actors of the type Monster alone. A boss is a BossMonster with rows of its
+//   own (_Boss). They are left out, so no boss falls.
+// - Slam1 to Slam4 fill the shield for the first four enemies. The hit starts all four for each enemy, the last one
+//   first. ConditionActive_CheckEffectAliasArray (+0x080) lets each start only while the one before it runs and each is
+//   Unique for 0.4 s. So the first enemy starts Slam1, the second Slam2. A fifth starts none.
+// - SlamBalance takes balance (stat Stamina) from each enemy, whole points alone: the game cuts the fraction
+//   (0x141c78870, called by 0x141ba9960). It copies the row of EVE's flash grenade with its group StaminaDamage, so who
+//   is immune to that loses none. 0 before its node.
+//
 // The looks. fight/classes/looks/shows.lua writes the show of a move into ShowPath (+0x160) of a cast and the show of a
 // glow into ActiveShowPath (+0x250) of an effect (fight/classes/looks/list.lua). Here such a field has the show of the
 // game that stands there until ours is made. rows/list.lua does not check it.
@@ -783,6 +794,41 @@ constexpr Patch kClassesPatches[] = {
      "[{\"Alias\":\"SBOClass_Dare\"}, {\"Alias\":\"SBOClass_DareMark\"}]"}, // ResultTargetCommonEffect
     // SBOClass_Challenge
     {0x100, Kind::name, 0, "SBOClass_DareCast"}, // FirstSkillActiveAlias
+    // Guard Slam's rows.
+    // SBOClass_SlamFilter
+    {0x024, Kind::f32, 500.0f, nullptr}, // FarDistance
+    // SBOClass_Slam1
+    {0x174, Kind::f32, 15.0f, nullptr}, // CalculationValue
+    // SBOClass_Slam2
+    {0x080, Kind::names, 0, "SBOClass_Slam1"}, // ConditionActive_CheckEffectAliasArray
+    // SBOClass_Slam3
+    {0x080, Kind::names, 0, "SBOClass_Slam2"}, // ConditionActive_CheckEffectAliasArray
+    // SBOClass_Slam4
+    {0x080, Kind::names, 0, "SBOClass_Slam3"}, // ConditionActive_CheckEffectAliasArray
+    // SBOClass_SlamBalance
+    {0x174, Kind::f32, 0.0f, nullptr},  // CalculationValue
+    {0x19c, Kind::f32, 10.0f, nullptr}, // LifeTime
+    {0x1c0, Kind::names, 0, ""},        // ActiveTargetEffectAliasArray
+    // SBOClass_SlamCast
+    {0x018, Kind::f32, 0.25f, nullptr},                                              // Duration
+    {0x034, Kind::name, 0, "SBOClass_SlamBlow"},                                     // NextStepAlias
+    {0x138, Kind::names, 0, "P_Eve_Sword_Normal_StrongAttack1_Move1_RM"},            // SelfMoveAliasArray
+    {0x160, Kind::name, 0, "CH_P_EVE_01/Skill/P_Eve_Sword_Normal_StrongAttack1_Lfront"}, // ShowPath
+    // SBOClass_SlamBlow
+    {0x0cc, Kind::name, 0, "SBOClass_SlamHit"},    // SkillResultAlias
+    {0x1b4, Kind::name, 0, "SBOClass_SlamFilter"}, // OverrideTargetFilterAlias
+    // SBOClass_SlamHit
+    {0x018, Kind::string, 0,
+     "[{\"Alias\":\"SBOClass_Slam4\"}, {\"Alias\":\"SBOClass_Slam3\"}, {\"Alias\":\"SBOClass_Slam2\"}, "
+     "{\"Alias\":\"SBOClass_Slam1\"}]"}, // ResultSelfCommonEffect
+    {0x028, Kind::string, 0,
+     "[{\"Alias\":\"DisableDeadSkill_Lurker\"}, {\"Alias\":\"SkillDamage_Eve\"}, "
+     "{\"Alias\":\"SBOClass_SlamBalance\"}]"}, // ResultTargetCommonEffect
+    {0x038, Kind::string, 0,
+     "[{\"Alias\":\"HitStun\", \"Time\":1}, {\"Alias\":\"KnockDownBackward\", \"startDelayTime\":0.05}, "
+     "{\"Alias\":\"KnockDownForward\", \"startDelayTime\":0.05}]"}, // HitLevelResultTargetCommonEffect
+    // SBOClass_GuardSlam
+    {0x100, Kind::name, 0, "SBOClass_SlamCast"}, // FirstSkillActiveAlias
 };
 constexpr Row kClassesRecipe[] = {
     {Table::filter, "SBOClass_Area600", "Item_P_GrenadeArea_Target", 9101901u, 0, 1},
@@ -941,6 +987,16 @@ constexpr Row kClassesRecipe[] = {
     {Table::step, "SBOClass_DareBlow", "SBOClass_VitalBlow", 9102123u, 352, 2},
     {Table::result, "SBOClass_DareHit", "P_Eve_Tachy_Normal_Guard1_1_Guard1", 9102220u, 354, 2},
     {Table::skill, "SBOClass_Challenge", "SBOClass_VitalStrike", 9102020u, 356, 1},
+    {Table::filter, "SBOClass_SlamFilter", "Item_P_GrenadeArea_Target", 9101926u, 357, 1},
+    {Table::effect, "SBOClass_Slam1", "SBOClass_StrikeShield", 9101384u, 358, 1},
+    {Table::effect, "SBOClass_Slam2", "SBOClass_Slam1", 9101385u, 359, 1},
+    {Table::effect, "SBOClass_Slam3", "SBOClass_Slam1", 9101386u, 360, 1},
+    {Table::effect, "SBOClass_Slam4", "SBOClass_Slam1", 9101387u, 361, 1},
+    {Table::effect, "SBOClass_SlamBalance", "Item_Flash_GrenadeAreaEffect2", 9101388u, 362, 3},
+    {Table::step, "SBOClass_SlamCast", "SBOClass_VitalCast", 9102124u, 365, 4},
+    {Table::step, "SBOClass_SlamBlow", "SBOClass_VitalBlow", 9102125u, 369, 2},
+    {Table::result, "SBOClass_SlamHit", "SBOClass_VitalHit", 9102221u, 371, 3},
+    {Table::skill, "SBOClass_GuardSlam", "SBOClass_VitalStrike", 9102021u, 374, 1},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

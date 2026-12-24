@@ -288,5 +288,24 @@ L.ROWS={
         {'ResultSelfCommonEffect','s','[{"Alias":"SBOClass_DareGuard"}, {"Alias":"SBOClass_DareFill"}]'},
         {'ResultTargetCommonEffect','s','[{"Alias":"SBOClass_Dare"}, {"Alias":"SBOClass_DareMark"}]'}}),
     row('SkillTable','Challenge',9102020,{{'FirstSkillActiveAlias','n','SBOClass_DareCast'}}),
+    -- Guard Slam: whom it hits, the shield of the first four enemies, the balance, its two steps, its hit, the skill.
+    filter('SlamFilter',9101926,{}),
+    effect('Slam1',9101384,{}),
+    effect('Slam2',9101385,{{'ConditionActive_CheckEffectAliasArray','N','SBOClass_Slam1'}}),
+    effect('Slam3',9101386,{{'ConditionActive_CheckEffectAliasArray','N','SBOClass_Slam2'}}),
+    effect('Slam4',9101387,{{'ConditionActive_CheckEffectAliasArray','N','SBOClass_Slam3'}}),
+    effect('SlamBalance',9101388,{{'LifeTime','f',10},{'ActiveTargetEffectAliasArray','N',''}}),
+    step('SlamCast',9102124,{{'NextStepAlias','n','SBOClass_SlamBlow'}}),
+    step('SlamBlow',9102125,{{'SkillResultAlias','n','SBOClass_SlamHit'},
+        {'OverrideTargetFilterAlias','n','SBOClass_SlamFilter'}}),
+    row('SkillResultTable','SlamHit',9102221,{
+        {'ResultSelfCommonEffect','s','[{"Alias":"SBOClass_Slam4"}, {"Alias":"SBOClass_Slam3"}, '
+            ..'{"Alias":"SBOClass_Slam2"}, {"Alias":"SBOClass_Slam1"}]'},
+        {'ResultTargetCommonEffect','s','[{"Alias":"DisableDeadSkill_Lurker"}, {"Alias":"SkillDamage_Eve"}, '
+            ..'{"Alias":"SBOClass_SlamBalance"}]'},
+        {'HitLevelResultTargetCommonEffect','s','[{"Alias":"HitStun", "Time":1}, '
+            ..'{"Alias":"KnockDownBackward", "startDelayTime":0.05}, '
+            ..'{"Alias":"KnockDownForward", "startDelayTime":0.05}]'}}),
+    row('SkillTable','GuardSlam',9102021,{{'FirstSkillActiveAlias','n','SBOClass_SlamCast'}}),
 }
 return L

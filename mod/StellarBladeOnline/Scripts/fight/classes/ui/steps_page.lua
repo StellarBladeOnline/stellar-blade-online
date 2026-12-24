@@ -46,6 +46,7 @@ local OWN={
     shield_boost={again={'shield','refill','percent'}},
     brace={attack={'damage','attack_too','percent',100},last={'less','unmoved'}},
     challenge={fill={'shield','each_fills','percent'},mark={'damage','weakens','percent'}},
+    guard_slam={fill={'shield','slam_fills','percent'},balance={'damage','balance'}},
     barrier={less={'less','cuts_too','percent'},last={'time','slows'}},
     beta_battery={heal={'healing','heal','percent'}},
     shockwave={again={'damage','again','percent',100}},
@@ -59,7 +60,7 @@ local OWN={
 local WORDS={
     heal_pulse={[4]='later',[6]='lifeline'},vital_strike={[6]='overflow'},purge={[5]='steady'},revive={[6]='at_once'},
     second_wind={[3]='sooner'},good_timing={[2]='more'},
-    shield_boost={[4]='refill',[6]='drip'},
+    shield_boost={[4]='refill',[6]='drip'},guard_slam={[6]='balance'},
 }
 -- What a sentence takes after the skill's name, where that is not the number after the node and the one before it.
 -- v(name) is another number of the skill after the node. The delays and the slow stand in the rows (rows/list.lua).
@@ -73,6 +74,7 @@ local ARGS={
     breaks=function(to,_,v) return to,v('boss') end,
     cuts_too=function(to,_,v) return to,v('time') end,
     attack_too=function(to,_,v) return to,v('time') end,
+    slam_fills=function(to,_,v) return to,3*to+v('fourth') end, -- What four enemies give, or three.
 }
 
 -- Two sentences in one line. No space after a Chinese or Japanese full stop.

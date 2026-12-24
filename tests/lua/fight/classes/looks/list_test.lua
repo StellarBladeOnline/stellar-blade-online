@@ -68,7 +68,8 @@ local WANT={
     challenge='move Proto_Battle_start 1.2; glow 0 0.35; 0.45 NS_Lion_RoarShockWv RootSocket 2; '
         ..'0.5 NS_A_LightningForce_radial RootSocket 1.5 Color=0.64,1.66,3 Brightness=3 StartRadius=300 '
         ..'UseCustomColor=true',
-    guard_slam='move P_Eve_Sword_SlotNormal_ShieldCrush 1.5; glow 0.2 0.35; '
+    -- Its glow starts with the shield of the first enemy.
+    guard_slam='move P_Eve_Sword_SlotNormal_ShieldCrush 1.5; glow 0 0.35; '
         ..'0.62 NS_C_Juggernaut_ShockWv_02 RootSocket 2.5; '
         ..'0.62 NS_A_LightningForce_radial RootSocket 1.2 Color=0.64,1.66,3 UseCustomColor=true',
     shockwave='move Proto_Sword_Chargeattack_01_end 1.4; glow 0.2 0.35; '

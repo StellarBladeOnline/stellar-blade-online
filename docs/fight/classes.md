@@ -41,7 +41,7 @@ four pairs, then "No class". The chosen one says "Chosen".
 |---|---|---|
 | Healing | Vitalist | Heal pulse 45 s, Vital strike, Purge and Revive (Burst buttons only), Second wind (a passive, 240 s), Triage, Good timing and Field medic (passives) |
 | Healing | Overseer | Mending field 60 s, Sentry 45 s |
-| Defense | Exoguard | Shield boost 45 s, Brace 40 s, Challenge (Burst button only) |
+| Defense | Exoguard | Shield boost 45 s, Brace 40 s, Challenge and Guard slam (Burst buttons only) |
 | Defense | Mechanist | Barrier 45 s, Beta battery 60 s |
 | Attack | Descender | Shockwave 30 s, Ricochet 40 s |
 | Attack | Lancer | Scanner 35 s, Long shot 35 s |
@@ -397,7 +397,7 @@ the game yet.
 |---|---|---|---|---|
 | Vitalist | `heal_pulse` 500 Burst, 12 s | `vital_strike` 600, 8 s | `purge` 400, 10 s, once opened | `revive` 1200, 60 s, once opened |
 | Overseer | `mending_field` 600, 15 s | `sentry` 500, 12 s | her own | her own |
-| Exoguard | `shield_boost` 500, 18 s | `brace` 400, 15 s | `challenge` 300, 12 s, once opened | her own |
+| Exoguard | `shield_boost` 500, 18 s | `brace` 400, 15 s | `challenge` 300, 12 s, once opened | `guard_slam` 600, 10 s, once opened |
 | Mechanist | `barrier` 500, 15 s | `beta_battery` 500, 20 s | her own | her own |
 | Descender | `shockwave` 500, 8 s | `ricochet` 500, 18 s | her own | her own |
 | Lancer | `scanner` 400, 15 s | `long_shot` 600, 10 s | her own | her own |
@@ -456,6 +456,15 @@ starts.
   sum `guard` takes back what is over 60 %.
 - With node 4 each enemy fills 5 % of her shield. With the mastery each one takes 20 % more damage from everyone. That
   mark ends on a boss as the Scanner's does.
+
+Guard slam is a blow of 600 % on every enemy within 5 m. It is not on the wheel. It throws the enemies down.
+No boss falls.
+
+- The first four enemies fill 15 % of her shield each. The hit starts the four rows `SBOClass_Slam4` to `SBOClass_Slam1`
+  for each enemy. Each starts only while the one before it runs, so one enemy fills one part. With node 3 three enemies
+  fill 20 % each. It is 60 % at most at every step.
+- With the mastery each enemy loses up to 3 of its balance. The game counts whole points: 1 from the fourth step on, 2
+  from the seventh, 3 with the tenth. An enemy that EVE's flash grenade cannot unbalance loses none.
 
 - A button takes the Burst with no enemy near, as EVE's own Burst skills do. The wheel refuses there.
 - Both ways share one clock a skill. A start from a button adds the button's cooldown. A use from the wheel adds the
@@ -752,6 +761,7 @@ tenth would reach.
 | Shield boost | 500, 18 s. 15 s, 50 % more max shield | 15 s | 20 s long | 75 % more | fills all of the shield again after 8 s | 400 Burst | fills 5 % a second |
 | Brace | 400, 15 s. 8 s, 35 % less damage | 13 s | 10 s long | 45 % less | fills 40 % of the shield | +1 % time, then two charges | 20 % more attack, then nothing staggers EVE or knocks her down while it runs |
 | Challenge | 300, 12 s. 6 s, enemies in 12 m turn on EVE, 10 % less damage | 10 s | 16 m | 8 s long | fills 5 % of the shield for each enemy | 20 % less damage | each enemy takes 20 % more damage |
+| Guard slam | 600, 10 s. 600 % attack within 5 m, 15 % of the shield for each of four enemies | 8 s | 750 % attack | 20 % of the shield for each of three enemies | 7 m | 450 Burst | takes 3 balance from each enemy |
 | Barrier | 500, 15 s. 10 s, 30 % less damage from shots | 12 s | 14 s long | 15 % less from all damage too | fills 40 % of the shield | +1 % time, then enemies within 6 m 30 % slower | 30 % less from all damage |
 | Beta battery | 500, 20 s. 300 Beta | 17 s | 400 Beta | heals 10 % | fills 40 % of the shield | +1 % Beta, then two charges | +1 % Beta (9) |
 | Shockwave | 500, 8 s. 450 % attack in 6 m | 6 s | 600 % attack | 9 m | strikes again after 2 s, 600 % attack | +1 % damage, then two charges | +1 % damage (9) |
@@ -771,7 +781,7 @@ tenth would reach.
 | Good timing | a perfect parry or dodge heals 3 % | 4 % | 5 % | Heal pulse ready 2 s sooner too |
 | Field medic | potions heal 20 % more | 30 % more | +1 % of that, then a potion ends blocks on skills and shield | +1 % of that, then every second potion is free |
 
-All 24 skills sell 1,250 steps for 2,283,200 XP. `steps_test.lua` holds these limits at every step that is sold: no
+All 25 skills sell 1,310 steps for 2,402,200 XP. `steps_test.lua` holds these limits at every step that is sold: no
 button has a cooldown under 3 s. Healing over time and from hits gives 8 % of max HP a second at most. Revive is no such
 heal: it is one heal in six parts, once in 50 s at most. The general damage cuts of one class are 60 % at most together.
 Those of Purge and Revive make 70 %, those of Brace and Challenge 65 %. The engine holds them to 60 while both run.
@@ -829,6 +839,7 @@ itself or as its variant.
 | Shield boost | Quick plate | costs 200 less, runs half as long |
 | Brace | Iron stance | cuts 50 % more damage, 60 % at most, runs half as long |
 | Challenge | Long grudge | runs 50 % longer, the button's cooldown 4 s longer |
+| Guard slam | Full weight | 40 % more damage, fills no shield |
 | Barrier | Long wall | runs 60 % longer, costs 200 more |
 | Beta battery | Trickle cell | half the Beta, half the button's cooldown, half the cost |
 | Shockwave | Focused wave | 50 % more damage, its second hit too, 40 % less reach |
@@ -913,7 +924,7 @@ player's own screen alone. A light may reach a friend as any effect on her body 
 effects](../online/partner-internals.md)), without our colour. SBO puts no light on a friend's or an Online player's
 body.
 
-The four active skills of the Vitalist, Shield boost, Brace and Challenge have `rows` today. The others share
+The active skills of the Vitalist and the Exoguard have `rows` today. The others share
 `SBOClass_BurstCast` and look as before, with no light. Not tried in the game yet.
 
 ### A new skill
@@ -975,16 +986,16 @@ then selects it as the game's wheel does.
 
 ## The skills' rows
 
-A skill is one EffectTable row put on EVE. The `classes` batch adds 156 rows through SB's own AddRow, as every batch of
+A skill is one EffectTable row put on EVE. The `classes` batch adds 166 rows through SB's own AddRow, as every batch of
 `native/src/rows/rows.h`. It needs no pak and no Survival Protocol.
 
 | Table | Rows | IDs |
 |---|---|---|
-| TargetFilterTable | 12 | 9101901 to 9101905, 9101911 to 9101916, 9101925 Challenge |
-| EffectTable | 122 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives, 9101320 and 9101321 Heal pulse, 9101324 to 9101327 Purge, 9101328 to 9101331 Revive, 9101323 Triage, 9101322 and 9101332 to 9101334 Field medic, 9101389 Brace, 9101380 to 9101383 Challenge |
-| SkillResultTable | 3 | 9102201 Vital strike's hit, 9102202 the drone missile's hit, 9102220 Challenge's |
-| SkillActiveStepTable | 11 | 9102101 to 9102104, 9102110 Heal pulse's cast, 9102111 Purge's, 9102112 Revive's, 9102120 Shield boost's, 9102121 Brace's, 9102122 and 9102123 Challenge's |
-| SkillTable | 6 | 9102001 to 9102005, 9102020 Challenge |
+| TargetFilterTable | 13 | 9101901 to 9101905, 9101911 to 9101916, 9101925 Challenge, 9101926 Guard slam |
+| EffectTable | 127 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives, 9101320 and 9101321 Heal pulse, 9101324 to 9101327 Purge, 9101328 to 9101331 Revive, 9101323 Triage, 9101322 and 9101332 to 9101334 Field medic, 9101389 Brace, 9101380 to 9101383 Challenge, 9101384 to 9101388 Guard slam |
+| SkillResultTable | 4 | 9102201 Vital strike's hit, 9102202 the drone missile's hit, 9102220 Challenge's, 9102221 Guard slam's |
+| SkillActiveStepTable | 13 | 9102101 to 9102104, 9102110 Heal pulse's cast, 9102111 Purge's, 9102112 Revive's, 9102120 Shield boost's, 9102121 Brace's, 9102122 and 9102123 Challenge's, 9102124 and 9102125 Guard slam's |
+| SkillTable | 7 | 9102001 to 9102005, 9102020 Challenge, 9102021 Guard slam |
 | CharacterTable | 1 | 9102301, the Mending field's actor |
 | ProjectileTable | 1 | 9102401, the drone missile |
 
@@ -1013,6 +1024,7 @@ gives the addresses that show how SB runs them.
 | Shield boost | `SBOClass_ShieldUp` | 15 s: max shield +50 %, the shield filled after 0.1 s |
 | Brace | `SBOClass_Brace` | 8 s: 35 % less damage |
 | Challenge | `SBOClass_Challenge` (SkillTable) | its blow takes the enemies within 12 m: `SBOClass_Dare` turns each to EVE for 6 s. `SBOClass_DareGuard` on her: 10 % less damage |
+| Guard slam | `SBOClass_GuardSlam` (SkillTable) | 600 % of EVE's attack on the enemies within 5 m; `SBOClass_Slam1` to `SBOClass_Slam4` fill 15 % of the shield each |
 | Beta battery | `SBOClass_Battery` | 300 Beta |
 | Barrier | `SBOClass_Barrier` | 10 s: 30 % less damage from most shots (a few enemy shots have no range flag) |
 | Ricochet | `SBOClass_Ricochet` | 10 s: a hit of EVE's deals 0.35 x her attack to enemies within 6 m, at most every 0.4 s |
@@ -1027,8 +1039,8 @@ gives the addresses that show how SB runs them.
 | Field dressing | `SBOClass_Dressing` | `SBOClass_DressingHeal` gives 10 % of max HP after 1, 2 and 3 s |
 
 The rows 9101201 to 9101233 are for the nodes and the Mending field. A shield, a heal or a damage cut that a node adds
-holds 0 until that node has a step. `StrikeShield`, `RicochetHeal`, `FieldCover`, `DareFill` and `DareMark`
-start from another row, so they run before that. Their 0 changes nothing.
+holds 0 until that node has a step. `StrikeShield`, `RicochetHeal`, `FieldCover`, `DareFill`, `DareMark`
+and `SlamBalance` start from another row, so they run before that. Their 0 changes nothing.
 
 The rows 9101300 to 9101316 are for the [passives](#the-passives): the holders `SBOClass_OnKill`, `OnHit` and `OnHurt`
 with the short markers they start, the tag on an elite that EVE hit, one row each for a heal, a shield, Burst and Beta,

@@ -11,7 +11,7 @@ local Nodes=require('fight.classes.progress.skill_nodes')
 local WANT={
     vitalist='heal_pulse 500 12, vital_strike 600 8, purge 400 10, revive 1200 60',
     overseer='mending_field 600 15, sentry 500 12',
-    exoguard='shield_boost 500 18, brace 400 15, challenge 300 12',
+    exoguard='shield_boost 500 18, brace 400 15, challenge 300 12, guard_slam 600 10',
     mechanist='barrier 500 15, beta_battery 500 20',
     descender='shockwave 500 8, ricochet 500 18',
     lancer='scanner 400 15, long_shot 600 10',
@@ -21,7 +21,8 @@ local WANT={
 local seen={}
 for _,c in ipairs(Classes.LIST) do
     local vitalist=c.id=='vitalist'
-    local tools,got={vital_strike=vitalist,purge=vitalist,revive=vitalist,challenge=c.id=='exoguard'},{} -- On no wheel.
+    local tools,got={vital_strike=vitalist,purge=vitalist,revive=vitalist},{} -- On no wheel.
+    for _,id in ipairs({'challenge','guard_slam'}) do tools[id]=c.id=='exoguard' end
     for _,t in ipairs(c.tools) do tools[t.id]=true end
     for _,id in ipairs(Skills.OF[c.id]) do
         assert(tools[id] and not seen[id],c.id..' '..id)
