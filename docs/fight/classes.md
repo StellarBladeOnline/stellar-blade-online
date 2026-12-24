@@ -340,6 +340,7 @@ Last plate sends out a blast when EVE's shield falls to 0, once in 45 s. `SBOCla
 - With node 2 `SBOClass_PlateStunArea` comes with it: up to 1.5 s of stun, 0.75 s for an elite. A boss is not stunned.
   With the tenth step it loses 1 balance, none within 10 s after Guard slam hit it.
 - The mastery fills the shield at the break, once in 90 s by a clock of its own.
+- While EVE is down or in a cutscene a break does nothing and starts neither clock.
 
 Surrounded makes EVE take 5 % less damage for each enemy within 8 m, 20 % at most. A boss counts as three. With the
 mastery each of them also adds up to 3 % to her sword and gun damage, 15 % at most. They are parts of the sums `guard`

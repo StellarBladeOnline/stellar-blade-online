@@ -88,7 +88,7 @@ function Engine.new(o)
         if who then ask(pc,who,row) end
     end
     function powers.once(key,seconds)
-        if o.cooldown.owed(key)>0 then return false end
+        if o.cooldown.owed(key)>0 or not eve() then return false end
         o.cooldown.start(key,seconds,0)
         return true
     end

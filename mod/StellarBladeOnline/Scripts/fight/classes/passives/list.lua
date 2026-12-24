@@ -28,7 +28,8 @@
 --   longer(id, by, most, row, name)  its running effect goes on (tools/cooldown.lua's longer): the seconds left become
 --             the LifeTime of our EffectTable row name, then row, its ID, is asked. Nothing once it ran out
 --   look(id)  the lights of that skill on EVE (looks/list.lua), once at a time
---   once(key, seconds)  true, then false until so many seconds are over: a clock of its own by that key
+--   once(key, seconds)  true, then false until so many seconds are over: a clock of its own by that key.
+--             False too while EVE is down or in a cutscene, with no clock started
 -- and what Engine.power adds.
 local List={
     -- The triggers by the number of results sbo_tool_burst gives (native/src/fight/classes/passives/passives.h). 1 to 4

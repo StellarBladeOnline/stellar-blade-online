@@ -454,6 +454,9 @@ e.event('broken'); pass(0,'9101392'); assert(#lit==1 and lit[1]=='last_plate' an
 pass(44.75); e.event('broken'); pass(0); pass(0.25); e.event('broken'); pass(0,'9101392'); assert(#lit==2)
 rests.reset(); g.steps.last_plate={10,1,0}; pass(1); e.event('broken'); pass(0,'9101392 9101393')
 assert(e.left('last_plate')==35)
+-- while EVE is down or in a cutscene nothing comes and no clock starts
+rests.reset(); g.steps.last_plate={10,0,10}; pass(1); g.eve=nil; e.event('broken'); pass(1); g.eve=228
+assert(#lit==3 and e.left('last_plate')==0 and e.left('last_plate_refill')==0)
 -- the mastery fills the shield with the blast or without it, once in 90 s
 rests.reset(); g.steps.last_plate={10,0,10}; pass(1); e.event('broken'); pass(0,'9101392 9101307')
 assert(holds('GiveShield',100)); pass(35); e.event('broken'); pass(0,'9101392')
