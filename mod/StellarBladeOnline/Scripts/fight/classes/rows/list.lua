@@ -224,12 +224,13 @@ L.ROWS={
     row('ProjectileTable','DroneMissile',9102401,{{'SkillResultAliasWhenProjectileHit','n','SBOClass_DroneShotHit'}}),
     -- The passives (fight/classes/passives/). A holder on EVE and the marker it starts: a kill, a hit, a hit taken.
     effect('OnKill',9101300,{{'Flag','n','SBOClass_Passive'},{'StartDelayTime','f',0},{'ConditionChainType','e',5},
-        {'ConditionChainSelfEffectAliasArray','N','SBOClass_Killed'}}),
+        {'ConditionChainSelfEffectAliasArray','N',''},{'ConditionChainTargetEffectAliasArray','N','SBOClass_KillTag'}}),
     effect('Killed',9101301,{{'Overlap','e',0},{'LifeTime','f',0.5}}),
     effect('OnHit',9101302,{{'ConditionChainType','e',1},{'ConditionChainSelfEffectAliasArray','N','SBOClass_Struck'},
         {'ConditionChainTargetEffectAliasArray','N','SBOClass_EliteTag'}}),
     effect('Struck',9101303,{{'Overlap','e',2},{'LifeTime','f',0.4}}),
-    effect('OnHurt',9101304,{{'ConditionChainType','e',2},{'ConditionChainSelfEffectAliasArray','N','SBOClass_Hurt'}}),
+    effect('OnHurt',9101304,{{'ConditionChainType','e',2},{'ConditionChainSelfEffectAliasArray','N','SBOClass_Hurt'},
+        {'ConditionChainTargetEffectAliasArray','N',''}}),
     effect('Hurt',9101305,{{'Overlap','e',2},{'LifeTime','f',0.4}}),
     -- What a passive gives once (passives/give.lua).
     effect('GiveHeal',9101306,{{'Overlap','e',0},{'LifeTime','f',0.1}}),
@@ -245,6 +246,10 @@ L.ROWS={
     effect('EliteTag',9101314,{{'ConditionActive_CheckCharacterRankArray','N','Elite|Boss'},{'Overlap','e',2},
         {'LifeTime','f',60},{'ConditionChainType','e',6},
         {'ConditionChainTargetEffectAliasArray','N','SBOClass_KilledElite'}}),
+    -- On whatever with a rank EVE killed: an armour plate or a barrel that breaks is no kill.
+    effect('KillTag',9101319,{
+        {'ConditionActive_CheckCharacterRankArray','N','Animal|Normal1|Normal2|Normal3|Elite|Boss'},{'Overlap','e',0},{'LifeTime','f',0.5},{'bPlayOnDead','b',1},{'ConditionChainType','e',6},
+        {'ConditionChainTargetEffectAliasArray','N','SBOClass_Killed'}}),
     effect('KilledElite',9101315,{{'Overlap','e',0},{'LifeTime','f',0.5}}),
     effect('PassiveEnd',9101316,{
         {'DispelFlagsArray','N','SBOClass_Passive|SBOClass_Guard|SBOClass_Power|SBOClass_PowerGun|SBOClass_Speed|'

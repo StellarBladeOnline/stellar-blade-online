@@ -13,7 +13,7 @@ function FName(text) return {text=text} end
 local Rows=require('fight.classes.rows.rows')
 local by_name={}
 for _,r in ipairs(Rows.ROWS) do by_name[r.table..' '..r.name]=r end -- One name stands in two tables.
-assert(#Rows.ROWS==249)
+assert(#Rows.ROWS==250)
 
 -- The tables: FindRow gives the row as written, but for the field spoil names.
 local spoil
@@ -48,7 +48,7 @@ function StaticFindObject(path)
     end
     return TABLES[path:match('%.(%w+)$')]
 end
-local IN='classes=rows added=249/249 char=1/1 skills=9/9 stance=0/0\n'
+local IN='classes=rows added=250/250 char=1/1 skills=9/9 stance=0/0\n'
 local function new(line)
     local t={said={},asked={},line=line}
     t.rows=Rows.new({log=function(m) t.said[#t.said+1]=m end,status=function() return t.line end,
@@ -83,7 +83,7 @@ a.rows.title(true,true)
 assert(#a.asked==1 and not a.rows.ready())
 a.line=IN
 a.run(a.rows.ready)
-assert(a.heard('249/249 authored rows'),table.concat(a.said,' | '))
+assert(a.heard('250/250 authored rows'),table.concat(a.said,' | '))
 a.rows.title(true,true)
 assert(#a.asked==1,'once a game run')
 -- sbo off: the rows stay for the game run, the tick asks nothing.

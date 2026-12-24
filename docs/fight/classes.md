@@ -376,7 +376,7 @@ Quick hands makes every active skill of the Tachyon ready 1 s sooner at a perfec
 makes it 1.5 s, the mastery 2.5 s. No skill starts within 3 s of its last start. With node 2 it gives 20 Beta too.
 
 Flow counts EVE's hits, one every 0.4 s at most. Every fifth hit adds 3 % damage, 15 % at most. 10 s without a hit end
-it. A hit she takes ends it at once. With the tenth step of node 1 every fourth hit adds. With the tenth step of the
+it, a pause not counted. A hit she takes ends it at once. With the tenth step of node 1 every fourth hit adds. With the tenth step of the
 mastery a hit taken takes only half of the count.
 
 - Shots do not count: the game starts no HitTarget chain for them. The damage it adds holds for shots too.
@@ -570,7 +570,7 @@ takes 2 balance from the attacker, not 1.
 - With the mastery a perfect parry takes 3 balance and the skill runs 1 s longer, 20 s in all at most. Lua writes the
   time left into `SBOClass_Counter` and asks the row again. Her body glows for a moment then.
 - What the skill adds takes 6 balance in 10 s at most. After that a perfect parry is EVE's own again until those 10 s
-  are over.
+  are over. With node 5 it still strikes back: `tools/tachyon.lua` writes 0 into `SBOClass_CounterBalance` meanwhile.
 - The parry of Tachy Mode takes no balance in the game. It stays so.
 
 Surge runs for 10 s. EVE has 15 % more attack and each hit heals her by 1.5 % of max HP, at most every 0.4 s.
@@ -1161,13 +1161,13 @@ then selects it as the game's wheel does.
 
 ## The skills' rows
 
-A skill is one EffectTable row put on EVE. The `classes` batch adds 249 rows through SB's own AddRow, as every batch of
+A skill is one EffectTable row put on EVE. The `classes` batch adds 250 rows through SB's own AddRow, as every batch of
 `native/src/rows/rows.h`. It needs no pak and no Survival Protocol.
 
 | Table | Rows | IDs |
 |---|---|---|
 | TargetFilterTable | 20 | 9101901 to 9101905, 9101911 to 9101916, 9101925 Challenge, 9101926 Guard slam, 9101931 to 9101933 Drop strike, 9101940 to 9101943 Blink strike |
-| EffectTable | 176 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives, 9101320 and 9101321 Heal pulse, 9101324 to 9101327 Purge, 9101328 to 9101331 Revive, 9101323 Triage, 9101322 and 9101332 to 9101334 Field medic, 9101389 Brace, 9101380 to 9101383 Challenge, 9101384 to 9101388 Guard slam, 9101390 and 9101391 Counter plate, 9101392 to 9101396 Last plate, 9101318 and 9101440 to 9101443 Shockwave, 9101444 to 9101446 Ricochet, 9101447 to 9101453 and 9101466 Drop strike, 9101454 to 9101459 Frenzy, 9101460 and 9101461 Executioner, 9101462 to 9101465 Momentum, 9101508, 9101511 and 9101512 Counter window, 9101513 Surge, 9101509 and 9101510 Blink strike, 9101500 to 9101507 Afterimage |
+| EffectTable | 177 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 and 9101319 the passives, 9101320 and 9101321 Heal pulse, 9101324 to 9101327 Purge, 9101328 to 9101331 Revive, 9101323 Triage, 9101322 and 9101332 to 9101334 Field medic, 9101389 Brace, 9101380 to 9101383 Challenge, 9101384 to 9101388 Guard slam, 9101390 and 9101391 Counter plate, 9101392 to 9101396 Last plate, 9101318 and 9101440 to 9101443 Shockwave, 9101444 to 9101446 Ricochet, 9101447 to 9101453 and 9101466 Drop strike, 9101454 to 9101459 Frenzy, 9101460 and 9101461 Executioner, 9101462 to 9101465 Momentum, 9101508, 9101511 and 9101512 Counter window, 9101513 Surge, 9101509 and 9101510 Blink strike, 9101500 to 9101507 Afterimage |
 | SkillResultTable | 8 | 9102201 Vital strike's hit, 9102202 the drone missile's hit, 9102220 Challenge's, 9102221 Guard slam's, 9102250 Drop strike's, 9102240 and 9102241 Counter window's, 9102242 Blink strike's |
 | SkillActiveStepTable | 34 | 9102101 to 9102104, 9102110 Heal pulse's cast, 9102111 Purge's, 9102112 Revive's, 9102120 Shield boost's, 9102121 Brace's, 9102122 and 9102123 Challenge's, 9102124 and 9102125 Guard slam's, 9102150 Shockwave's, 9102151 Ricochet's, 9102153 to 9102155 Drop strike's, 9102152 and 9102156 Frenzy's, 9102160 Counter window's, 9102161 Surge's, 9102163 to 9102173 Blink strike's, 9102162 Afterimage's |
 | SkillTable | 9 | 9102001 to 9102005, 9102020 Challenge, 9102021 Guard slam, 9102050 Drop strike, 9102040 Blink strike |
@@ -1223,7 +1223,7 @@ holds 0 until that node has a step. `StrikeShield`, `RicochetHeal`, `RicochetAga
 from another row, so they run before that. Their 0 changes nothing. `DareMark` also leaves out the scanner's state
 `ActiveWeakPointDamage`, which would let hits on a weak point deal more.
 
-The rows 9101300 to 9101316 are for the [passives](#the-passives): the holders `SBOClass_OnKill`, `OnHit` and `OnHurt`
+The rows 9101300 to 9101316 and 9101319 are for the [passives](#the-passives): the holders `SBOClass_OnKill`, `OnHit` and `OnHurt`
 with the short markers they start, the tag on an elite that EVE hit, one row each for a heal, a shield, Burst and Beta,
 the rows of the sums and `SBOClass_PassiveEnd`, which ends `SBOClass_HealUp` too. The rows of a give and of a sum hold
 no number of their own. Lua writes it right before it asks the row.

@@ -35,7 +35,7 @@ enum Field : uint16_t {
   overlap = 0x193, overlap_count = 0x194, life_type = 0x198, life = 0x19c, delay = 0x1a0, loop = 0x1a4, filter = 0x1b8,
   children = 0x1c0, loop_filter = 0x1e4, loop_children = 0x1f0, keep_show = 0x24a, show = 0x250, chain = 0x290,
   state1 = 0x2c8, state2 = 0x2c9, state3 = 0x2ca, action1 = 0x2fc, action_value1 = 0x300, immune = 0x380,
-  end1 = 0x3a0, save = 0x3f1,
+  end1 = 0x3a0, save = 0x3f1, on_dead = 0x3f2,
   ignore_time = 0x400, aggro = 0x401, dead_type = 0x404, chain_type = 0x414, hit_chain = 0x418, target_chain = 0x428,
   at_place = 0x438, upgrade = 0x48c, upgrade_type = 0x494, upgrade_value = 0x498, shot_filter = 0x54c, shot = 0x554,
   // TargetFilterTable's:
@@ -338,7 +338,7 @@ int main() {
   // IDs and names: 11 filters, then the 80 effects of the skills and the node steps in ID order, then the Burst skills'
   // 11 rows, then the only CharacterTable row, then Field dressing's two effects, then Long Shot's drone shot, then the
   // passives' 17 effects, then the rows of the starter classes' skills. Every one unique and every patch of one row.
-  assert(kClassesRows == 249 && !std::strcmp(kClasses.word, "classes"));
+  assert(kClassesRows == 250 && !std::strcmp(kClasses.word, "classes"));
   const struct {
     Table table;
     const char *name;
@@ -359,7 +359,8 @@ int main() {
                {Table::effect, "GiveBurst", 9101308},  {Table::effect, "GiveBeta", 9101309},
                {Table::effect, "Guard", 9101310},      {Table::effect, "Power", 9101311},
                {Table::effect, "PowerGun", 9101312},   {Table::effect, "Speed", 9101313},
-               {Table::effect, "EliteTag", 9101314},   {Table::effect, "KilledElite", 9101315},
+               {Table::effect, "EliteTag", 9101314},   {Table::effect, "KillTag", 9101319},
+               {Table::effect, "KilledElite", 9101315},
                {Table::effect, "PassiveEnd", 9101316}, {Table::effect, "Lifeline", 9101320},
                {Table::effect, "LifelineRest", 9101321}, {Table::step, "PulseCast", 9102110},
                {Table::effect, "Purge", 9101324},      {Table::effect, "PurgeHeal", 9101325},
@@ -845,7 +846,7 @@ int main() {
     const char *name;
     float type;
     const char *self, *target;
-  } triggers[] = {{"OnKill", 5, "SBOClass_Killed", ""},
+  } triggers[] = {{"OnKill", 5, "", "SBOClass_KillTag"},
                   {"OnHit", 1, "SBOClass_Struck", "SBOClass_EliteTag"},
                   {"OnHurt", 2, "SBOClass_Hurt", ""},
                   {"EliteTag", 6, "", "SBOClass_KilledElite"}};
@@ -855,6 +856,12 @@ int main() {
     assert(num(f, stat_type) == 0 && text(f, children).empty() && num(f, overlap) == 2); // Once, never twice.
   }
   assert(text(row("EliteTag"), ranks) == "Elite|Boss" && num(row("EliteTag"), life) == 60);
+  // A kill counts by what died: the tag goes on a body with a rank alone, dead as it is, and its death marks EVE. A
+  // plate or a barrel that breaks has no rank. Two in one blow each take a tag.
+  const Fields &tag = row("KillTag");
+  assert(num(tag, chain_type) == 6 && text(tag, hit_chain).empty() && text(tag, target_chain) == "SBOClass_Killed" &&
+         text(tag, ranks) == "Animal|Normal1|Normal2|Normal3|Elite|Boss" && num(tag, on_dead) == 1 &&
+         num(tag, overlap) == 0 && near(num(tag, life), 0.5f) && num(tag, stat_type) == 0);
   // The markers: nothing but their time. Two kills in one blow are two markers. Hits come closer than the reader
   // reads, so one marker stands for all of 0.4 s.
   const struct {
