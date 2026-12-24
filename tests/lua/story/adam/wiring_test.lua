@@ -94,6 +94,11 @@ assert(loads==3 and loaded==11 and told[#told]==p.server.started:format(11,W.dif
 assert(row('resume')==nil and row('join')==nil,'no run, no invite: no such rows')
 open_run={run='00000000000000ac',mission=9,tier=2}
 local resumes,resumed=0,nil
+-- Right after the login the copy of her run is not looked for yet: no start again, it would replace that copy.
+kept,open_run.mission=nil,11
+ok,why=row('resume').select()
+assert(ok==false and why==p.server.wait and loads==3 and resumes==0,tostring(why))
+kept,open_run.mission=false,9
 M.story_replay.resume=function(i) resumes,resumed=resumes+1,i return true,'asked' end
 ok,why=row('resume').select()
 assert(ok and why==p.mid.restarted:format(9,W.difficulty[2]) and loads==4 and loaded==9 and resumes==0,tostring(why))

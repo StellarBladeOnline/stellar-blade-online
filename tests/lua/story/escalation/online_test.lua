@@ -191,7 +191,12 @@ g.clock,g.reads=5000,'0'..('0'):rep(14)
 h.tick() answer(200,with({run={run=RUN,mission=1,tier=2,started_at=1,step=2}}))
 g.clock=5010 h.tick()
 assert(mid.keeps[1]=='0123456789abcdef '..RUN..' 2 1' and #mid.keeps==1,tostring(mid.keeps[1]))
-assert(h.run().run==RUN and h.run().step==2 and not h.resumable())
+assert(h.run().run==RUN and h.run().step==2)
+assert(h.resumable()==nil,'the native part has not looked for this run\'s copy yet')
+mid.saved={run=nil,step=0,resumable=false,playing=false}
+assert(h.resumable()==nil,'nor when the line names no run')
+mid.saved={run=RUN,step=2,resumable=false,playing=false}
+assert(h.resumable()==false,'looked for: no copy of it on this PC')
 mid.saved={run=RUN,step=2,resumable=true,playing=false}
 assert(h.resumable(),'the copy of this run at the server step resumes')
 mid.saved={run=RUN,step=3,resumable=true,playing=true}

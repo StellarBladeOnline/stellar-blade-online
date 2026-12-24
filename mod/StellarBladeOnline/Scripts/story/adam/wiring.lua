@@ -216,6 +216,8 @@ local calls={
         local replay=story_replay()
         if not replay then return false,'story.replay is off' end
         local kept=M.escalation.resumable()
+        -- Not looked for yet: her mission's start would replace the copy of a run she is in the middle of.
+        if kept==nil and has_start(r.mission) then return false,p.server.wait end
         local function loads(went,said)
             log('run '..r.run..': mission '..r.mission..(kept and ' resume' or ' again')
                 ..(went and ' asked: ' or ' refused: ')..tostring(said))

@@ -426,10 +426,13 @@ function Online.new(o)
     function self.framing() local s=read() return s and s.framing end
     -- Her open run ({run, mission, tier, step}), nil while none, while she plays a host's run or is on her way home.
     function self.run() local s=read() return s and not member and not home and s.run or nil end
-    -- Whether this run's mission save is on this PC at the server's step: Adam's Resume plays it.
+    -- Whether this run's mission save is on this PC at the server's step: Adam's Resume plays it. nil until the native
+    -- part has looked for it (armed for this run): that takes a moment after the login.
     function self.resumable()
         local r,m=self.run(),o.saved and o.saved()
-        return r~=nil and m~=nil and m.run==r.run and m.resumable
+        if not r then return false end
+        if o.saved and not (m and m.run==r.run) then return nil end
+        return m~=nil and m.resumable
     end
     -- The invite of the Coop session's host ({run, mission, tier, host}), nil while none.
     function self.invite()

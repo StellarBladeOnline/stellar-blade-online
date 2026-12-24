@@ -276,7 +276,7 @@ host plus one guest share enemies and story in a Coop session. Nothing of this i
 | `M.escalation.top()` | The highest tier open: the tier itself. nil without a tier |
 | `M.escalation.name(i)` | Mission i's name in the player's language: the game's quest title where one quest is the mission, else SBO's |
 | `M.escalation.run()` | Her open run in Online, `{run, mission, tier, step}`. nil without one, off Online, while she plays a host's run and on her way home |
-| `M.escalation.resumable()` | Whether that run's mission save is on this PC at the server's step |
+| `M.escalation.resumable()` | Whether that run's mission save is on this PC at the server's step. nil until the native part has looked for it: Resume then asks her to try again in a moment |
 | `M.escalation.invite()` | The invite of her Coop session's host, `{run, mission, tier, host}`, or nil |
 | `M.escalation.member()` | The host's run she plays, or nil |
 | `M.escalation.giveup(done)`, `M.escalation.join(done)` | Asked of the SBO server: true, or false and why (`wait`, `no_run`, `no_invite`, `online`) |
