@@ -169,9 +169,11 @@ colour.
 
 ### Lieutenant Aria's training ground
 
-In SBO Xion a small training ground stands around Lieutenant Aria: a light post over her, a hologram of SB's common
-infected soldier on a projector plate, a crate with a case, a cabinet and an ammunition dispenser. Every part is a mesh of
-SB on one plain actor with no collision. The hologram is no SB character. It has no row and no AI, so it cannot fight,
+In SBO Xion a small training ground stands around Lieutenant Aria: her workbench with swords, tools and robot parts on a
+perforated wall, a tool chest, two forms to train cuts on and a hologram of SB's common infected soldier on a projector
+plate. Every part is a mesh of SB on one plain actor. The bench, the chest and one case block EVE. The rest has no
+collision. The steel frame over the bench belongs to the [raid post](../world/residents.md) beside it. The hologram is no
+SB character. It has no row and no AI, so it cannot fight,
 die or reach a save. The ground stands while her body stands and goes with it, also at `sbo off`. Its parts load off the
 game thread, one prop a pass. A part that is late or missing is said once in the log and the others stand without it.
 
