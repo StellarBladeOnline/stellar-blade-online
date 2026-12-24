@@ -920,7 +920,8 @@ struct OnlineView {
   std::string swap_back(bool coop) {
     std::string why = sbo::pose::saves_back(coop);
     saves_state = sbo::pose::saves(); // The status shows the switch at once (after sbo off: the name saves_back read).
-    sbo::pose::ending_guard_name(saves_state);
+    // After a switch that worked pass() asks the slot list: the guard ends in step() once that is answered.
+    sbo::pose::ending_guard_name(sbo::ending_guard::went(why, saves_state, coop), false, why.empty());
     return why;
   }
   std::string list() { return sbo::pose::ask_online_list(); }
@@ -1744,7 +1745,8 @@ bool step() {
       replay_alone = replayed && sbo::pose::replay_read();
       const sbo::slot::Saves was = saves_state;
       saves_state = sbo::pose::saves();
-      sbo::pose::ending_guard_name(saves_state); // After sbo off too: the name stays then.
+      // After sbo off too: the name stays then.
+      sbo::pose::ending_guard_name(saves_state, false, sbo::pose::online_list_waits());
       if (saves_state != was) { // Each change once, with why it reads off or ? (an entry that moved latches it: H6).
         const std::string why = sbo::pose::saves_why();
         event(std::string("save name: saves=") + sbo::slot::saves_name(saves_state) +

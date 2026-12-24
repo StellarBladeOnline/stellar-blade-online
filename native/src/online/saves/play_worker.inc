@@ -80,6 +80,7 @@ std::string ask_online_play(uint64_t zone, bool ended) {
 std::string ask_online_back(uint64_t zone) { return ask_online(online_play::Op::title, zone, false); }
 // The title's slot list read again once the save name is back (request.h's pass), after sbo off too.
 std::string ask_online_list() { return ask_online(online_play::Op::list, 0, true); }
+bool online_list_waits() { return !oplay_faulted && online_play::unpack(oplay_done).asks < oplay_asked; }
 
 // A sanction card's hold and return to the title (glue/steam.cpp asks it at online/mmo/join.h's take_title), from any
 // zone. The game thread holds it until SB's game menu would offer Quit to Title, then pauses the game while the card

@@ -93,6 +93,19 @@ int main() {
   assert(!switched(u"StellarBladeSave", false, true));
   assert(!wrote("") && !wrote("the save name could not be written"));
 
+  // The way back at the title: her name ends the hold once SB read its slot list again. The Online save ends no hold.
+  for (const Saves back : {Saves::main, Saves::coop}) {
+    assert(holds(true, back, false, true) && !holds(true, back, false, false));
+    assert(!holds(false, back, false, true));
+  }
+  assert(holds(false, Saves::online, false, true) && holds(true, Saves::unread, false, true));
+  // Written back but not read back: no later read tells it, so the name written counts. Else the name as read.
+  const std::string unread = "the save name was written but did not read back: restart the game before you play";
+  assert(went(unread, Saves::unread, true) == Saves::coop && went(unread, Saves::unread, false) == Saves::main);
+  assert(!holds(true, went(unread, Saves::unread, false)));
+  for (const Saves read : {Saves::main, Saves::coop, Saves::online, Saves::unread})
+    assert(went("", read, true) == read && went("the save name could not be written", read, false) == read);
+
   // The held ending: it waits 75 s, then SB's title return. sbo off or a fault leaves at once. The title or SB's reload
   // ends it with no call, whatever else holds. Any other flow waits.
   constexpr uint64_t t = 1'000'000;

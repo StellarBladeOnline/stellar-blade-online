@@ -251,7 +251,8 @@ feature or drops the input.
     where the game's logic task is not running, only over the game's own bytes. Other bytes there refuse that point.
   - While the save name is `StellarBladeOnln` each one skips the game's call. The last two then answer no. On your own
     saves and on the coop saves the game's code runs unchanged.
-  - A failed read of the name keeps the last answer. Only your own or the coop name ends the skip.
+  - A failed read of the name keeps the last answer. Only your own or the coop name ends the skip. At the
+    title it ends once the game has read its slot list again from those saves.
   - They stay after `sbo off`, since the game keeps the save name then. `sbo-link.log` has the install line
     `ending guard:` and a line when a point skipped a call.
   - The vtable slot `0x145c26968` (the end of the game's ending screen) is swapped in the same frame, only from the

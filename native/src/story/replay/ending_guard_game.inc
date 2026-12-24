@@ -113,8 +113,8 @@ bool ending_guard_on() {
   return true;
 }
 
-void ending_guard_name(slot::Saves now, bool written) {
-  finale_online = ending_guard::holds(finale_online, now, written);
+void ending_guard_name(slot::Saves now, bool written, bool listing) {
+  finale_online = ending_guard::holds(finale_online, now, written, listing);
 }
 
 std::vector<std::string> ending_guard_pass() {

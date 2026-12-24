@@ -324,6 +324,8 @@ std::string online_play_check(uint64_t zone, bool ended);
 std::string ask_online_back(uint64_t zone);
 // Worker thread, the same part: the title's slot list read again (SB's 0x141cd7310) at the title, after sbo off too.
 std::string ask_online_list();
+// Whether the game thread has not answered the last such ask yet (or a reload or a return asked the same way).
+bool online_list_waits();
 // Worker thread, the same part: a sanction card's hold (a staff kick, a play ban) from any zone, on the Online save
 // only, held by the game thread until SB's game menu would offer Quit to Title, then the game paused while the card
 // shows. card false: the return alone, with no pause (a realm join refused for a ban). Refused like the reload; a
@@ -571,9 +573,10 @@ std::string theater_pass();
 // its fault once.
 std::vector<std::string> setting_guard_pass();
 // The guard on SB's ending data (story/replay/ending_guard.h), worker thread. ending_guard_name: the save name as just
-// read, written when a switch to StellarBladeOnln wrote it and did not read it back. Every pass: the install line
-// once, then a line each time a point's count of skipped calls grew.
-void ending_guard_name(slot::Saves now, bool written = false);
+// read, written when a switch to StellarBladeOnln wrote it and did not read it back, listing while the title's slot list
+// is still to be read again (online_list_waits). Every pass: the install line once, then a line each time a point's
+// count of skipped calls grew.
+void ending_guard_name(slot::Saves now, bool written = false, bool listing = false);
 std::vector<std::string> ending_guard_pass();
 // Whether all of it is in, the ending screen's slot too: without it no finale starts (story/replay/starts.h's
 // allowed()).

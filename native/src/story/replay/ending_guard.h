@@ -71,11 +71,18 @@ inline Held held(uint64_t at_ms, uint64_t now_ms, int32_t flow, bool reloading, 
 }
 
 // Whether the detours skip SB's calls after the save name read as now (written: a switch to StellarBladeOnln wrote it).
-// Sticky: after a failed read the game may still use the Online save, so only her own or the coop name ends it.
-inline bool holds(bool was, slot::Saves now, bool written = false) {
-  return now == slot::Saves::online || written || (was && now != slot::Saves::main && now != slot::Saves::coop);
+// Sticky: after a failed read the game may still use the Online save, so only her own or the coop name ends it. listing:
+// SB has not read its slot list again since the name went back. kArtBook would still find the Online save in it.
+inline bool holds(bool was, slot::Saves now, bool written = false, bool listing = false) {
+  return now == slot::Saves::online || written ||
+         (was && (listing || (now != slot::Saves::main && now != slot::Saves::coop)));
 }
 // Whether swap_online's refusal (game/slot.h) came after its write: the name may read StellarBladeOnln then.
 inline bool wrote(const std::string &why) { return why.rfind("the save name was written", 0) == 0; }
+// The name after the switch back (saves_back's answer why, the name read then): a name written and not read back reads
+// unread for the rest of the run, so the one written counts.
+inline slot::Saves went(const std::string &why, slot::Saves read, bool coop) {
+  return !wrote(why) ? read : coop ? slot::Saves::coop : slot::Saves::main;
+}
 
 } // namespace sbo::ending_guard
