@@ -1076,7 +1076,7 @@ return {
                 first_online={{{'aria',"Demek Lily'nin gönderdiği sensin. Dur tahmin edeyim. Bana huysuz dedi."},
                     {'eve','Ben EVE. Lily yardım edebileceğini söyledi.'},
                     {'aria','Lieutenant Aria, Starfall Squad. Hayatta kalmaya niyetli olanları eğitirim.'},
-                    {'aria','Adam görevlerinle seni bekliyor. Disiplini olmayan kimseyi göndermez. Birini seç.'}}},
+                    {'aria','Adam görevlerinle seni bekliyor. Disiplini olmayan kimseyi göndermez. Birini seç, her zaman geri dönebilirsin.'}}},
                 handoff={{{'aria',"Güzel. Şimdi Adam'a git. Seni bekliyor."}}},
                 none_solo={{{'aria','Yine geldin ve hâlâ disiplinin yok. Karar ver. Naytiba seni beklemez.'}}},
                 common_solo={{{'aria','Hâlâ tek parçasın. Güzel. Neye ihtiyacın var?'}},

@@ -1055,7 +1055,7 @@ return {
                 first_online={{{'aria','Så det är du som Lily skickade. Låt mig gissa. Hon kallade mig sur.'},
                     {'eve','Jag är EVE. Lily sa att du kunde hjälpa.'},
                     {'aria','Lieutenant Aria, Starfall Squad. Jag tränar dem som tänker överleva.'},
-                    {'aria','Adam väntar med dina uppdrag. Han skickar inte ut någon utan en disciplin. Välj en.'}}},
+                    {'aria','Adam väntar med dina uppdrag. Han skickar inte ut någon utan en disciplin. Välj en, du kan alltid komma tillbaka.'}}},
                 handoff={{{'aria','Bra. Gå till Adam nu. Han väntar.'}}},
                 none_solo={{{'aria','Tillbaka igen, och fortfarande ingen disciplin. Bestäm dig. Naytiba väntar inte på dig.'}}},
                 common_solo={{{'aria','Fortfarande hel. Bra. Vad behöver du?'}},

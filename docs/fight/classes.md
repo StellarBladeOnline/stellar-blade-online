@@ -198,7 +198,7 @@ The game is not paused: in a Coop session the world goes on. Each line is voiced
 plays: the waves of `zSBO_AriaVoice_P` (`/Game/Sound/SBO/Aria/SBO_Aria_<kind>_<set>_<line>_<who>_VO`, English for
 every language), built by `tools/classes/aria_voice/build.py` (each line at -22 LUFS, the level of SB's Roxanne talk, peaks under -1 dBTP; mono 24 kHz, Ogg Vorbis at
 CompressionQuality 25, about
-516 KB). Aria is ElevenLabs' Eryn (eleven_v4). EVE is an
+946 KB, 57 waves). Aria is ElevenLabs' Eryn (eleven_v4). EVE is an
 ElevenLabs baseline through Schizo's Applio EVE model. Without the pak a line shows its text for at least 2 s,
 longer for a long line. A fight, a cutscene or EVE down closes the talk. The words are
 `classes.trainer.talk` in `ui/text/`. The start set depends on the talks before: the first talk, no class, a class

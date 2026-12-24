@@ -1099,7 +1099,7 @@ return {
                 first_online={{{'aria','Quindi ti manda Lily. Fammi indovinare. Ti ha detto che sono scorbutica.'},
                     {'eve','Sono EVE. Lily ha detto che potevi aiutarmi.'},
                     {'aria','Lieutenant Aria, Starfall Squad. Addestro chi intende restare vivo.'},
-                    {'aria','Adam ti aspetta con le tue missioni. Non manda fuori nessuno senza una disciplina. Scegline una.'}}},
+                    {'aria','Adam ti aspetta con le tue missioni. Non manda fuori nessuno senza una disciplina. Scegline una, puoi sempre tornare.'}}},
                 handoff={{{'aria','Bene. Ora vai da Adam. Ti sta aspettando.'}}},
                 none_solo={{{'aria','Di nuovo qui, e ancora senza disciplina. Deciditi. I Naytiba non aspettano.'}}},
                 common_solo={{{'aria','Ancora in piedi. Bene. Di cosa hai bisogno?'}},
