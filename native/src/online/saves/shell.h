@@ -317,15 +317,23 @@ inline std::string item_of(const std::string &b, size_t at, size_t end) {
 }
 // An item instance's list [at, end) with the fields given set: alias (empty: kept), count (< 0: kept), charge (< 0:
 // not given) and equiped. Both Guids are made from the alias when it changes. Empty on a parse failure.
+// SB leaves a field of value 0 out of a save, so B07 1's Tumbler (Recovery_HP_Potion, uncharged) has no ItemChargeCount:
+// it is put behind ItemCount then, else the count was given and the Tumbler stayed empty (seen in game on 2026-12-22).
 inline std::string instance(const std::string &b, size_t at, size_t end, const std::string &alias, int32_t count,
                             int32_t charge, bool equiped) {
   std::string out;
+  bool charged = false;
+  size_t next = at;
+  for (Tag t; shortcut::tag(b, next, end, t) && t.name != "None";)
+    charged = charged || t.name == "ItemChargeCount";
   const bool ok = relist(b, at, end, [&](const Tag &t, std::string &o) {
     if (t.name == "ItemAlias" && t.type == "NameProperty" && !alias.empty()) {
       o += shortcut::retag(b, t, twins::fstring(alias));
     } else if (t.name == "ItemCount" && (t.type == "IntProperty" || t.type == "UInt32Property") && count >= 0 &&
                t.end - t.value == 4) { // The player's saves hold a UInt32Property here.
       o += shortcut::retag(b, t, i32(count));
+      if (const int32_t n = charge >= 0 ? std::min(charge, count) : alias.empty() ? 0 : count; !charged && n)
+        o += twins::fstring("ItemChargeCount") + twins::fstring("UInt32Property") + i32(4) + i32(0) + '\0' + i32(n);
     } else if (t.name == "ItemChargeCount" && (t.type == "IntProperty" || t.type == "UInt32Property") &&
                count >= 0 && t.end - t.value == 4) {
       // FSBItemInstance (struct params 0x146db7ad0, 0x150 bytes): ItemCount UInt32 at +0x34 is the held total,

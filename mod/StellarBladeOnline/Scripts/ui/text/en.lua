@@ -1352,24 +1352,25 @@ return {
         picked='Mission %d picked. Select Start.',start='Start',no_pick='Pick a mission first.',
         no_class='See Lieutenant Aria for a discipline first.',
         -- server: the Start row's call (story.escalation's start): asked (the mission), wait, started (the
-        -- mission, the tier's name; Eidos 7 loads), no_load (the same; Eidos 7's start in Online was refused), done (the
+        -- mission, the tier's name; it loads), no_load (the same; its start in Online was refused), done (the
         -- mission, the tier's name, the class XP), refused (one of words).
-        server={asked='Asking the SBO server to start mission %d.',wait='Another call to the SBO server runs. Try again in a moment.',started='Mission %d started at %s. Eidos 7 is loading.',no_load='Mission %d started at %s. Eidos 7 did not load. Try again.',
+        server={asked='Asking the SBO server to start mission %d.',wait='Another call to the SBO server runs. Try again in a moment.',started='Mission %d started at %s. It is loading.',no_load='Mission %d started at %s. It did not load. Try again.',
             done='Mission %d done at %s: %d class XP.',refused='The SBO server refused it: %s',
             words={no_answer='no answer.',bad_request='the call was not valid.',character_unknown='this character is not known.',character_deleted='this character was deleted.',banned='this account is banned.',no_class='pick a class at Lieutenant Aria first.',locked='this mission is locked.',
                 tier='this tier is not open for you.',too_soon='the mission ended too soon.',no_run='no open run.',
                 rate_limited='too many calls. Try again in a moment.'}},
-        no_instance='Missions cannot start yet. Mission instances are not on the server yet.',
+        no_instance='This mission cannot start yet.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='Resume',giveup='Give up',join='Join the host',run_value='Mission %d, %s',
         mid={invited='The host plays mission %d at %s. Join it on Adam\'s page.',
-            joined='You joined the host\'s mission %d at %s. Eidos 7 is loading.',
-            no_load='You joined the host\'s mission %d at %s. Eidos 7 did not load. Try again.',
+            joined='You joined the host\'s mission %d at %s. It is loading.',
+            no_load='You joined the host\'s mission %d at %s. It did not load. Try again.',
             credited='Mission %d done with the host at %s: %d class XP.',
             ended='The host\'s mission %d ended. It gave you no credit.',
             left='You left the host\'s session. Mission %d gives you no credit.',
+            home='Mission %d is over. You go back to SBO Xion in a moment.',
             given_up='Mission %d given up. Start it again on Adam\'s page.',
             giveup_asked='Asking the SBO server to end mission %d.',join_asked='Asking the SBO server to join mission %d.',
             resumed='Mission %d at %s goes on from your last save in it.',

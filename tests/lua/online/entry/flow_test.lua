@@ -18,7 +18,9 @@
 -- during the rows or the shell calls the load off; Back past Continue does nothing; a missing pak says no_map. Back on
 -- the map asks SB's return to the title (EVE freed if it never comes); sbo off on the map frees EVE, asks nothing.
 -- A map load declares load first (o.travel, online.mmo's realm_travel: realm wire 5): Continue, saves online play, the
--- SBO Xion warp and saves online back.
+-- SBO Xion warp and saves online back. Home from a mission: the state read again and written over the last Play's, the
+-- reload asked from the zone she stands in, the way seen by the title's map, then Play's steps; nothing written while
+-- something holds her or the server gives no state; a reload SB never starts lifts the loading screen with no message.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Flow=require('online.entry.flow')
 local Shell=require('online.entry.shell')
@@ -33,6 +35,7 @@ function api.call(verb,path,body,done)
     return true
 end
 function api.tick() end
+function api.busy() return api.held==true end
 function api.forget() end
 local function last() return calls[#calls] end
 local function answer(status,value) last().done(status,value) end
@@ -72,11 +75,13 @@ local f=Flow.new({now=function() return env.now end,api=api,log=function(l) logs
     request=function(line)
         if env.refuse and line:find(env.refuse,1,true) then return false,'no link' end
         asked[#asked+1]=line
-        if line:find('^saves online play ') or line:find('^saves online back ') then loads[#loads+1]=line end
+        local word=line:match('^saves online (%l+) ')
+        if word=='play' or word=='hub' or word=='back' then loads[#loads+1]=line end
         return true,'asked'
     end,
     travel=function(what) loads[#loads+1]='travel '..what; return true end,
-    zone_index=function(alias) env.zone=alias; return env.zone_id end,
+    zone_index=function(alias) env.zone=alias; return env.zone_id,env.zone_number or 0 end,
+    area=function() return env.area end,
     wear=function(id) env.worn=id; return env.wear_answer,'unknown' end,
     played=function(id) env.played=id end,
     keep=function(id,look) env.kept={id=id,look=look}; return env.keep_answer,env.keep_why end,
@@ -421,6 +426,75 @@ assert(env.xion==Flow.XION_TRIES,'At most XION_TRIES warps: '..env.xion)
 env.map='/game/sbo_world/xion_p'
 f.tick()
 assert(env.realm==1 and not f.loading() and not env.black and has('in SBO Xion as raven: the loading screen goes'))
+
+-- Home from a mission (home(), story.escalation's).
+do
+    local plays,said,calm=f.plays(),nil,true
+    assert(plays==1)
+    local function on(ok,why) said={ok,why} end
+    local function still() if calm then return true end return false,'a scene plays' end
+    env.map,env.area,env.zone_id,env.zone_number='/game/art/bg/worldmap/level_p/f02','Zone_WLA_10',77,11
+    local NEW={version=3,character='raven',character_id='c1',betacrystal=1650,inventory={},equipped={}}
+    -- The server gives no state, or a scene began while it answered: nothing written, nothing asked.
+    n=#asked
+    local old=wrote['sbo-online.txt']
+    assert(f.home(still,on)==true and last().verb=='GET' and last().path=='/v1/me/online?character=c1')
+    answer(0,nil)
+    assert(said[1]==false and wrote['sbo-online.txt']==old and #asked==n and not f.loading() and not f.is_open())
+    assert(f.home(still,on)==true)
+    calm=false answer(200,NEW) calm=true
+    assert(said[1]==false and said[2]:find('a scene plays',1,true) and wrote['sbo-online.txt']==old and #asked==n)
+    -- No zone read, another call under way, the word refused.
+    env.area=nil assert(f.home(still,on)==true) answer(200,NEW)
+    assert(said[1]==false and #asked==n and wrote['sbo-online.txt']==old) env.area='Zone_WLA_10'
+    api.held=true assert(f.home(still,on)==false) api.held=nil
+    env.refuse='saves online hub' assert(f.home(still,on)==true) answer(200,NEW)
+    assert(said[1]==false and not f.loading() and not env.black) env.refuse=nil
+    -- fresh() alone, before a mission's start is made from the file: the state of now written, nothing asked, no load.
+    n,old=#asked,wrote['sbo-online.txt']
+    assert(f.fresh(on)==true and last().path=='/v1/me/online?character=c1')
+    said=nil answer(0,nil)
+    assert(said[1]==false and wrote['sbo-online.txt']==old)
+    api.held=true assert(f.fresh(on)==false) api.held=nil
+    assert(f.fresh(on)==true) answer(200,{version=3,character='raven',character_id='c1',betacrystal=3,inventory={},
+        equipped={}})
+    assert(said[1]==true and #asked==n and wrote['sbo-online.txt']~=old and not f.loading() and not env.black)
+    -- Asked: the state of now, not the last Play's; the zone she stands in, not the Online map's.
+    ev,said={},nil
+    local looks,worn=f.look(),env.worn
+    env.worn=nil
+    assert(f.home(still,on)==true) answer(200,NEW)
+    assert(wrote['sbo-online.txt']==Shell.text(NEW) and Shell.text(NEW)~=Shell.text(STATE))
+    assert(env.zone=='Zone_WLA_10' and loads[#loads-1]=='travel load' and loads[#loads]=='saves online hub 77 11')
+    assert(ev[1]=='show Loading SBO Xion... | Ana' and env.black and f.loading() and said==nil)
+    assert(f.home(still,on)==false,'one way home at a time')
+    -- SB started no reload: the loading screen goes, no message, she plays on. The caller asks again.
+    for _=1,Flow.HOME_START do f.tick() end
+    assert(said[1]==false and not f.loading() and not env.black and not f.is_open())
+    -- sbo off in that wait: the load goes and the caller hears it, so it asks again after sbo on.
+    said=nil
+    assert(f.home(still,on)==true) answer(200,NEW)
+    assert(f.loading() and said==nil)
+    f.stop()
+    assert(said and said[1]==false and said[2]=='sbo off' and not f.loading() and not env.black)
+    -- SB's reload: the title's map, then the world, the warp, the realm. A world that never went away is no reload.
+    local xion,realm=env.xion,env.realm
+    said=nil
+    assert(f.home(still,on)==true) answer(200,NEW)
+    f.tick() f.tick()
+    assert(said==nil and env.xion==xion)
+    env.world,env.title=false,true f.tick()
+    assert(said[1]==true and env.black)
+    env.world,env.title,env.map=true,false,'/game/art/bg/worldmap/level_p/e04'
+    for _=1,Flow.SETTLE+1 do f.tick() end
+    assert(env.xion==xion+1)
+    env.map='/game/sbo_world/xion_p' f.tick()
+    assert(env.realm==realm+1 and not f.loading() and not env.black)
+    -- No Play of hers, and what the last one kept stays: her outfit and her look are not sent again for it.
+    assert(f.plays()==plays and f.played()=='c1' and env.worn==nil and f.look()==looks)
+    assert(f.equipped().suit_0=='Recovery_HP_Potion')
+    env.worn,env.zone_id=worn,4321
+end
 env.map=Map.MAP -- The opens below list on the map.
 
 -- The characters module off (its stub answers nothing) or a refused id: said, the load goes on.

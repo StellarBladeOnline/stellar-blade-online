@@ -1150,22 +1150,23 @@ return {
         is_done='أُنجزت',is_open='لم تُنجز',locked='مقفلة',locked_why='أنهِ المهمة %d أولًا.',
         picked='المهمة %d مختارة. اختر «بدء».',start='بدء',no_pick='اختر مهمة أولًا.',
         no_class='احصل على تخصص من الملازمة Aria أولًا.',
-        server={asked='يُطلب من خادم SBO بدء المهمة %d.',wait='يجري طلب آخر إلى خادم SBO. حاول مرة أخرى بعد لحظة.',started='بدأت المهمة %d على مستوى %s. يجري تحميل Eidos 7.',no_load='بدأت المهمة %d على مستوى %s. لم يُحمَّل Eidos 7. حاول مرة أخرى.',
+        server={asked='يُطلب من خادم SBO بدء المهمة %d.',wait='يجري طلب آخر إلى خادم SBO. حاول مرة أخرى بعد لحظة.',started='بدأت المهمة %d على مستوى %s. يجري تحميلها.',no_load='بدأت المهمة %d على مستوى %s. لم تُحمَّل. حاول مرة أخرى.',
             done='اكتملت المهمة %d على مستوى %s: %d نقطة خبرة للفئة.',refused='رفض خادم SBO الطلب: %s',
             words={no_answer='لا رد.',bad_request='الطلب غير صالح.',character_unknown='هذه الشخصية غير معروفة.',character_deleted='حُذفت هذه الشخصية.',banned='هذا الحساب محظور.',no_class='اختر فئة عند الملازم آريا أولًا.',locked='هذه المهمة مقفلة.',
                 tier='هذا المستوى غير مفتوح لك.',too_soon='انتهت المهمة مبكرًا جدًا.',no_run='لا توجد جولة مفتوحة.',
                 rate_limited='طلبات كثيرة جدًا. حاول مرة أخرى بعد لحظة.'}},
-        no_instance='لا يمكن بدء المهام بعد. نسخ المهام غير متاحة على الخادم بعد.',
+        no_instance='لا يمكن بدء هذه المهمة بعد.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='استئناف',giveup='انسحاب',join='الانضمام إلى المضيف',run_value='المهمة %d، %s',
         mid={invited='يلعب المضيف المهمة %d على مستوى %s. انضم إليها من صفحة Adam.',
-            joined='انضممت إلى المضيف في المهمة %d على مستوى %s. يجري تحميل Eidos 7.',
-            no_load='انضممت إلى المضيف في المهمة %d على مستوى %s. لم يُحمَّل Eidos 7. حاول مرة أخرى.',
+            joined='انضممت إلى المضيف في المهمة %d على مستوى %s. يجري تحميلها.',
+            no_load='انضممت إلى المضيف في المهمة %d على مستوى %s. لم تُحمَّل. حاول مرة أخرى.',
             credited='اكتملت المهمة %d مع المضيف على مستوى %s: %d من خبرة الفئة.',
             ended='انتهت المهمة %d لدى المضيف. لم تُحتسب لك.',
             left='غادرت جلسة المضيف. لن تُحتسب لك المهمة %d.',
+            home='انتهت المهمة %d. ستعود إلى SBO Xion بعد لحظات.',
             given_up='انسحبت من المهمة %d. ابدأها من جديد من صفحة Adam.',
             giveup_asked='يُطلب من خادم SBO إيقاف المهمة %d.',join_asked='يُطلب من خادم SBO ضمّك إلى المهمة %d.',
             resumed='تُستأنف المهمة %d على مستوى %s من آخر حفظ لك فيها.',

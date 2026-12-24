@@ -1122,22 +1122,23 @@ return {
         is_done='เสร็จแล้ว',is_open='ยังไม่เสร็จ',locked='ล็อก',locked_why='ทำภารกิจ %d ให้เสร็จก่อน',
         picked='เลือกภารกิจ %d แล้ว ต่อไปเลือก [เริ่ม]',start='เริ่ม',no_pick='เลือกภารกิจก่อน',
         no_class='ไปรับแนวทางจากร้อยโท Aria ก่อน',
-        server={asked='กำลังขอให้เซิร์ฟเวอร์ SBO เริ่มภารกิจ %d',wait='มีคำขออื่นไปยังเซิร์ฟเวอร์ SBO อยู่ ลองอีกครั้งในอีกสักครู่',started='เริ่มภารกิจ %d ที่ระดับ %s แล้ว กำลังโหลด Eidos 7',no_load='เริ่มภารกิจ %d ที่ระดับ %s แล้ว โหลด Eidos 7 ไม่สำเร็จ ลองอีกครั้ง',
+        server={asked='กำลังขอให้เซิร์ฟเวอร์ SBO เริ่มภารกิจ %d',wait='มีคำขออื่นไปยังเซิร์ฟเวอร์ SBO อยู่ ลองอีกครั้งในอีกสักครู่',started='เริ่มภารกิจ %d ที่ระดับ %s แล้ว กำลังโหลด',no_load='เริ่มภารกิจ %d ที่ระดับ %s แล้ว โหลดไม่สำเร็จ ลองอีกครั้ง',
             done='ภารกิจ %d สำเร็จที่ระดับ %s: XP คลาส %d',refused='เซิร์ฟเวอร์ SBO ปฏิเสธ: %s',
             words={no_answer='ไม่มีคำตอบ',bad_request='คำขอไม่ถูกต้อง',character_unknown='ไม่รู้จักตัวละครนี้',character_deleted='ตัวละครนี้ถูกลบแล้ว',banned='บัญชีนี้ถูกแบน',no_class='เลือกคลาสกับร้อยโทอาเรียก่อน',locked='ภารกิจนี้ถูกล็อก',
                 tier='ระดับนี้ยังไม่เปิดให้คุณ',too_soon='ภารกิจจบเร็วเกินไป',no_run='ไม่มีรอบที่เปิดอยู่',
                 rate_limited='คำขอมากเกินไป ลองอีกครั้งในอีกสักครู่'}},
-        no_instance='ยังเริ่มภารกิจไม่ได้ เซิร์ฟเวอร์ยังไม่มีอินสแตนซ์ของภารกิจ',
+        no_instance='ยังเริ่มภารกิจนี้ไม่ได้',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='เล่นต่อ',giveup='ยอมแพ้',join='เข้าร่วมกับโฮสต์',run_value='ภารกิจ %d, %s',
         mid={invited='โฮสต์กำลังเล่นภารกิจ %d ที่ระดับ %s เข้าร่วมได้ที่หน้าภารกิจของ Adam',
-            joined='คุณเข้าร่วมภารกิจ %d ของโฮสต์ที่ระดับ %s แล้ว กำลังโหลด Eidos 7',
-            no_load='คุณเข้าร่วมภารกิจ %d ของโฮสต์ที่ระดับ %s แล้ว โหลด Eidos 7 ไม่สำเร็จ ลองอีกครั้ง',
+            joined='คุณเข้าร่วมภารกิจ %d ของโฮสต์ที่ระดับ %s แล้ว กำลังโหลด',
+            no_load='คุณเข้าร่วมภารกิจ %d ของโฮสต์ที่ระดับ %s แล้ว โหลดไม่สำเร็จ ลองอีกครั้ง',
             credited='ภารกิจ %d กับโฮสต์สำเร็จที่ระดับ %s: XP ของคลาส %d',
             ended='ภารกิจ %d ของโฮสต์จบแล้ว ไม่นับให้คุณ',
             left='คุณออกจากเซสชันของโฮสต์แล้ว ภารกิจ %d จะไม่นับให้คุณ',
+            home='ภารกิจ %d จบแล้ว คุณจะกลับไปที่ SBO Xion ในอีกสักครู่',
             given_up='ยอมแพ้ภารกิจ %d แล้ว เริ่มใหม่ได้ที่หน้าภารกิจของ Adam',
             giveup_asked='กำลังขอให้เซิร์ฟเวอร์ SBO ยุติภารกิจ %d',join_asked='กำลังขอเซิร์ฟเวอร์ SBO เข้าร่วมภารกิจ %d',
             resumed='ภารกิจ %d ที่ระดับ %s เล่นต่อจากเซฟล่าสุดของคุณในภารกิจนี้',

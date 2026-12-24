@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Online save's reload from the Online map (online/saves/play.h): one case for each guard in its order, the answer
-// word both ways and the log lines. The kick's return to the title: its guard in order, what waits and what ends its
-// hold, the give-up after kKickWaitMs and its lines. The sanction card's hold: its stage words, its end at the button or
-// after kCardSafetyMs, the dim's entry ended by its FGuid in SB's auto list. The held kick's step over a fake SB: the
-// wait, the card's pause, its end at the button or the timeout, the return after it with its own wait, the tag tried
-// again while it cannot go out, sbo off, a kick with no card, the card's end after a fault, the requests that wait.
+// word both ways and the log lines. The guard's reads on the worker: each field from its place in a fake client, client
+// when one cannot be read. The kick's return to the title: its guard in order, what waits and what ends its hold, the
+// give-up after kKickWaitMs and its lines. The sanction card's hold: its stage words, its end at the button or after
+// kCardSafetyMs, the dim's entry ended by its FGuid in SB's auto list. The held kick's step over a fake SB: the wait,
+// the card's pause, its end at the button or the timeout, the return after it with its own wait, the tag tried again
+// while it cannot go out, sbo off, a kick with no card, the card's end after a fault, the requests that wait.
 #include "online/saves/play.h"
 
 #include <cassert>
@@ -143,9 +144,58 @@ void held_kick() {
   // A reload, Back or list request waits while a kick is held: none runs under the card's pause.
   assert(op::takes(2, 1, false) && !op::takes(2, 1, true) && !op::takes(1, 1, false));
 }
+
+// The worker's reads of the guard, over a client of our own.
+void worker_guard() {
+  constexpr uint64_t kBase = 0x7ff600000000, kClient = 0x20000000000;
+  std::string client(0x4000, '\0');
+  const auto put = [&client](uint64_t at, auto v) { std::memcpy(&client[at], &v, sizeof v); };
+  put(0x54, int32_t(3)), put(0xa00, int32_t(2)), put(0xb9c, int32_t(0xe));
+  put(0x68, uint64_t(0x1234 | uint64_t(11) << 32)); // Zone_WLA_10.
+  uint64_t hole = 0, no_global = 0;
+  const auto read = [&](uint64_t at, void *out, size_t n) {
+    if (at == hole)
+      return false;
+    if (at >= kClient && at + n <= kClient + client.size())
+      return std::memcpy(out, &client[at - kClient], n), true;
+    for (uint64_t global : {0x1470373f8, 0x1470373d0, 0x147037400})
+      if (at == kBase + (global - 0x140000000) && n == 8) {
+        const uint64_t p = global == no_global ? 0 : kClient;
+        return std::memcpy(out, &p, n), true;
+      }
+    assert(!"a read elsewhere");
+    return false;
+  };
+  const uint64_t zone = 0x1234 | uint64_t(11) << 32;
+  const auto why = [&](bool online = true) { return op::guard(op::worker_reads(kBase, read, online), zone); };
+  assert(why() == op::Why::none && why(false) == op::Why::online);
+  assert(op::guard(op::worker_reads(kBase, read, true), 0x1234) == op::Why::zone); // The index without its number.
+  const struct {
+    uint64_t at;
+    op::Why why;
+  } kBytes[] = {{0x54, op::Why::slot},     {0xa00, op::Why::flow},     {0xb9c, op::Why::phase},
+                {0xa20, op::Why::warp},    {0x2f9c, op::Why::reload},  {0x3fc8, op::Why::source},
+                {0x2f9f, op::Why::source}, {0x68, op::Why::zone}};
+  for (const auto &b : kBytes) {
+    const char was = client[b.at];
+    client[b.at] = 0x55;
+    assert(why() == b.why);
+    client[b.at] = was;
+    hole = kClient + b.at;
+    assert(why() == op::Why::client);
+    hole = 0;
+  }
+  for (uint64_t global : {0x1470373f8, 0x1470373d0, 0x147037400}) {
+    no_global = global;
+    assert(why() == op::Why::client);
+    no_global = 0;
+  }
+  assert(why() == op::Why::none);
+}
 } // namespace
 
 int main() {
+  worker_guard();
   op::Reads r;
   r.ready = true, r.online = true, r.slot = 0, r.flow = sbo::travel::kInGame, r.phase = sbo::travel::kPlaying;
   r.zone = 0x1234;
@@ -166,6 +216,7 @@ int main() {
       {[](op::Reads &x) { x.reload = 1; }, op::Why::reload},
       {[](op::Reads &x) { x.source_a = 1; }, op::Why::source},
       {[](op::Reads &x) { x.source_b = 1; }, op::Why::source},
+      {[](op::Reads &x) { x.cutscene = true; }, op::Why::cutscene},
   };
   for (const auto &c : kCases) {
     op::Reads x = r;
@@ -173,6 +224,12 @@ int main() {
     assert(op::guard(x, 0x1234) == c.why);
   }
   assert(op::guard(r, 0) == op::Why::zone); // No zone asked: never the client's None.
+  { // Zone_WLA_10 and Zone_WLA_20 share the index: the number in the upper half tells them apart.
+    op::Reads x = r;
+    x.zone = 0x1234 | uint64_t(11) << 32;
+    assert(op::guard(x, x.zone) == op::Why::none);
+    assert(op::guard(x, 0x1234) == op::Why::zone && op::guard(x, 0x1234 | uint64_t(21) << 32) == op::Why::zone);
+  }
   // The answer word, both ways.
   op::Answer a;
   a.asks = 7, a.why = op::Why::source;

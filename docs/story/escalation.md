@@ -181,6 +181,19 @@ logged once.
 The game clears the quests while a save loads and then puts them back. So fifteen zeros do not prove that no mission was
 started. After a load the line may still show the last save's answer for a second.
 
+## The way out of Xion
+
+SB's quest marker looks for the way between zones with a depth-first search over WorldTransitionTable (`FUN_141c64ce0`).
+A camp zone that pushes nothing new is never marked as seen. After mission 8 the game takes EVE to Xion. The mission
+saves have no open gate out of it: `WT_E_Xion_to_WLA` waits for `Quest_Epic_03`. The search then goes from Xion to the
+Wasteland camp and back for ever. The game hangs in a black load.
+
+`native/src/story/escalation/route.h` ends such a search. A hook on one call of its loop (`0x141c65232`) gives an entry
+past 64 steps a place where no gate or camp starts. It does the same to every entry after 4096 rounds. The table has 22
+gates and camps, so a search that ends by itself stays far below both. A route to the goal that SB still has on its
+stack is found as before. The hook goes in at the first frame of the game and out after `sbo off` or a fault. The log
+says `quest marker: SB's route search had no end; cut at 64 steps` once a run. Seen in the game after mission 8 on 23 December.
+
 ## The file
 
 `sbo-escalation-<SteamID>-<coop index>.txt` beside the mod's other files, one line:
@@ -224,15 +237,22 @@ Schizo's decisions of 19 December. In Online the SBO server keeps the mission re
 through online.entry's `entry_api`).
 
 - **Resume.** An open run has no time limit. It ends at a new Start or a Give up. While a run is open, story.replay's
-  mission save is armed for it from the server's step (`replay eidos7 keep <character> <run> <step>`). Each new step that
-  the status line `mission_save=` reports is posted to `POST /v1/me/missions/step`. A refused step waits 30 s. Adam's
-  Resume plays the copy when it is this run's at the server's step or later. Otherwise it starts Eidos 7 again. Only
-  Eidos 7 part 1 can start in Online, so its start is the last boss split the server holds.
-- **Invite.** The host of a Coop session invites each member past the handshake into her open run while Eidos 7's start
-  plays (`POST /v1/me/missions/invite`, once per run and member). The run holds 7 members at most.
+  mission save is armed for it from the server's step (`replay eidos7 keep <character> <run> <step> <mission>`). Each
+  new step that the status line `mission_save=` reports is posted to `POST /v1/me/missions/step`. A refused step waits
+  30 s. Adam's Resume plays the copy when it is this run's at the server's step or later. Otherwise the run's mission
+  starts again. Only a mission with a [start](replay.md#a-missions-start-in-online) can start in Online. So far those
+  are missions 1 to 12.
+- **Done.** The status line `missions=` must read the run's mission not done first and done later. Then the mod posts
+  `POST /v1/me/missions/done`. The copy may hold the end already: the game saved after it and closed before the server
+  had the done. Then a Resume reads done at once. That counts while the copy plays (`mission_save=`), since a start never
+  holds the end of its mission. It does not count for a new run of the same mission while the ended one is still in
+  play, nor for her own run in the mission of a host she left.
+- **Invite.** The host of a Coop session invites each member past the handshake into her open run while the start of its
+  mission plays (`POST /v1/me/missions/invite`, once per run and member). The run holds 7 members at most.
 - **Join.** A member sees the invite of her session's host once as a notice. The invite is also a row on Adam's page.
-  Her join (`POST /v1/me/missions/join`) turns her mission save off and loads Eidos 7's start in her own game. The
-  follow of the host brings her into the host's mission. Her own open run waits as it was: no done of hers is posted
+  Her join (`POST /v1/me/missions/join`) turns her mission save off and loads the start of the host's mission in her own
+  game, made from her state of now on the SBO server. A mission this mod has no start for is refused before the join.
+  The follow of the host brings her into the host's mission. Her own open run waits as it was: no done of hers is posted
   and no mission save is kept while she is joined. She reads the record every 30 s then.
 - **Credit.** The host's done names the session's members (`with`). The server credits each one who joined and has not
   cleared that mission at that tier: her own closed run, the mark and first-clear class XP. One who cleared it gets kill
@@ -241,6 +261,17 @@ through online.entry's `entry_api`).
   when the host's run closed without it. Leaving the host's session ends the join with no credit. After a game restart in
   the host's session, a joined run still open is hers again. If the host quits first, the mission ends for everyone.
   The host can resume later and invite them again.
+
+- **The way home.** Once the server's record marks the run's mission done, she goes back to SBO Xion by herself. The
+  game's own story would go on otherwise. The first quiet moment shows a notice that says so. 10 quiet seconds in a row
+  start the trip. Quiet means: no scene, load, menu, photo mode or fight, EVE stands and no Survival Protocol run is on.
+  Then online.entry writes the character's own state again and SB reloads the Online save (see
+  [Create and load a character](../online/entry.md)). What she picked up in the mission stays behind with it, as after
+  every mission. A trip that did not start is tried again after twice the quiet time, 300 s at most. When SB loads the
+  ended mission again, the trip is made once more. Any Play of hers on the way ends it.
+- **A member's way home.** She goes once the server credited her and the host went home. The host's game tells the
+  session's members with a mode line (`missionhome <run>`). When his session ends, she waits no longer. A member the
+  server did not credit stays where she is.
 
 Not built: a public list of runs open to join. It waits for MotherSphere's yes on the party rows (board #212). Only the
 host plus one guest share enemies and story in a Coop session. Nothing of this is tested in the game yet.
@@ -257,8 +288,8 @@ host plus one guest share enemies and story in a Coop session. Nothing of this i
 | `M.escalation.open(i)` | Whether mission i can be played: mission 1 always, any other once the one before it was done at any tier, the finales once mission 12 was. One done once stays open. A new tier locks nothing. When it is not: false, `previous`. nil without a tier |
 | `M.escalation.top()` | The highest tier open: the tier itself. nil without a tier |
 | `M.escalation.name(i)` | Mission i's name in the player's language: the game's quest title where one quest is the mission, else SBO's |
-| `M.escalation.run()` | Her open run in Online, `{run, mission, tier, step}`. nil without one, off Online and while she plays a host's run |
-| `M.escalation.resumable()` | Whether that run's mission save is on this PC at the server's step |
+| `M.escalation.run()` | Her open run in Online, `{run, mission, tier, step}`. nil without one, off Online, while she plays a host's run and on her way home |
+| `M.escalation.resumable()` | Whether that run's mission save is on this PC at the server's step. nil until the native part has looked for it: Resume then asks her to try again in a moment |
 | `M.escalation.invite()` | The invite of her Coop session's host, `{run, mission, tier, host}`, or nil |
 | `M.escalation.member()` | The host's run she plays, or nil |
 | `M.escalation.giveup(done)`, `M.escalation.join(done)` | Asked of the SBO server: true, or false and why (`wait`, `no_run`, `no_invite`, `online`) |
@@ -273,13 +304,16 @@ host plus one guest share enemies and story in a Coop session. Nothing of this i
 | `story/escalation/missions.lua` | What a read of the missions changes at a tier |
 | `story/escalation/ui/page.lua` | The page |
 | `story/escalation/commands.lua` | `sbo difficulty` |
-| `story/escalation/online.lua` | The mission record of the Online save, mid-mission play |
+| `story/escalation/online.lua` | The mission record of the Online save, mid-mission play, the way home |
 | `story/escalation/wiring.lua` | The save's key, the reads, the file |
 | `native/src/story/escalation/ending.h` | The achievements' lookup: the story's end and the five kills |
 | `native/src/story/escalation/ending_game.inc` | The way to EVE's set once a second on the game thread, the status line `ending=` |
 | `native/src/story/escalation/missions.h` | The 15 missions from the quest unit and the achievements, the line's text |
 | `native/src/story/escalation/missions_game.inc` | That read once a second on the game thread, the status line `missions=` |
+| `native/src/story/escalation/route.h` | The limits of SB's route search, the bytes of its call |
+| `native/src/story/escalation/route_game.inc` | The hook on that call, its log lines |
 
 `tests/lua/story/escalation/`: `tier_test`, `missions_test`, `online_test`, `ui/page_test`, `commands_test`, `wiring_test`
 and `off_test`.
 `tests/native/story/escalation/ending_test.cpp` and `missions_test.cpp` run the two reads over a fake memory image.
+`route_test.cpp` runs a model of SB's route search with and without the limits.

@@ -4,13 +4,18 @@
 -- story/escalation/online.lua over a fake entry_api: the Missions answer read and its bad parts dropped; nil before a
 -- read; tier, open, done_at, ever_done and top from the marks; a start asked and refused with its words; the run's
 -- mission read not done then done posts done once, too_soon sends it again after POST s, a done read with no not done
--- before it posts nothing; done sent again only on no answer, 429, 5xx and too_soon, another refusal stops it with its
--- words; the four character refusal words in every language; framing; an SBO server without the routes leaves
+-- before it posts nothing, except while the run's own mission save plays (it holds the end already); done sent again
+-- only on no answer, 429, 5xx and too_soon, another refusal stops it with its words; the four character refusal words
+-- in every language; framing; an SBO server without the routes leaves
 -- everything nil; one with another count of missions reads as none done, said once in the log. Mid-mission play: the
--- mission save armed once per run, each new step posted (a refusal waits POST s), the host's members invited once while
--- Eidos 7 plays, her done naming them, the mission save off once the run closed, give up; a member's invite said once,
--- her join (the mission save off, Eidos 7 loaded), no done of hers while joined, the credit, the host's run closed, a
--- restart in the session and her leaving it.
+-- mission save armed once per run with its mission, each new step posted (a refusal waits POST s), the host's members
+-- invited once while the mission plays, her done naming them, the mission save off once the run closed, give up; a
+-- member's invite said once, her join (the mission save off, the host's mission loaded), no done of hers while joined,
+-- the credit, the host's run closed, a restart in the session and her leaving it. The way home: nothing before the
+-- server marked the mission done, nothing for a done it did not mark, asked once after CALM quiet seconds and one
+-- notice, waiting while something holds her, asked again after a try that did not start with a longer wait, ended by
+-- another Play and by a new start, a done whose answer was lost, a member only after her credit and her host's word (or
+-- his session's end), her own run left alone until she is home.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Online=require('story.escalation.online')
 local Z=('0'):rep(15)
@@ -162,16 +167,16 @@ for lang,w in pairs(require('ui.text')) do
     end
 end
 -- Mid-mission play. A host: her run's mission save armed from the server's step, each new step posted once, each
--- member of her Coop session invited once while Eidos 7's start plays, her done naming them (with).
+-- member of her Coop session invited once while the mission's start plays, her done naming them (with).
 local HOST,GUEST,RUN,HRUN='76561198000000001','76561198000000002','00000000000000bb','00000000000000cc'
 local mid={saved=nil,session=nil,keeps={},offs=0,loads=0,load=true}
 local function opts()
     return {api=function() return api end,missions=function() return g.reads end,
         tell=function(f) told[#told+1]=f(W) end,log=function(m) logs[#logs+1]=m end,clock=function() return g.clock end,
         saved=function() return mid.saved end,
-        keep=function(c,run,step) mid.keeps[#mid.keeps+1]=c..' '..run..' '..step return true end,
+        keep=function(c,run,step,i) mid.keeps[#mid.keeps+1]=c..' '..run..' '..step..' '..i return true end,
         keep_off=function() mid.offs=mid.offs+1 return true end,
-        load=function() mid.loads=mid.loads+1 return mid.load,'said' end,
+        load=function(i,on) mid.loads,mid.loaded,mid.later=mid.loads+1,i,on return mid.load,'said' end,
         session=function() return mid.session end}
 end
 local function with(t)
@@ -185,8 +190,13 @@ local h=Online.new(opts())
 g.clock,g.reads=5000,'0'..('0'):rep(14)
 h.tick() answer(200,with({run={run=RUN,mission=1,tier=2,started_at=1,step=2}}))
 g.clock=5010 h.tick()
-assert(mid.keeps[1]=='0123456789abcdef '..RUN..' 2' and #mid.keeps==1,tostring(mid.keeps[1]))
-assert(h.run().run==RUN and h.run().step==2 and not h.resumable())
+assert(mid.keeps[1]=='0123456789abcdef '..RUN..' 2 1' and #mid.keeps==1,tostring(mid.keeps[1]))
+assert(h.run().run==RUN and h.run().step==2)
+assert(h.resumable()==nil,'the native part has not looked for this run\'s copy yet')
+mid.saved={run=nil,step=0,resumable=false,playing=false}
+assert(h.resumable()==nil,'nor when the line names no run')
+mid.saved={run=RUN,step=2,resumable=false,playing=false}
+assert(h.resumable()==false,'looked for: no copy of it on this PC')
 mid.saved={run=RUN,step=2,resumable=true,playing=false}
 assert(h.resumable(),'the copy of this run at the server step resumes')
 mid.saved={run=RUN,step=3,resumable=true,playing=true}
@@ -205,13 +215,13 @@ g.clock=5040 h.tick()
 assert(not pending() or pending().verb=='GET','invited once')
 if pending() then answer(200,with({run={run=RUN,mission=1,tier=2,started_at=1,step=3}})) end
 assert(#mid.keeps==1,'armed once per run')
--- Not while Eidos 7's start does not play.
+-- Not while the mission's start does not play.
 local h2=Online.new(opts())
 calls={}
 mid.saved={run=nil,step=0,resumable=false,playing=false}
 h2.tick() answer(200,with({run={run=HRUN,mission=2,tier=1,started_at=1,step=0}}))
 g.clock=5045 h2.tick()
-assert(not pending(),'no invite off Eidos 7')
+assert(not pending(),'no invite off the mission')
 mid.saved={run=RUN,step=3,resumable=true,playing=true}
 calls={}
 -- The done names the session's members.
@@ -249,18 +259,18 @@ assert(pending().body.run==RUN)
 answer(200,with({}))
 assert(mid.gave==true and st.run()==nil and told[#told]==W.adam.page.mid.given_up:format(1),told[#told])
 assert(select(2,st.giveup())=='no_run')
--- A member: the host's invite shown once, her join loads Eidos 7, her own run's done waits. The host's done credits
--- her.
+-- A member: the host's invite shown once, her join loads the host's mission, not her own run's. Her own run's done
+-- waits. The host's done credits her.
 calls,told,logs={},{},{}
 mid.keeps,mid.offs,mid.loads={},0,0
 mid.session={host=false,id=HOST}
 mid.saved={run=RUN,step=0,resumable=false,playing=false}
 local m=Online.new(opts())
-local inv={run=HRUN,mission=1,tier=2,host=HOST}
+local inv={run=HRUN,mission=11,tier=2,host=HOST}
 g.clock,g.reads=7000,'0'..('0'):rep(14)
 m.tick() answer(200,with({run={run=RUN,mission=1,tier=2,started_at=1,step=0},invite=inv}))
 g.clock=7010 m.tick()
-assert(m.invite().run==HRUN and told[#told]==W.adam.page.mid.invited:format(1,W.difficulty[2]),told[#told])
+assert(m.invite().run==HRUN and told[#told]==W.adam.page.mid.invited:format(11,W.difficulty[2]),told[#told])
 local n_told=#told
 g.clock=7020 m.tick()
 assert(#told==n_told,'the invite said once')
@@ -272,10 +282,14 @@ mid.session={host=false,id=HOST}
 assert(m.join(function(ok) mid.joined=ok end)==true)
 c=pending()
 assert(c.path=='/v1/me/missions/join' and c.body.run==HRUN)
-local jn={run=HRUN,mission=1,tier=2,host=HOST,open=true,credited=false,xp=0}
+local jn={run=HRUN,mission=11,tier=2,host=HOST,open=true,credited=false,xp=0}
 answer(200,with({run={run=RUN,mission=1,tier=2,started_at=1,step=0},joined=jn}))
-assert(mid.joined and mid.offs==1 and mid.loads==1 and m.member().run==HRUN and m.run()==nil and m.invite()==nil)
-assert(told[#told]==W.adam.page.mid.joined:format(1,W.difficulty[2]),told[#told])
+assert(mid.joined and mid.offs==1 and mid.loads==1 and mid.loaded==11 and m.member().run==HRUN and m.run()==nil and m.invite()==nil)
+assert(#told==n_told,'the start is asked once the server gave her state: nothing is said before')
+mid.later(true,'asked')
+assert(#told==n_told+1 and told[#told]==W.adam.page.mid.joined:format(11,W.difficulty[2]),told[#told])
+mid.later(false,'no state')
+assert(told[#told]==W.adam.page.mid.no_load:format(11,W.difficulty[2]),told[#told])
 -- Her own run's mission 1 read not done then done in the host's game: no done of hers.
 g.reads='1'..('0'):rep(14) g.clock=7030 m.tick()
 g.reads='2'..('0'):rep(14) g.clock=7040 m.tick()
@@ -289,7 +303,7 @@ local cr={} for k,v in pairs(jn) do cr[k]=v end
 cr.open,cr.credited,cr.xp=false,true,800
 answer(200,with({run={run=RUN,mission=1,tier=2,started_at=1,step=0},joined=cr}))
 g.clock=7050+Online.POST m.tick()
-assert(m.member()==nil and told[#told]==W.adam.page.mid.credited:format(1,W.difficulty[2],800),told[#told])
+assert(m.member()==nil and told[#told]==W.adam.page.mid.credited:format(11,W.difficulty[2],800),told[#told])
 assert(m.run().run==RUN,'her own run is hers again')
 -- The host's run closed without her credit; a restart in the host's session takes the join up again; leaving ends it.
 calls,told={},{}
@@ -299,7 +313,7 @@ g.clock=8010 r.tick()
 assert(r.member() and r.member().run==HRUN,'a joined run still open is hers again after a restart')
 mid.session=nil
 g.clock=8020 r.tick()
-assert(r.member()==nil and told[#told]==W.adam.page.mid.left:format(1),told[#told])
+assert(r.member()==nil and told[#told]==W.adam.page.mid.left:format(11),told[#told])
 mid.session={host=false,id=HOST}
 if pending() then answer(200,with({joined=jn})) end
 local closed={} for k,v in pairs(jn) do closed[k]=v end
@@ -312,11 +326,230 @@ assert(e2.member())
 g.clock=9010+Online.POST e2.tick()
 answer(200,with({joined=closed}))
 g.clock=9020+Online.POST e2.tick()
-assert(e2.member()==nil and told[#told]==W.adam.page.mid.ended:format(1),told[#told])
+assert(e2.member()==nil and told[#told]==W.adam.page.mid.ended:format(11),told[#told])
 -- Malformed invite and joined parts read as none.
 assert(Online.invite({run='x',mission=1,tier=2,host=HOST})==nil)
 assert(Online.invite({run=HRUN,mission=1,tier=2,host='0'})==nil)
 assert(Online.joined(nil)==nil and Online.joined(jn).open==true and Online.joined(cr).xp==800)
+mid.session,mid.saved=nil,nil
+-- The mission save holds the end of its mission: SB saved after it and the game closed before the server had the done.
+-- Resume plays it, so the place reads done at once.
+do
+    local mine={run=RUN,mission=2,tier=2,started_at=1,step=4}
+    local OVER,CLEAR='02'..('0'):rep(13),('0'):rep(15)
+    local x
+    local function go(t) g.clock=t x.tick() end
+    local function dones() local n=0 for _,c in ipairs(calls) do if c.path=='/v1/me/missions/done' then n=n+1 end end return n end
+    local function open(t,reads,saved,joined)
+        calls,told,logs={},{},{}
+        g.reads,mid.saved=reads,saved
+        local way=opts()
+        way.keep=function(_,_,step) return step~=nil end -- A start's answer names no step.
+        x=Online.new(way)
+        go(t) answer(200,with({run=mine,joined=joined}))
+    end
+    local function run_on(from,to) -- The record read each time with the run still open.
+        for t=from,to,2 do
+            go(t)
+            local c=pending()
+            if c and c.path~='/v1/me/missions/done' then answer(200,with({run=mine})) end
+        end
+    end
+    local PLAYS={run=RUN,step=4,resumable=true,playing=true}
+    open(40000,OVER,PLAYS)
+    go(40002)
+    assert(dones()==1 and pending().body.run==RUN,'the end in the mission save is posted')
+    answer(409,{error='too_soon'})
+    run_on(40004,40030) assert(dones()==1)
+    go(40002+Online.POST) assert(dones()==2 and pending(),'sent again as any done')
+    answer(200,with({verdict='ok',mission=2,run_tier=2,xp=800}))
+    run_on(40040,40200) assert(dones()==2,'posted once')
+    -- Refused for good: no second post while she stays there. Resumed again from SBO Xion it goes again.
+    open(41000,OVER,PLAYS)
+    go(41002) answer(400,{error='bad_request'})
+    run_on(41004,41200) assert(dones()==1 and #told==1)
+    g.reads=CLEAR run_on(41202,41206)
+    g.reads=OVER go(41208) assert(dones()==2)
+    -- The mission save of the run does not play, is another run's or there is none: nothing.
+    for _,saved in ipairs({{run=RUN,step=4,resumable=true,playing=false},{run=HRUN,step=4,resumable=true,playing=true},
+        false}) do
+        open(42000,OVER,saved or nil)
+        run_on(42002,42100) assert(dones()==0)
+    end
+    -- The same mission started again while the ended one is still in play: its place still reads done. The new run ends
+    -- only after the start was read once.
+    open(43000,OVER,nil)
+    assert(x.start(2,2,function() end)==true) answer(201,{run=HRUN,mission=2,tier=2})
+    mine={run=HRUN,mission=2,tier=2,started_at=1,step=0}
+    run_on(43002,43004)
+    mid.saved={run=HRUN,step=0,resumable=false,playing=true}
+    run_on(43006,43020) assert(dones()==0,'the end of the run before is not the end of this one')
+    g.reads='01'..('0'):rep(13) run_on(43022,43026)
+    g.reads=OVER go(43028) assert(dones()==1 and pending().body.run==HRUN)
+    -- She left the host's session in his mission, the one of her own run too: his end is not hers.
+    mine={run=RUN,mission=2,tier=2,started_at=1,step=4}
+    mid.session={host=false,id=HOST}
+    open(44000,'01'..('0'):rep(13),PLAYS,{run=HRUN,mission=2,tier=2,host=HOST,open=true,credited=false,xp=0})
+    go(44002) assert(x.member())
+    g.reads=OVER go(44004)
+    mid.session=nil run_on(44006,44100)
+    assert(x.member()==nil and dones()==0)
+end
+mid.session,mid.saved=nil,nil
+-- The way home.
+do
+    local way={plays=1,asks=0,quiet=true,sent={},heard={}}
+    local function hopts()
+        local t=opts()
+        t.home=function() return {plays=function() return way.plays end,go=function(still,on)
+            if way.refuse then return false,'another call runs' end
+            way.asks,way.still,way.on=way.asks+1,still,on
+            return true
+        end} end
+        -- A start's answer names no step: story.replay refuses that ask until the record is read.
+        t.keep=function(_,run,step) if step then mid.keeps[#mid.keeps+1]=run end return step~=nil end
+        t.quiet=function() if way.quiet then return true end return false,'a scene plays' end
+        t.send=function(run) way.sent[#way.sent+1]=run end
+        t.heard=function() local l=way.heard way.heard={} return l end
+        return t
+    end
+    local HOME=W.adam.page.mid.home
+    local function homes(i) -- How often she was told.
+        local n=0
+        for _,l in ipairs(told) do if l==HOME:format(i) then n=n+1 end end
+        return n
+    end
+    local MARKED={'111111111111100','010000000000000',Z,Z,Z,Z} -- Mission 2 done at tier 2.
+    local own={run=RUN,mission=2,tier=2,started_at=1,step=0}
+    local x
+    local function go(t) g.clock=t x.tick() end
+    -- Her run of mission 2, open and over in the game: the done is posted and not answered yet.
+    local function over(t)
+        calls,told,logs={},{},{}
+        way.asks,way.on,way.sent,way.heard,way.refuse,way.quiet=0,nil,{},{},nil,true
+        mid.saved={run=RUN,step=0,resumable=true,playing=true}
+        x=Online.new(hopts())
+        g.reads='11'..('0'):rep(13) go(t) answer(200,with({run=own}))
+        go(t+2)
+        if pending() then answer(200,{}) end -- The invite of her member.
+        g.reads='12'..('0'):rep(13) go(t+4)
+        assert(pending() and pending().path=='/v1/me/missions/done')
+    end
+    -- Not before the server's answer; then once, after CALM quiet seconds, said once. The host's members are told.
+    mid.session={host=true,members={GUEST}}
+    over(20000)
+    go(20006) go(20020) assert(way.asks==0 and homes(2)==0,'nothing before the server marked the mission')
+    answer(409,{error='too_soon'})
+    go(20022) go(20040) assert(way.asks==0 and homes(2)==0,'nothing while the server says too_soon')
+    if pending() then answer(200,with({run=own})) end
+    go(20056) assert(pending().path=='/v1/me/missions/done')
+    answer(200,with({verdict='ok',mission=2,run_tier=2,xp=800,marks=MARKED}))
+    go(20058) assert(way.asks==0 and homes(2)==1,'told first')
+    go(20066) assert(way.asks==0,'not before CALM quiet seconds')
+    go(20068) assert(way.asks==1 and way.still()==true)
+    go(20070) go(20090) assert(way.asks==1 and homes(2)==1,'asked once while it is under way')
+    assert(#way.sent==0,'her members wait for her')
+    way.on(true)
+    assert(way.sent[1]==RUN and #way.sent==1)
+    g.reads=nil go(20092) assert(x.run()==nil and logs[#logs]:find('SB loads her hub',1,true),'still loading')
+    g.reads=('0'):rep(15) go(20094) assert(logs[#logs]:find('she is home',1,true),logs[#logs])
+    go(20096) go(20200) assert(way.asks==1 and homes(2)==1 and #way.sent==1,'she goes home once')
+    -- SB's own save was written over the hub's before SB read it: once more from there, never a third time.
+    over(20300)
+    answer(200,with({verdict='ok',mission=2,run_tier=2,xp=800,marks=MARKED}))
+    go(20306) go(20316) assert(way.asks==1)
+    way.on(true) go(20318) go(20320) go(20328) assert(way.asks==1) go(20330) assert(way.asks==2)
+    way.on(true) go(20332) go(20334) go(20400) assert(way.asks==2 and homes(2)==1 and #way.sent==1)
+    mid.session=nil
+    -- The server did not mark it: she stays.
+    over(21000)
+    answer(200,with({verdict='refused',mission=2,run_tier=2,xp=0}))
+    go(21010) go(21030) assert(way.asks==0 and homes(2)==0)
+    -- A scene, a load, a fight: it waits, then counts the quiet seconds anew.
+    over(22000)
+    way.quiet=false
+    answer(200,with({verdict='ok',mission=2,run_tier=2,xp=800,marks=MARKED}))
+    go(22010) go(22100) assert(way.asks==0 and homes(2)==0)
+    way.quiet=true go(22102) way.quiet=false go(22106) way.quiet=true go(22110) go(22118)
+    assert(way.asks==0 and homes(2)==1,'the quiet seconds start again after each scene')
+    go(22120) assert(way.asks==1)
+    -- SB started no reload: again after twice the quiet time. Another call under way: at the next tick.
+    way.on(false,'SB started no reload')
+    go(22122) go(22140) assert(way.asks==1) go(22142) assert(way.asks==2 and homes(2)==1)
+    way.on(false,'SB started no reload') way.refuse=true
+    go(22144) go(22184) assert(way.asks==2) way.refuse=nil go(22186) assert(way.asks==3)
+    -- Another Play took her out of it meanwhile, or she started another mission: nothing more.
+    way.on(false,'x') way.plays=2
+    go(22190) go(22400) assert(way.asks==3 and #way.sent==0)
+    over(23000)
+    answer(200,with({verdict='ok',mission=2,run_tier=2,xp=800,marks=MARKED}))
+    assert(x.start(3,2,function() end)==true) answer(201,{run=HRUN,mission=3,tier=2})
+    go(23010) go(23100) assert(way.asks==0 and homes(2)==0)
+    -- She left the mission by another Play before the answer came.
+    over(24000)
+    way.plays=3
+    answer(200,with({verdict='ok',mission=2,run_tier=2,xp=800,marks=MARKED}))
+    go(24010) go(24100) assert(way.asks==0 and homes(2)==0)
+    -- The answer of the first done was lost: the server has no open run, its record says the mission is done.
+    over(25000)
+    answer(409,{error='no_run'})
+    go(25006) answer(200,with({marks=MARKED}))
+    go(25008) go(25018) assert(way.asks==1 and homes(2)==1)
+    over(26000)
+    answer(409,{error='no_run'})
+    go(26006) answer(200,with({}))
+    go(26008) go(26100) assert(way.asks==0 and homes(2)==0,'closed without the mark: she stays')
+
+    -- A member of the host's run of mission 11, with a run of her own open. She stands in the host's mission.
+    local jo={run=HRUN,mission=11,tier=2,host=HOST,open=true,credited=false,xp=0}
+    local jc={run=HRUN,mission=11,tier=2,host=HOST,open=false,credited=true,xp=800}
+    local function joined(t,playing)
+        calls,told,logs={},{},{}
+        way.asks,way.on,way.sent,way.heard=0,nil,{},{}
+        mid.keeps,mid.saved,mid.session={},{step=0,resumable=false,playing=playing},{host=false,id=HOST}
+        g.reads='1'..('0'):rep(14)
+        x=Online.new(hopts())
+        go(t) answer(200,with({run=own,joined=jo}))
+        go(t+2)
+        assert(x.member() and not pending())
+    end
+    local LINE={from=HOST,text=HRUN}
+    joined(30000,true)
+    go(30030) answer(200,with({run=own,joined=jc}))
+    local keeps=#mid.keeps
+    go(30032) go(30034) go(30060) assert(way.asks==0 and homes(11)==1,'not before the host')
+    if pending() then answer(200,with({run=own,joined=jc})) end
+    assert(x.run()==nil and #mid.keeps==keeps,'the mission in play is not her run\'s')
+    way.heard={{from=GUEST,text=HRUN},{from=HOST,text=RUN},{from=HOST,text='x y'}}
+    go(30062) assert(way.asks==0,'only her host\'s word of this run')
+    way.heard={LINE}
+    go(30064) assert(way.asks==1 and homes(11)==1)
+    way.on(true)
+    assert(#way.sent==0,'a member tells nobody')
+    g.reads=('0'):rep(15) go(30065+Online.EVERY)
+    go(30069) assert(x.run().run==RUN and #mid.keeps==keeps+1,'home: her own run is hers again')
+    -- The host's word before her credit: the record is read at once.
+    joined(31000,true)
+    way.heard={LINE}
+    go(31004) assert(pending() and pending().verb=='GET','read before POST s')
+    answer(200,with({joined=jc}))
+    go(31006) go(31016) assert(way.asks==1)
+    -- The host's session over: she waits for nobody.
+    joined(32000,true)
+    go(32030) answer(200,with({joined=jc}))
+    go(32032) go(32044) assert(way.asks==0)
+    mid.session=nil
+    go(32046) assert(way.asks==1)
+    -- No credit, or she never was in the mission: she stays where she is.
+    joined(33000,true)
+    go(33030) jo.open=false answer(200,with({joined=jo})) jo.open=true
+    way.heard={LINE}
+    go(33032) go(33050) assert(way.asks==0 and homes(11)==0)
+    joined(34000,false)
+    go(34030) answer(200,with({joined=jc}))
+    way.heard={LINE}
+    go(34032) go(34050) assert(way.asks==0 and homes(11)==0)
+end
 mid.session,mid.saved=nil,nil
 -- An SBO server without the routes.
 calls={}

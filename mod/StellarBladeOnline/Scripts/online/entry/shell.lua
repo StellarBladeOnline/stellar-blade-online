@@ -15,6 +15,9 @@
 --   lists their ItemTable rows: each one the inventory lacks gets an item line of count 1 after the inventory, so SB's
 --   equipment menu lists every open cosmetic and a new character holds the template's suit (online/saves/shell.h
 --   clears a template equip whose item is not among the items).
+-- - The Tumbler (SB's Recovery_HP_Potion) is held from the start: a character whose inventory names none gets TUMBLER,
+--   full. SB refills it at a camp and after a death only when it is held, so a memory mission began without a heal
+--   (seen in game on 2026-12-22). An inventory that names it keeps its count.
 -- - The equipped slots are the mod's words: equip_<0-63> (the game's equip type), quick_<0-15> and suit_<0-15>, plus the
 --   four outfit slots the relay shows (SBO-Server's suit, hair, ear and face, which online/entry/equip.lua puts): equip
 --   5, 8, 10 and 11, before an equip_<type> of the same type. A slot of another word, or one whose item she does not
@@ -29,6 +32,9 @@ Shell.MONEY='BetaCrystal'
 -- online.entry's copy of online/saves/commands.lua's sample place: a camp of SB's Xion as one of the player's own saves
 -- holds it (MapName E04, CampAlias Xion_10_EnvS_060 and that spot).
 Shell.PLACE={map='E04',camp='Xion_10_EnvS_060',at='-4898.648 7474.126 689.19 150.967'}
+-- 6 held, 6 charged: what SB refills an Online character's Tumbler to (read off its HUD in game, 2026-12-22). The charge
+-- is given, for the template save holds an empty Tumbler and online/saves/shell.h keeps the charge of an item it holds.
+Shell.TUMBLER='Recovery_HP_Potion 6 6'
 -- The camps whose spot is known, by "<map> <alias>": the at line written with them.
 Shell.CAMPS={['E04 Xion_10_EnvS_060']=Shell.PLACE.at}
 local MAX_COUNT,MAX_ITEMS=999999999,4096
@@ -76,6 +82,10 @@ function Shell.text(state,at)
     end
     for _,row in ipairs(type(state.open)=='table' and state.open or {}) do
         if not (type(row)=='string' and held[row:lower()]) then item(row,1) end
+    end
+    -- Only for an answer with an inventory: the connect's shell has none. First of the items, while the limit has room.
+    if type(state.inventory)=='table' and not held['recovery_hp_potion'] and n<MAX_ITEMS then
+        table.insert(out,6,'item '..Shell.TUMBLER)
     end
     local slots,taken={},{} -- taken: "equip 5", once (equip_5 and equip_05 are one slot for shell.h).
     local equipped=type(state.equipped)=='table' and state.equipped or {}

@@ -51,11 +51,21 @@ for _,o in ipairs({Json.null,'BS_Green_Suit',{}}) do
     text,skipped=Shell.text({inventory={{item='HR_Short',count=1}},open=o})
     assert(not text:find('BS_Green_Suit',1,true) and skipped==0,text)
 end
+-- The Tumbler: an inventory without one gets SB's full count, once, before the other items. One the server names keeps
+-- its count. An answer without an inventory gets none.
+text,skipped=Shell.text(Json.decode('{"inventory":[]}'))
+assert(text:find('\nat [^\n]+\nitem Recovery_HP_Potion 6 6\nend\n') and skipped==0,text)
+text,skipped=Shell.text({inventory={{item='HR_Short',count=1}}})
+assert(text:find('\nat [^\n]+\nitem Recovery_HP_Potion 6 6\nitem HR_Short 1\nend\n') and skipped==0,text)
+text=Shell.text({inventory={{item='recovery_hp_potion',count=2}}})
+assert(text:find('\nitem recovery_hp_potion 2\nend\n',1,true) and not text:find('Recovery_HP_Potion',1,true),text)
+assert(not Shell.text(nil,Shell.PLACE):find('Potion',1,true))
 -- Inside the 4096 items: the open rows past it are left out and counted.
 local full={inventory={},open={'BS_A','BS_B','BS_C'}}
 for i=1,4095 do full.inventory[i]={item='I'..i,count=1} end
 text,skipped=Shell.text(full)
 assert(text:find('\nitem BS_A 1\nend\n',1,true) and not text:find('BS_B',1,true) and skipped==2,text)
+assert(not text:find('Potion',1,true) and select(2,text:gsub('\nitem ',''))==4096)
 
 -- The place: the server's camp when its names pass and its spot is known, else E04's camp with why.
 local _,_,why=Shell.text(state)

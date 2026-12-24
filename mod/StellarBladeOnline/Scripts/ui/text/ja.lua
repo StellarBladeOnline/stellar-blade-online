@@ -1083,22 +1083,23 @@ return {
         is_done='達成',is_open='未達成',locked='ロック中',locked_why='先にミッション%dを達成してください。',
         picked='ミッション%dを選びました。「開始」を選んでください。',start='開始',no_pick='先にミッションを選んでください。',
         no_class='先にLieutenant Ariaのところで専攻を選んでください。',
-        server={asked='SBOサーバーにミッション%dの開始を依頼しています。',wait='SBOサーバーへの別の通信が実行中です。少し待ってからもう一度試してください。',started='ミッション%dを%sで開始しました。Eidos 7を読み込んでいます。',no_load='ミッション%dを%sで開始しました。Eidos 7を読み込めませんでした。もう一度お試しください。',
+        server={asked='SBOサーバーにミッション%dの開始を依頼しています。',wait='SBOサーバーへの別の通信が実行中です。少し待ってからもう一度試してください。',started='ミッション%dを%sで開始しました。読み込んでいます。',no_load='ミッション%dを%sで開始しました。読み込めませんでした。もう一度お試しください。',
             done='ミッション%dを%sで完了：クラスXP %d。',refused='SBOサーバーが拒否しました：%s',
             words={no_answer='応答なし。',bad_request='要求が無効です。',character_unknown='このキャラクターは存在しません。',character_deleted='このキャラクターは削除されました。',banned='このアカウントは利用停止中です。',no_class='先にアリア中尉のところでクラスを選んでください。',locked='このミッションはロックされています。',
                 tier='この難易度はまだ開いていません。',too_soon='ミッションの終了が早すぎます。',no_run='進行中の挑戦がありません。',
                 rate_limited='通信が多すぎます。少し待ってからもう一度試してください。'}},
-        no_instance='ミッションはまだ開始できません。ミッション用のインスタンスがまだサーバーにありません。',
+        no_instance='このミッションはまだ開始できません。',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='再開',giveup='リタイア',join='ホストに合流',run_value='ミッション%d、%s',
         mid={invited='ホストがミッション%d（%s）をプレイ中です。Adamのページから合流できます。',
-            joined='ホストのミッション%d（%s）に合流しました。Eidos 7を読み込んでいます。',
-            no_load='ホストのミッション%d（%s）に合流しました。Eidos 7を読み込めませんでした。もう一度お試しください。',
+            joined='ホストのミッション%d（%s）に合流しました。読み込んでいます。',
+            no_load='ホストのミッション%d（%s）に合流しました。読み込めませんでした。もう一度お試しください。',
             credited='ホストとミッション%d（%s）を達成：クラス経験値%d。',
             ended='ホストのミッション%dが終了しました。あなたの達成には数えません。',
             left='ホストのセッションから退出しました。ミッション%dは達成に数えません。',
+            home='ミッション%dは終了しました。まもなくSBO Xionに戻ります。',
             given_up='ミッション%dをリタイアしました。Adamのページからもう一度開始できます。',
             giveup_asked='SBOサーバーにミッション%dの終了を依頼しています。',join_asked='SBOサーバーにミッション%dへの合流を依頼しています。',
             resumed='ミッション%d（%s）を、ミッション内の最後のセーブから再開します。',

@@ -1233,22 +1233,23 @@ return {
         is_done='Hecha',is_open='Pendiente',locked='Bloqueada',locked_why='Completa primero la misión %d.',
         picked='Misión %d elegida. Selecciona Iniciar.',start='Iniciar',no_pick='Elige primero una misión.',
         no_class='Consigue primero una disciplina con la teniente Aria.',
-        server={asked='Se le pide al servidor SBO que inicie la misión %d.',wait='Hay otra llamada al servidor SBO en curso. Inténtalo otra vez en un momento.',started='Misión %d iniciada en %s. Eidos 7 se está cargando.',no_load='Misión %d iniciada en %s. Eidos 7 no se cargó. Inténtalo de nuevo.',
+        server={asked='Se le pide al servidor SBO que inicie la misión %d.',wait='Hay otra llamada al servidor SBO en curso. Inténtalo otra vez en un momento.',started='Misión %d iniciada en %s. Se está cargando.',no_load='Misión %d iniciada en %s. No se cargó. Inténtalo de nuevo.',
             done='Misión %d completada en %s: %d XP de clase.',refused='El servidor SBO lo rechazó: %s',
             words={no_answer='sin respuesta.',bad_request='la solicitud no era válida.',character_unknown='este personaje no existe.',character_deleted='este personaje fue eliminado.',banned='esta cuenta está bloqueada.',no_class='elige primero una clase con la teniente Aria.',locked='esta misión está bloqueada.',
                 tier='este nivel no está abierto para ti.',too_soon='la misión terminó demasiado pronto.',no_run='no hay partida abierta.',
                 rate_limited='demasiadas llamadas. Inténtalo otra vez en un momento.'}},
-        no_instance='Las misiones todavía no pueden empezar. Sus instancias aún no están en el servidor.',
+        no_instance='Esta misión todavía no puede empezar.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='Reanudar',giveup='Abandonar',join='Unirse al anfitrión',run_value='Misión %d, %s',
         mid={invited='El anfitrión está jugando la misión %d en %s. Únete en la página de Adam.',
-            joined='Te uniste a la misión %d del anfitrión en %s. Eidos 7 se está cargando.',
-            no_load='Te uniste a la misión %d del anfitrión en %s. Eidos 7 no se cargó. Inténtalo de nuevo.',
+            joined='Te uniste a la misión %d del anfitrión en %s. Se está cargando.',
+            no_load='Te uniste a la misión %d del anfitrión en %s. No se cargó. Inténtalo de nuevo.',
             credited='Misión %d completada con el anfitrión en %s: %d EXP de clase.',
             ended='La misión %d del anfitrión terminó. No cuenta para ti.',
             left='Saliste de la sesión del anfitrión. La misión %d no cuenta para ti.',
+            home='La misión %d terminó. Regresas a SBO Xion en un momento.',
             given_up='Misión %d abandonada. Vuelve a iniciarla en la página de Adam.',
             giveup_asked='Se le pide al servidor SBO que termine la misión %d.',join_asked='Se le pide al servidor SBO acceso a la misión %d.',
             resumed='La misión %d en %s sigue desde su última partida guardada.',

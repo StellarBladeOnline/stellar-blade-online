@@ -35,7 +35,8 @@ load_main(true)
 assert(not M.off_modules['story.adam'],tostring(M.off_modules['story.adam']))
 local online=false
 M.online=function() return online end
-M.link.status=function() return 'mod=x steamid=7656\nslot=online index=0 marker=none saves=online\n' end
+M.link.status=function() return 'mod=x steamid=7656\nslot=online index=0 marker=none saves=online\n'..
+    'mission_starts=100000000000000\n' end
 M.link.read_file=function() end
 M.link.write_file=function() return true end
 M.link.me=function() return 'Tester' end

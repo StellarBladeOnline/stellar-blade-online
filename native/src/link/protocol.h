@@ -1114,6 +1114,7 @@ inline std::string masked(std::string_view text) {
 // it as StellarBladeOnln00.sav, the save name switched to Onln and SB's newest-slot pick held on it while the name reads
 // Onln), "saves online play <zone FName index>" (on the Online map: sbo-online.txt written into the template kept from
 // that read, then SB's reload of the shell, only while the client stands in that zone: online/saves/play.h), "saves
+// online hub <zone FName index> <number>" (the same from any zone, the way home from a mission), "saves
 // online back <zone FName index>" (on the Online map: SB's return to the title, only from that zone; the name goes
 // back at the title: online/saves/request.h), "saves online off" (a write not done yet dropped, the pick released
 // unless the name reads Onln), "saves online kick" (the sanction card's Return to title: the kick hold's return,
@@ -1176,9 +1177,11 @@ inline std::string masked(std::string_view text) {
 // named in the log, game/shortcut.h) and "shortcut load <map> <1-4>" (one of them cleaned and written as coop slot 5's
 // copy, game/shortcut_load.h; map one of kShortcutMaps; Lua sends it only with shortcut_load=on, typed twice). For the
 // story replay "replay eidos7 <0-3>" (a replay save of Eidos 7 made from that coop save and written as coop slot 5's
-// copy, story/replay/ask.h; Lua sends it once typed twice) and "replay eidos7 online <zone FName index>" (the Online
-// save written again as Eidos 7's start, then SB's reload of it, only while the client stands in that zone: story.adam's
-// Start once the SBO server started the run). For the
+// copy, story/replay/ask.h; Lua sends it once typed twice) and "replay eidos7 online <zone FName index> <number>
+// <mission>" (the Online save written again as that mission's start, 1 to kMaxMission, then SB's reload of it, only
+// while the client stands in that zone, the FName's number 0 for a name with none: story.adam's Start once the SBO
+// server started the run). Its resume takes the same three. Its keep ends with the mission too. With fewer, as an older
+// Lua sent them, they are no request. For the
 // Night Operation shop in SB's own shop screen (online/modes/nightop/shop.lua, online/modes/nightop/shop_ui.h)
 // "nightshop open" (Shop_NightOperation_Coop), "nightshop open bolt" (Shop_NightOperation_CoopBolt), "nightshop close"
 // and "nightshop watch" (the reads only); for Roxanne's Night Operation choices (online/modes/nightop/roxanne.lua,
@@ -1225,6 +1228,7 @@ enum class Command {
   story_replay,
   outlands
 };
+constexpr uint64_t kMaxMission = 15; // story_replay: the last story mission (story/replay/starts.h's kMissions).
 constexpr size_t kMaxStage = 40; // sprun start: the stage word's bytes at most (online/modes/sp/run.h's kStageChars).
 constexpr uint32_t kMaxTierRate = 10'000'000; // tiers set: a rate of 10 in millionths.
 constexpr uint32_t kMinScaling = 1'000'000, kMaxScaling = 10'000'000; // scaling set: a scale of 1 to 10 in millionths.
@@ -1408,11 +1412,14 @@ struct Request {
                                 // spot: the world's, or empty. rest: the zone.
   uint32_t index = 0, number = 0; // travel, items: the FName (travel spot: index 0 without a world). sbo arm: the
                                   // Join's alias; sbo warp: the zone; sbo seq: the sequence's alias. sboxion,
-                                  // outlands: the zone's index. story_replay: the zone's index of the Online save's start.
+                                  // outlands: the zone's index. story_replay: the zone of the Online save's start.
+  // The zone's FName as the game holds it (saves online play and hub, replay eidos7 online and resume).
+  uint64_t fname() const { return index | uint64_t(number) << 32; }
   bool spot = false;            // travel spot: SB's position warp to at, no camp.
-  uint8_t keep = 0;             // story_replay on the Online save: 0 Eidos 7's start, 1 the resume of the mission
-                                // save (index: the zone), 2 keep (line: "<character> <run>", number: the server's
-                                // step), 3 keep off (story/replay/keep.h).
+  uint8_t keep = 0;             // story_replay on the Online save: 0 a mission's start, 1 the resume of the mission
+                                // save (index and number: the zone), 2 keep (line: "<character> <run>", number: the
+                                // server's step), 3 keep off (story/replay/keep.h).
+  int mission = 0;              // story_replay on the Online save: the mission, 1 to kMaxMission (0: keep off).
   Spot at{};                    // travel spot, sboxion enter, outlands enter: the place in whole centimetres and
                                 // the yaw in whole degrees.
   uint8_t sprun = 0;            // sprun: 1 list, 2 start (number: the tier), 3 back, 4 party (number: the id, 0 off),
@@ -1788,17 +1795,22 @@ inline Request parse_request(std::string text) {
     r.command = f[0] == "block" ? Command::block : Command::unblock;
   else if (text.size() == 15 && text.rfind("replay eidos7 ", 0) == 0 && text[14] >= '0' && text[14] <= '3')
     r.command = Command::story_replay, r.slot = text[14] - '0';
-  else if (uint64_t zone = 0; split(text, f, 4, nullptr) && f[0] == "replay" && f[1] == "eidos7" &&
-                              f[2] == "online" && number(f[3], zone) && zone && zone <= UINT32_MAX)
-    r.command = Command::story_replay, r.index = static_cast<uint32_t>(zone);
-  else if (uint64_t zone = 0; split(text, f, 4, nullptr) && f[0] == "replay" && f[1] == "eidos7" &&
-                              f[2] == "resume" && number(f[3], zone) && zone && zone <= UINT32_MAX)
-    r.command = Command::story_replay, r.index = static_cast<uint32_t>(zone), r.keep = 1;
+  else if (uint64_t zone = 0, zone_number = 0, mission = 0;
+           split(text, f, 6, nullptr) && f[0] == "replay" && f[1] == "eidos7" &&
+           (f[2] == "online" || f[2] == "resume") && number(f[3], zone) && zone && zone <= UINT32_MAX &&
+           number(f[4], zone_number) && zone_number <= UINT32_MAX && number(f[5], mission) && mission &&
+           mission <= kMaxMission)
+    r.command = Command::story_replay, r.index = static_cast<uint32_t>(zone),
+    r.number = static_cast<uint32_t>(zone_number), r.mission = static_cast<int>(mission), r.keep = f[2] == "resume";
   else if (text == "replay eidos7 keep off")
     r.command = Command::story_replay, r.keep = 3;
-  else if (uint64_t step = 0; split(text, f, 6, nullptr) && f[0] == "replay" && f[1] == "eidos7" && f[2] == "keep" &&
-                              hex16(f[3]) && hex16(f[4]) && number(f[5], step) && step <= UINT32_MAX)
-    r.command = Command::story_replay, r.line = f[3] + " " + f[4], r.number = static_cast<uint32_t>(step), r.keep = 2;
+  else if (std::string k[7]; split(text, k, 7, nullptr) && k[0] == "replay" && k[1] == "eidos7" && k[2] == "keep") {
+    uint64_t step = 0, mission = 0;
+    if (hex16(k[3]) && hex16(k[4]) && number(k[5], step) && step <= UINT32_MAX && number(k[6], mission) && mission &&
+        mission <= kMaxMission)
+      r.command = Command::story_replay, r.line = k[3] + " " + k[4], r.number = static_cast<uint32_t>(step),
+      r.mission = static_cast<int>(mission), r.keep = 2;
+  }
   else if (text == "record" || text == "record off" || text == "replay" || text == "replay off") {
     r.command = text[2] == 'c' ? Command::record : Command::replay;
     r.off = text.size() > 6;
@@ -1817,6 +1829,11 @@ inline Request parse_request(std::string text) {
       number(g[i], n);
       r.chars.push_back(uint32_t(n));
     }
+  } else if (uint64_t hub = 0, hub_number = 0; split(text, f, 5, nullptr) && f[0] == "saves" && f[1] == "online" &&
+                                               f[2] == "hub" && number(f[3], hub) && hub && hub <= UINT32_MAX &&
+                                               number(f[4], hub_number) && hub_number <= UINT32_MAX) {
+    r.command = Command::saves, r.saves = SavesAsk::online_play;
+    r.index = static_cast<uint32_t>(hub), r.number = static_cast<uint32_t>(hub_number);
   } else if (uint64_t index = 0; split(text, f, 4, nullptr) && f[0] == "saves" && f[1] == "online" &&
                                  (f[2] == "play" || f[2] == "back") && number(f[3], index) && index &&
                                  index <= UINT32_MAX) {

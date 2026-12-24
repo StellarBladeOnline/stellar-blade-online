@@ -14,9 +14,10 @@
 -- is fight.classes' (M.classes.state(): nil without one, and off a coop save, as classes are). The framing line heard is
 -- the SBO server's on the Online save (story.escalation's framing and mark_framing), else one file a save,
 -- sbo-adam-<SteamID>-<coop index or online>.txt (an SBO server without the mission record).
--- The page's Start asks the SBO server to start the mission (story.escalation's start). Only Eidos 7 (mission 1) is
--- asked: the other missions have no start in the mod yet (MIS-1). Once the server started the run, story.replay's
--- online() writes the Online save again as Eidos 7's start and SB reloads it from the zone EVE stands in.
+-- The page's Start asks the SBO server to start the mission (story.escalation's start). Only a mission story.replay has
+-- a start for (has_start()) is asked. Once the server started the run, story.replay's online(mission, on) reads her
+-- state again from the server and writes the Online save again as that mission's start. SB reloads it from the zone EVE
+-- stands in.
 local screens -- new's: makes his talk box and his missions screen with their kit groups, for the build step.
 return {
 uses={'fight.classes','story.escalation','story.replay'},
@@ -170,6 +171,10 @@ end
 -- His missions page. The mission record is story.escalation's (open, done_at, top and name: nil in Online and off a
 -- coop save, so in Online the page says the record is not there yet; ESC-4 moves it to the Online save). shortcut: the
 -- squad is the player alone until the Online party exists (Q52); then members() lists each member's top.
+local function has_start(i)
+    local replay=story_replay()
+    return replay~=nil and replay.has_start(i)
+end
 local calls={
     hidden=function() return M.off==true or M.online()~=true end, -- Adam is Online's (Q113).
     members=function() return {M.escalation.top(),n=1} end,
@@ -183,20 +188,23 @@ local calls={
     start=function(i,t)
         local p=M.words().adam.page
         if not M.classes.state() then return false,p.no_class end
-        if i~=1 then return false,p.no_instance end -- MIS-1 (Ghidra) and the mission instances (server, Q58).
+        if not has_start(i) then return false,p.no_instance end -- Before the server opens a run (MIS-1).
         local ok,why=M.escalation.start(i,t,function(run)
             if not run then return end -- The refusal is said by story.escalation.
+            local function loads(went,said)
+                log('run '..run..': mission '..i..' in Online '..(went and 'asked: ' or 'refused: ')..tostring(said))
+                local key=went and 'started' or 'no_load'
+                M.tell(function(w) return w.adam.page.server[key]:format(i,w.difficulty[t]) end)
+            end
             local replay=story_replay()
-            local went,said=false,'story.replay is off'
-            if replay then went,said=replay.online() end
-            log('run '..run..': Eidos 7 in Online '..(went and 'asked: ' or 'refused: ')..tostring(said))
-            local key=went and 'started' or 'no_load'
-            M.tell(function(w) return w.adam.page.server[key]:format(i,w.difficulty[t]) end)
+            local asked,why=false,'story.replay is off'
+            if replay then asked,why=replay.online(i,loads) end
+            if not asked then loads(false,why) end
         end)
         if ok then return true,p.server.asked:format(i) end
         return false,why=='wait' and p.server.wait or p.no_instance
     end,
-    -- Mid-mission play (story.escalation's): her open run plays on from its mission save on this PC, else Eidos 7's
+    -- Mid-mission play (story.escalation's): her open run plays on from its mission save on this PC, else its mission's
     -- start again; Give up ends it; Join takes the invite of her Coop session's host.
     run=function() return M.escalation.run() end,
     invite=function() return M.escalation.invite() end,
@@ -208,9 +216,22 @@ local calls={
         local replay=story_replay()
         if not replay then return false,'story.replay is off' end
         local kept=M.escalation.resumable()
-        local went,said=(kept and replay.resume or replay.online)()
-        log('run '..r.run..': '..(kept and 'resume' or 'Eidos 7 again')..(went and ' asked: ' or ' refused: ')
-            ..tostring(said))
+        -- Not looked for yet: her mission's start would replace the copy of a run she is in the middle of.
+        if kept==nil and has_start(r.mission) then return false,p.server.wait end
+        local function loads(went,said)
+            log('run '..r.run..': mission '..r.mission..(kept and ' resume' or ' again')
+                ..(went and ' asked: ' or ' refused: ')..tostring(said))
+        end
+        local went,said
+        if kept then
+            went,said=replay.resume(r.mission)
+        else -- Her state is read from the server first: a refusal after that comes as a notice.
+            went,said=replay.online(r.mission,function(ok,why)
+                loads(ok,why)
+                if not ok then M.tell(function(v) return v.adam.page.mid.no_resume:format(r.mission) end) end
+            end)
+        end
+        if kept or not went then loads(went,said) end
         if not went then return false,p.mid.no_resume:format(r.mission) end
         return true,p.mid[kept and 'resumed' or 'restarted']:format(r.mission,w.difficulty[r.tier])
     end,
@@ -224,6 +245,7 @@ local calls={
     join=function()
         local p=M.words().adam.page
         local i=M.escalation.invite()
+        if i and not has_start(i.mission) then return false,p.no_instance end -- Before the join: it could not load.
         local ok,why=M.escalation.join()
         if ok then return true,p.mid.join_asked:format(i.mission) end
         return false,why=='wait' and p.server.wait or p.server.refused:format(p.mid.words.no_invite)

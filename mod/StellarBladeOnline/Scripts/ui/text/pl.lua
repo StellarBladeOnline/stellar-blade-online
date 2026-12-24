@@ -1205,22 +1205,23 @@ return {
         is_done='Ukończone',is_open='Do zrobienia',locked='Zablokowane',locked_why='Najpierw ukończ misję %d.',
         picked='Wybrano misję %d. Wybierz Rozpocznij.',start='Rozpocznij',no_pick='Najpierw wybierz misję.',
         no_class='Najpierw wybierz dyscyplinę u porucznik Arii.',
-        server={asked='Serwer SBO jest proszony o start misji %d.',wait='Trwa inne zapytanie do serwera SBO. Spróbuj ponownie za chwilę.',started='Misja %d rozpoczęta na poziomie %s. Wczytywanie Eidos 7.',no_load='Misja %d rozpoczęta na poziomie %s. Nie wczytano Eidos 7. Spróbuj ponownie.',
+        server={asked='Serwer SBO jest proszony o start misji %d.',wait='Trwa inne zapytanie do serwera SBO. Spróbuj ponownie za chwilę.',started='Misja %d rozpoczęta na poziomie %s. Trwa wczytywanie.',no_load='Misja %d rozpoczęta na poziomie %s. Nie udało się jej wczytać. Spróbuj ponownie.',
             done='Misja %d ukończona na poziomie %s: %d PD klasy.',refused='Serwer SBO odmówił: %s',
             words={no_answer='brak odpowiedzi.',bad_request='żądanie było nieprawidłowe.',character_unknown='ta postać jest nieznana.',character_deleted='ta postać została usunięta.',banned='to konto jest zablokowane.',no_class='najpierw wybierz klasę u porucznik Arii.',locked='ta misja jest zablokowana.',
                 tier='ten poziom nie jest dla ciebie otwarty.',too_soon='misja skończyła się za wcześnie.',no_run='brak otwartego podejścia.',
                 rate_limited='za dużo zapytań. Spróbuj ponownie za chwilę.'}},
-        no_instance='Misji nie można jeszcze rozpocząć. Na serwerze nie ma jeszcze instancji misji.',
+        no_instance='Tej misji nie można jeszcze rozpocząć.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='Wznów',giveup='Porzuć',join='Dołącz do hosta',run_value='Misja %d, %s',
         mid={invited='Host rozgrywa misję %d na poziomie %s. Dołącz na stronie Adama.',
-            joined='Dołączono do misji %d hosta na poziomie %s. Wczytywanie Eidos 7.',
-            no_load='Dołączono do misji %d hosta na poziomie %s. Nie wczytano Eidos 7. Spróbuj ponownie.',
+            joined='Dołączono do misji %d hosta na poziomie %s. Trwa wczytywanie.',
+            no_load='Dołączono do misji %d hosta na poziomie %s. Nie udało się jej wczytać. Spróbuj ponownie.',
             credited='Misja %d ukończona z hostem na poziomie %s: %d PD klasy.',
             ended='Misja %d hosta dobiegła końca. Nie została ci zaliczona.',
             left='Opuszczono sesję hosta. Misja %d nie zostanie ci zaliczona.',
+            home='Misja %d dobiegła końca. Za chwilę wrócisz do SBO Xion.',
             given_up='Porzucono misję %d. Rozpocznij ją ponownie na stronie Adama.',
             giveup_asked='Serwer SBO jest proszony o zakończenie misji %d.',join_asked='Prośba do serwera SBO o dołączenie do misji %d.',
             resumed='Wznowiono misję %d na poziomie %s od twojego ostatniego zapisu.',

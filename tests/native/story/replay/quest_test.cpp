@@ -69,55 +69,112 @@ Game game(const std::vector<int32_t> &ids) {
 } // namespace
 
 int main() {
+  constexpr uint32_t kQuest = rp::kEidos7.quest;
+  static_assert(kQuest == 15); // Quest_Epic_02.
   {
     Game g = game({});
-    const rp::Unit u = rp::unit(g, kBase);
+    const rp::Unit u = rp::unit(g, kBase, kQuest);
     assert(u.held == Held::none && u.manager == 0x10000 && u.owner == 0x51);
     g = game({14, 16, 150});
-    assert(rp::unit(g, kBase).held == Held::none);
+    assert(rp::unit(g, kBase, kQuest).held == Held::none);
     g = game({14, 15});
-    assert(rp::unit(g, kBase).held == Held::held);
-    assert(rp::unit(g, kBase).first);
+    assert(rp::unit(g, kBase, kQuest).held == Held::held);
+    assert(rp::unit(g, kBase, kQuest).first);
     g.put<uint32_t>(kUnit + kMapBits, 1); // A free slot keeps its old key.
-    assert(rp::unit(g, kBase).held == Held::none && rp::unit(g, kBase).first);
+    assert(rp::unit(g, kBase, kQuest).held == Held::none && rp::unit(g, kBase, kQuest).first);
     g.put<uint32_t>(kUnit + kMapBits, 2);
-    assert(rp::unit(g, kBase).held == Held::held && !rp::unit(g, kBase).first);
+    assert(rp::unit(g, kBase, kQuest).held == Held::held && !rp::unit(g, kBase, kQuest).first);
+    g = game({14, 17}); // Another row's quest: held for that row alone.
+    assert(rp::unit(g, kBase, kQuest).held == Held::none && rp::unit(g, kBase, 17).held == Held::held);
   }
   { // Unread. The unit's getter is not called on SB's logic thread or before the world and the manager exist.
     for (uint64_t global : {kWorldGlobal, kManagerGlobal}) {
       Game g = game({});
       g.put(at_image(global), uint64_t(0));
-      assert(rp::unit(g, kBase).held == Held::unread && !g.units);
+      assert(rp::unit(g, kBase, kQuest).held == Held::unread && !g.units);
     }
     Game g = game({});
     g.put<uint32_t>(at_image(kLogicThread), 7);
-    assert(rp::unit(g, kBase).held == Held::unread && !g.units);
+    assert(rp::unit(g, kBase, kQuest).held == Held::unread && !g.units);
     g.put<uint32_t>(at_image(kLogicThread), 8);
-    assert(rp::unit(g, kBase).held == Held::none);
+    assert(rp::unit(g, kBase, kQuest).held == Held::none);
     g.put<uint32_t>(kUnit + kOwner, 0); // Cleared: no save put into it.
-    assert(rp::unit(g, kBase).held == Held::unread);
+    assert(rp::unit(g, kBase, kQuest).held == Held::unread);
     g = game({1, 2});
     g.put<int32_t>(kUnit + kMapNum, -1);
-    assert(rp::unit(g, kBase).held == Held::unread);
+    assert(rp::unit(g, kBase, kQuest).held == Held::unread);
     g = game({1, 2});
     g.put(kUnit + kMapData, uint64_t(0x900000)); // Nothing is mapped there.
-    assert(rp::unit(g, kBase).held == Held::unread);
+    assert(rp::unit(g, kBase, kQuest).held == Held::unread);
   }
   { // Over 128 slots, the bits are on the heap.
     std::vector<int32_t> many(130, 1000);
     many[129] = 15;
     Game g = game(many);
-    assert(rp::unit(g, kBase).held == Held::unread); // Inline bits cannot cover them.
+    assert(rp::unit(g, kBase, kQuest).held == Held::unread); // Inline bits cannot cover them.
     g.map(kHeapBits, 20);
     g.put(kUnit + kMapBitsHeap, kHeapBits);
-    assert(rp::unit(g, kBase).held == Held::none);
+    assert(rp::unit(g, kBase, kQuest).held == Held::none);
     g.put<uint32_t>(kHeapBits + 16, 2);
-    assert(rp::unit(g, kBase).held == Held::held);
+    assert(rp::unit(g, kBase, kQuest).held == Held::held);
   }
 
-  assert(rp::in_area("Zone_DED10") && rp::in_area("Zone_DED30") && !rp::in_area("Zone_SD_10") && !rp::in_area(""));
+  const rp::Start &eidos7 = rp::kEidos7;
+  assert(rp::in_area(eidos7, "Zone_DED10") && rp::in_area(eidos7, "Zone_DED30") &&
+         !rp::in_area(eidos7, "Zone_SD_10") && !rp::in_area(eidos7, ""));
+  // Missions 2 and 3: mission 1's quest. Asked for in the zone they start in and in no other.
+  for (int mission : {2, 3}) {
+    const rp::Start &mall = *rp::start_of(mission);
+    assert(mall.quest == 15 && rp::in_area(mall, "Zone_DED20") && !rp::in_area(mall, "Zone_DED10") &&
+           !rp::in_area(mall, "Zone_DED30") && !rp::in_area(mall, "Zone_DED40"));
+  }
+  // Mission 4: the start holds Quest_Epic_04 (17) at its first step. Asked for nowhere.
+  const rp::Start &gate = *rp::start_of(4);
+  assert(gate.quest == 17 && gate.written.now == 1 && !rp::in_area(gate, "Zone_WLA_10") &&
+         !rp::in_area(gate, "Zone_ATL_01"));
+  // Mission 5: asked for before the tunnel. Not again in Matrix 11, where the quest already counts its steps.
+  const rp::Start &tunnel = *rp::start_of(5);
+  assert(tunnel.quest == 19 && rp::in_area(tunnel, "Zone_WLB_40") && !rp::in_area(tunnel, "Zone_WLB_10") &&
+         !rp::in_area(tunnel, "Zone_ME_01"));
+  // Mission 11: the same quest as mission 10. Asked for in the zone it starts in and in no other.
+  const rp::Start &lift = *rp::start_of(11);
+  assert(lift.quest == 23 && rp::in_area(lift, "Zone_SE_07") && !rp::in_area(lift, "Zone_SE_01") &&
+         !rp::in_area(lift, "Zone_SE_06") && !rp::in_area(lift, "Zone_SE_08") && !rp::in_area(lift, "Zone_DED10"));
+  // Mission 9 plays in Zone_DED40, a zone of mission 1's name too. Its zone gives Quest_Epic_Hidden (30) by itself, so
+  // its row names no zone to ask in.
+  const rp::Start &eidos9 = *rp::start_of(9);
+  assert(eidos9.quest == 30 && rp::in_area(eidos7, "Zone_DED40") && !rp::in_area(eidos9, "Zone_DED40") &&
+         !rp::in_area(eidos9, ""));
+
+  // Mission 12: Quest_Epic_12 (25), asked for in the Wasteland where it plays. Not in the lab or the desert.
+  const rp::Start &last = *rp::start_of(12);
+  assert(last.quest == 25 && rp::in_area(last, "Zone_WLA_10") && !rp::in_area(last, "Zone_WLB_10") &&
+         !rp::in_area(last, "Zone_ATL_01"));
+
+  // Missions 6 and 7: the start holds Quest_Epic_06 (19) at its second step. Asked for nowhere.
+  for (const int mission : {6, 7}) {
+    const rp::Start &matrix = *rp::start_of(mission);
+    assert(matrix.quest == 19 && matrix.written.now == 2);
+    for (const char *zone : {"Zone_ME_01", "Zone_ME_05", "Zone_ME_06"})
+      assert(!rp::in_area(matrix, zone));
+  }
+  // Mission 8: the scene at the Tetrapod gives Quest_Epic_08 (21). Asked for in none of its zones.
+  const rp::Start &tetrapod = *rp::start_of(8);
+  assert(tetrapod.quest == 21 && !rp::in_area(tetrapod, "Zone_WLB_10") && !rp::in_area(tetrapod, "Zone_AYL_01"));
+
+  // Mission 10: Spire 4 gives Quest_Epic_10 (23) by itself. Asked for in none of its zones.
+  const rp::Start &spire4 = *rp::start_of(10);
+  assert(spire4.quest == 23 && !rp::in_area(spire4, "Zone_SE_01") && !rp::in_area(spire4, "Zone_SE_07") &&
+         !rp::in_area(spire4, ""));
 
   const rp::Now good{true, true, true, false, false, Held::none, false, false};
+  { // A quest the start holds is there from the first read on: held, never asked for.
+    rp::Asker a;
+    rp::Now written = good;
+    written.area = false, written.held = Held::held;
+    for (uint64_t now = 0; now < 5000; now += 250)
+      assert(!a.step(written, now) && a.state() == rp::Quest::held);
+  }
   // Every 250 ms from `from` on, n passes: the pass that asked, or -1.
   const auto passes = [](rp::Asker &a, const rp::Now &n, uint64_t from, int count) {
     int asked = -1;
@@ -154,6 +211,14 @@ int main() {
                            : n.held == Held::held ? rp::Quest::held
                                                   : rp::Quest::wait));
     }
+  }
+  { // A row that names no zone: in its own zone nothing is ever asked for. It waits until its quest is held.
+    rp::Asker a;
+    rp::Now given = good;
+    given.area = rp::in_area(eidos9, "Zone_DED40");
+    assert(passes(a, given, 0, 400) == -1 && a.state() == rp::Quest::wait);
+    given.held = Held::held;
+    assert(passes(a, given, 100000, 4) == -1 && a.state() == rp::Quest::held);
   }
   { // The story's first quest is held: another save beside the old mark. Never asked, and not a replay save.
     rp::Asker a;

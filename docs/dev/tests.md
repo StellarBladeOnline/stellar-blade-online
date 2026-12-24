@@ -747,7 +747,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   `online/entry/screen_test` covers the banned pane on the title in the player's language, a license borrower's with
   the card's `owner_body`. `online/entry/api_test` covers a `403 banned` to any caller handed to `banned` before its
   caller. `online/entry/wiring_test` loads the wiring over the main fixture: `entry_api`'s `ready()` once the sign-in
-  holds, then false after a `403 banned` to the play rules' call (the flow holds the ban). `online/notices/wiring_test`
+  holds, then false after a `403 banned` to the play rules' call (the flow holds the ban). `entry_home`'s `go` and
+  `fresh` ask nothing while `ready()` is false. `online/notices/wiring_test`
   checks that the card of `entry_card` reaches the sanction card's watch and shows once.
 - `main/pass_test` covers the module exports that `main/pass.lua` and `main/frame.lua` call under `guarded()`. With
   `fight_asks` raising, the 250 ms pass still says the link's notices, starts the ghost, writes the state and runs the
@@ -1315,6 +1316,9 @@ and `tools/install.py` names its program after that path (`tests/native/game/cod
   `bike load <clip>`, `bike free`, `bike gate on` and `bike gate off`, a mesh, a package path or a mod's clip refused;
   `shortcut list` and `shortcut load <map> <1-4>`; `hud hide on` and `hud hide off`; `pausetab on` and `pausetab off`;
   `popups on` and `popups off`; `nopause on` and `nopause off`; `closet on` and `closet off`; `loading lift`;
+  `saves online hub <index> <number>` (a zone's whole FName: no number, a third word or a value over 32 bits refused);
+  `replay eidos7 online` and `resume` with that FName and a mission (1 to 15; without the number or the mission
+  refused);
   `saves online kick` and `saves online dim <A> <B> <C> <D>` (four u32: three or five words, a value over 32 bits, a
   sign or a letter refused); `sky off`, `sky hold`, `sky cycle <hz> <H>` and `sky hour <minute> <hz> <H>` with their
   ranges; `world` and `scenes` with `on`, `off` or `status`; `nightshop`, `roxanne`, `lily`, `guardtext`
@@ -1648,14 +1652,15 @@ vectors, a flipped tag bit, another session and the other direction refused, the
 
 - `online_saves_watch_test`: the save watcher;
 - `online_saves_play_test`: the Online save's reload, Back's return and the title's slot list (`online/saves/play.h`):
-  each guard in its order, the answer word and the log lines; the kick's return to the title: its guard in order with
-  no zone test, `online` and `at_title` before every answer that waits, SB's may-pause check asked only once every
-  other guard passes, which answers wait and which end the hold, the give-up after 5 minutes and its `online kick:`
-  lines; the sanction card's hold: its stage words, its end at the button or 120 s after it showed and never before,
-  its pause tag's name, the dim's entry ended by its FGuid alone in a fake auto list and a count out of range refused;
-  the held kick's step over a fake SB: the wait, the card's pause, the tag out before the return, the return after the
-  card with its own 5 minutes, the tag tried again each frame while it cannot go out, `sbo off`, a kick with no card,
-  the card's end once more after a fault; the reload, Back and list requests that wait while a kick is held;
+  each guard in its order, the answer word and the log lines; the guard's reads on the worker over a fake client; the
+  kick's return to the title: its guard in order with no zone test, `online` and `at_title` before every answer that
+  waits, SB's may-pause check asked only once every other guard passes, which answers wait and which end the hold, the
+  give-up after 5 minutes and its `online kick:` lines; the sanction card's hold: its stage words, its end at the button
+  or 120 s after it showed and never before, its pause tag's name, the dim's entry ended by its FGuid alone in a fake
+  auto list and a count out of range refused; the held kick's step over a fake SB: the wait, the card's pause, the tag
+  out before the return, the return after the card with its own 5 minutes, the tag tried again each frame while it
+  cannot go out, `sbo off`, a kick with no card, the card's end once more after a fault; the reload, Back and list
+  requests that wait while a kick is held;
 - `game_renamed_test`: the first run after the rename to SBO: which `coop-<name>` files are the player's, their
   `sbo-<name>` names, the copies planned from our folder and the old `Mods/StellarCoop` with `sbo-renamed.txt`, and the
   old folder's path;

@@ -1086,22 +1086,23 @@ return {
         is_done='완료',is_open='미완료',locked='잠김',locked_why='먼저 %d번 임무를 완료하세요.',
         picked="%d번 임무를 선택했습니다. '시작'을 선택하세요.",start='시작',no_pick='먼저 임무를 선택하세요.',
         no_class='먼저 Lieutenant Aria에게서 단련 방식을 고르세요.',
-        server={asked='SBO 서버에 미션 %d 시작을 요청합니다.',wait='SBO 서버에 다른 요청이 진행 중입니다. 잠시 후 다시 시도하세요.',started='미션 %d을(를) %s에서 시작했습니다. Eidos 7을 불러오는 중입니다.',no_load='미션 %d을(를) %s에서 시작했습니다. Eidos 7을 불러오지 못했습니다. 다시 시도하세요.',
+        server={asked='SBO 서버에 미션 %d 시작을 요청합니다.',wait='SBO 서버에 다른 요청이 진행 중입니다. 잠시 후 다시 시도하세요.',started='미션 %d을(를) %s에서 시작했습니다. 불러오는 중입니다.',no_load='미션 %d을(를) %s에서 시작했습니다. 불러오지 못했습니다. 다시 시도하세요.',
             done='미션 %d을(를) %s에서 완료: 클래스 XP %d.',refused='SBO 서버가 거절했습니다: %s',
             words={no_answer='응답 없음.',bad_request='요청이 올바르지 않습니다.',character_unknown='알 수 없는 캐릭터입니다.',character_deleted='삭제된 캐릭터입니다.',banned='이 계정은 차단되었습니다.',no_class='먼저 아리아 중위에게서 클래스를 고르세요.',locked='이 미션은 잠겨 있습니다.',
                 tier='이 단계는 아직 열리지 않았습니다.',too_soon='미션이 너무 일찍 끝났습니다.',no_run='진행 중인 도전이 없습니다.',
                 rate_limited='요청이 너무 많습니다. 잠시 후 다시 시도하세요.'}},
-        no_instance='아직 임무를 시작할 수 없습니다. 임무 인스턴스가 아직 서버에 없습니다.',
+        no_instance='이 임무는 아직 시작할 수 없습니다.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='이어하기',giveup='포기',join='호스트 임무 참가',run_value='임무 %d, %s',
         mid={invited='호스트가 %d번 임무(%s)를 플레이 중입니다. Adam의 페이지에서 참가하세요.',
-            joined='호스트의 %d번 임무(%s)에 참가했습니다. Eidos 7을 불러오는 중입니다.',
-            no_load='호스트의 %d번 임무(%s)에 참가했습니다. Eidos 7을 불러오지 못했습니다. 다시 시도하세요.',
+            joined='호스트의 %d번 임무(%s)에 참가했습니다. 불러오는 중입니다.',
+            no_load='호스트의 %d번 임무(%s)에 참가했습니다. 불러오지 못했습니다. 다시 시도하세요.',
             credited='호스트와 %d번 임무 완료(%s): 클래스 경험치 %d.',
             ended='호스트의 %d번 임무가 끝났습니다. 완료로 인정되지 않습니다.',
             left='호스트의 세션에서 나갔습니다. %d번 임무는 완료로 인정되지 않습니다.',
+            home='%d번 임무가 끝났습니다. 잠시 후 SBO Xion으로 돌아갑니다.',
             given_up='%d번 임무를 포기했습니다. Adam의 페이지에서 다시 시작하세요.',
             giveup_asked='SBO 서버에 %d번 임무 종료를 요청합니다.',join_asked='SBO 서버에 %d번 임무 참가를 요청합니다.',
             resumed='%d번 임무(%s)를 임무 내 마지막 세이브부터 이어서 진행합니다.',

@@ -1211,22 +1211,23 @@ return {
         is_done='Bitti',is_open='Bitmedi',locked='Kilitli',locked_why='Önce %d. görevi bitir.',
         picked="%d. görev seçildi. Başlat'ı seç.",start='Başlat',no_pick='Önce bir görev seç.',
         no_class="Önce Teğmen Aria'dan bir disiplin al.",
-        server={asked='SBO sunucusundan %d. görevi başlatması isteniyor.',wait='SBO sunucusuna başka bir çağrı sürüyor. Birazdan tekrar dene.',started='%d. görev %s seviyesinde başladı. Eidos 7 yükleniyor.',no_load='%d. görev %s seviyesinde başladı. Eidos 7 yüklenmedi. Tekrar dene.',
+        server={asked='SBO sunucusundan %d. görevi başlatması isteniyor.',wait='SBO sunucusuna başka bir çağrı sürüyor. Birazdan tekrar dene.',started='%d. görev %s seviyesinde başladı. Yükleniyor.',no_load='%d. görev %s seviyesinde başladı. Yüklenmedi. Tekrar dene.',
             done='%d. görev %s seviyesinde tamamlandı: %d sınıf XP\'si.',refused='SBO sunucusu reddetti: %s',
             words={no_answer='yanıt yok.',bad_request='istek geçersizdi.',character_unknown='bu karakter bilinmiyor.',character_deleted='bu karakter silindi.',banned='bu hesap yasaklandı.',no_class='önce Teğmen Aria\'dan bir sınıf seç.',locked='bu görev kilitli.',
                 tier='bu seviye sana açık değil.',too_soon='görev çok erken bitti.',no_run='açık bir koşu yok.',
                 rate_limited='çok fazla çağrı. Birazdan tekrar dene.'}},
-        no_instance='Görevler henüz başlatılamıyor. Sunucuda henüz görev alanları yok.',
+        no_instance='Bu görev henüz başlatılamıyor.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='Devam et',giveup='Görevi bırak',join='Ev sahibine katıl',run_value='%d. görev, %s',
         mid={invited="Ev sahibi %d. görevi %s seviyesinde oynuyor. Adam'ın sayfasından katıl.",
-            joined='Ev sahibinin %d. görevine %s seviyesinde katıldın. Eidos 7 yükleniyor.',
-            no_load='Ev sahibinin %d. görevine %s seviyesinde katıldın. Eidos 7 yüklenmedi. Tekrar dene.',
+            joined='Ev sahibinin %d. görevine %s seviyesinde katıldın. Yükleniyor.',
+            no_load='Ev sahibinin %d. görevine %s seviyesinde katıldın. Yüklenmedi. Tekrar dene.',
             credited="%d. görev ev sahibiyle %s seviyesinde tamamlandı: %d sınıf XP'si.",
             ended='Ev sahibinin %d. görevi sona erdi. Senin için sayılmadı.',
             left='Ev sahibinin oturumundan ayrıldın. %d. görev senin için sayılmaz.',
+            home="%d. görev bitti. Birazdan SBO Xion'a dönüyorsun.",
             given_up="%d. görevi bıraktın. Adam'ın sayfasından yeniden başlat.",
             giveup_asked='SBO sunucusundan %d. görevi sonlandırması isteniyor.',join_asked='SBO sunucusundan %d. göreve katılım isteniyor.',
             resumed='%d. görev %s seviyesinde, görevdeki son kaydından devam ediyor.',

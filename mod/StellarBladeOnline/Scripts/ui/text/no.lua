@@ -1199,22 +1199,23 @@ return {
         is_done='Fullført',is_open='Gjenstår',locked='Låst',locked_why='Fullfør oppdrag %d først.',
         picked='Oppdrag %d valgt. Velg Start.',start='Start',no_pick='Velg et oppdrag først.',
         no_class='Velg en disiplin hos Lieutenant Aria først.',
-        server={asked='SBO-serveren blir bedt om å starte oppdrag %d.',wait='Et annet kall til SBO-serveren pågår. Prøv igjen om et øyeblikk.',started='Oppdrag %d startet på %s. Eidos 7 lastes inn.',no_load='Oppdrag %d startet på %s. Eidos 7 ble ikke lastet inn. Prøv igjen.',
+        server={asked='SBO-serveren blir bedt om å starte oppdrag %d.',wait='Et annet kall til SBO-serveren pågår. Prøv igjen om et øyeblikk.',started='Oppdrag %d startet på %s. Det lastes inn.',no_load='Oppdrag %d startet på %s. Det ble ikke lastet inn. Prøv igjen.',
             done='Oppdrag %d fullført på %s: %d klasse-XP.',refused='SBO-serveren avviste det: %s',
             words={no_answer='ikke noe svar.',bad_request='forespørselen var ugyldig.',character_unknown='denne figuren er ukjent.',character_deleted='denne figuren er slettet.',banned='denne kontoen er utestengt.',no_class='velg en klasse hos løytnant Aria først.',locked='dette oppdraget er låst.',
                 tier='dette nivået er ikke åpent for deg.',too_soon='oppdraget sluttet for tidlig.',no_run='ingen åpen runde.',
                 rate_limited='for mange kall. Prøv igjen om et øyeblikk.'}},
-        no_instance='Oppdrag kan ikke startes ennå. Serveren har ingen oppdragsinstanser ennå.',
+        no_instance='Dette oppdraget kan ikke startes ennå.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='Fortsett',giveup='Gi opp',join='Bli med verten',run_value='Oppdrag %d, %s',
         mid={invited='Verten spiller oppdrag %d på %s. Åpne Adams side for å bli med.',
-            joined='Du er med på vertens oppdrag %d på %s. Eidos 7 lastes inn.',
-            no_load='Du er med på vertens oppdrag %d på %s. Eidos 7 ble ikke lastet inn. Prøv igjen.',
+            joined='Du er med på vertens oppdrag %d på %s. Det lastes inn.',
+            no_load='Du er med på vertens oppdrag %d på %s. Det ble ikke lastet inn. Prøv igjen.',
             credited='Oppdrag %d fullført med verten på %s: %d klasse-XP.',
             ended='Vertens oppdrag %d er over. Det teller ikke for deg.',
             left='Du forlot vertens økt. Oppdrag %d teller ikke for deg.',
+            home='Oppdrag %d er over. Du kommer tilbake til SBO Xion om et øyeblikk.',
             given_up='Du ga opp oppdrag %d. Start det igjen på Adams side.',
             giveup_asked='SBO-serveren blir bedt om å avslutte oppdrag %d.',join_asked='Ber SBO-serveren om å få bli med på oppdrag %d.',
             resumed='Oppdrag %d på %s fortsetter fra den siste lagringen din.',

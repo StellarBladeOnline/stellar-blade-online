@@ -16,6 +16,12 @@
 // so the zone comes from the shell's camp. It has no zone test: the request carries Zone_SBO_Online's FName and the
 // guard compares it with the client's zone (+0x68). Read in Ghidra on build 26123051. The client is the global
 // 0x1470373f8 (FUN_141a987d0's).
+// The way home from a mission (online/entry/flow.lua's home()) asks "saves online hub <zone index> <number>": the same
+// with the zone she stands in. Most of SB's zone names end in _<digits> (Zone_WLA_10): SB's 0x142953420 takes them off
+// the name and keeps 1 more in the FName's number, so both halves are compared. The guard refuses the reload while
+// SB's theater plays, so no film is cut in the frames after Lua's own check. Read in Ghidra on build 26123051.
+// The worker asks the same guard (worker_reads) before it writes the save file: a reload the game thread would refuse
+// leaves the file and what the mod knows of it as they were.
 //
 // Two more asks go the same way. "saves online back <zone>" (Back on the Online map's list) calls SB's return to the
 // title 0x141cda420 (client, 1, -1.0f) behind the same guard, as SB's game menu calls it: the Settings slot's action
@@ -80,6 +86,7 @@
 #include <iterator>
 #include <string>
 
+#include "game/sbo.h"    // The client's zone and the reload's other sources
 #include "game/slot.h"   // kSlots
 #include "game/travel.h" // kInGame, kPlaying
 
@@ -93,8 +100,8 @@ namespace sbo::online_play {
 // title: the flow is not the title's (+0xa00 not 1). load: a load is asked at the title (+0x86c). kept: SB kept its
 // list at StartLobby (+0x5640 not 0), so it holds no Onln files.
 // The kick's: at_title: the flow is the title's already. menu: SB's UI manager holds a waiting request (+0xc0). screen:
-// SB shows a queued screen (+0xa0 -> +0x28). photo: photo mode is on. cutscene: the theater plays. pause: SB's
-// may-pause check 0x141cd5e20 says no.
+// SB shows a queued screen (+0xa0 -> +0x28). photo: photo mode is on. cutscene: the theater plays (the reload's too).
+// pause: SB's may-pause check 0x141cd5e20 says no.
 enum class Why : uint8_t {
   none, off, build, fault, client, online, slot, flow, phase, warp, reload, zone, source, game, title, load, kept,
   at_title, menu, screen, photo, cutscene, pause
@@ -132,12 +139,13 @@ constexpr int kMaxEntries = 64; // More means the count is not the list's: nothi
 // What the game thread read in the frame of the call (the client's offsets as sboxion.h names them).
 struct Reads {
   bool ready = false, online = false;
-  bool menu = false, screen = false, photo = false, cutscene = false, may_pause = false; // The kick's.
+  bool menu = false, screen = false, photo = false, may_pause = false; // The kick's.
+  bool cutscene = false; // The kick's and the reload's.
   int32_t slot = -1, flow = 0, phase = 0, load = 0, kept = 0;
   uint8_t warp = 0, reload = 0, source_a = 0, source_b = 0;
   uint64_t zone = 0;
 };
-// The first guard that fails, or Why::none. asked: the zone's FName from the request (index, number 0).
+// The first guard that fails, or Why::none. asked: the zone's FName from the request (index | number << 32).
 inline Why guard(const Reads &r, uint64_t asked) {
   if (!r.ready)
     return Why::client;
@@ -157,7 +165,34 @@ inline Why guard(const Reads &r, uint64_t asked) {
     return Why::reload;
   if (r.source_a || r.source_b)
     return Why::source;
+  if (r.cutscene) // The reload's only: the way home from a mission never cuts a film (story/escalation/).
+    return Why::cutscene;
   return Why::none;
+}
+// That guard's reads on the worker, as play_game.inc's oplay_reload makes them on the game thread. read(address, out, n):
+// false when the memory is unreadable; ready is false then. The theater is the caller's.
+template <class Read> Reads worker_reads(uint64_t base, Read &&read, bool online) {
+  Reads r;
+  r.online = online;
+  bool ok = true;
+  const auto global = [&](uint64_t where) {
+    uint64_t p = 0;
+    ok = ok && read(base + (where - game::kImageBase), &p, sizeof p) && game::plausible(p);
+    return p;
+  };
+  const uint64_t client = global(travel::kClientAt); // 0x1470373f8: the client.
+  global(travel::kWorldAt), global(slot::kNames);    // 0x1470373d0 and 0x147037400: the world and the names.
+  const auto field = [&](uint64_t offset, auto &out) { ok = ok && read(client + offset, &out, sizeof out); };
+  field(slot::kEntered, r.slot);        // +0x54: the slot the game entered.
+  field(travel::kFlow, r.flow);         // +0xa00: 2 in game.
+  field(travel::kPhase, r.phase);       // +0xb9c: 0xe playing.
+  field(travel::kWarp, r.warp);         // +0xa20: a warp is written.
+  field(slot::kReloading, r.reload);    // +0x2f9c: SB's in-game reload under way.
+  field(lobby::kNoReturnA, r.source_a); // +0x3fc8 and +0x2f9f: the reload's other sources.
+  field(lobby::kNoReturnB, r.source_b);
+  field(lobby::kZone, r.zone); // +0x68: the current zone's FName.
+  r.ready = ok;
+  return r;
 }
 // The list's guard: at the title (flow 1), with no load asked there, no reload under way and a list SB read at
 // StartLobby.
