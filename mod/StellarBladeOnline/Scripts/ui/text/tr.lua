@@ -1202,6 +1202,10 @@ return {
             'EVE\'in ihtiyaç duyduğu son parça için Çorak Topraklar\'a dönüş.',
             'EVE\'in anılarının sonu. Üç farklı şekilde bitebilir.',
         }},
+    -- Adam's results page (story/adam/ui/results/): en.lua's comment says what each text is.
+    results={title='Anı tamamlandı',played='Oynanan sınıf',opened='Yeni anı açık',
+        opened_many='Yeni açık anılar: %d',raised='Yeni seviye açık',first='İlk tamamlama',again='Tekrar',
+        no_xp='Sınıf XP\'si yok',no_xp_limit='XP sınırına ulaşıldı',no_xp_again='XP yalnızca ilk seferde',next='Devam'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: görevler',talk='Adam ile konuş',none='Görevler henüz kullanılamıyor',

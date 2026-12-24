@@ -1074,6 +1074,10 @@ return {
             '再び荒野へ。EVEに必要な最後のピースを手に入れろ。',
             'EVEの記憶の終わり。その結末は3通りある。',
         }},
+    -- Adam's results page (story/adam/ui/results/): en.lua's comment says what each text is.
+    results={title='記憶を完了',played='使用クラス',opened='新しい記憶が解放',
+        opened_many='新しい記憶が解放: %d',raised='新しいティアが解放',first='初回達成',again='再挑戦',
+        no_xp='クラス経験値なし',no_xp_limit='経験値の上限に到達',no_xp_again='経験値は初回達成のみ',next='続ける'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam：ミッション',talk='Adamと話す',none='ミッションはまだ利用できません',

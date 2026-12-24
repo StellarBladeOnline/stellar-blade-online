@@ -989,6 +989,10 @@ return {
             '重返荒原，寻找EVE所需的最后一块拼图。',
             'EVE记忆的终点。结局有三种可能。',
         }},
+    -- Adam's results page (story/adam/ui/results/): en.lua's comment says what each text is.
+    results={title='记忆完成',played='所用职业',opened='新记忆已开放',
+        opened_many='新记忆已开放：%d',raised='新层级已开放',first='首次完成',again='重复完成',
+        no_xp='无职业经验',no_xp_limit='经验已达上限',no_xp_again='仅首次完成获得经验',next='继续'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam：任务',talk='和Adam交谈',none='任务尚未开放',

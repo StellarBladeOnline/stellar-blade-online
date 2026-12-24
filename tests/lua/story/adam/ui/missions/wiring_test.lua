@@ -43,7 +43,7 @@ M.link.me=function() return 'Tester' end
 M.classes={state=function() return 'vitalist' end}
 M.tell=function() end
 local asked={}
-M.escalation={top=function() return 2 end,run=function() end,resumable=function() end,invite=function() end,
+M.escalation={result=function() end,top=function() return 2 end,run=function() end,resumable=function() end,invite=function() end,
     open=function(i) return i==1 end,done_at=function() return false end,name=function() end,framing=function() return true end,
     mark_framing=function() end,start=function(i,t) asked[#asked+1]=i..'@'..t return true end}
 local frames={}

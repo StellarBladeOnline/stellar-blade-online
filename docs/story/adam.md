@@ -56,6 +56,36 @@ cutscene, with EVE down, on `sbo ui reset` and on `sbo off`.
 
 While the UI kit cannot show the screen, Missions opens the page below.
 
+## The results page
+
+A player finished a mission and is back in SBO Xion: a page over the whole view shows once what the run brought her
+(`ui/results/`). story.escalation keeps the result (its export `result()`). It drops it at another Play, on another
+character and at the next Start.
+
+- The left column holds the mission's number and name, the tier, the class XP and the class she played. Under them are
+  the missions the run opened, at most two, or the new tier. Then come the tier's 13 clears with the new one lit, and
+  the button Continue.
+- The right side shows SB's cut-out of the boss. The background is the mission's painting. The missions without a boss
+  (4, 8, 9 and 12 to 15) show the painting alone.
+- Every value is one the SBO server sent. A first clear with 0 XP says that the XP limit is reached,
+  or without a class that there is no class XP. A repeat says so.
+  An answer sent again has no XP column. No deaths, no time and no kills: nothing counts them.
+- A run that opened nothing has no such block. The clears and the button move up.
+
+It opens once EVE stands in SBO Xion with the loading screen gone and SBO's HUD shown. No screen of SBO or of the game
+may be open. No scene and no fight may run. Until then it waits. Enter, Space, Esc, a right click, a left click on the
+button and the pad's A and B close it, from 0.3 s after it opened. The game is not paused. It closes too in a fight, in
+a cutscene, with EVE down, on a map change, on `sbo ui reset` and on `sbo off`.
+
+The files: `model.lua` holds what it shows, without the engine. `view.lua` draws it. The class and tier emblems are
+read one a tick before it opens. The painting and the cut-out load off the game thread and fade in. The columns take
+the first look that fits their words: two font sizes with the note beside the XP, then three with the note under it.
+
+While the UI kit cannot show the page, the notice of the mission done shows in its place, once.
+
+`sbo adam results [mission]` shows the page with made-up values of a first clear of that mission (1 to 15, 2 unless
+given). It writes nothing and pays nothing.
+
 ## The missions page
 
 On the SBO menu's Modes tab in Online (never on a coop save: Adam is Online's), the page **Adam: missions**:
@@ -104,7 +134,9 @@ on `sbo off`.
 - `adam`: `talk()` starts his talk (true, or false and why). `seen()` is whether the framing line was heard on this
   save (nil off a save of ours). Lily's guide reads it for its objective. `at()` is his spot's place for Lily's world
   marker: `{at=the anchor over him, feet=his floor, yaw=the way his body faces}` (yaw nil without a body), nil off the Online save and after `sbo off`.
-- `adam_talk`: the talk box as a screen (`main/base.lua`'s `open_screen`, ticked by `main/pass.lua`).
+  `shows_results()` is true while the results page can show. story.escalation then keeps back its notice of a mission
+  done.
+- `adam_talk`: the talk box, the missions screen and the results page as one screen (`main/base.lua`'s `open_screen`, ticked by `main/pass.lua`).
 - `adam_page`: his missions page on the Modes tab.
 
 ## The squad's ready check

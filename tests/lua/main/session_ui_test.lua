@@ -248,8 +248,8 @@ settings_text,in_world,kit_ready='',false,false
 -- (online/modes/photohunt/ui/board.lua), after the HUDs, under the menu. Lily's objective line
 -- (online/tour/ui/objective_hud.lua) after them, then its markers and arrows on Aria and Adam
 -- (online/tour/ui/marker.lua). The wheel, then the class screens, Lieutenant Aria's talk and the hint on SB's Skills
--- page (fight/classes/ui/), Adam's talk and missions screen (story/adam/ui/), the character creator's screen, its name
--- box, the title's two boxes and
+-- page (fight/classes/ui/), Adam's talk, missions screen and results page (story/adam/ui/), the character creator's
+-- screen, its name box, the title's two boxes and
 -- their click zones (characters/ui/creator_view.lua), before the host's question, which draws over them. The NPC talk prompt
 -- (ui/kit/hub.lua) right after the line hint. The Online flow
 -- (online/entry/ui/screen.lua: its title shade first) after them, under the coop saves' question. The announcements
@@ -263,7 +263,7 @@ assert(table.concat(kit_order,' ')=='chat feed notice chat_quick chat_keys card 
     ..'code guide '
     ..'sbo_menu_body wheel line_hint npc_hint sbo_menu '
     ..'class_pictures class_choice class_tree class_tree_lane1 class_tree_lane2 class_tree_lane3 class_tree_lane4 '
-    ..'aria_talk class_skills_hint adam_talk adam_missions '
+    ..'aria_talk class_skills_hint adam_talk adam_missions adam_results '
     ..'character_creator character_creator_name character_creator_title_id '
     ..'character_creator_title_name character_creator_title_zones ask ask_popup entry_shade entry entry_note entry_text '
     ..'badge saves notices_banner '

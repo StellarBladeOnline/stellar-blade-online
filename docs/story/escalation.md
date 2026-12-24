@@ -272,6 +272,16 @@ through online.entry's `entry_api`).
 - **A member's way home.** She goes once the server credited her and the host went home. The host's game tells the
   session's members with a mode line (`missionhome <run>`). When his session ends, she waits no longer. A member the
   server did not credit stays where she is.
+- **The result.** The mod keeps the result of the mission she goes home from, for the results page of story.adam. A
+  host's comes from the done answer, a member's from the record. The missions newly open and a raised tier show against
+  the last record read before the end. When the answer of a first done was lost, the server says that the run counted
+  already (`dup`). The next record can say it first: the run is closed and the mission has its mark. Then the class XP
+  and whether it was a first clear are not known. A run that another Start replaced did not count: when the mission had
+  its mark before, she goes home without a result. The result is given once. Another Play, another character, a Start and a join drop it. A game restart
+  or a Lua reload loses it.
+- **The notice of a done** ("Mission 3 done at Dusk: 800 class XP.", for a member "done with the host") shows when she
+  does not go home, or while story.adam cannot show the results page (`M.adam.shows_results()` is not true). The notice
+  that she goes back to SBO Xion always shows.
 
 Not built: a public list of runs open to join. It waits for MotherSphere's yes on the party rows (board #212). Only the
 host plus one guest share enemies and story in a Coop session. Nothing of this is tested in the game yet.
@@ -292,6 +302,8 @@ host plus one guest share enemies and story in a Coop session. Nothing of this i
 | `M.escalation.resumable()` | Whether that run's mission save is on this PC at the server's step. nil until the native part has looked for it: Resume then asks her to try again in a moment |
 | `M.escalation.invite()` | The invite of her Coop session's host, `{run, mission, tier, host}`, or nil |
 | `M.escalation.member()` | The host's run she plays, or nil |
+| `M.escalation.result()` | The result of the mission she goes home from, until it was seen, else nil: `run`, `mission`, `tier` (the run's), `verdict` (`ok` or `dup`), `first`, `xp`, `opened` (the numbers of the missions newly open), `raised` (her new tier or nil), `members` (`{steamid, first, xp}` each, those her done credited), `host` (a member's only), `told` (true: the notice of the done was said, so nothing says it again), `character`, `home` (true once she stands in SBO Xion). With `dup` `first` and `xp` are nil: not known. A first clear can pay 0 XP (the server's day limit), so only `first` tells one |
+| `M.escalation.result_seen(run)` | That result was shown: `result()` gives it no more |
 | `M.escalation.giveup(done)`, `M.escalation.join(done)` | Asked of the SBO server: true, or false and why (`wait`, `no_run`, `no_invite`, `online`) |
 | `M.escalation.tick()` | The runtime's 250 ms tick |
 | `M.escalation_page` | The page |

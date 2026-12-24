@@ -36,6 +36,13 @@
 -- with the run then. She waits no longer once his session ended. Until she is home her own run waits as it does while
 -- she plays the host's: the mission in play is not her run's. She is home once the missions= place of the mission reads
 -- no longer done.
+-- The result of the mission she goes home from is kept as plain data for the results page (result()): what the done
+-- answer or, for a member, the record said. What the end opened shows against the last record read before it. It is
+-- dropped once seen, at another Play, for another character, at a Start and at a join. The notice of the done is said
+-- only when no page will show it: she does not go home, or shows() is not true.
+-- A done may count and its answer get lost. The next record then has no open run and the mark, and it can come before
+-- the done is sent again: she goes home by that record, with a result whose XP is not known (dup). A mark that the
+-- mission had before the run proves nothing once the run was replaced: she goes home without a result.
 -- A 404 not_found (an SBO server without these routes) marks the record absent for this Lua load: no tier in Online.
 local Missions=require('story.escalation.missions')
 local Online={EVERY=2,REFRESH=60,POST=30,TOP=6,CALM=10,WAIT_TOP=300,WORD='missionhome'}
@@ -87,7 +94,7 @@ end
 -- members={SteamID}} on its host, {host=false, id=the host's SteamID} on a member, nil outside one). The way home, each
 -- optional: home() online.entry's entry_home ({go(still, on), plays()}) or nil, quiet() true or false and what holds
 -- her, send(run) a WORD line to the session's members, heard() the WORD lines since the last call ({from=, text=}
--- each).
+-- each). shows(), optional: true while the results page can show.
 function Online.new(o)
     local self={}
     local state,of,at=nil,nil,nil -- The server's last Missions, its character, the clock of its read.
@@ -101,7 +108,10 @@ function Online.new(o)
     -- Her way home while it is not over: {run, mission, host (a member's), plays, wait, calm, told, asked, loaded (SB
     -- loads her hub), sent (the host's word went), twice}.
     local home=nil
-    local ended=nil -- The run whose done found no open run: {run, mission, tier, plays}.
+    -- The run whose done may have counted unheard, as homeward() takes it, with plays. no_run: the server said so.
+    local ended=nil
+    local before={} -- By run: the last record read while it was open.
+    local kept=nil -- result()'s, with the count of Plays she played the mission at.
     local host_home={} -- run..SteamID of the host whose game said that he went home from it.
     local said={}
     local function once(m) if not said[m] then said[m]=true o.log(m) end end
@@ -129,7 +139,11 @@ function Online.new(o)
     end
     local function take(c,v)
         local s=Online.take(v)
-        if s and c==of then state,at=s,o.clock() end
+        if s and c==of then
+            state,at=s,o.clock()
+            if s.run then before[s.run.run]=s end
+            if s.joined and s.joined.open then before[s.joined.run]=s end
+        end
         for _,m in pairs(s and v.marks or {}) do
             if type(m)=='string' and #m~=Missions.COUNT then
                 once('the SBO server\'s mission record has '..#m..' missions, this mod has '..Missions.COUNT
@@ -143,15 +157,26 @@ function Online.new(o)
         local h=o.home and o.home()
         return h and h.plays()
     end
-    -- Her way home from the mission in play starts to wait: r {run, mission}, at which count of Plays she played it,
-    -- host the host's SteamID for a member. Nothing when another Play took her out of it already.
-    local function homeward(r,count,host)
-        if not count or plays()~=count then return end
+    -- Her way home from the mission in play starts to wait: r is its result ({run, mission, tier, verdict, first, xp,
+    -- members, host the host's SteamID for a member}), count the count of Plays she played it at. True once she goes.
+    -- Nothing when another Play took her out of it already.
+    local function homeward(r,count)
+        if not count or plays()~=count then return false end
+        local host,old=r.host,before[r.run]
         home={run=r.run,mission=r.mission,host=host,plays=count,wait=Online.CALM}
+        kept=r
+        r.character,r.plays,r.home,r.opened=of,count,false,{}
+        for i=1,old and Missions.COUNT or 0 do
+            if state.open[i] and not old.open[i] then r.opened[#r.opened+1]=i end
+        end
+        r.raised=old and state.tier>old.tier and state.tier or nil
         fresh=nil -- Her own run may be of this mission: this one's end is not its end.
         o.log(('run %s: mission %d is marked done: she goes home%s'):format(r.run,r.mission,
             host and ' after the host '..host or ''))
+        return true
     end
+    -- Whether the results page says the end of the mission she goes home from: no notice of it then.
+    local function shown(going) return going and o.shows~=nil and o.shows()==true end
     local function refresh(c)
         return call('GET','/v1/me/missions?character='..c,nil,function(status,v)
             at=o.clock()
@@ -160,9 +185,11 @@ function Online.new(o)
                 return
             end
             local e=ended
+            if not e or c~=of or state.run and state.run.run==e.run then return end -- Open still: the done goes again.
             ended=nil
-            if e and c==of and (state.marks[e.tier] or ''):sub(e.mission,e.mission)=='1' then
-                homeward(e,e.plays)
+            local function marked(s) return (s.marks[e.tier] or ''):sub(e.mission,e.mission)=='1' end
+            if marked(state) and homeward(e,e.plays) and marked(before[e.run]) and (e.no_run or state.run) then
+                kept=nil
             end
         end)
     end
@@ -203,7 +230,10 @@ function Online.new(o)
             -- read it brought the ended mission back: once more, now from SBO Xion, where SB saves nothing.
             local reads=quiet and o.missions()
             if not reads then return end
-            if reads:sub(home.mission,home.mission)~='2' or home.twice then return homed('she is home') end
+            if reads:sub(home.mission,home.mission)~='2' or home.twice then
+                if kept then kept.home=true end
+                return homed('she is home')
+            end
             o.log(('run %s: her way home: SB loaded the ended mission again: once more'):format(home.run))
             home.twice,home.loaded,home.asked,home.calm=true,nil,nil,nil
             return
@@ -267,6 +297,8 @@ function Online.new(o)
         end
         local body,count={character=c,run=r.run,with=members()},plays()
         return call('POST','/v1/me/missions/done',body,function(status,v)
+            local unheard={run=r.run,mission=r.mission,tier=r.tier,verdict='dup',members={},plays=count}
+            ended=nil
             if status==200 and type(v)=='table' then
                 take(c,v)
                 fresh,over=nil,r.run
@@ -277,22 +309,35 @@ function Online.new(o)
                 if not (t and t>=1 and t<=Online.TOP) then t=r.tier end
                 o.log(('run %s: mission %d done at tier %d (%s), %d class XP'):format(r.run,r.mission,t,
                     tostring(v.verdict),xp))
-                if v.verdict=='ok' then
+                local ok,credited=v.verdict=='ok',{}
+                for _,m in ipairs(type(v.members)=='table' and v.members or {}) do
+                    if type(m)=='table' and type(m.steamid)=='string' then
+                        credited[#credited+1]={steamid=m.steamid,first=m.first==true,xp=int(m.xp) or 0}
+                    end
+                end
+                local result={run=r.run,mission=r.mission,tier=t,verdict='dup',members=credited}
+                -- Any other verdict (dup) says that an earlier post counted: its first and its XP are not known here.
+                if ok then result.verdict,result.first,result.xp='ok',v.first==true,xp end
+                local going=state and state.marks[t]:sub(r.mission,r.mission)=='1' and homeward(result,count)
+                if ok and not shown(going) then
+                    result.told=true
                     o.tell(function(w) return w.adam.page.server.done:format(r.mission,w.difficulty[t],xp) end)
                 end
                 if type(v.members)=='table' and #v.members>0 then
                     o.log(('run %s: %d members credited'):format(r.run,#v.members))
                 end
-                if state and state.marks[t]:sub(r.mission,r.mission)=='1' then homeward(r,count) end
             elseif Online.again(status,v) then
                 due=o.clock()+Online.POST
+                if word(v)~='too_soon' then ended=unheard end
                 once('run '..r.run..': done waits for the SBO server ('..(word(v) or status)..'): sent again every '
                     ..Online.POST..' s')
             else
                 -- Refused for good (no run open any more, a bad call, a ban): read again, no retry.
                 fresh,at,over=nil,nil,r.run
                 -- No open run: an earlier done of this one may have counted with its answer lost. The record says it.
-                if word(v)=='no_run' then ended={run=r.run,mission=r.mission,tier=r.tier,plays=count} end
+                if word(v)=='no_run' then
+                    ended,unheard.no_run=unheard,true
+                end
                 refused(status,v,'done '..r.run)
             end
         end)==true
@@ -361,12 +406,16 @@ function Online.new(o)
         member=nil
         o.log(('run %s: joined run ended, %s'):format(j.run,
             j.credited and 'credited '..j.xp..' class XP' or 'no credit'))
+        local old=before[j.run]
+        local result={run=j.run,mission=j.mission,tier=j.tier,verdict='ok',
+            first=old and (old.marks[j.tier] or ''):sub(j.mission,j.mission)~='1',xp=j.xp,members={},host=m.host}
+        if shown(j.credited and m.seen and homeward(result,m.plays)) then return end
+        result.told=true
         o.tell(function(w)
             local p=w.adam.page.mid
             if j.credited then return p.credited:format(j.mission,w.difficulty[j.tier],j.xp) end
             return p.ended:format(j.mission)
         end)
-        if j.credited and m.seen then homeward(j,m.plays,m.host) end
     end
     -- The invite of the session's host, said once.
     local function invite_said()
@@ -383,7 +432,9 @@ function Online.new(o)
         last=t
         local c=character()
         if not c then return end
-        if c~=of then of,state,at,fresh,member,home,ended=c,nil,nil,nil,nil,nil,nil end
+        if c~=of then
+            of,state,at,fresh,member,home,ended,before=c,nil,nil,nil,nil,nil,nil,{}
+        end
         hear()
         arm(c)
         member_end()
@@ -442,12 +493,23 @@ function Online.new(o)
     end
     -- The host's run she plays ({run, mission, tier, host}), nil while none.
     function self.member() return member end
+    -- The result of the mission she goes home from or came home from, until it was seen: {run, mission, tier (the run's),
+    -- verdict, first, xp, opened (the missions newly open), raised (her new tier or nil), members ({steamid, first, xp}
+    -- each, the host's), host (a member's), told (true: the notice of the done was said), character, home}. verdict dup: first and xp are nil, not known. A member's
+    -- first is nil when no record was read before the end.
+    function self.result()
+        if kept and (kept.plays~=plays() or kept.character~=character()) then kept=nil end
+        return kept
+    end
+    -- The result of that run was shown: it is not given again.
+    function self.result_seen(run) if kept and kept.run==run then kept=nil end end
     -- Give up her open run: true once asked, or false and why. done(ok) after the answer.
     function self.giveup(done_)
         local r,c=self.run(),of
         if not r then return false,'no_run' end
         local ok=call('POST','/v1/me/missions/giveup',{character=c,run=r.run},function(status,v)
             if status==200 and take(c,v) then
+                ended=nil
                 o.log('run '..r.run..': given up')
                 o.tell(function(w) return w.adam.page.mid.given_up:format(r.mission) end)
                 if done_ then done_(true) end
@@ -466,7 +528,7 @@ function Online.new(o)
         if not i then return false,'no_invite' end
         local ok=call('POST','/v1/me/missions/join',{character=c,run=i.run},function(status,v)
             if status==200 and take(c,v) then
-                member=i
+                member,kept,ended=i,nil,nil
                 i.plays=plays()
                 homed('she joined a mission of the host')
                 if armed and o.keep_off then o.keep_off(); armed=nil end
@@ -508,7 +570,11 @@ function Online.new(o)
             local run=status==201 and type(v)=='table' and type(v.run)=='string' and v.run:match('^[0-9a-f]+$')
             if run then
                 -- over: the last mission may still be in play, the same one among them, until the start loads.
-                if state and c==of then state.run,fresh,over,at={run=run,mission=i,tier=t},nil,run,nil end
+                kept,ended=nil,nil
+                if state and c==of then
+                    state.run,fresh,over,at={run=run,mission=i,tier=t},nil,run,nil
+                    before[run]=state
+                end
                 homed('she started another mission')
                 o.log(('run %s: mission %d started at tier %d'):format(run,i,t))
                 return done_(run)

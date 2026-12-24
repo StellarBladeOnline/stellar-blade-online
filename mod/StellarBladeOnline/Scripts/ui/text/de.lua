@@ -1229,6 +1229,10 @@ return {
             'Zurück ins Ödland, zum letzten Teil, das EVE noch braucht.',
             'Das Ende von EVEs Erinnerungen. Es kann auf drei Arten ausgehen.',
         }},
+    -- Adam's results page (story/adam/ui/results/): en.lua's comment says what each text is.
+    results={title='Erinnerung abgeschlossen',played='Gespielt als',opened='Neue Erinnerung offen',
+        opened_many='Neue Erinnerungen offen: %d',raised='Neue Stufe offen',first='Erstabschluss',again='Wiederholung',
+        no_xp='Keine Klassen-EP',no_xp_limit='EP-Limit erreicht',no_xp_again='EP nur beim ersten Mal',next='Weiter'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: Missionen',talk='Mit Adam sprechen',none='Missionen sind noch nicht verfügbar',

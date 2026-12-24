@@ -1230,6 +1230,10 @@ return {
             'Ritorno alla Terra desolata, per l\'ultimo pezzo che serve a EVE.',
             'La fine dei ricordi di EVE. Può concludersi in tre modi.',
         }},
+    -- Adam's results page (story/adam/ui/results/): en.lua's comment says what each text is.
+    results={title='Ricordo completato',played='Classe giocata',opened='Nuovo ricordo disponibile',
+        opened_many='Nuovi ricordi disponibili: %d',raised='Nuovo livello disponibile',first='Prima vittoria',again='Ripetizione',
+        no_xp='Nessuna ESP di classe',no_xp_limit='Limite di ESP raggiunto',no_xp_again='ESP solo la prima volta',next='Continua'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: missioni',talk='Parla con Adam',none='Missioni non ancora disponibili',

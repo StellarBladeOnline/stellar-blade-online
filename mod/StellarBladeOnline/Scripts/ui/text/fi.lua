@@ -1206,6 +1206,10 @@ return {
             'Takaisin joutomaalle hakemaan viimeistä osaa, jonka EVE tarvitsee.',
             'EVEn muistojen loppu. Tarina voi päättyä kolmella tavalla.',
         }},
+    -- Adam's results page (story/adam/ui/results/): en.lua's comment says what each text is.
+    results={title='Muisto suoritettu',played='Pelattu luokka',opened='Uusi muisto avattu',
+        opened_many='Uusia muistoja avattu: %d',raised='Uusi taso avattu',first='Ensimmäinen läpäisy',again='Uusinta',
+        no_xp='Ei luokan kokemusta',no_xp_limit='Kokemusraja täynnä',no_xp_again='Kokemusta vain 1. kerralla',next='Jatka'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: tehtävät',talk='Puhu Adamin kanssa',none='Tehtävät eivät ole vielä saatavilla',

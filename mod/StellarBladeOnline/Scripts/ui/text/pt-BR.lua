@@ -1218,6 +1218,10 @@ return {
             'De volta ao Ermo, em busca da última peça de que a EVE precisa.',
             'O fim das memórias da EVE. Pode terminar de três formas.',
         }},
+    -- Adam's results page (story/adam/ui/results/): en.lua's comment says what each text is.
+    results={title='Memória concluída',played='Jogou como',opened='Nova memória aberta',
+        opened_many='Novas memórias abertas: %d',raised='Novo nível aberto',first='Primeira conclusão',again='Repetição',
+        no_xp='Sem XP de classe',no_xp_limit='Limite de XP atingido',no_xp_again='XP só na primeira vez',next='Continuar'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: missões',talk='Falar com o Adam',none='As missões ainda não estão disponíveis',

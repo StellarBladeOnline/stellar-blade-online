@@ -1113,6 +1113,10 @@ return {
             'กลับไปยังแดนร้าง เพื่อชิ้นส่วนสุดท้ายที่ EVE ต้องการ',
             'จุดสิ้นสุดของความทรงจำของ EVE ซึ่งจบลงได้สามแบบ',
         }},
+    -- Adam's results page (story/adam/ui/results/): en.lua's comment says what each text is.
+    results={title='ความทรงจำสำเร็จ',played='เล่นเป็น',opened='ความทรงจำใหม่เปิดแล้ว',
+        opened_many='ความทรงจำใหม่เปิดแล้ว: %d',raised='ระดับใหม่เปิดแล้ว',first='ผ่านครั้งแรก',again='เล่นซ้ำ',
+        no_xp='ไม่ได้รับ XP ของคลาส',no_xp_limit='ถึงขีดจำกัด XP แล้ว',no_xp_again='ได้ XP เฉพาะครั้งแรก',next='ดำเนินการต่อ'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: ภารกิจ',talk='คุยกับ Adam',none='ภารกิจยังไม่เปิดให้เล่น',

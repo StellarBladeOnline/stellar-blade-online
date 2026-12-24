@@ -1190,6 +1190,10 @@ return {
             'Tilbake til Ødemarka for å finne den siste biten EVE trenger.',
             'Slutten på EVEs minner. Det kan ende på tre måter.',
         }},
+    -- Adam's results page (story/adam/ui/results/): en.lua's comment says what each text is.
+    results={title='Minne fullført',played='Spilt som',opened='Nytt minne åpent',
+        opened_many='Nye minner åpne: %d',raised='Nytt nivå åpent',first='Første fullføring',again='Gjentakelse',
+        no_xp='Ingen klasse-XP',no_xp_limit='XP-grensen er nådd',no_xp_again='XP bare første gang',next='Fortsett'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: oppdrag',talk='Snakk med Adam',none='Oppdrag er ikke tilgjengelige ennå',

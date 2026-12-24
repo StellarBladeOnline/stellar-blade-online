@@ -929,6 +929,46 @@
     "size": 22348,
     "version": "2026.12.22"
   },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/results/emblems/descender.png": {
+    "sha256": "2261f3ddd32556817cb116795183931da83c4de351c2178dba4636b08ed0a22c",
+    "size": 6768,
+    "version": "2026.12.24"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/results/emblems/exoguard.png": {
+    "sha256": "2e6f4d027dfb1e7a4b216198384793a96032f313ae86ebb529849fbd5175f6ed",
+    "size": 9571,
+    "version": "2026.12.24"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/results/emblems/lancer.png": {
+    "sha256": "a62f3c24261ec8c09f2cd4a93571eea6cdb98e82864f7f8e2e6df97e0b3ebab7",
+    "size": 6799,
+    "version": "2026.12.24"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/results/emblems/mechanist.png": {
+    "sha256": "6e2cd51732a5de712dd56fc453cad1c0ed87f7c63731972c3ec169959fcb70f8",
+    "size": 8369,
+    "version": "2026.12.24"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/results/emblems/overseer.png": {
+    "sha256": "66bd0d0512808636cd42065961a9fd0b055acb54dfc44f5e7689f43d23e5e55a",
+    "size": 10245,
+    "version": "2026.12.24"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/results/emblems/splicer.png": {
+    "sha256": "662c7922317e6292e338cdc35dcfa95c4106d8659bd48d4fcfae86abb49e8fe6",
+    "size": 5433,
+    "version": "2026.12.24"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/results/emblems/tachyon.png": {
+    "sha256": "b62eeada212c798a56c99699a7f96a4990fb3cbd571177ac355887f1404e067a",
+    "size": 6154,
+    "version": "2026.12.24"
+  },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/story/adam/ui/results/emblems/vitalist.png": {
+    "sha256": "3f676e6b3e3b165d104516b32765fdb9ec2733468c6c63654b0ec873ee8f5eb3",
+    "size": 6715,
+    "version": "2026.12.24"
+  },
   "sbo/SB/Content/Movies/SBO_Title.bk2": {
     "sha256": "dc4226d23d13d5717f5475cc9e752a5a71bdcc8058da7a04c54ef31503802d34",
     "size": 17835572,

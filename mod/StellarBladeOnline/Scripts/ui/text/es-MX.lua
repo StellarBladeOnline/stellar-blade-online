@@ -1224,6 +1224,10 @@ return {
             'De vuelta al Páramo, por la última pieza que EVE necesita.',
             'El fin de los recuerdos de EVE. Puede terminar de tres maneras.',
         }},
+    -- Adam's results page (story/adam/ui/results/): en.lua's comment says what each text is.
+    results={title='Recuerdo completado',played='Jugaste como',opened='Nuevo recuerdo disponible',
+        opened_many='Nuevos recuerdos disponibles: %d',raised='Nuevo nivel disponible',first='Primera victoria',again='Repetición',
+        no_xp='Sin EXP de clase',no_xp_limit='Límite de EXP alcanzado',no_xp_again='EXP solo la primera vez',next='Continuar'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: misiones',talk='Hablar con Adam',none='Misiones aún no disponibles',

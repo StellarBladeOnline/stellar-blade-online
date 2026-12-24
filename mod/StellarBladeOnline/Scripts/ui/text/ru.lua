@@ -1189,6 +1189,10 @@ return {
             'Снова в Пустошь, за последней деталью, которая нужна EVE.',
             'Конец воспоминаний EVE. Возможны три финала.',
         }},
+    -- Adam's results page (story/adam/ui/results/): en.lua's comment says what each text is.
+    results={title='Воспоминание пройдено',played='Ваш класс',opened='Открыто новое воспоминание',
+        opened_many='Открыто новых воспоминаний: %d',raised='Открыт новый уровень',first='Первое прохождение',again='Повтор',
+        no_xp='Без опыта класса',no_xp_limit='Лимит опыта набран',no_xp_again='Только за первый раз',next='Продолжить'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: задания',talk='Поговорить с Adam',none='Задания пока недоступны',
