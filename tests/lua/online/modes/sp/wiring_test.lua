@@ -184,6 +184,8 @@ M.online=function() return true end
 local n,nw=M.sp_raid.points()
 assert(n==nil and tostring(nw):find('not in Online',1,true),tostring(nw))
 local paid,pw=M.sp_world.pay('wt-1',5)
+local _,lw=M.sp_world.lines()
+assert(lw~=require('online.modes.sp.economy.online').NOT_HERE,'fight.tiers reads the world lines in Online too')
 assert(paid==nil and tostring(pw):find('not in Online',1,true),tostring(pw))
 M.online=was_online
 n,nw=M.sp_raid.points()

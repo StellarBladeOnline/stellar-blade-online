@@ -88,7 +88,7 @@ local online_economy=Online.new({
     clock=os.clock,
 })
 -- Every reader of the economy goes through this: Online's in Online, the local one otherwise. A call Online has no
--- answer for (the raids, the world tiers, the local wallet: DESIGN 5.10) answers nil and why.
+-- answer for (the raids, the pay of world tiers, the local wallet: DESIGN 5.10) answers nil and why.
 local economy={}
 for _,k in ipairs({'ids','tick','pay','busy','world_pay','points','raid_pay','raid_spend','ledger_keys','raid_result',
     'seeds','catalogue','tiers','world','raids','installed','list','shelf','won','shop','buy','check','run_id','request',
