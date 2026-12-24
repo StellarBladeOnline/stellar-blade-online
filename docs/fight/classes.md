@@ -353,7 +353,8 @@ max HP that a boss loses counts as a kill, once in 10 s. With the tenth step of 
 too. The mastery gives 80 Burst with it. The buttons of all four skills then show SB's own countdown for 3 s at most.
 
 Executioner marks an enemy that EVE hits while it has less than 30 % of its max HP. For 0.5 s such an enemy takes 20 %
-more damage, 40 % with all steps. Each hit starts that time anew. The hit that puts the mark on does not deal more yet.
+more damage, 40 % with all steps. Each hit starts that time anew. The hit that puts the mark on deals more too: the
+game marks the enemy before it works out the damage.
 
 - The mark lets other players' hits deal more too. It works only in the game that runs the enemy.
 - An enemy that SB holds at 90 % less damage or more gets none, as a boss before its phase changes.

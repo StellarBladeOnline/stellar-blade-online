@@ -194,7 +194,8 @@
 // - The holder Executioner stands on EVE. Each enemy that she hits gets ExecutionerMark.
 // - ExecutionerMark is the scanner's mark for 0.5 s, without its weak point. The game puts it on an enemy only while
 //   its HP is under a share of its max: ActorStat1 HP (1), ActorStatCheck1 UnderRate (2) and the share in percent, read
-//   by 0x141bd0810. The hit that puts it on does not deal more yet, the next ones do.
+//   by 0x141bd0810. The hit that puts it on deals more already: 0x141bff4e0 calls 0x141baf7a0, which starts the mark,
+//   before 0x141c00f80 works out the damage.
 // - It stays off an enemy with one of the shipped rows that hold it at 90 % less damage or more. A mark would let such
 //   an enemy die before its phase changes.
 // - Its flag is DareMark's. Both are Change rows, so a later mark ends an earlier one (0x141ba7560): with an Exoguard
