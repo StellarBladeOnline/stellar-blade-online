@@ -185,6 +185,21 @@ g.steps.heal_pulse[6]=10; u.ready(); burst('heal_pulse','9101001 9101320')
 g.steps=nil; u.ready(); burst('purge',''); button('purge','400 10 0/1 held'); assert(g.back==nil)
 g.steps={purge={10,0,1,0,0,1}}; u.ready(); burst('purge','9101325'); assert(g.back=='20 ' and u.cooling()==8,g.back)
 g.steps.purge[6]=10; g.back=nil; u.ready(); burst('purge','9101325'); assert(g.back=='200 ',g.back)
+-- Cataclysm: its row with every third Shockwave once the mastery is whole. ready and another save count from 1 again
+local function blasts(want)
+    local out={}
+    for _=1,#want:gsub('[^ ]','')+1 do
+        local from=#applied
+        assert(u.burst('shockwave')==true)
+        out[#out+1]=#applied-from
+        assert(applied[from+1]==9101044 and (applied[from+2]==nil or applied[from+2]==9101443))
+    end
+    assert(table.concat(out,' ')==want,table.concat(out,' '))
+end
+g.id,g.steps.shockwave='descender',{0,0,0,0,0,9}; u.ready(); blasts('1 1 1 1 1 1')
+g.steps.shockwave[6]=10; u.ready(); blasts('1 1 2 1 1 2 1 1')
+u.ready(); blasts('1 1 2 1 1'); local save=g.key; g.key='other'; blasts('1 1 2'); g.key=save
+g.id='vitalist'; u.ready()
 g.back,g.guid=nil,nil; u.ready(); assert(u.burst('purge')==false and g.back==nil); g.guid=228
 local Nodes,from=require('fight.classes.progress.skill_nodes'),nil
 Nodes.purge.cost=300; u.ready(); burst('purge','9101325'); assert(g.back=='150 ',g.back); Nodes.purge.cost=400

@@ -92,7 +92,7 @@ return {
         numbers={hit={4.5,'ShockwaveHit.CalculationValue',factor=-1},reach={6,'ShockFilter.FarDistance',factor=100},
             again={0,'ShockAgainHit.CalculationValue',factor=-1}},
         nodes={{to={cooldown=6}},{to={hit=6}},{to={reach=9}},{to={again=6},also=9101219},{last={charges=2}},
-            {sold=9}}},
+            {last={third=9101443}}}},
     ricochet={cost=500,cooldown=18,more='hit',active='time',
         numbers={time={10,'Ricochet.LifeTime'},hit={0.35,'RicochetHit.CalculationValue',factor=-1},
             size={6,'RicochetFilter.FarDistance',factor=100},heal={0,'RicochetHeal.CalculationValue'}},

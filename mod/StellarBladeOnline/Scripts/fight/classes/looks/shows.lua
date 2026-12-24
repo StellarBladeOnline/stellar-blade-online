@@ -15,6 +15,7 @@
 --   that array moves nothing (FUN_141b713e0), so a list is written in its place and filled with None. Its length stays.
 -- * EffectTable: ActiveShowPath is an FString (+0x250). It takes a Lua string: an FName there writes over memory and
 --   crashes the game. bKeepPlayedShowWhenDeactive (+0x24a) lets the glow end by itself when the effect is over first.
+--   StartDelayTime is a float (+0x1a0): an effect waits as long before it does or shows anything (FUN_141bc5780).
 -- The rows keep a show of the game until ours are made, when one cannot be made and after stop.
 local U=require('core.unreal')
 local Live=require('fight.classes.rows.live')
@@ -67,7 +68,8 @@ local function names(row,field,list)
     end
 end
 -- How each field of a row is written.
-local WRITE={ShowPath=Live.name,NextStepAlias=Live.name,Duration=Live.number,SelfMoveAliasArray=names,
+local WRITE={ShowPath=Live.name,NextStepAlias=Live.name,Duration=Live.number,StartDelayTime=Live.number,
+    SelfMoveAliasArray=names,
     ActiveShowPath=text,bKeepPlayedShowWhenDeactive=flag}
 local make={}
 function make.move(show,p)

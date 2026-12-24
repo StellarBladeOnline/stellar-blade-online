@@ -152,16 +152,25 @@
 // - PlateBoss takes 1 balance from a boss, as SlamBalance takes it. It does not start on a boss that SlamBalance runs
 //   on, which is for 10 s after Guard Slam hit it. 0 before node 2 has a step, whole only with the tenth.
 //
+// Shockwave's rows. ShockwaveCast is its cast.
+// - ShockStun and ShockStunElite are Shield Breaker's stuns with times of their own. No boss is stunned.
+// - BossSway takes 1 balance from a boss, as SlamBalance takes it, once in 5 s. It is what any stun of a Descender does
+//   to a boss. Its bAggroToConstructorActor (+0x401) is 0, so it does not turn the boss away from a Challenge.
+// - Cataclysm is a second blast on the same enemies. Lua asks it with every third Shockwave once the mastery is whole
+//   (fight/classes/tools/use.lua). Its hit is ShockwaveHit again. CataclysmSway takes 2 balance from everyone it hits.
+// Both sways are Unique: a boss loses 1 in 5 s and an enemy 2 in 10 s, 5 in 10 s at most. That is from one player.
+// Nothing counts over two games, so two players can take more than 6 together.
+//
 // The looks. fight/classes/looks/shows.lua writes the show of a move into ShowPath (+0x160) of a cast and the show of a
 // glow into ActiveShowPath (+0x250) of an effect (fight/classes/looks/list.lua). Here such a field has the show of the
 // game that stands there until ours is made. rows/list.lua does not check it.
 //
 // Every template is a shipped row of build 26123051 or a row added earlier in this batch. What a shipped template
 // holds for its own job is written over: flags, shows, delays, end conditions, end chains, its potion upgrade. The
-// mending field's rows keep the healing grenade's flag and shows. The BreakerStun and PlateStun rows keep what HitStun
-// dispels. The comment behind each patch names its field. No row writes bEnableSave (+0x3f1, 0 in every template), so
-// none goes into a save. A stat a row changes for a time comes back at its end (bStatRestore +0x192).
-// IDs 9101001 to 9101299 and 9101901 to 9101949 are free in both tables, 9101300 to 9101399 in EffectTable, 9102001 to
+// mending field's rows keep the healing grenade's flag and shows. The BreakerStun, PlateStun and ShockStun rows keep
+// what HitStun dispels. The comment behind each patch names its field. No row writes bEnableSave (+0x3f1, 0 in every
+// template), so none goes into a save. A stat a row changes for a time comes back at its end (bStatRestore +0x192).
+// IDs 9101001 to 9101299 and 9101901 to 9101949 are free in both tables, 9101300 to 9101499 in EffectTable, 9102001 to
 // 9102299 in the Burst skills' three, 9102301 in CharacterTable, 9102401 in ProjectileTable. An SB update that takes
 // one refuses the batch (Why::id).
 //
@@ -346,7 +355,9 @@ constexpr Patch kClassesPatches[] = {
     // SBOClass_Shockwave
     {0x19c, Kind::f32, 0.1f, nullptr},                        // LifeTime
     {0x1b8, Kind::name, 0, "SBOClass_ShockFilter"},           // ActiveTargetFilterAlias
-    {0x1c0, Kind::names, 0, "SBOClass_ShockwaveHit|HitStun"}, // ActiveTargetEffectAliasArray
+    {0x1c0, Kind::names, 0,
+     "SBOClass_ShockwaveHit|SBOClass_ShockStun|SBOClass_ShockStunElite|"
+     "SBOClass_BossSway"}, // ActiveTargetEffectAliasArray
     // SBOClass_ShockwaveHit
     {0x174, Kind::f32, -4.5f, nullptr}, // CalculationValue
     // SBOClass_Scan
@@ -874,6 +885,25 @@ constexpr Patch kClassesPatches[] = {
     {0x090, Kind::names, 0, "SBOClass_SlamBalance"}, // ConditionActive_CheckNoneEffectAliasArray
     {0x0e0, Kind::names, 0, "Boss"},                 // ConditionActive_CheckCharacterRankArray
     {0x19c, Kind::f32, 0.1f, nullptr},               // LifeTime
+    // Shockwave's rows.
+    // SBOClass_BossSway
+    {0x0e0, Kind::names, 0, "Boss"},    // ConditionActive_CheckCharacterRankArray
+    {0x174, Kind::f32, -1.0f, nullptr}, // CalculationValue
+    {0x193, Kind::u8, 2, nullptr},      // Overlap
+    {0x19c, Kind::f32, 5.0f, nullptr},  // LifeTime
+    {0x401, Kind::u8, 0, nullptr},      // bAggroToConstructorActor
+    // SBOClass_ShockStun
+    {0x19c, Kind::f32, 1.5f, nullptr}, // LifeTime
+    // SBOClass_ShockStunElite
+    {0x19c, Kind::f32, 0.75f, nullptr}, // LifeTime
+    // SBOClass_CataclysmSway
+    {0x174, Kind::f32, -2.0f, nullptr}, // CalculationValue
+    {0x193, Kind::u8, 2, nullptr},      // Overlap
+    {0x401, Kind::u8, 0, nullptr},      // bAggroToConstructorActor
+    // SBOClass_Cataclysm
+    {0x1c0, Kind::names, 0, "SBOClass_ShockwaveHit|SBOClass_CataclysmSway"}, // ActiveTargetEffectAliasArray
+    // SBOClass_ShockwaveCast
+    {0x160, Kind::name, 0, "CH_P_EVE_01/Skill/P_Eve_Sword_Beta_ChargeSlash1"}, // ShowPath
 };
 constexpr Row kClassesRecipe[] = {
     {Table::filter, "SBOClass_Area600", "Item_P_GrenadeArea_Target", 9101901u, 0, 1},
@@ -1049,6 +1079,12 @@ constexpr Row kClassesRecipe[] = {
     {Table::effect, "SBOClass_PlateStun", "SBOClass_BreakerStun", 9101394u, 389, 1},
     {Table::effect, "SBOClass_PlateStunElite", "SBOClass_BreakerStunElite", 9101395u, 390, 1},
     {Table::effect, "SBOClass_PlateBoss", "SBOClass_SlamBalance", 9101396u, 391, 3},
+    {Table::effect, "SBOClass_BossSway", "SBOClass_SlamBalance", 9101318u, 394, 5},
+    {Table::effect, "SBOClass_ShockStun", "SBOClass_BreakerStun", 9101440u, 399, 1},
+    {Table::effect, "SBOClass_ShockStunElite", "SBOClass_BreakerStunElite", 9101441u, 400, 1},
+    {Table::effect, "SBOClass_CataclysmSway", "SBOClass_SlamBalance", 9101442u, 401, 3},
+    {Table::effect, "SBOClass_Cataclysm", "SBOClass_Shockwave", 9101443u, 404, 1},
+    {Table::step, "SBOClass_ShockwaveCast", "SBOClass_BurstCast", 9102150u, 405, 1},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

@@ -5,7 +5,7 @@
 -- its cooldown. A refusal asks nothing of the game and starts no cooldown. Its reason is a why_ word of ui/text/'s
 -- classes table, or a sentence shown as it is.
 -- The steps bought change the skill (progress/steps.lua). Then more rows may follow the first at once. They start no
--- cooldown and nothing more.
+-- cooldown and nothing more. A skill may have a row that comes with every third start alone.
 -- Two ways start a skill: the wheel (use) with its long cooldown, and a Burst button (burst) with the cooldown and the
 -- charges of the steps. The game has taken the Burst by then. Both share one clock a skill, which holds the button
 -- whoever started it: a new stance of EVE, as a guard starts one, can make the game forget the button's cooldown.
@@ -27,10 +27,11 @@ function Use.new(o)
     local self={}
     local fixed=nil -- sbo class band's, or nil.
     local save=nil -- The last save seen: another one starts with its tools ready.
+    local thirds={} -- By skill with a row for every third start: the starts so far, 1 to 3.
     local function now()
         local id,why,key=o.state()
         if key and key~=save then
-            if save then o.cooldown.reset() end
+            if save then o.cooldown.reset() thirds={} end
             save=key
         end
         return id,why
@@ -51,6 +52,7 @@ function Use.new(o)
     function self.ready()
         if o.linked() then return false end
         o.cooldown.reset()
+        thirds={}
         return true
     end
     -- Each 250 ms pass.
@@ -99,6 +101,10 @@ function Use.new(o)
         if row and not ask(t.id,pc,guid,seen and locked and lock or row,band) then return false end
         o.cooldown.start(t.id,seconds,type(active)=='table' and active[band] or active,t.renew)
         for _,a in ipairs(t.also) do ask(t.id,pc,guid,a.row,band) end
+        if t.third then
+            thirds[t.id]=(thirds[t.id] or 0)%3+1
+            if thirds[t.id]==3 then ask(t.id,pc,guid,t.third,band) end
+        end
         if o.started then o.started(t.id) end
         return true
     end

@@ -91,7 +91,8 @@ L.ROWS={
         {'ActiveTargetEffectAliasArray','N','SBOClass_RicochetHit'},{'ActiveShowPath','s',''}}),
     effect('RicochetHit',9101043,{}),
     effect('Shockwave',9101044,{{'LifeTime','f',0.1},{'ActiveTargetFilterAlias','n','SBOClass_ShockFilter'},
-        {'ActiveTargetEffectAliasArray','N','SBOClass_ShockwaveHit|HitStun'}}),
+        {'ActiveTargetEffectAliasArray','N',
+            'SBOClass_ShockwaveHit|SBOClass_ShockStun|SBOClass_ShockStunElite|SBOClass_BossSway'}}),
     effect('ShockwaveHit',9101045,{}),
     effect('Scan',9101051,{{'ActiveTargetFilterAlias','n','SBOClass_One1500'},
         {'ActiveTargetEffectAliasArray','N','SBOClass_Mark|SBOClass_Picked'}}),
@@ -321,5 +322,13 @@ L.ROWS={
     effect('PlateStunElite',9101395,{}),
     effect('PlateBoss',9101396,{{'ConditionActive_CheckNoneEffectAliasArray','N','SBOClass_SlamBalance'},
         {'ConditionActive_CheckCharacterRankArray','N','Boss'},{'LifeTime','f',0.1}}),
+    -- Shockwave: a boss's balance, the stuns, then what every third one adds with its balance, then its cast.
+    effect('BossSway',9101318,{{'ConditionActive_CheckCharacterRankArray','N','Boss'},{'CalculationValue','f',-1},
+        {'Overlap','e',2},{'LifeTime','f',5},{'bAggroToConstructorActor','b',0}}),
+    effect('ShockStun',9101440,{{'LifeTime','f',1.5}}),
+    effect('ShockStunElite',9101441,{{'LifeTime','f',0.75}}),
+    effect('CataclysmSway',9101442,{{'CalculationValue','f',-2},{'Overlap','e',2},{'bAggroToConstructorActor','b',0}}),
+    effect('Cataclysm',9101443,{{'ActiveTargetEffectAliasArray','N','SBOClass_ShockwaveHit|SBOClass_CataclysmSway'}}),
+    step('ShockwaveCast',9102150,{}),
 }
 return L

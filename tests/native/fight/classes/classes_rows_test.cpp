@@ -255,7 +255,7 @@ int main() {
   // IDs and names: 11 filters, then the 80 effects of the skills and the node steps in ID order, then the Burst skills'
   // 11 rows, then the only CharacterTable row, then Field dressing's two effects, then Long Shot's drone shot, then the
   // passives' 17 effects, then the rows of the starter classes' skills. Every one unique and every patch of one row.
-  assert(kClassesRows == 173 && !std::strcmp(kClasses.word, "classes"));
+  assert(kClassesRows == 179 && !std::strcmp(kClasses.word, "classes"));
   const struct {
     Table table;
     const char *name;
@@ -302,7 +302,10 @@ int main() {
                {Table::effect, "Riposte", 9101390},    {Table::effect, "RiposteEnd", 9101391},
                {Table::effect, "PlateBlast", 9101392}, {Table::effect, "PlateStunArea", 9101393},
                {Table::effect, "PlateStun", 9101394},  {Table::effect, "PlateStunElite", 9101395},
-               {Table::effect, "PlateBoss", 9101396}};
+               {Table::effect, "PlateBoss", 9101396},  {Table::effect, "BossSway", 9101318},
+               {Table::effect, "ShockStun", 9101440},  {Table::effect, "ShockStunElite", 9101441},
+               {Table::effect, "CataclysmSway", 9101442}, {Table::effect, "Cataclysm", 9101443},
+               {Table::step, "ShockwaveCast", 9102150}};
   constexpr size_t kTools = 91; // The rows before them.
   assert(sizeof rest / sizeof rest[0] == kClassesRows - kTools);
   size_t filters = 0, patches = 0;
@@ -354,7 +357,8 @@ int main() {
                  {"Cleanse", "SBOClass_HarmEnergy|SBOClass_HarmShield|SBOClass_HarmBroken|SBOClass_HarmHunch|"
                              "SBOClass_HarmStun"},
                  {"RiposteEnd", "SBOClass_Riposte"}, {"PlateStun", "BlockIntgerForAction"},
-                 {"PlateStunElite", "BlockIntgerForAction"}},
+                 {"PlateStunElite", "BlockIntgerForAction"}, {"ShockStun", "BlockIntgerForAction"},
+                 {"ShockStunElite", "BlockIntgerForAction"}},
       flags = {{"FieldCover", "SBOClass_FieldCover"}, {"Field", "Summon"}, {"SecondWind", "SBOClass_Passive"},
                {"OnKill", "SBOClass_Passive"}, {"OnHit", "SBOClass_Passive"}, {"OnHurt", "SBOClass_Passive"},
                {"Guard", "SBOClass_Guard"}, {"Power", "SBOClass_Power"}, {"PowerGun", "SBOClass_PowerGun"},
@@ -368,7 +372,8 @@ int main() {
                {"ReviveHeal", "Item/P_Item_Heal_Effect"}, {"ReviveNow", "Item/P_Item_Heal_Effect"}};
   const std::map<std::string, float> actions = {{"Field", 8}, {"BreakerStun", 1}, {"BreakerStunElite", 1},
                                                 {"PotionBack", 22}, {"SmallBack", 22}, {"TumblerBack", 22},
-                                                {"PlateStun", 1}, {"PlateStunElite", 1}};
+                                                {"PlateStun", 1}, {"PlateStunElite", 1},
+                                                {"ShockStun", 1}, {"ShockStunElite", 1}};
   // The passives' rows that stay on EVE without an end (LifeType Infinite), all others end by themselves.
   const std::set<std::string> stays = {"SecondWind", "OnKill", "OnHit",    "OnHurt",
                                        "Guard",      "Power",  "PowerGun", "Speed",
@@ -791,7 +796,8 @@ int main() {
                 "{\"Alias\":\"SBOClass_Purge\"}"},
                {"ReviveCast", "CH_P_EVE_01/Basic/P_Eve_Sword_Use_HealGrenade"},
                {"ShieldBoostCast", "Test/T_Eve_Sword_Normal_TestBuff"},
-               {"BraceCast", "CH_P_EVE_01/Skill/P_Eve_Sword_Normal_Guard1", "", 0.6f}};
+               {"BraceCast", "CH_P_EVE_01/Skill/P_Eve_Sword_Normal_Guard1", "", 0.6f},
+               {"ShockwaveCast", "CH_P_EVE_01/Skill/P_Eve_Sword_Beta_ChargeSlash1"}};
   for (const auto &c : casts) {
     assert(std::string(c.show).find("_Burst_") == std::string::npos);
     Fields want = row("BurstCast");
@@ -912,6 +918,26 @@ int main() {
   assert(num(row("PlateStun"), state1) == 1 && num(row("PlateStunElite"), state1) == 1);
   assert(num(plate_boss, stat_type) == 12 && num(plate_boss, calc) == 0 && num(plate_boss, value) == 0 &&
          near(num(plate_boss, life), 0.1f) && text(plate_boss, check_none) == "SBOClass_SlamBalance");
+  // Shockwave: its blast stuns a normal enemy for 1.5 s and an elite for 0.75 s. A boss is not stunned: it loses 1
+  // balance, once in 5 s. Cataclysm is the same blast again, whose 2 balance count once in 10 s. So one player takes 5
+  // in 10 s at most. Neither turns an enemy to EVE.
+  assert(text(row("Shockwave"), children) ==
+         "SBOClass_ShockwaveHit|SBOClass_ShockStun|SBOClass_ShockStunElite|SBOClass_BossSway");
+  const Fields &normal_stun = row("ShockStun"), &elite_stun = row("ShockStunElite"), &sway = row("BossSway"),
+               &great_sway = row("CataclysmSway");
+  assert(text(normal_stun, ranks) == "Animal|Normal1|Normal2|Normal3" && near(num(normal_stun, life), 1.5f) &&
+         num(normal_stun, state1) == 1);
+  assert(text(elite_stun, ranks) == "Elite" && near(num(elite_stun, life), 0.75f) && num(elite_stun, state1) == 1);
+  assert(text(sway, ranks) == "Boss" && num(sway, value) == -1 && num(sway, life) == 5);
+  assert(text(great_sway, ranks).empty() && num(great_sway, value) == -2 && num(great_sway, life) == 10);
+  for (const Fields *f : {&sway, &great_sway})
+    assert(num(*f, stat_type) == 12 && num(*f, calc) == 0 && num(*f, overlap) == 2 && num(*f, aggro) == 0 &&
+           text(*f, children).empty() && text(*f, filter) == "Self");
+  Fields second_blast = row("Shockwave");
+  second_blast[children] = "SBOClass_ShockwaveHit|SBOClass_CataclysmSway";
+  assert(row("Cataclysm").size() == second_blast.size());
+  for (const auto &[at, v] : second_blast)
+    assert(num(row("Cataclysm"), Field(at)) == v.f && text(row("Cataclysm"), Field(at)) == v.s);
   // Field dressing: a loop on EVE of three heals of 10 % in 3 s. SB ends a life before it counts the loop of that tick
   // (0x141bc5780), so the life must outlast the third heal, late frames included. A fourth never comes.
   const Fields &dressing = row("Dressing"), &drip = row("DressingHeal");

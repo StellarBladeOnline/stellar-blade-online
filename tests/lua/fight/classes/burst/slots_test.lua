@@ -133,19 +133,17 @@ pass(Skills.OF.tachyon)
 assert(skills.SBOClass_Burst1.CoolTime==15 and skills.SBOClass_Burst2.CoolTime==20)
 -- a skill with a cast of its own: in the row it shares, before the button is pointed. The next skill there gets its own
 -- or the common one back. A cast that the steps give goes first. A row of its own keeps the step it has
-Skills.CAST.shockwave='SBOClass_WaveCast'
 s.tick({})
-assert(pass(Skills.OF.descender):find([[SBOClass_Burst1 FirstSkillActiveAlias=SBOClass_WaveCast
+assert(pass(Skills.OF.descender):find([[SBOClass_Burst1 FirstSkillActiveAlias=SBOClass_ShockwaveCast
 P_Eve_Sword_Burst_SpinAttack1_1 SkillAlias=SBOClass_Burst1]],1,true),table.concat(writes,'\n'))
-assert(cast('Burst1')=='SBOClass_WaveCast' and cast('Burst2')=='SBOClass_BurstCast')
+assert(cast('Burst1')=='SBOClass_ShockwaveCast' and cast('Burst2')=='SBOClass_BurstCast')
 own={shockwave={cast='SBOClass_NextCast'}}
 assert(pass(Skills.OF.descender)=='SBOClass_Burst1 FirstSkillActiveAlias=SBOClass_NextCast',table.concat(writes,'\n'))
-own={}; pass(Skills.OF.descender); assert(cast('Burst1')=='SBOClass_WaveCast')
+own={}; pass(Skills.OF.descender); assert(cast('Burst1')=='SBOClass_ShockwaveCast')
 pass(Skills.OF.lancer); assert(cast('Burst1')=='SBOClass_BurstCast')
 pass(Skills.OF.exoguard); assert(cast('Burst1')=='SBOClass_ShieldBoostCast' and cast('Burst2')=='SBOClass_BraceCast')
 assert(names(3)=='SBOClass_Challenge None' and names(4)=='SBOClass_GuardSlam None')
 pass(VITALIST); assert(cast('Burst1')=='SBOClass_PulseCast' and cast('VitalStrike')=='SBOClass_VitalCast')
-Skills.CAST.shockwave=nil
 -- back: at once, with no pass
 s.tick({}); shipped(1,2,3,4); assert(s.id(1)==nil)
 pass(VITALIST); assert(names(1)=='SBOClass_Burst1 None','pointed again after back')

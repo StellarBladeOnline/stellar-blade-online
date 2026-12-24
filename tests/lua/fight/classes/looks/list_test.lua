@@ -72,7 +72,8 @@ local WANT={
     guard_slam='move P_Eve_Sword_SlotNormal_ShieldCrush 1.5; glow 0 0.35; '
         ..'0.62 NS_C_Juggernaut_ShockWv_02 RootSocket 2.5; '
         ..'0.62 NS_A_LightningForce_radial RootSocket 1.2 Color=0.64,1.66,3 UseCustomColor=true',
-    shockwave='move Proto_Sword_Chargeattack_01_end 1.4; glow 0.2 0.35; '
+    -- Its glow starts with the blast 0.38 s into the clip.
+    shockwave='move Proto_Sword_Chargeattack_01_end 1.4; glow 0 0.35; '
         ..'0.38 NS_A_LightningForce_radial RootSocket 1.5 Color=2,0.25,0.2 Brightness=3 StartRadius=300 '
         ..'UseCustomColor=true; 0.38 NS_A_LightningForce FX_CenterofMass 0.8 Color=2,0.25,0.2',
     ricochet='move Proto_Sword_Parryattack_01 1.4; glow 0.15 0.35; '
@@ -170,7 +171,7 @@ for _,r in ipairs(require('fight.classes.rows.list').ROWS) do
 end
 for id in pairs(Nodes) do for _,e in ipairs(Steps.rows(id)) do taken[e[1]..'.'..e[2]]='a step' end end
 local STEP={ShowPath='string',Duration='number',NextStepAlias='string',SelfMoveAliasArray='table'}
-local EFFECT={ActiveShowPath='string',bKeepPlayedShowWhenDeactive='boolean'}
+local EFFECT={ActiveShowPath='string',StartDelayTime='number',bKeepPlayedShowWhenDeactive='boolean'}
 local mine={}
 for id,l in pairs(List.LOOKS) do
     for row,r in pairs(l.rows or {}) do
@@ -194,4 +195,8 @@ for id,l in pairs(List.LOOKS) do
 end
 assert(mine['SBOClass_VitalCast.ShowPath']=='vital_strike' and mine['SBOClass_VitalHeal.ActiveShowPath'])
 assert(mine['SBOClass_PulseCast.ShowPath']=='heal_pulse' and mine['SBOClass_HealPulse.ActiveShowPath'])
+-- The blasts of Shockwave come with its blow
+for _,row in ipairs({'SBOClass_Shockwave','SBOClass_Cataclysm'}) do
+    assert(List.LOOKS.shockwave.rows[row].fields.StartDelayTime[2]==List.LOOKS.shockwave.lights[1].at,row)
+end
 print('looks list_test ok')

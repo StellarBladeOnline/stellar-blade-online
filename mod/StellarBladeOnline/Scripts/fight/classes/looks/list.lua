@@ -110,8 +110,15 @@ List.LOOKS={
     last_plate={lights={light(0,RADIAL,FEET,BLUE,1.2,WIDE)}},
     surrounded={lights={light(0,CLOTH,BODY,BLUE,1)}},
     -- Descender
-    shockwave={move={clip=clip('Proto_Sword_Chargeattack_01_end'),seconds=1.4},glow={at=0.2},
-        lights={light(0.38,RADIAL,FEET,RED,1.5,WIDE),light(0.38,BOLTS,BODY,RED,0.8)}},
+    -- The blow comes 0.38 s into the clip. The blast waits for it. Its glow comes with it.
+    shockwave={move={clip=clip('Proto_Sword_Chargeattack_01_end'),seconds=1.4},glow={at=0},
+        lights={light(0.38,RADIAL,FEET,RED,1.5,WIDE),light(0.38,BOLTS,BODY,RED,0.8)},
+        rows={
+            SBOClass_ShockwaveCast={show='move',fields={ShowPath={'CH_P_EVE_01/Skill/P_Eve_Sword_Beta_ChargeSlash1'}}},
+            SBOClass_Shockwave={show='glow',fields={ActiveShowPath={''},StartDelayTime={0,0.38},
+                bKeepPlayedShowWhenDeactive={false,true}}},
+            SBOClass_Cataclysm={show='glow',fields={StartDelayTime={0,0.38}}}, -- No show: the glow above is for both.
+        }},
     ricochet={move={clip=clip('Proto_Sword_Parryattack_01'),seconds=1.4},glow={at=0.15},
         lights={light(0.25,BOLTS,BLADE,RED,1.5)}},
     drop_strike={move={clip=clip('P_Eve_Sword_SlotNormal_PushBackAttack2'),seconds=1.4},glow={at=0.2},

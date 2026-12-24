@@ -77,7 +77,7 @@ end
 
 -- The live rows. A write goes through __newindex, which knows each field's kind.
 local KIND={ShowPath='FName',NextStepAlias='FName',ActiveShowPath='string',Duration='number',
-    bKeepPlayedShowWhenDeactive='boolean'}
+    StartDelayTime='number',bKeepPlayedShowWhenDeactive='boolean'}
 local refuse={}
 local function row(key,fields)
     return setmetatable({},{__index=fields,__newindex=function(_,f,v)
@@ -113,7 +113,7 @@ local OURS=Shows.MOVE..'.SBOvital_strike 0.2 P_Eve_Sword_Beta_ChainStab1_Ex_Move
 local function ship()
     cast={ShowPath=fname('CH_P_EVE_01/Skill/P_Eve_Sword_Normal_StrongAttack10'),Duration=0.9,
         SelfMoveAliasArray=array('P_Eve_Sword_Normal_StrongAttack10_Move1_RM','None')}
-    heal={ActiveShowPath=fname(''),bKeepPlayedShowWhenDeactive=false}
+    heal={StartDelayTime=0,ActiveShowPath=fname(''),bKeepPlayedShowWhenDeactive=false}
 end
 local function data(name,rows)
     object('/Game/Local/Data/'..name..'.'..name).FindRow=function(_,key) return rows()[key] end
@@ -228,6 +228,11 @@ local function glows(class,id,want)
     assert(#out==1 and out[1]==want and heal.ActiveShowPath.text==Shows.GLOW..'.SBO'..id..'_glow',out[1])
     L[id].rows=nil
 end
+-- A blast that waits for its blow, at once again after stop
+forget(); ship(); new()
+L.shockwave.rows={SBOClass_VitalHeal={show='glow',fields={StartDelayTime={0,0.38}}}}
+passes(9,'descender'); assert(('%g'):format(heal.StartDelayTime)=='0.38',heal.StartDelayTime)
+s.stop(); assert(heal.StartDelayTime==0); L.shockwave.rows=nil
 glows('exoguard','brace','SBObrace_glow MI_A_ObjDecal_MassiveAtk_1 at 0.2 for 0.5, ends 0.7')
 glows('tachyon','surge','SBOsurge_glow MI_A_ObjDecal_TachyModeSkill at 0.3 for 0.35, ends 0.65')
 glows('tachyon','afterimage','SBOafterimage_glow MI_A_ObjDecal_ParryMode at 0.15 for 0.35, ends 0.5')

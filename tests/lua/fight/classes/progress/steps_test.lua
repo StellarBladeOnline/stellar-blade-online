@@ -189,6 +189,7 @@ for _,c in ipairs({{'heal_pulse','10.10.0.0.0.0',''},{'heal_pulse','10.10.1.0.0.
 end
 assert(tool('heal_pulse','10.10.10.10.9.0').charges==1 and tool('heal_pulse','10.10.10.10.10.0').charges==2)
 assert(tool('shockwave','10.10.10.0.0.0').near==9 and near(tool('scanner','10.10.10.5.0.0').active,14.7))
+assert(tool('shockwave','10.10.10.10.10.9').third==nil and tool('shockwave','10.10.10.10.10.10').third==9101443)
 assert(show(tool('stasis','10.10.10.0.0.0').active)=='4/4/3')
 assert(tool('second_wind','10.5.0').cooldown==210 and tool('heal_pulse','10.10.10.10.10.9').cooldown==45)
 local renew={}
@@ -243,7 +244,7 @@ for _,id in ipairs(IDS) do
     for _,n in ipairs(Nodes[id].nodes) do if not n.to and n.sold~=0 then fillers=fillers+1 end end
     assert(fillers<=2 and (fillers==0)==(Nodes[id].more==nil),id)
 end
-assert(steps==1430 and sum==2738200,steps..' steps, '..sum..' XP')
+assert(steps==1431 and sum==2750200,steps..' steps, '..sum..' XP')
 -- The less damage of one class's skills together, at their highest. passives/list.lua's CUTS has each of them. Purge and
 -- Revive cut 70 % together, Brace, Challenge and Counter Plate 115 %, 130 % with Iron stance: passives/engine.lua takes
 -- back what is over 60 (its test).

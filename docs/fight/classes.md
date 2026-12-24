@@ -489,6 +489,15 @@ No boss falls.
   from the seventh, 3 with the tenth. The class tree shows the whole points too. An enemy that EVE's flash grenade
   cannot unbalance loses none.
 
+Shockwave comes with EVE's blow, 0.38 s into her move. It stuns normal enemies for 1.5 s and elites for 0.75 s. No boss
+is stunned: it loses 1 balance, once in 5 s.
+
+- With the mastery every third Shockwave, from the wheel or from a button, brings `SBOClass_Cataclysm`: the same blast
+  again, which takes 2 balance from each enemy, once in 10 s. `tools/use.lua` counts the starts. Another save or
+  `sbo class ready` begins at one.
+- One player takes 5 balance from a boss in 10 s at most this way. Each player's game counts alone, so two players can
+  take more than 6 together.
+
 - A button takes the Burst with no enemy near, as EVE's own Burst skills do. The wheel refuses there.
 - Both ways share one clock a skill. A start from a button adds the button's cooldown. A use from the wheel adds the
   wheel's. The button refuses and takes no Burst while the skill owes more than its spare charge. The wheel waits until
@@ -787,7 +796,7 @@ tenth would reach.
 | Guard slam | 600, 10 s. 600 % attack within 5 m, 15 % of the shield for each of four enemies | 8 s | 750 % attack | 20 % of the shield for each of three enemies | 7 m | 450 Burst | takes 3 balance from each enemy |
 | Barrier | 500, 15 s. 10 s, 30 % less damage from shots | 12 s | 14 s long | 15 % less from all damage too | fills 40 % of the shield | +1 % time, then enemies within 6 m 30 % slower | 30 % less from all damage |
 | Beta battery | 500, 20 s. 300 Beta | 17 s | 400 Beta | heals 10 % | fills 40 % of the shield | +1 % Beta, then two charges | +1 % Beta (9) |
-| Shockwave | 500, 8 s. 450 % attack in 6 m | 6 s | 600 % attack | 9 m | strikes again after 2 s, 600 % attack | +1 % damage, then two charges | +1 % damage (9) |
+| Shockwave | 500, 8 s. 450 % attack in 6 m, stuns 1.5 s, an elite 0.75 s, takes 1 balance from a boss | 6 s | 600 % attack | 9 m | strikes again after 2 s, 600 % attack | +1 % damage, then two charges | +1 % damage, then every third one hits twice and takes 2 balance |
 | Ricochet | 500, 18 s. 10 s, 35 % attack in 6 m | 15 s | 14 s long | 50 % attack | 9 m | a hit heals 0.5 % | +1 % damage (9) |
 | Scanner | 400, 15 s. 10 s, the enemy takes 26 % more damage | 12 s | 14 s long | 35 % more | +1 % time, then a second enemy | 300 Burst | 45 % more (9) |
 | Long shot | 600, 10 s. 700 % attack after 1 s, up to 40 m | 8 s | 900 % attack | after 0.4 s | 60 m | +1 % damage, then two charges | later |
@@ -808,7 +817,7 @@ tenth would reach.
 | Last plate | 45 s. A blast within 6 m when the shield breaks | 35 s | stuns 1.5 s, an elite 0.75 s, takes 1 balance from a boss | fills the whole shield, every 90 s |
 | Surrounded | 5 % less damage for each enemy within 8 m, 20 % at most | 6 %, 24 % at most | 10 m | 30 % at most, 3 % more damage for each enemy, 15 % at most |
 
-All 29 skills sell 1,430 steps for 2,738,200 XP. `steps_test.lua` holds these limits at every step that is sold: no
+All 29 skills sell 1,431 steps for 2,750,200 XP. `steps_test.lua` holds these limits at every step that is sold: no
 button has a cooldown under 3 s. Healing over time and from hits gives 8 % of max HP a second at most. Revive is no such
 heal: it is one heal in six parts, once in 50 s at most. The general damage cuts of one class are 60 % at most together.
 Those of Purge and Revive make 70 %, those of Brace, Challenge and Counter plate 115 %. The engine holds them to 60
@@ -956,7 +965,7 @@ player's own screen alone. A light may reach a friend as any effect on her body 
 effects](../online/partner-internals.md)), without our colour. SBO puts no light on a friend's or an Online player's
 body.
 
-The active skills of the Vitalist and the Exoguard have `rows` today. The others share
+The active skills of the Vitalist and the Exoguard and Shockwave have `rows` today. The others share
 `SBOClass_BurstCast` and look as before, with no light. Not tried in the game yet.
 
 ### A new skill
@@ -1018,15 +1027,15 @@ then selects it as the game's wheel does.
 
 ## The skills' rows
 
-A skill is one EffectTable row put on EVE. The `classes` batch adds 173 rows through SB's own AddRow, as every batch of
+A skill is one EffectTable row put on EVE. The `classes` batch adds 179 rows through SB's own AddRow, as every batch of
 `native/src/rows/rows.h`. It needs no pak and no Survival Protocol.
 
 | Table | Rows | IDs |
 |---|---|---|
 | TargetFilterTable | 13 | 9101901 to 9101905, 9101911 to 9101916, 9101925 Challenge, 9101926 Guard slam |
-| EffectTable | 134 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives, 9101320 and 9101321 Heal pulse, 9101324 to 9101327 Purge, 9101328 to 9101331 Revive, 9101323 Triage, 9101322 and 9101332 to 9101334 Field medic, 9101389 Brace, 9101380 to 9101383 Challenge, 9101384 to 9101388 Guard slam, 9101390 and 9101391 Counter plate, 9101392 to 9101396 Last plate |
+| EffectTable | 139 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives, 9101320 and 9101321 Heal pulse, 9101324 to 9101327 Purge, 9101328 to 9101331 Revive, 9101323 Triage, 9101322 and 9101332 to 9101334 Field medic, 9101389 Brace, 9101380 to 9101383 Challenge, 9101384 to 9101388 Guard slam, 9101390 and 9101391 Counter plate, 9101392 to 9101396 Last plate, 9101318 and 9101440 to 9101443 Shockwave |
 | SkillResultTable | 4 | 9102201 Vital strike's hit, 9102202 the drone missile's hit, 9102220 Challenge's, 9102221 Guard slam's |
-| SkillActiveStepTable | 13 | 9102101 to 9102104, 9102110 Heal pulse's cast, 9102111 Purge's, 9102112 Revive's, 9102120 Shield boost's, 9102121 Brace's, 9102122 and 9102123 Challenge's, 9102124 and 9102125 Guard slam's |
+| SkillActiveStepTable | 14 | 9102101 to 9102104, 9102110 Heal pulse's cast, 9102111 Purge's, 9102112 Revive's, 9102120 Shield boost's, 9102121 Brace's, 9102122 and 9102123 Challenge's, 9102124 and 9102125 Guard slam's, 9102150 Shockwave's |
 | SkillTable | 7 | 9102001 to 9102005, 9102020 Challenge, 9102021 Guard slam |
 | CharacterTable | 1 | 9102301, the Mending field's actor |
 | ProjectileTable | 1 | 9102401, the drone missile |
@@ -1060,7 +1069,7 @@ gives the addresses that show how SB runs them.
 | Beta battery | `SBOClass_Battery` | 300 Beta |
 | Barrier | `SBOClass_Barrier` | 10 s: 30 % less damage from most shots (a few enemy shots have no range flag) |
 | Ricochet | `SBOClass_Ricochet` | 10 s: a hit of EVE's deals 0.35 x her attack to enemies within 6 m, at most every 0.4 s |
-| Shockwave | `SBOClass_Shockwave` | 4.5 x attack and a flinch to enemies within 6 m |
+| Shockwave | `SBOClass_Shockwave` | 4.5 x attack to enemies within 6 m. `SBOClass_ShockStun` and `SBOClass_ShockStunElite` stun them, `SBOClass_BossSway` takes 1 balance from a boss |
 | Scanner | `SBOClass_Scan` | 10 s: the nearest enemy within 15 m takes 26 % more damage and shows its weak point |
 | Long shot | `SBOClass_DroneShot` | after 1 s the drone missile `SBOClass_DroneMissile` flies to the nearest enemy within 40 m. Its hit `SBOClass_DroneShotHit` deals 7 x attack. With `sbo class drone off`, `SBOClass_LongShot`: after 1 s that enemy takes 7 x attack |
 | Counter window | `SBOClass_Counter` | 8 s: the perfect dodge and parry window 0.1 s longer |
@@ -1087,6 +1096,7 @@ mastery has all ten steps. For 5 s EVE has the state of SB's own `Immortal`, wit
 `SBOClass_PurgePrice` takes 400 Burst after a Purge that the button let start for nothing. `SBOClass_ReviveCover` and
 `SBOClass_ReviveNow` come with Revive from the first step of their node on.
 `SBOClass_BraceSteady` comes with Brace once its mastery has all ten steps, for as long as Brace.
+`SBOClass_Cataclysm` comes with every third Shockwave once its mastery has all ten steps.
 
 What sets these numbers:
 
@@ -1139,7 +1149,7 @@ What sets these numbers:
 | `tools/over_test.lua` | the shield that Vital strike fills: with and without the last step, node 3, Blood price, 100 % at most, nothing read |
 | `tools/harm_test.lua` | the flags of Purge written once, repaired, put back, also after a Lua reload; another mod's flag left alone; a row that is not there; when she is down or her skills are blocked, against the native part's list |
 | `tools/plain_test.lua` | with no step each tool has the row, the time and the cooldown of `classes.lua`, over 40,000 random steps |
-| `tools/use_test.lua` | each refusal, the band's row, the test words, a button's use with two charges, the rows the steps add, the Burst that Purge gives back, when its button lets it start through a stun or for nothing and the price then, Revive's rows and its wait, Long shot's drone shot rows on the nearest and the locked enemy |
+| `tools/use_test.lua` | each refusal, the band's row, the test words, a button's use with two charges, the rows the steps add, the row of every third Shockwave, the Burst that Purge gives back, when its button lets it start through a stun or for nothing and the price then, Revive's rows and its wait, Long shot's drone shot rows on the nearest and the locked enemy |
 | `ui/page_test.lua` | the class page in the SBO menu's tab |
 | `ui/steps_page_test.lua` | the class tree page there over the real `store.lua`: a step by Select and by click, each refusal, the second click on rows that moved, a variant bought, switched and refused, both sentences of a node that raises a number and brings more |
 | `ui/wheel_test.lua` | the wheel's pages, its seconds, a choice, the grenades' rows |

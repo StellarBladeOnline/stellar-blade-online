@@ -27,7 +27,7 @@ local Skills={BUTTONS={
 Skills.ROW={vital_strike='SBOClass_VitalStrike',challenge='SBOClass_Challenge',
     guard_slam='SBOClass_GuardSlam'}
 Skills.CAST={heal_pulse='SBOClass_PulseCast',purge='SBOClass_PurgeCast',revive='SBOClass_ReviveCast',
-    shield_boost='SBOClass_ShieldBoostCast',brace='SBOClass_BraceCast'}
+    shield_boost='SBOClass_ShieldBoostCast',brace='SBOClass_BraceCast',shockwave='SBOClass_ShockwaveCast'}
 -- The skills with no button. passives/list.lua says what each does.
 Skills.PASSIVE={vitalist={'second_wind','triage','good_timing','field_medic'},
     exoguard={'counter_plate','stand_together','last_plate','surrounded'}}
