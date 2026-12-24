@@ -505,6 +505,22 @@ g.near='30b,40,50'; pass(0.25,'9101310 9101311 9101312'); assert(holds('Guard',4
 g.rows[9101023]=true; pass(0.25,'9101310'); assert(holds('Guard',15))
 g.rows[9101381]=true; pass(0.25,'9101310'); assert(holds('Guard',-5)); lit={}
 
+-- Chain Reaction: a kill takes 2 s off each active of the class, a boss's 5 % of HP too. Not a boss's broken shield
+start('descender',{chain_reaction={0,0,0}}); pass(1,'9101300'); sooner={}
+assert(e.soon('shockwave')==true and e.soon('frenzy')==true)
+e.event('kill'); pass(0); assert(#sooner==1 and sooner[1]=='shockwave ricochet drop_strike frenzy 2.0',sooner[1])
+assert(#lit==1 and lit[1]=='chain_reaction'); e.event('boss_broken'); pass(0); assert(#sooner==1 and #lit==1)
+e.event('boss_share'); pass(0); assert(#sooner==2)
+-- 3 s with node 1. The tenth step of node 2 lets the shield count, the ninth does not. The mastery gives 80 Burst
+g.steps.chain_reaction={10,9,0}; pass(1); e.event('boss_broken'); assert(#sooner==2)
+g.steps.chain_reaction={10,0,0}; pass(1); e.event('kill'); assert(sooner[3]:find(' 3.0$'),sooner[3])
+g.steps.chain_reaction={10,10,10}; pass(1); e.event('boss_broken'); pass(0,'9101308')
+assert(#sooner==4 and holds('GiveBurst',80)); pass(2)
+-- Domino: half as much again, no Burst
+g.steps.chain_reaction={10,0,10,variant=true}; pass(1); e.event('kill'); pass(0)
+assert(sooner[5]:find(' 4.5$'),sooner[5])
+lit={}
+
 -- sbo class events on: the holders of every trigger with no passive that needs them. Not with a friend linked
 start('exoguard'); pass(1); e.events(true); pass(1,'9101300 9101302 9101304'); g.linked=true; pass(1,'9101316')
 g.linked=nil; pass(1,'9101300 9101302 9101304'); e.events(false); pass(1,'9101316')

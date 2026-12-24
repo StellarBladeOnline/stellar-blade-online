@@ -179,4 +179,7 @@ return {
     -- of them.
     surrounded={passive=true,numbers={each={5},most={20},size={8},hit={0},hits={0}},
         nodes={{to={each=6,most=24}},{to={size=10}},{to={most=30,hit=3,hits=15}}}},
+    -- sooner: the seconds a kill takes off every active skill. boss: a boss's broken shield counts as a kill.
+    chain_reaction={passive=true,more='sooner',numbers={sooner={2},burst={0}},
+        nodes={{to={sooner=3}},{last={boss=true}},{to={burst=80}}}},
 }

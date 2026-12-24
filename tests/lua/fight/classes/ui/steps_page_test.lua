@@ -243,6 +243,11 @@ for _,c in ipairs({
     {'frenzy','10.10.10.10.0.0',5,'Frenzy also makes your attacks 10% faster. Now 0%, next step 1%.'},
     {'frenzy','10.10.10.10.10.0',6,
         'Frenzy lasts 2 s longer for each kill, 20 s at most. Now 0 s, next step 0.2 s. 3000 XP.'},
+    {'chain_reaction','0.0.0',1,
+        'Chain reaction: a kill makes your active skills ready 3 s sooner, not 2 s. Now 2 s, next step 2.1 s.'},
+    {'chain_reaction','10.0.0',2,"Each step makes Chain reaction 1% stronger. The last one: a boss's broken shield "
+        ..'counts as a kill.'},
+    {'chain_reaction','10.10.0',3,'Chain reaction: a kill also gives 80 Burst. Now 0, next step 8. 3000 XP.'},
     {'guard_slam','10.10.0.0.0.0',3,
         'Guard slam fills 20% of the shield for each enemy, 60% at most. Now 15%, next step 15.5%.'},
     {'guard_slam','10.10.10.10.10.0',6,

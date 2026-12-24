@@ -132,6 +132,13 @@ List.PASSIVES={
         end
         if v.refill>0 and x.p.once('last_plate_refill',v.again) then x.p.shield(v.refill) end
     end},
+    -- A kill makes every active ready sooner, a boss's broken shield too with the tenth step of node 2.
+    chain_reaction={on={'kill','boss_broken'},soon=true,run=function(x,name)
+        if name=='boss_broken' and not x.v.boss then return end
+        x.p.look(x.id)
+        x.p.sooner(x.v.sooner)
+        if x.v.burst>0 then x.p.burst(x.v.burst) end
+    end},
     -- A boss counts as three enemies. The light comes when the cut reaches its top, once in 10 s.
     surrounded={sum=function(x,s)
         local v,n,bosses=x.v,s.near(x.v.size)

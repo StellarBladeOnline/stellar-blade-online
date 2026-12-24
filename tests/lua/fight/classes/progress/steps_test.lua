@@ -48,7 +48,7 @@ for _,c in ipairs(Classes.LIST) do
         IDS[#IDS+1]=id
     end
 end
-assert(next(left)==nil and #IDS==31)
+assert(next(left)==nil and #IDS==32)
 
 -- No step, then every sold step: cost, cooldown, reach, charges, then the skill's numbers.
 local WANT={
@@ -79,6 +79,7 @@ local WANT={
         '450 8 nil 1 rate=10 breaks=45 boss=22.5 stun=1.5 elite=0.75 extra=5'},
     frenzy={'600 20 nil 1 time=8 stack=0.02 heal=0 speed=0 kill=0 most=20',
         '600 17 nil 1 time=11 stack=0.03 heal=1 speed=10 kill=2 most=20'},
+    chain_reaction={'nil nil nil 1 sooner=2 burst=0','nil nil nil 1 sooner=3.27 burst=80 boss=true'},
     scanner={'400 15 15 1 time=10 mark=26','300 12 15 1 time=15.26 mark=44'},
     long_shot={'600 10 40 1 hit=7 after=1 reach=40','600 8 60 2 hit=9.81 after=0.4 reach=60'},
     counter_window={'300 15 nil 1 time=8 longer=0.1','300 13 nil 1 time=12.98 longer=0.14'},
@@ -257,7 +258,7 @@ for _,id in ipairs(IDS) do
     for _,n in ipairs(Nodes[id].nodes) do if not n.to and n.sold~=0 then fillers=fillers+1 end end
     assert(fillers<=2 and (fillers==0)==(Nodes[id].more==nil),id)
 end
-assert(steps==1552 and sum==3000200,steps..' steps, '..sum..' XP')
+assert(steps==1582 and sum==3084200,steps..' steps, '..sum..' XP')
 -- The less damage of one class's skills together, at their highest. passives/list.lua's CUTS has each of them. Purge and
 -- Revive cut 70 % together, Brace, Challenge and Counter Plate 115 %, 130 % with Iron stance: passives/engine.lua takes
 -- back what is over 60 (its test).
@@ -363,6 +364,8 @@ for _,c in ipairs({
     {'drop_strike','10.0.0.0.0.0','cooldown',12},{'drop_strike','0.0.0.10.0.0','breaks',45},
     {'frenzy','0.0.0.0.0.0','stack',0.03},{'frenzy','10.10.10.10.0.0','stack',0.045},
     {'frenzy','10.10.10.10.0.0','heal',0},
+    {'chain_reaction','0.0.0','sooner',3},{'chain_reaction','10.0.0','sooner',4.5},
+    {'chain_reaction','10.10.10','burst',0},
     {'scanner','10.10.10.0.0.0','mark',45},{'scanner','10.10.10.0.0.9','mark',45},{'scanner','10.0.0.0.0.0','mark',36},
     {'scanner','0.0.0.0.0.0','time',5},
     {'long_shot','0.0.0.0.0.0','after',0},{'long_shot','10.10.0.0.0.0','hit',5.85},
@@ -401,7 +404,7 @@ Variants.beta_battery,Variants.second_wind=trickle,last
 for id,want in pairs({heal_pulse='60 8',vital_strike='40',purge='3 50',revive='300 40',
         triage='50 30',good_timing='40',field_medic='60 1',brace='50 60 50',challenge='50 4',guard_slam='40',
         counter_plate='100',stand_together='50 50',last_plate='100 50',surrounded='50 50',
-        sentry='100 100 100',drop_strike='40 4',frenzy='50',
+        sentry='100 100 100',drop_strike='40 4',frenzy='50',chain_reaction='50',
         beta_battery='50 50 50',shield_breaker='50 33',stasis='200 30',scanner='10 45 50',long_shot='35',
         barrier='60 200',slow_field='25 40'}) do
     assert(table.concat(Steps.says(id),' ')==want,id..': '..table.concat(Steps.says(id),' '))

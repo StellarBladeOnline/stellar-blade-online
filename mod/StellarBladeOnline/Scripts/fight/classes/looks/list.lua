@@ -150,6 +150,7 @@ List.LOOKS={
             SBOClass_Frenzy={show='glow',fields={
                 ActiveShowPath={'CH_P_EVE_01/Skill/P_Eve_Sword_Burst_MeleeCombatBuffAtk_FX'}}},
         }},
+    chain_reaction={lights={light(0,BOLTS,BODY,RED,0.8)}},
     -- Tachyon
     counter_window={move={clip=clip('P_Eve_Tachy_Skill_ParrySlash1_Parry'),seconds=1},glow={at=0.15},
         lights={light(0.2,BOLTS,BLADE,GOLD,1)}},
