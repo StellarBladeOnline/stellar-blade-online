@@ -578,8 +578,8 @@ std::vector<std::string> setting_guard_pass();
 // count of skipped calls grew.
 void ending_guard_name(slot::Saves now, bool written = false, bool listing = false);
 std::vector<std::string> ending_guard_pass();
-// Whether all of it is in, the ending screen's slot too: without it no finale starts (story/replay/starts.h's
-// allowed()).
+// Whether all of it is in, the ending screen's slot too, with no fault in its hook: else no finale starts and none is
+// resumed (story/replay/starts.h's allowed()).
 bool ending_guard_on();
 // Whether SB's ending screen is over on the Online save and the game waits there for the way home.
 bool ending_held();

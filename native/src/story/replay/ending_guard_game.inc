@@ -108,7 +108,7 @@ bool ending_held() { return finale_at != 0; }
 
 bool ending_guard_on() {
   for (const GuardPoint *g : {&finale_write, &finale_scan, &finale_notice, &finale_book, &finale_exit})
-    if (g->install != guard::Install::on)
+    if (!ending_guard::guards(g->install, g->point.off))
       return false;
   return true;
 }

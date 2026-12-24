@@ -261,7 +261,7 @@ feature or drops the input.
     75 s, after `sbo off` or after a fault in the hook. Everywhere else the hook runs the game's function. It is not
     swapped back.
   - A [finale](../story/replay.md#the-finales) starts only while the four detours and the slot are all in. One refused
-    point is enough to keep missions 13 to 15 closed.
+    point is enough to keep missions 13 to 15 closed. So is a fault in the slot's hook, until the game restarts.
 - Except for those copies, the mod never reads or writes a save, unlocks or equipment. It adds to the inventory only for
   a Night Operation shop buy (`sbo nightop buy`, coop saves only) and for `sbo gift` (a take, or a gift coming back,
   coop saves only), through the game's own request (`ServerRequest_ItemBucketItemAdd`) with an item of its list and 1
