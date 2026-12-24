@@ -7,14 +7,18 @@
 // hair with more or fewer points, with two pieces, with a piece that has no LOD; no draw with points that are not the
 // mesh's, after a pick or a mesh change in the same frame; the bit, the redraws and the cloth reset at the pose's end,
 // at sbo off, at a character change and with a component gone; a bit SB set itself; a character with no ponytail mesh;
-// another character's hair in the same pose.
+// another character's hair in the same pose. Then the glue's tick (pose_hair_game.inc) over stand-ins for the Windows
+// side: a refused hook leaves the bit alone, sbo off gives bit and hooks back.
 #include "online/photo/pose_hair.h"
 
+#include <atomic>
 #include <cassert>
 #include <cstdio>
 #include <cstring>
 #include <map>
 #include <vector>
+
+#include "game/setting_guard.h" // pinned and patch, which the glue calls
 
 using namespace sbo::photo;
 
@@ -23,7 +27,7 @@ constexpr int kLong = 17309, kShort = 7465, kHime = 30072, kHimeWarm = 2917;
 
 struct Game {
   std::vector<uint8_t> memory = std::vector<uint8_t>(0x80000);
-  const uint64_t base = 0x100000;
+  const uint64_t base = reinterpret_cast<uint64_t>(memory.data()); // Real addresses: the glue reads them as they are.
   uint64_t next = base, me = 0;
   struct Item {
     int32_t index, serial;
@@ -346,6 +350,96 @@ void other_owner() {
 }
 } // namespace
 
+// The glue's tick on the same fake game. The Windows side is stood in for: a write to a page, SB's slot, the thread,
+// SB's functions. No fault is raised here, so __except never runs.
+namespace sbo::pose {
+namespace {
+namespace guard = sbo::setting_guard;
+Game *world = nullptr;
+uint8_t pick_bytes[sizeof photo::kPosePickPrologue];
+uintptr_t base = reinterpret_cast<uintptr_t>(pick_bytes) - (photo::kPosePick - game::kImageBase);
+uint64_t slot = 0;
+bool blocked = false, page_opens = true;
+
+template <class T> T at(uintptr_t address) { return world->get<T>(address); }
+bool anim_live(uint64_t object, int32_t *index, int32_t *serial) { return world->live(object, index, serial); }
+uint32_t GetCurrentThreadId() { return 7; }
+uint64_t sb_player() { return world->player(); }
+void sb_redraw(uint64_t component) { world->redraw(component); }
+void sb_set_mesh(void *component, void *mesh, uintptr_t) {
+  world->set<uint64_t>(reinterpret_cast<uint64_t>(component) + photo::kMesh, reinterpret_cast<uint64_t>(mesh));
+}
+template <class F> F game_function(uint64_t address) {
+  assert(address == photo::kPlayer || address == photo::kRedraw || address == photo::kSetMesh);
+  return reinterpret_cast<F>(address == photo::kPlayer   ? reinterpret_cast<void *>(&sb_player)
+                             : address == photo::kRedraw ? reinterpret_cast<void *>(&sb_redraw)
+                                                         : reinterpret_cast<void *>(&sb_set_mesh));
+}
+bool guard_write(uintptr_t to, const uint8_t *bytes, size_t n) {
+  if (page_opens)
+    std::memcpy(reinterpret_cast<void *>(to), bytes, n);
+  return page_opens;
+}
+uint8_t *guard_make_tramp(const uint8_t *, size_t, uint64_t) { return pick_bytes; } // Never called through here.
+bool swap_slot(uint64_t address, uint64_t from, uint64_t to, uint64_t &held) {
+  assert(address == photo::kSetMeshSlot);
+  held = slot;
+  if (slot == from)
+    slot = to;
+  return true;
+}
+} // namespace
+} // namespace sbo::pose
+#undef __try // libstdc++ has one, for its headers above.
+#define __declspec(x)
+#define __try if (true)
+#define __except(...) else
+#include "online/photo/pose_hair_game.inc"
+#undef __declspec
+#undef __try
+#undef __except
+
+namespace sbo::pose {
+namespace {
+void glue_tick() {
+  const uint64_t sb = base + (photo::kSetMesh - game::kImageBase);
+  enum { none, bytes, slot_taken, page };
+  for (const int refusal : {bytes, slot_taken, page, none}) {
+    Game g;
+    world = &g;
+    const uint64_t c = g.component(g.mesh({kHime}));
+    g.me = g.character(c);
+    g.store(c, {kLong}); // The pose is worn before the DLL's first tick.
+    std::memcpy(pick_bytes, photo::kPosePickPrologue, sizeof pick_bytes);
+    pick_bytes[0] ^= refusal == bytes;
+    slot = refusal == slot_taken ? 1 : sb;
+    page_opens = refusal != page;
+    blocked = pose_hair_refused = false;
+    pose_hair_tick();
+    if (refusal != none) { // sbo_tick never calls again: nothing may be held.
+      assert(pose_hair_refused && !pose_hair_patched && !pose_hair.held() && g.puts == 0);
+      assert(slot == (refusal == slot_taken ? 1 : sb));
+      continue;
+    }
+    assert(pose_hair_patched && pose_hair.held() && g.off(c) && slot != sb && pick_bytes[0] == 0x48);
+    const uint64_t own = g.mesh({kLong});
+    pose_hair_set_mesh(reinterpret_cast<void *>(c), reinterpret_cast<void *>(own), 1);
+    assert(!g.off(c) && g.get<uint64_t>(c + photo::kMesh) == own);
+    pose_hair_set_mesh(reinterpret_cast<void *>(c), reinterpret_cast<void *>(g.mesh({kHime})), 1);
+    assert(g.off(c));
+    blocked = true; // sbo off, first with a page that stays shut: the bit goes at once, the hooks a frame later.
+    page_opens = false;
+    pose_hair_tick();
+    assert(pose_hair_patched && !pose_hair.held() && !g.off(c));
+    page_opens = true;
+    pose_hair_tick();
+    assert(!pose_hair_patched && !g.off(c) && slot == sb);
+    assert(guard::pinned(pick_bytes, photo::kPosePickPrologue));
+  }
+}
+} // namespace
+} // namespace sbo::pose
+
 int main() {
   static_assert(sizeof kPosePickPrologue == kPosePickResume - kPosePick);
   static_assert(kSetMeshSlot == 0x145c7cfa0 + 0x910);
@@ -356,5 +450,6 @@ int main() {
   sbo_off();
   character_change();
   other_owner();
+  sbo::pose::glue_tick();
   std::puts("pose_hair_test: ok");
 }

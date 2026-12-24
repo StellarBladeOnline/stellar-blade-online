@@ -7,8 +7,9 @@
 // each frame before SB's own frame. SB can pick a pose after it in the same frame, so a detour on the pick runs a step
 // right after the pick: no frame is drawn with stored points that are not the mesh's. A mesh change makes the drawing
 // data at once, so a hook in the component class's SetSkeletalMesh slot runs the step before it. Both are written at
-// the first tick on the pinned build, both or neither. They go back at sbo off and after the fault. The step runs
-// under its own SEH latch. Of SB's functions only the player's getter and the redraw run inside it.
+// the first tick on the pinned build, both or neither. They go back at sbo off and after the fault. The tick's step
+// runs only while both are in: after a refusal no tick comes that could give the bit back. The step runs under its own
+// SEH latch. Of SB's functions only the player's getter and the redraw run inside it.
 
 namespace sbo::pose {
 namespace {
@@ -98,11 +99,12 @@ void pose_hair_remove() {
 }
 void pose_hair_tick() {
   pose_hair_thread = GetCurrentThreadId();
-  pose_hair_step();
   const bool want = !blocked && !pose_hair_faulted && !pose_hair_refused;
   if (want && !pose_hair_patched)
     pose_hair_install();
-  else if (!want && pose_hair_patched)
+  if (pose_hair_patched)
+    pose_hair_step();
+  if (!want && pose_hair_patched)
     pose_hair_remove();
 }
 } // namespace
