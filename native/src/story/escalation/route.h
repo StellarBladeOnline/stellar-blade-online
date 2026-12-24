@@ -39,7 +39,8 @@ constexpr size_t kRelAt = size_t(kCall + 1 - kBlock);
 constexpr uint8_t kOldBlock[8] = {0x00, 0x00, 0xe8, 0x09, 0x73, 0x01, 0x00, 0x48};
 // The pad: 14 int3 bytes, 0x141c63be2 to 0x141c63bef, after the jmp that ends the function before FUN_141c63bf0.
 // Nothing refers to them. The far jump to the hook takes 12.
-constexpr uint64_t kPad = 0x141c63be2;
+constexpr uint64_t kAfterPad = 0x141c63bf0; // FUN_141c63bf0, the function the pad ends at
+constexpr uint64_t kPad = kAfterPad - 14;   // 0x141c63be2
 constexpr size_t kFarJump = 12;
 constexpr uint8_t kBeforePad[5] = {0xe9, 0xfa, 0xfd, 0xff, 0xff};
 constexpr int32_t kPadRel = int32_t(int64_t(kPad) - int64_t(kCall + 5));
