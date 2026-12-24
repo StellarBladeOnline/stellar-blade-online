@@ -76,7 +76,11 @@ List.LOOKS={
     field_medic={lights={light(0,RADIAL,FEET,GREEN,1,CUSTOM)}},
     -- Exoguard
     shield_boost={move={clip=clip('Eve_Sword_DoubleParry_Start'),seconds=1},glow={at=0.2},
-        lights={light(0.2,CLOTH,BODY,BLUE,1.5),light(0.45,BOLTS,BODY,BLUE,1)}},
+        lights={light(0.2,CLOTH,BODY,BLUE,1.5),light(0.45,BOLTS,BODY,BLUE,1)},
+        rows={
+            SBOClass_ShieldBoostCast={show='move',fields={ShowPath={'Test/T_Eve_Sword_Normal_TestBuff'}}},
+            SBOClass_ShieldUp={show='glow',fields={ActiveShowPath={'Item/P_Item_Potion_Common'}}},
+        }},
     brace={move={clip=clip('P_Eve_Sword_SuitNormal_SuperGuard_S'),seconds=1},glow={at=0.2,seconds=0.5},
         lights={light(0.2,RING,FEET,BLUE,1.5)}},
     challenge={move={clip=clip('Proto_Battle_start'),seconds=1.2},glow={at=0.5},

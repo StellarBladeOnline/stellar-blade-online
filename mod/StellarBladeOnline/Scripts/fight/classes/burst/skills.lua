@@ -25,7 +25,8 @@ local Skills={BUTTONS={
 -- SBOClass_Burst1 to 4. slots.lua writes the skill's first step into that row. CAST names it. A skill that is not there
 -- has SBOClass_BurstCast.
 Skills.ROW={vital_strike='SBOClass_VitalStrike'}
-Skills.CAST={heal_pulse='SBOClass_PulseCast',purge='SBOClass_PurgeCast',revive='SBOClass_ReviveCast'}
+Skills.CAST={heal_pulse='SBOClass_PulseCast',purge='SBOClass_PurgeCast',revive='SBOClass_ReviveCast',
+    shield_boost='SBOClass_ShieldBoostCast'}
 -- The skills with no button. passives/list.lua says what each does.
 Skills.PASSIVE={vitalist={'second_wind','triage','good_timing','field_medic'}}
 -- Every skill of a class: those of the buttons, then the passives.

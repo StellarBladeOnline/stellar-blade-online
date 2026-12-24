@@ -64,8 +64,8 @@ Under it the tab has a row "Class tree" once a class is chosen. Its page has the
 | the [variant](#variants) of the skill that is unfolded, below its nodes, as `Slow pulse` | `60 grade points`, then `On` or `Off` | buys it with grade points, then switches it on or off |
 
 - One press buys one step, by pad, keyboard or mouse. Nothing asks again, since every step can be bought in the end.
-- A node is named by what it improves. No two nodes of a Vitalist's skill have the same name: `WORDS` in
-  `ui/steps_page.lua` gives the second one a word of its own. Its picture stays that of its kind.
+- A node is named by what it improves. No two nodes of a skill of the Vitalist or the Exoguard have the same name:
+  `WORDS` in `ui/steps_page.lua` gives the second one a word of its own. Its picture stays that of its kind.
 - Left, right and Select say what the node does, what it gives now and after its next step. Then comes the price or why
   the step cannot be bought.
 - One skill is unfolded at a time. For 0.5 s after the rows moved, a Select buys and opens nothing. The second click of
@@ -406,8 +406,9 @@ the game yet.
 
 The table has the numbers before any step. A skill does what the tool of the same name does, with the steps the player
 bought. Vital strike is one heavy blow of 600 % that heals 15 % of max HP when it hits. It is
-not on the wheel. EVE may act again 0.3 s after the blow. The Vitalist's skills have a move of their own and glow in
-her green ([what a skill looks like](#what-a-skill-looks-like)).
+not on the wheel. EVE may act again 0.3 s after the blow. The skills that have rows in
+`looks/list.lua` have a move of their own and glow in the colour of the class ([what a skill looks
+like](#what-a-skill-looks-like)).
 
 With the last step of its mastery the heal that is over full HP goes into the shield. `StrikeShield` fills the shield at
 the hit. At each start of the skill Lua writes how much into that row (`tools/over.lua`): the 15 % of node 3 and the
@@ -896,7 +897,7 @@ player's own screen alone. A light may reach a friend as any effect on her body 
 effects](../online/partner-internals.md)), without our colour. SBO puts no light on a friend's or an Online player's
 body.
 
-The four active skills of the Vitalist have `rows` today. The others share `SBOClass_BurstCast` and look as before, with
+The four active skills of the Vitalist and Shield boost have `rows` today. The others share `SBOClass_BurstCast` and look as before, with
 no light. Not tried in the game yet.
 
 ### A new skill
@@ -958,7 +959,7 @@ then selects it as the game's wheel does.
 
 ## The skills' rows
 
-A skill is one EffectTable row put on EVE. The `classes` batch adds 144 rows through SB's own AddRow, as every batch of
+A skill is one EffectTable row put on EVE. The `classes` batch adds 145 rows through SB's own AddRow, as every batch of
 `native/src/rows/rows.h`. It needs no pak and no Survival Protocol.
 
 | Table | Rows | IDs |
@@ -966,7 +967,7 @@ A skill is one EffectTable row put on EVE. The `classes` batch adds 144 rows thr
 | TargetFilterTable | 11 | 9101901 to 9101905, 9101911 to 9101916 |
 | EffectTable | 117 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives, 9101320 and 9101321 Heal pulse, 9101324 to 9101327 Purge, 9101328 to 9101331 Revive, 9101323 Triage, 9101322 and 9101332 to 9101334 Field medic |
 | SkillResultTable | 2 | 9102201 Vital strike's hit, 9102202 the drone missile's hit |
-| SkillActiveStepTable | 7 | 9102101 to 9102104, 9102110 Heal pulse's cast, 9102111 Purge's, 9102112 Revive's |
+| SkillActiveStepTable | 8 | 9102101 to 9102104, 9102110 Heal pulse's cast, 9102111 Purge's, 9102112 Revive's, 9102120 Shield boost's |
 | SkillTable | 5 | 9102001 to 9102005 |
 | CharacterTable | 1 | 9102301, the Mending field's actor |
 | ProjectileTable | 1 | 9102401, the drone missile |

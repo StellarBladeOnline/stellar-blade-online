@@ -246,7 +246,7 @@ int main() {
   // IDs and names: 11 filters, then the 80 effects of the skills and the node steps in ID order, then the Burst skills'
   // 11 rows, then the only CharacterTable row, then Field dressing's two effects, then Long Shot's drone shot, then the
   // passives' 17 effects, then the rows of the starter classes' skills. Every one unique and every patch of one row.
-  assert(kClassesRows == 144 && !std::strcmp(kClasses.word, "classes"));
+  assert(kClassesRows == 145 && !std::strcmp(kClasses.word, "classes"));
   const struct {
     Table table;
     const char *name;
@@ -277,7 +277,8 @@ int main() {
                {Table::effect, "ReviveCover", 9101331}, {Table::step, "ReviveCast", 9102112},
                {Table::effect, "HealUp", 9101323},     {Table::effect, "Cleanse", 9101322},
                {Table::effect, "PotionBack", 9101332}, {Table::effect, "SmallBack", 9101333},
-               {Table::effect, "TumblerBack", 9101334}};
+               {Table::effect, "TumblerBack", 9101334},
+               {Table::step, "ShieldBoostCast", 9102120}};
   constexpr size_t kTools = 91; // The rows before them.
   assert(sizeof rest / sizeof rest[0] == kClassesRows - kTools);
   size_t filters = 0, patches = 0;
@@ -746,8 +747,10 @@ int main() {
                {"PurgeCast", "CH_P_EVE_01/Basic/P_EVE_SWORD_USE_Buff",
                 ", {\"Alias\":\"FastGetup\", \"Time\":0.7}, {\"Alias\":\"P_Eve_FastGetup_Dispel\"}, "
                 "{\"Alias\":\"SBOClass_Purge\"}"},
-               {"ReviveCast", "CH_P_EVE_01/Basic/P_Eve_Sword_Use_HealGrenade"}};
+               {"ReviveCast", "CH_P_EVE_01/Basic/P_Eve_Sword_Use_HealGrenade"},
+               {"ShieldBoostCast", "Test/T_Eve_Sword_Normal_TestBuff"}};
   for (const auto &c : casts) {
+    assert(std::string(c.show).find("_Burst_") == std::string::npos);
     Fields want = row("BurstCast");
     want[step_show] = c.show;
     std::string start = text(want, start_self);

@@ -1273,7 +1273,7 @@ return {
             kinds={healing='Healing',shield='Shield',damage='Damage',time='Time',range='Range',cooldown='Cooldown',
                 cost='Cost',charges='Charges',less='Less damage',beta='Beta',targets='Targets'},
             names={later='Second heal',lifeline='Lifeline',overflow='Overflow',steady='Steady footing',
-                at_once='Instant heal',more='More healing',sooner='Faster return'},
+                at_once='Instant heal',more='More healing',sooner='Faster return',refill='Refill',drip='Steady refill'},
             percent='%s%%',seconds='%s s',metres='%s m',now='Now %s, next step %s.',price='%d XP.',
             all='All steps are bought.',later='Later',why_later='This node comes with a later version of SBO.',
             last_later='Its last step comes later.',filler='Each step makes %s 1%% stronger.',last='The last one: %s',

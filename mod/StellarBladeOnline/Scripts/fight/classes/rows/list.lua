@@ -270,5 +270,6 @@ L.ROWS={
     effect('PotionBack',9101332,{{'LifeTime','f',0.1},{'ActionValue1','s',bag('HP_Potion')}}),
     effect('SmallBack',9101333,{{'ActionValue1','s',bag('HP_Potion_Small')}}),
     effect('TumblerBack',9101334,{{'ActionValue1','s',bag('Recovery_HP_Potion')}}),
+    step('ShieldBoostCast',9102120,{}), -- Shield Boost's cast.
 }
 return L

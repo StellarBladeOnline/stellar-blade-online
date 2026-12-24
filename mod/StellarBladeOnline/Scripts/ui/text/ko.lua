@@ -1024,7 +1024,7 @@ return {
             kinds={healing='회복',shield='실드',damage='피해',time='시간',range='범위',cooldown='재사용 대기',cost='비용',
                 charges='충전 횟수',less='받는 피해 감소',beta='베타',targets='대상'},
             names={later='추가 회복',lifeline='생명줄',overflow='초과 회복',steady='굳건함',at_once='즉시 회복',more='회복 증가',
-                sooner='빠른 복귀'},
+                sooner='빠른 복귀',refill='재충전',drip='지속 충전'},
             percent='%s%%',seconds='%s초',metres='%sm',now='현재 %s, 다음 단계 %s.',price='경험치 %d.',all='모든 단계를 샀습니다.',
             later='추후 추가',why_later='이 노드는 이후 SBO 버전에서 추가됩니다.',last_later='마지막 단계는 나중에 추가됩니다.',
             filler='%s: 단계마다 1%% 강해집니다.',last='마지막 단계: %s',costs='%s: Burst를 %d 씁니다(기존 %d).',two='%s: 동시에 두 개를 씁니다.',

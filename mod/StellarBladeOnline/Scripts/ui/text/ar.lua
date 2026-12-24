@@ -1084,7 +1084,7 @@ return {
             kinds={healing='الشفاء',shield='الدرع',damage='الضرر',time='المدة',range='المدى',cooldown='التبريد',
                 cost='التكلفة',charges='الشحنات',less='ضرر أقل',beta='بيتا',targets='الأهداف'},
             names={later='شفاء ثانٍ',lifeline='حبل النجاة',overflow='فائض الشفاء',steady='ثبات',at_once='شفاء فوري',
-                more='شفاء أكبر',sooner='عودة أسرع'},
+                more='شفاء أكبر',sooner='عودة أسرع',refill='ملء ثانٍ',drip='ملء متواصل'},
             percent='%s%%',seconds='%s ث',metres='%s م',now='الآن %s، الخطوة التالية %s.',price='%d خبرة.',
             all='كل الخطوات مشتراة.',later='لاحقًا',why_later='تأتي هذه العقدة مع إصدار لاحق من SBO.',
             last_later='تأتي خطوتها الأخيرة لاحقًا.',filler='%s: أقوى بنسبة 1%% مع كل خطوة.',last='الأخيرة: %s',
