@@ -460,7 +460,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'fight/density/settle',
                               'story/adam/missions/pick', 'story/adam/talk/talk', 'story/adam/ui/page',
                               'story/adam/ui/missions/art', 'story/adam/ui/missions/model', 'story/adam/ui/missions/view',
-                              'story/adam/ui/results/model',
+                              'story/adam/ui/results/model', 'story/adam/ui/results/view',
                               'story/adam/squad/ready', 'story/adam/ui/talk_box', 'story/adam/spot',
                               'story/adam/probe', 'story/adam/commands', 'story/adam/body/stand', 'story/adam/body/game', 'story/adam/body/holo',
                               'story/adam/body/load', 'story/adam/body/gestures', 'story/adam/talk/mouth',
