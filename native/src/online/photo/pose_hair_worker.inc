@@ -13,8 +13,9 @@ bool pose_hair_refused_logged = false, pose_hair_fault_logged = false;
 void pose_hair_pass() {
   if (const uint32_t n = pose_hair_taken; n != pose_hair_taken_seen) {
     pose_hair_taken_seen = n;
-    say("photo pose hair: the ponytail worn has " + std::to_string(pose_hair_mesh) + " cloth points, SB's pose has " +
-        std::to_string(pose_hair_stored) + ": drawn without cloth while the pose is on");
+    const auto count = [](int32_t points) { return points < 0 ? std::string("no") : std::to_string(points); };
+    say("photo pose hair: a cloth piece of the ponytail worn has " + count(pose_hair_mesh) + " points, SB's pose has " +
+        count(pose_hair_stored) + " points for it: drawn without cloth while the pose is on");
   }
   if (const uint32_t n = pose_hair_given; n != pose_hair_given_seen) {
     pose_hair_given_seen = n;

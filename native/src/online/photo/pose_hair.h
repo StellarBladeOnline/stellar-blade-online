@@ -12,10 +12,10 @@
 // (0x14453fcd1). So the bit is set while the player's ponytail holds stored points that are not its mesh's. It is
 // taken back once they go, once the mesh fits again and at sbo off.
 //
-// SB's own ponytail is told by the point counts: each stored cloth piece has as many points as the first LOD of the
-// same piece of the mesh worn. Its component is then never written. SB's asset EvePonytailSnapshot (30 poses, each with
-// a long and a short set) and SB's two meshes hold the same two counts. A mesh path would not tell: a pack can replace
-// SB's file under SB's name.
+// SB's own ponytail is told by the point counts: every cloth piece of the mesh worn has stored points, as many as its
+// first LOD has. Its component is then never written. SB's asset EvePonytailSnapshot (30 poses, each with a long and a
+// short set) and SB's two meshes hold one piece each, with the same two counts. A mesh path would not tell: a pack can
+// replace SB's file under SB's name.
 //
 // SB's own code sets the bit in one function only, FUN_14491ec10 (BindClothToMasterPoseComponent), for a part that
 // wears the same mesh as its leader. A Blueprint could set the property. So a bit found set is left alone.
@@ -68,7 +68,7 @@ constexpr size_t kElement = 0xf0, kElementPoints = 0x18, kElementNext = 0xe0;
 // first LOD's count of points at +8, the ArrayNum of PhysicalMeshData.Vertices, as FUN_144999ac0 reads it.
 constexpr size_t kPieces = 0x340, kPieceCount = 0x348, kLods = 0xd8, kLodCount = 0xe0, kLodPoints = 8;
 
-// The points of one cloth piece: SB's stored ones and the mesh's (-1: none could be counted).
+// The points of one cloth piece: SB's stored ones (-1: none stored) and the mesh's (-1: none could be counted).
 struct Points {
   int32_t stored = 0, mesh = 0;
 };
@@ -93,20 +93,21 @@ template <class Game> int32_t stored_points(Game &g, uint64_t component, int32_t
   return -1;
 }
 
-// Whether every cloth piece of mesh that has stored points on component has as many of its own. points: the first
-// piece's that does not. A piece without stored points is drawn skinned by SB already.
+// Whether every cloth piece of mesh has stored points on component, as many as its own. points: the first piece's that
+// has not. A piece SB stored nothing for does not fit either: once the drawing data holds any piece, FUN_144556260
+// (0x1445562c8) and FUN_144552e50 (0x144553391) draw every cloth section as cloth, whether its own piece is there or
+// not. For a missing one no buffer is filled (0x14455356c). FUN_1420f5920 writes kStored = 1 only with a map that holds
+// a piece (0x1420f664e).
 template <class Game> bool fits(Game &g, uint64_t component, uint64_t mesh, Points &points) {
   const int32_t pieces = g.template get<int32_t>(mesh + kPieceCount);
   const uint64_t data = g.template get<uint64_t>(mesh + kPieces);
   for (int32_t k = 0; k < pieces; ++k) {
     const int32_t stored = stored_points(g, component, k);
-    if (stored < 0)
-      continue;
     const uint64_t piece = g.template get<uint64_t>(data + 8 * uint64_t(k));
     const bool counted = game::plausible(piece) && g.template get<int32_t>(piece + kLodCount) > 0;
     const uint64_t lods = counted ? g.template get<uint64_t>(piece + kLods) : 0;
     const int32_t own = game::plausible(lods) ? g.template get<int32_t>(lods + kLodPoints) : -1;
-    if (own != stored) {
+    if (stored < 0 || own != stored) {
       points = {stored, own};
       return false;
     }

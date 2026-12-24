@@ -22,9 +22,9 @@ namespace {
 constexpr int kLong = 17309, kShort = 7465, kHime = 30072, kHimeWarm = 2917;
 
 struct Game {
-  static constexpr uint64_t kBase = 0x100000;
   std::vector<uint8_t> memory = std::vector<uint8_t>(0x80000);
-  uint64_t next = kBase, me = 0;
+  const uint64_t base = 0x100000;
+  uint64_t next = base, me = 0;
   struct Item {
     int32_t index, serial;
   };
@@ -34,14 +34,14 @@ struct Game {
   std::map<uint64_t, int> redraws;
 
   template <class T> T get(uint64_t address) {
-    assert(address >= kBase && address + sizeof(T) <= kBase + memory.size());
+    assert(address >= base && address + sizeof(T) <= base + memory.size());
     T value;
-    std::memcpy(&value, &memory[address - kBase], sizeof value);
+    std::memcpy(&value, &memory[address - base], sizeof value);
     return value;
   }
   template <class T> void set(uint64_t address, T value) {
-    assert(address >= kBase && address + sizeof(T) <= kBase + memory.size());
-    std::memcpy(&memory[address - kBase], &value, sizeof value);
+    assert(address >= base && address + sizeof(T) <= base + memory.size());
+    std::memcpy(&memory[address - base], &value, sizeof value);
   }
   void put(uint64_t address, uint8_t value) {
     ++puts;
@@ -124,9 +124,10 @@ struct Game {
       return Draw::live;
     const uint64_t m = get<uint64_t>(c + kMesh), list = get<uint64_t>(m + kPieces);
     const uint64_t elements = get<uint64_t>(c + kStoredMap);
-    for (int32_t k = 0; k < get<int32_t>(m + kPieceCount) && k < get<int32_t>(c + kStoredMap + kMapCount); ++k)
-      if (get<int32_t>(elements + k * kElement + kElementPoints) !=
-          get<int32_t>(get<uint64_t>(get<uint64_t>(list + 8 * k) + kLods) + kLodPoints))
+    for (int32_t k = 0; k < get<int32_t>(m + kPieceCount); ++k) // A piece without stored points is drawn as cloth too.
+      if (k >= get<int32_t>(c + kStoredMap + kMapCount) ||
+          get<int32_t>(elements + k * kElement + kElementPoints) !=
+              get<int32_t>(get<uint64_t>(get<uint64_t>(list + 8 * k) + kLods) + kLodPoints))
         return Draw::wrong;
     return Draw::stored;
   }
@@ -201,7 +202,7 @@ void pack_ponytail() {
   assert(s.g.puts == puts);
 }
 
-// Which meshes count as SB's own: each stored piece as many points, no more and no less.
+// Which meshes count as SB's own: points stored for each piece, no more and no less than it has.
 void counts() {
   const struct {
     std::vector<int32_t> mesh, stored;
@@ -210,7 +211,8 @@ void counts() {
       {{kLong - 1}, {kLong}, true},          // One point less: still not its own.
       {{100}, {kLong}, true},                //
       {{-1}, {kLong}, true},                 // A piece whose points cannot be counted.
-      {{kLong, kHimeWarm}, {kLong}, false},  // A second piece without stored points: SB draws it skinned.
+      {{kLong, kHimeWarm}, {kLong}, true},   // A second piece without stored points: SB draws it as cloth.
+      {{kLong, -1}, {kLong}, true},          // The same with points that cannot be counted.
       {{kLong, 5}, {kLong, 6}, true},        // The second piece differs.
       {{100, 6}, {kLong, 6}, true},          // The first one, behind the second in one bucket.
       {{}, {kLong}, false},                  // No cloth at all: SB never looks at the points.

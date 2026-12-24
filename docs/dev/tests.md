@@ -2003,8 +2003,9 @@ vectors, a flipped tag bit, another session and the other direction refused, the
 
 - `online_photo_photo_freeze_test`: the synced photo mode's pause against a fake pause set;
 - `online_photo_pose_hair_test`: a pack ponytail in a photo mode pose over fake memory: SB's own long and short
-  ponytails never written, a pack's drawn without cloth from the pick on, a mesh change in a pose, the bit given back at
-  the pose's end, at `sbo off` and at a character change, a destroyed component left alone;
+  ponytails never written, a pack's drawn without cloth from the pick on, also when it only adds a cloth piece, a mesh
+  change in a pose, the bit given back at the pose's end, at `sbo off` and at a character change, a destroyed component
+  left alone;
 - `online_modes_race_hold_test`: the Doro races' hold on EVE (`online/modes/race/hold.h`) over a fake memory of two
   movement components and two meshes: the four fields kept and set to 0 while the hold is asked, one the game writes
   again set to 0 and counted, the kept values back at the ask's end; the tick option the same way with its re-sets

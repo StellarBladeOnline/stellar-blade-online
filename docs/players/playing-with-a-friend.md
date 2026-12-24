@@ -565,7 +565,7 @@ When you pick a pose in photo mode, the game lays cloth points it stored for EVE
 wears. A ponytail from a hair pack has other points, so it came out deformed. The mod now draws such a ponytail without
 cloth while the pose is on: it keeps its rest shape and follows her head and back. Its cloth moves again once the pose
 is None or you leave photo mode. EVE's own long and short ponytails keep the game's poses as they are. The mod tells
-them apart by their number of cloth points.
+them apart by the number of points in each cloth piece.
 
 This works alone and in every mode, on game build 26123051 only. It changes your own character, not the others in the
 photo. `sbo off` gives the game's drawing back. The log says `photo pose hair: ...` when a ponytail loses its cloth and
