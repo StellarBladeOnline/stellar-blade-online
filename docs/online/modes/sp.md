@@ -743,11 +743,12 @@ and shows it only once it stands at its gate or ring point, inside the arrival p
 own materials back, so a recycled body comes back plain.
 
 - The colours are those of world tiers ([tiers.md](../../fight/tiers.md)). Every slot gets `EmissiveColor` at the tier
-  colour with `EmissivePower` 20. A class with a body tint (`hasBaseTint`, 8 classes) also gets `Base Color Tint` at
-  the colour x 3.
+  colour with `EmissivePower` 8. A class with a body tint (`hasBaseTint`, 8 classes) also gets `Base Color Tint` at
+  `1 + (colour - 1) * 0.35` in each channel.
 - A slot whose `Emissive` texture is `DefaultTexture_RGB` has no glow mask of its own. That texture is a picture of
-  words. The slot gets `Base Color Tint` at the colour x 3 and no glow. On a body with such a slot, each slot with a
+  words. The slot gets that `Base Color Tint` and no glow. On a body with such a slot, each slot with a
   mask of its own gets that body tint beside its glow.
+- A body whose slots all lack a mask glows nowhere. Its `Base Color Tint` is 5 times the colour.
 - A slot that already held an instance of the game's keeps its own `EmissivePower`.
 - A dead body keeps its colour until SP uses that body again.
 - Each slot gets its own dynamic material instance. Its material and each value are saved before the first write.
@@ -888,5 +889,5 @@ gauge. It checks that every
 modifier of `legacy/generated.lua` has its short lines and fits its plate and that the chips hide.
 `tests/lua/online/modes/sp/legacy/sbo_test.lua` checks that `legacy/sbo.lua` finds SBO's folder from SP's folder in
 both layouts: `Mods\RoguelikeMode` beside `Mods\StellarBladeOnline` and `Mods\StellarBladeOnline\SurvivalProtocol`.
-`tests/lua/online/modes/sp/legacy/tint_test.lua` checks the tier colour: the body tint x 3, the glow at power 20, no glow
-on a placeholder slot, the materials back at a reset and each test switch.
+`tests/lua/online/modes/sp/legacy/tint_test.lua` checks the tier colour: the body tint at a share of 0.35, the glow at
+power 8, no glow on a placeholder slot, 5 times the colour on a body with no glow, the materials back at a reset and each test switch.
