@@ -21,7 +21,7 @@
 -- with 0 XP, a repeat, a dup and a lost answer (no XP, first not known), the missions opened, a raised tier, the credited
 -- members, home only in SBO Xion, a member's from the record; given until seen, dropped at another Play, for another
 -- character, at a Start and at a join. The notice of a done: not said while the page can show, said when it cannot or
--- when she does not go home.
+-- when she does not go home. The win kept until the server took its done.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Online=require('story.escalation.online')
 local Z=('0'):rep(15)
@@ -506,6 +506,58 @@ do
     answer(409,{error='no_run'})
     go(26006) answer(200,with({}))
     go(26008) go(26100) assert(way.asks==0 and homes(2)==0,'closed without the mark: she stays')
+    -- The win is kept until the server took it: the refused done goes again, whatever the place reads by then, with the
+    -- members of the win. She goes home as from any done.
+    local OK={verdict='ok',mission=2,run_tier=2,xp=800,marks=MARKED}
+    local function next_done(t) -- The next post within 40 s, the record read each time with the run still open.
+        for at=t,t+40,2 do
+            go(at)
+            local p=pending()
+            if p and p.path=='/v1/me/missions/done' then return p end
+            if p then answer(200,with({run=own})) end
+        end
+    end
+    for i,no in ipairs({{409,'too_soon'},{429,'rate_limited'},{503,'x'},{0}}) do
+        local t=26200+200*i
+        mid.session={host=true,members={GUEST}}
+        over(t) mid.session=nil
+        g.reads=i>2 and ('0'):rep(15) or nil
+        answer(no[1],no[2] and {error=no[2]})
+        local p=next_done(t+6)
+        assert(p and p.body.run==RUN and #p.body.with==1 and p.body.with[1]==GUEST,no[2])
+        answer(200,with(OK))
+        assert(not next_done(t+60) and way.asks==1 and homes(2)==1,'posted once, then she goes home')
+    end
+    -- Dropped by a refusal for good, a give up, a start and another character.
+    local function refused(t) over(t) answer(409,{error='too_soon'}) g.reads=('0'):rep(15) end
+    over(27200) answer(409,{error='no_run'}) assert(not next_done(27206) and not next_done(27250))
+    refused(27300) assert(x.giveup()==true) answer(200,with({})) assert(not next_done(27306))
+    refused(27400) assert(x.start(3,2,function() end)==true) answer(201,{run=HRUN,mission=3,tier=2})
+    own={run=HRUN,mission=3,tier=2,started_at=1,step=0} assert(not next_done(27406))
+    own={run=RUN,mission=2,tier=2,started_at=1,step=0}
+    refused(27500)
+    local character=api.character
+    api.character=function() return 'fedcba9876543210' end assert(not next_done(27506))
+    api.character=character assert(not next_done(27560))
+    -- She joined a host's mission before her done was taken: it waits, then goes from SBO Xion. The notice, no second way
+    -- home.
+    refused(27600)
+    local hj={run=HRUN,mission=11,tier=2,host=HOST,open=true,credited=false,xp=0}
+    mid.session={host=false,id=HOST}
+    for at=27606,27680,2 do
+        go(at)
+        if pending() and pending().verb=='GET' then break elseif pending() then answer(409,{error='too_soon'}) end
+    end
+    answer(200,with({run=own,invite={run=HRUN,mission=11,tier=2,host=HOST}}))
+    assert(x.join()==true) answer(200,with({run=own,joined=hj}))
+    for at=27682,27800,2 do
+        go(at)
+        if pending() then assert(pending().verb=='GET','not while she plays the host\'s') answer(200,with({run=own,joined=hj})) end
+    end
+    mid.session=nil
+    assert(next_done(27802)) answer(200,with(OK))
+    assert(told[#told]==W.adam.page.server.done:format(2,W.difficulty[2],800),told[#told])
+    assert(not next_done(27850) and way.asks==0 and homes(2)==0)
 
     -- A member of the host's run of mission 11, with a run of her own open. She stands in the host's mission.
     local jo={run=HRUN,mission=11,tier=2,host=HOST,open=true,credited=false,xp=0}

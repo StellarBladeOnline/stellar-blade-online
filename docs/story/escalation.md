@@ -249,6 +249,9 @@ through online.entry's `entry_api`).
   had the done. Then a Resume reads done at once. That counts while the copy plays (`mission_save=`), since a start never
   holds the end of its mission. It does not count for a new run of the same mission while the ended one is still in
   play, nor for her own run in the mission of a host she left.
+  A win is kept until the server took it. A done that the server refused for now or did not answer goes again every
+  30 s, whatever `missions=` reads by then. It names the session's members of the moment of the win. Taken once she is in
+  SBO Xion, it shows its notice only. A game exit or a Lua reload loses the kept win.
 - **Invite.** The host of a Coop session invites each member past the handshake into her open run while the start of its
   mission plays (`POST /v1/me/missions/invite`, once per run and member). The run holds 7 members at most.
 - **Join.** A member sees the invite of her session's host once as a notice. The invite is also a row on Adam's page.

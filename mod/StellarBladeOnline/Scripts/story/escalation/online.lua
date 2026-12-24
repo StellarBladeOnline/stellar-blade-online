@@ -28,6 +28,8 @@
 -- 2 counts too while the run's mission save plays (saved()): SB saved after the end and the done never reached the
 -- server. A mission's start never holds its end. That first read does not count while the mission in play may still be
 -- another run's: until the place reads something else once.
+-- That win is kept (won) until the server took it, whatever the place reads later. A done taken once she is in SBO Xion
+-- gives the notice alone. A game exit or a Lua reload loses it.
 -- The way home. Once the server's record marks the run's mission done, the game's own story would go on: she is brought
 -- back to SBO Xion instead. Nothing holds her for CALM s first (quiet(): no scene, load, fight, menu or Survival
 -- Protocol run). She is told at the first quiet pass. Then online.entry writes the character's own state again and SB
@@ -100,6 +102,9 @@ function Online.new(o)
     local state,of,at=nil,nil,nil -- The server's last Missions, its character, the clock of its read.
     local absent,calling,last=false,false,nil
     local fresh=nil -- The run whose mission was read not done.
+    -- The run whose mission she won, its done not taken by the server yet: {run, with (the members of that moment)}.
+    local won=nil
+    local left=nil -- The open run whose mission she left for a host's or for SBO Xion.
     local over=nil -- The run whose place may read done of another run's mission, or whose done the server answered.
     local due,step_due=0,0 -- When done may be posted again. When a step may be.
     local armed=nil -- character..run of the mission save armed, nil while none is.
@@ -159,9 +164,10 @@ function Online.new(o)
     end
     -- Her way home from the mission in play starts to wait: r is its result ({run, mission, tier, verdict, first, xp,
     -- members, host the host's SteamID for a member}), count the count of Plays she played it at. True once she goes.
-    -- Nothing when another Play took her out of it already.
+    -- Nothing when another Play took her out of it already, she is on her way or stands in SBO Xion.
     local function homeward(r,count)
-        if not count or plays()~=count then return false end
+        if home or not count or plays()~=count then return false end
+        if left==r.run and (o.missions() or ''):sub(r.mission,r.mission)=='0' then return false end
         local host,old=r.host,before[r.run]
         home={run=r.run,mission=r.mission,host=host,plays=count,wait=Online.CALM}
         kept=r
@@ -280,28 +286,32 @@ function Online.new(o)
             end
         end
     end
-    -- The run's done posted: true when a call went.
+    -- The run's win kept, then its done posted: true when a call went.
     local function done(c)
         local r=state and state.run
-        if r and (member or home) then fresh,over=nil,r.run end -- The mission in play is not her run's.
-        if member or home or not r or o.clock()<due then return false end
-        local reads=o.missions()
-        local place=reads and reads:sub(r.mission,r.mission)
-        if place=='1' then fresh=r.run end
-        if place=='0' or place=='1' then over=nil end
-        if place~='2' then return false end
-        if fresh~=r.run then
-            local m=over~=r.run and o.saved and o.saved()
-            if not (m and m.run==r.run and m.playing) then return false end
-            once(('run %s: its mission save holds the end of mission %d'):format(r.run,r.mission))
+        if not r then return false end
+        if member or home then -- The mission in play is not her run's.
+            fresh,over,left=nil,r.run,r.run
+        else
+            local reads=o.missions()
+            local place=reads and reads:sub(r.mission,r.mission)
+            if place=='1' then fresh=r.run end
+            if place=='0' or place=='1' then over=nil end
+            local m=place=='2' and fresh~=r.run and over~=r.run and o.saved and o.saved()
+            local holds=m and m.run==r.run and m.playing
+            if holds then once(('run %s: its mission save holds the end of mission %d'):format(r.run,r.mission)) end
+            if place=='2' and (fresh==r.run or holds) and not (won and won.run==r.run) then
+                won={run=r.run,with=members()}
+            end
         end
-        local body,count={character=c,run=r.run,with=members()},plays()
+        if member or not (won and won.run==r.run) or o.clock()<due then return false end
+        local body,count={character=c,run=r.run,with=won.with},plays()
         return call('POST','/v1/me/missions/done',body,function(status,v)
             local unheard={run=r.run,mission=r.mission,tier=r.tier,verdict='dup',members={},plays=count}
             ended=nil
             if status==200 and type(v)=='table' then
                 take(c,v)
-                fresh,over=nil,r.run
+                fresh,over,won=nil,r.run,nil
                 local xp=int(v.xp) or 0
                 -- The tier the server marked: run_tier, the run's own. v.tier is her tier after the clear (a tier-1
                 -- ending opens tier 2). The run as read stands in for a server without run_tier.
@@ -333,7 +343,7 @@ function Online.new(o)
                     ..Online.POST..' s')
             else
                 -- Refused for good (no run open any more, a bad call, a ban): read again, no retry.
-                fresh,at,over=nil,nil,r.run
+                fresh,at,over,won=nil,nil,r.run,nil
                 -- No open run: an earlier done of this one may have counted with its answer lost. The record says it.
                 if word(v)=='no_run' then
                     ended,unheard.no_run=unheard,true
@@ -433,7 +443,7 @@ function Online.new(o)
         local c=character()
         if not c then return end
         if c~=of then
-            of,state,at,fresh,member,home,ended,before=c,nil,nil,nil,nil,nil,nil,{}
+            of,state,at,fresh,won,member,home,ended,before=c,nil,nil,nil,nil,nil,nil,nil,{}
         end
         hear()
         arm(c)
@@ -509,7 +519,7 @@ function Online.new(o)
         if not r then return false,'no_run' end
         local ok=call('POST','/v1/me/missions/giveup',{character=c,run=r.run},function(status,v)
             if status==200 and take(c,v) then
-                ended=nil
+                ended,won=nil,nil
                 o.log('run '..r.run..': given up')
                 o.tell(function(w) return w.adam.page.mid.given_up:format(r.mission) end)
                 if done_ then done_(true) end
@@ -570,7 +580,7 @@ function Online.new(o)
             local run=status==201 and type(v)=='table' and type(v.run)=='string' and v.run:match('^[0-9a-f]+$')
             if run then
                 -- over: the last mission may still be in play, the same one among them, until the start loads.
-                kept,ended=nil,nil
+                kept,ended,won=nil,nil,nil
                 if state and c==of then
                     state.run,fresh,over,at={run=run,mission=i,tier=t},nil,run,nil
                     before[run]=state
