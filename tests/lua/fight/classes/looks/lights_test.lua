@@ -109,8 +109,8 @@ List.LOOKS.guard_slam.lights[1].scale=2
 start('guard_slam'); local text=frames(0.7); List.LOOKS.guard_slam.lights[1].scale=nil
 assert(text:find('0.62 NS_C_Juggernaut_ShockWv_02 on RootSocket of EVE\n0.62 NS_C_Juggernaut_ShockWv_02 starts\n'
     ..'0.62 scale 2',1,true),text)
-frames(3); start('shockwave')
-text=frames(0.4); assert(text:find('Brightness=3',1,true) and text:find('StartRadius=300',1,true),text); frames(3)
+frames(3); List.LOOKS.shockwave.lights[1].values={Brightness=3}; start('shockwave')
+text=frames(0.4); List.LOOKS.shockwave.lights[1].values={}; assert(text:find('Brightness=3',1,true),text); frames(3)
 -- A passive's by its id, at once and once at a time. A second skill's go on beside it
 start('second_wind'); lights.start('second_wind')
 check(frames(0.01),'0.00 NS_A_ClothChange on FX_CenterofMass of EVE\n0.00 Color=0.15,1.6,0.35,1\n'

@@ -28,7 +28,6 @@ local BOLTS=fx('Char/PC/Common/ExMode/NS_A_LightningForce')
 local RADIAL=fx('Char/PC/Common/SkillFX/Lightning/NS_A_LightningForce_radial')
 local RING=fx('Char/Monster/Crawler/NS_A_CRW_RingDefault_2') -- Blue alone: it turns cyan in green.
 local CUSTOM={UseCustomColor=true} -- RADIAL takes its colour with it alone.
-local WIDE={UseCustomColor=true,StartRadius=300,Brightness=3}
 local function light(at,system,socket,colour,seconds,values)
     return {at=at,system=system,socket=socket,colours=colour and {Color=colour} or {},values=values or {},
         seconds=seconds}
@@ -90,7 +89,7 @@ List.LOOKS={
     -- Its glow comes with what guards her, which starts with the blow, 0.5 s into the clip.
     challenge={move={clip=clip('Proto_Battle_start'),seconds=1.2},glow={at=0},
         lights={light(0.45,fx('Char/Monster/Lion/NS_Lion_RoarShockWv'),FEET,nil,2),
-            light(0.5,RADIAL,FEET,BLUE,1.5,WIDE)},
+            light(0.45,BOLTS,BLADE,BLUE,1),light(0.5,RADIAL,FEET,BLUE,1.5,CUSTOM)},
         rows={
             SBOClass_DareCast={show='move',fields={ShowPath={'CH_P_EVE_01/Basic/Eve_Drawing'},Duration={0.7,0.5}}},
             SBOClass_DareGuard={show='glow',fields={ActiveShowPath={''}}},
@@ -107,12 +106,12 @@ List.LOOKS={
         }},
     counter_plate={lights={light(0.25,BOLTS,BODY,BLUE,0.5)}}, -- After SB's own flash of a perfect parry.
     stand_together={lights={light(0,RING,FEET,BLUE,1)}},
-    last_plate={lights={light(0,RADIAL,FEET,BLUE,1.2,WIDE)}},
+    last_plate={lights={light(0,RADIAL,FEET,BLUE,1.2,CUSTOM),light(0,BOLTS,BODY,BLUE,1)}},
     surrounded={lights={light(0,CLOTH,BODY,BLUE,1)}},
     -- Descender
     -- The blow comes 0.38 s into the clip. The blast waits for it. Its glow comes with it.
     shockwave={move={clip=clip('Proto_Sword_Chargeattack_01_end'),seconds=1.4},glow={at=0},
-        lights={light(0.38,RADIAL,FEET,RED,1.5,WIDE),light(0.38,BOLTS,BODY,RED,0.8)},
+        lights={light(0.38,RADIAL,FEET,RED,1.5,CUSTOM),light(0.38,BOLTS,BODY,RED,0.8)},
         rows={
             SBOClass_ShockwaveCast={show='move',fields={ShowPath={'CH_P_EVE_01/Skill/P_Eve_Sword_Beta_ChargeSlash1'}}},
             SBOClass_Shockwave={show='glow',fields={ActiveShowPath={''},StartDelayTime={0,0.38},

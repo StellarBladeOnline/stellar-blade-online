@@ -66,16 +66,16 @@ local WANT={
         ..'0.2 NS_A_CRW_RingDefault_2 RootSocket 1.5 Color=0.64,1.66,3',
     -- Its glow starts with the blow 0.5 s into the clip.
     challenge='move Proto_Battle_start 1.2; glow 0 0.35; 0.45 NS_Lion_RoarShockWv RootSocket 2; '
-        ..'0.5 NS_A_LightningForce_radial RootSocket 1.5 Color=0.64,1.66,3 Brightness=3 StartRadius=300 '
-        ..'UseCustomColor=true',
+        ..'0.45 NS_A_LightningForce FX_WeaponFX_Begin 1 Color=0.64,1.66,3; '
+        ..'0.5 NS_A_LightningForce_radial RootSocket 1.5 Color=0.64,1.66,3 UseCustomColor=true',
     -- Its glow starts with the shield of the first enemy.
     guard_slam='move P_Eve_Sword_SlotNormal_ShieldCrush 1.5; glow 0 0.35; '
         ..'0.62 NS_C_Juggernaut_ShockWv_02 RootSocket 2.5; '
         ..'0.62 NS_A_LightningForce_radial RootSocket 1.2 Color=0.64,1.66,3 UseCustomColor=true',
     -- Its glow starts with the blast 0.38 s into the clip.
     shockwave='move Proto_Sword_Chargeattack_01_end 1.4; glow 0 0.35; '
-        ..'0.38 NS_A_LightningForce_radial RootSocket 1.5 Color=2,0.25,0.2 Brightness=3 StartRadius=300 '
-        ..'UseCustomColor=true; 0.38 NS_A_LightningForce FX_CenterofMass 0.8 Color=2,0.25,0.2',
+        ..'0.38 NS_A_LightningForce_radial RootSocket 1.5 Color=2,0.25,0.2 UseCustomColor=true; '
+        ..'0.38 NS_A_LightningForce FX_CenterofMass 0.8 Color=2,0.25,0.2',
     ricochet='move Proto_Sword_Parryattack_01 1.4; glow 0.15 0.35; '
         ..'0.25 NS_A_LightningForce FX_WeaponFX_Begin 1.5 Color=2,0.25,0.2',
     drop_strike='move P_Eve_Sword_SlotNormal_PushBackAttack2 1.4; glow 0.2 0.35; '
@@ -111,13 +111,13 @@ assert(n==16)
 assert(asset(List.GLOWS.exoguard)=='MI_A_ObjDecal_MassiveAtk_1' and not List.GLOWS.vitalist
     and asset(List.GLOWS.descender)=='MI_A_ObjDecal_RimLight_01_3'
     and asset(List.GLOWS.tachyon)=='MI_A_ObjDecal_ParryMode')
--- A passive: a light on her, never a move. Every entry is a skill of a starter class.
+-- A passive: one or two lights on her, never a move. Every entry is a skill of a starter class.
 local starters={}
 for _,class in ipairs(STARTERS) do
     for i,id in ipairs(Skills.ALL[class]) do
         starters[id]=true
         local l=List.LOOKS[id]
-        if i>4 and l then assert(not (l.move or l.after or l.glow or l.rows) and #l.lights==1,id) end
+        if i>4 and l then assert(not (l.move or l.after or l.glow or l.rows) and #l.lights>0 and #l.lights<3,id) end
     end
 end
 for id in pairs(List.LOOKS) do assert(starters[id],id..' is none of a starter class') end
@@ -128,8 +128,8 @@ local LIGHT={second_wind='0 NS_A_ClothChange FX_CenterofMass 1.5 Color=0.15,1.6,
     field_medic='0 NS_A_LightningForce_radial RootSocket 1 Color=0.5,1.2,0.9 UseCustomColor=true',
     counter_plate='0.25 NS_A_LightningForce FX_CenterofMass 0.5 Color=0.64,1.66,3',
     stand_together='0 NS_A_CRW_RingDefault_2 RootSocket 1 Color=0.64,1.66,3',
-    last_plate='0 NS_A_LightningForce_radial RootSocket 1.2 '
-        ..'Color=0.64,1.66,3 Brightness=3 StartRadius=300 UseCustomColor=true',
+    last_plate='0 NS_A_LightningForce_radial RootSocket 1.2 Color=0.64,1.66,3 UseCustomColor=true; '
+        ..'0 NS_A_LightningForce FX_CenterofMass 1 Color=0.64,1.66,3',
     surrounded='0 NS_A_ClothChange FX_CenterofMass 1 Color=0.64,1.66,3',
     chain_reaction='0 NS_A_LightningForce FX_CenterofMass 0.8 Color=2,0.25,0.2',
     executioner='0 NS_A_LightningForce_radial RootSocket 1 Color=2,0.25,0.2 UseCustomColor=true',
