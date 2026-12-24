@@ -82,7 +82,7 @@ function Lily.new(o)
         body=o.game.spawn(got,at,at.yaw)
         failed=nil
         pcall(o.store.save,body.path)
-        o.log(string.format('lily: stands at %.0f %.0f %.0f',at.X,at.Y,at.Z))
+        o.log(string.format('lily: stands at %.0f %.0f %.0f%s',at.X,at.Y,at.Z,body.lit and ', '..body.lit or ''))
     end
     -- Every 250 ms, after sbo off too.
     function self.tick()
