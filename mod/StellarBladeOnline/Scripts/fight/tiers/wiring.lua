@@ -4,7 +4,8 @@
 -- The wiring of world tiers (fight/tiers/): SP's world tier lines on the open world's enemies, their kills paid in Beta
 -- Seeds through online.modes.sp's sp_world export. Without SP installed it opens no file and sends the native part
 -- tiers off only, except on a guest of a Coop session: her game runs the host's group with no journal.
--- story.escalation's tier, read through M.escalation, is the difficulty tier that the rolls and the raises follow.
+-- story.escalation's tier, read through M.escalation, is the difficulty tier that the rolls and the raises follow. On
+-- the Online save it is the tier of the mission in play: her run's, or the host's run she joined.
 -- main/pass.lua ticks M.tiers every 250 ms, also after sbo off (the tick then takes the kills it saw and asks
 -- nothing; its first tick after sbo off gives the raised enemies their own look back). The page (ui/page.lua,
 -- export tiers_page) is a page on the SBO menu's Modes tab while SP is installed. sbo tiers is commands.lua's.
@@ -40,6 +41,12 @@ M.tiers=Tiers.new({
     runs={function() if M.race.armed()==true then return 'a race is on' end end},
     mode=function() return M.link and M.link.mode() end,
     base=function() return M.escalation.tier() end, -- nil with none and with that module off.
+    run=function()
+        if M.online()~=true then return nil end
+        local host=M.escalation.member()
+        local r=host or M.escalation.run()
+        return r and {tier=r.tier,joined=host~=nil} or false
+    end,
     paused=function() return M.kit~=nil and M.kit.paused(true) end,
     -- The host decides world tiers in a Coop session: his on or off, seed and lines go to every guest on mode word
     -- tiers. The pair is linked as fight/scaling/wiring.lua's pair() says (a host or guest session with the friend
@@ -68,7 +75,8 @@ M.tiers=Tiers.new({
     traits=traits,
 })
 M.tiers.installed=function() return world.installed()==true end
-M.tiers_page=require('fight.tiers.ui.page').new({installed=M.tiers.installed,state=M.tiers.state,set=M.tiers.set,
+-- No page on the Online save: its setting and its seeds are a coop save's.
+M.tiers_page=require('fight.tiers.ui.page').new({installed=function() return M.online()~=true and M.tiers.installed() end,state=M.tiers.state,set=M.tiers.set,
     pay=M.tiers.pay})
 return require('fight.tiers.commands').new({tiers=M.tiers,traits=traits})
 end,

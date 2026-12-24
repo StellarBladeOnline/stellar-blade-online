@@ -15,7 +15,7 @@ local LINES={
 local SLOT='slot=coop index=2\nmod=x steamid=42\n'
 
 -- A world with: s.status (the status text), s.mode, s.off, s.open (SP's highest open tier), s.busy (sp_world's why),
--- s.run (another module's run why), s.base (the save's difficulty tier, nil with none), s.lines
+-- s.run (another module's run why), s.base (the save's difficulty tier, nil with none), s.online (o.run()'s), s.lines
 -- (false: none; a table: these lines), s.tiers_list (SP's tier lines),
 -- s.fail (a path whose read fails with code 5); asks in s.asks; notices in s.told; files in s.files.
 local function world(status)
@@ -50,6 +50,7 @@ local function world(status)
         world=s.world,
         runs={function() return s.run end},
         base=function() return s.base end,
+        run=function() return s.online end,
         mode=function() return s.mode end,
         pair=function() return s.pair==true end,
         host=function() return s.host end,
@@ -789,6 +790,66 @@ do
     g.mode,g.host='guest',HOST
     on,guest=g.tiers.boss_hp(true)
     assert(on==true and guest==true)
+end
+
+-- the Online save: nothing without a mission in play. In one the group has the tier of that run, not the character's
+-- (s.base), with the rolls on, no journal and no pay. A kill made there never pays on the coop save opened after it,
+-- the same one as before too.
+do
+    local ONLINE='slot=online index=0\nmod=x steamid=42\n'
+    local FIELD='tiers=on why=none run=5 seen=1 raised=1 kept=1 tk='
+    local function at(n,open)
+        local out=GROUP:gsub('(tiers seed [^\n]*)','%1\ntiers base '..n)
+        return open and out or out:gsub('\ntiers set 8 1 1 5 0 0','')
+    end
+    s=world(SLOT..FIELD..'1.1.0.700.0\n')
+    tick(s)
+    asks(s)
+    assert(s.files[FILE]:find('took=5|1',1,true),s.files[FILE])
+    local kept=s.files[FILE]
+    s.status,s.online,s.base=ONLINE..FIELD..'1.1.0.700.0;2.1.0.701.0\n',false,6
+    tick(s)
+    assert(asks(s)=='tiers off' and s.tiers.state().why=='no memory mission in play' and s.tiers.base()==0)
+    s.online={tier=1,joined=false}
+    tick(s)
+    assert(asks(s)==at(1) and s.tiers.base()==1)
+    s.online={tier=2,joined=false}
+    tick(s)
+    assert(asks(s)==at(2,true) and s.tiers.base()==2 and s.tiers.line():find('^tiers: on Online, difficulty tier 2,'))
+    s.t=s.t+100
+    tick(s)
+    assert(s.files[FILE]==kept and #s.told==0 and next(s.paid)==nil and s.tiers.set(false)==false)
+    s.lines=false
+    tick(s)
+    assert(asks(s)=='tiers off' and s.tiers.state().why=='no world lines')
+    s.lines=nil
+    -- back on the coop save: the kill of the mission (2) is skipped, a new one (3) counts
+    s.status,s.online=SLOT..FIELD..'1.1.0.700.0;2.1.0.701.0;3.1.0.702.0\n',nil
+    s.status=s.status:gsub(';3[^\n]*','')
+    tick(s)
+    assert(s.files[FILE]:find('took=5|2',1,true) and not s.files[FILE]:find('701',1,true),s.files[FILE])
+    s.status=SLOT..FIELD..'2.1.0.701.0;3.1.0.702.0\n'
+    tick(s)
+    assert(s.files[FILE]:find('702.0',1,true) and not s.files[FILE]:find('701',1,true))
+    -- a member of a Coop session follows the host's line only in the mission she joined
+    local HOST='76561198000000001'
+    local g=world(ONLINE..'tiers=off why=none run=9 seen=0 raised=0 kept=0 tk=-\n')
+    g.mode,g.pair,g.host,g.online='guest',true,HOST,{tier=3,joined=true}
+    tick(g)
+    assert(g.tiers.state().why=='waiting for the line of the host of the Coop session')
+    asks(g)
+    g.inbox={{from=HOST,text='on 77 base 3;1 0.5 0.25 0 0 0'}}
+    tick(g)
+    assert(asks(g)=='tiers seed 77 near\ntiers force 0\ntiers base 3\ntiers set 1 0.5 0.25 0 0 0\ntiers on')
+    g.inbox={{from=HOST,text='off'}}
+    g.online={tier=2,joined=false}
+    tick(g)
+    assert(g.tiers.state().want=='on' and g.tiers.base()==2 and next(g.files)==nil)
+    -- the host's line has his run's tier
+    local h=world(ONLINE..'tiers=off why=none run=5 seen=0 raised=0 kept=0 tk=-\n')
+    h.mode,h.pair,h.host,h.online='host',true,HOST,{tier=2,joined=false}
+    tick(h)
+    assert(h.sent[1]:find('^on %d+ base 2;1 0%.5'),h.sent[1])
 end
 
 print('ok')

@@ -22,6 +22,9 @@
 -- every 30 s (or at pay()) through sp_world.
 -- The native ring outlives a save change: a journal opened on a save change in this Lua run (or one whose last run is
 -- not the native part's) first marks the ring's events as taken, so a kill of the save before is not taken twice.
+-- On the Online save the tiers run only while a memory mission is in play (o.run()): at the tier of that run, not the
+-- character's highest. The rolls are always on there. No journal is opened: the SBO server decides the pay, so the
+-- kills pay nothing here. A member who plays the host's mission follows his line. Each other game uses its own run.
 -- SP's names stay here: the native part gets numbers only.
 local Pay=require('fight.tiers.pay')
 -- BATCH: seconds between two batches; TIERS: SP's tiers; WORD: the mode word of the host's line; EVERY: seconds
@@ -135,7 +138,8 @@ end
 
 -- o: status() the native part's status text; ask(line) true, or false and why; world (online.modes.sp's sp_world:
 -- installed(), lines(), tiers(), busy(), pay(key, amount)); runs, a list of functions giving why another mode's run is
--- on (nil when none); base() this save's difficulty tier (nil with none); mode() the link mode
+-- on (nil when none); base() this save's difficulty tier (nil with none); run() (optional) nil off the Online save,
+-- there {tier 1-6, joined true for the host's mission} of the mission in play or false with none; mode() the link mode
 -- (none, host, guest, nil before the Steam link); off() true after sbo off;
 -- files (core/link.lua's read, write, remove, rename); folder (the mod's); optional for a Coop session: pair() true
 -- while the pair is linked, host() the session's host's SteamID (nil outside one), send(text) mode word tiers's line
@@ -211,6 +215,7 @@ function Tiers.new(o)
         return o.world.lines()
     end
     local function guest() return o.mode~=nil and o.mode()=='guest' end
+    local function online() if o.run then return o.run() end end
     -- SP's world lines w as {n, line} pairs: tiers 1-6, then the boss lines up to SP's highest open tier. With a
     -- difficulty tier (base above 0) they go up to that one, whatever SP has opened. With bosshp off the boss lines
     -- carry no HP: the native part then gives a boss its attack raise only.
@@ -232,28 +237,32 @@ function Tiers.new(o)
     -- his line gives on or off, the seed and the lines; this save's setting and this PC's SP lines are not used.
     local function decide()
         local w,why,p
-        local base=o.base and o.base() or 0
-        if guest() then
-            local id
-            id,why=ids()
+        local run=online()
+        if run==false then return false,'no memory mission in play' end
+        local base=run and run.tier or o.base and o.base() or 0
+        local follows=guest()
+        if run then follows=follows and run.joined end
+        if follows then
+            local id=run
+            if not run then id,why=ids() end
             if not id then return false,why end
             if not host_plan then return false,'waiting for the line of the host of the Coop session' end
             if host_plan=='off' then return false,'off on the host of the Coop session' end
         else
             w,why=lines()
             if not w then return false,why end
-            p,why=journal()
-            if not p then return false,why end
-            if not p.on() and base==0 then return false,'off on this save' end
+            if not run then p,why=journal() end
+            if not run and not p then return false,why end
+            if p and not p.on() and base==0 then return false,'off on this save' end
         end
         why=o.world.busy()
         if why then return false,why end
-        for _,run in ipairs(o.runs) do
-            why=run()
+        for _,other in ipairs(o.runs) do
+            why=other()
             if why then return false,why end
         end
-        if guest() then return true,nil,host_plan end
-        return true,nil,{seed=Tiers.seed_of(native and native.run),base=base,only=not p.on(),remix=remix,
+        if follows then return true,nil,host_plan end
+        return true,nil,{seed=Tiers.seed_of(native and native.run),base=base,only=p~=nil and not p.on(),remix=remix,
             sets=sets_of(w,base)}
     end
     -- Mode word tiers in: a guest keeps the host's newest good line. A line from any member but the host of the Coop
@@ -354,7 +363,11 @@ function Tiers.new(o)
         end
         -- Without SP no journal is opened or written: the native part gets tiers off and nothing more, except on a
         -- guest of a Coop session, whose game runs the host's group with no journal (her kills are not paid).
-        local p=o.world.installed()==true and journal()
+        -- On the Online save the journal is let go: the next coop save, the same one too, opens it anew and skips the
+        -- kills the ring took meanwhile.
+        local away=online()~=nil
+        if away then pay,pay_name=nil,'' end
+        local p=not away and o.world.installed()==true and journal()
         if p and native then take(p,native) end
         if o.off() then return end
         listen()
@@ -459,8 +472,8 @@ function Tiers.new(o)
         local p=journal()
         local word=n.state or 'off'
         if word=='held' then word=word..' '..tostring(n.why) end
-        local text=string.format('tiers: %s save %s%s, seen %s eligible %s tiered %s raised %s kills %d, respawn seeds %d/%d this hour',
-            word,p and p.on() and 'on' or 'off',
+        local text=string.format('tiers: %s %s%s, seen %s eligible %s tiered %s raised %s kills %d, respawn seeds %d/%d this hour',
+            word,online()~=nil and 'Online' or 'save '..(p and p.on() and 'on' or 'off'),
             want.base and ', difficulty tier '..want.base or '',
             n.seen or 0,n.elig or 0,n.tiered or 0,n.raised or 0,n.kills or 0,p and p.used() or 0,Pay.CAP)
         local rw=remix_words(n)

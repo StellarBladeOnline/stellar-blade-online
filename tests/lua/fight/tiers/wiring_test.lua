@@ -48,4 +48,21 @@ assert(M.tiers.line():find(', difficulty tier 2,',1,true),M.tiers.line())
 tier=nil
 M.tiers.tick()
 assert(not M.tiers.line():find('difficulty',1,true),M.tiers.line())
+-- on the Online save the base is the run's tier, a joined run's before her own, and the page has no title
+local own,joined
+M.escalation={tier=function() return 6 end,run=function() return own end,member=function() return joined end}
+M.online=function() return true end
+M.link.status=function() return 'slot=online index=0\n' end
+M.tiers.tick()
+assert(M.tiers.state().why=='no memory mission in play' and M.tiers.base()==0)
+own={run='a',mission=1,tier=2}
+M.tiers.tick()
+assert(M.tiers.state().want=='on' and M.tiers.line():find('Online, difficulty tier 2,',1,true),M.tiers.line())
+joined={run='b',mission=1,tier=3}
+M.link.mode=function() return 'guest' end
+M.tiers.tick()
+assert(M.tiers.state().why=='waiting for the line of the host of the Coop session')
+assert(M.tiers_page.title({tiers={title='World tiers'}})==nil)
+M.online=function() return false end
+assert(M.tiers_page.title({tiers={title='World tiers'}})=='World tiers')
 io.stdout:write('fight.tiers wiring_test ok\n')

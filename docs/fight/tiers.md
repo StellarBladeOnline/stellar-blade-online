@@ -24,7 +24,7 @@ line comes and refuses that word from any other member. They stay off while:
 - SP is not installed or has no world tier lines (on the host, or solo: a guest runs the host's lines);
 - Night Operation's run is on, its shop screen is open or an SP trip is on;
 - a race is armed;
-- EVE is not on a coop save (Online plays no world tiers);
+- EVE is on neither a coop save nor in a memory mission of the [Online save](#the-online-save);
 - on a guest, the host's line says off or has not come yet.
 
 The native part also holds new rolls by itself outside a Public zone (SB's zone row type is not `Zone_Public`), in a
@@ -74,6 +74,17 @@ From Dusk on the open world also has more enemies: see [enemy density](density.m
 so this module does not roll or raise them.
 
 It has not been tested in game.
+
+## The Online save
+
+On the Online save the tiers run while a memory mission is in play. They use the tier picked at Adam for that run, not
+the character's highest tier. A member who joined the host's mission gets the tier of his run and follows his line. The
+rules are those of a coop save: the raises, the rolled tiers with their colours, the story bosses, the remixes. The
+rolls are always on. `sbo tiers on`, `off` and `pay` and the World tiers page belong to a coop save.
+
+The kills pay no Beta Seeds: the SBO server decides the pay in Online. No journal is opened. A kill made in Online is
+never paid on a coop save opened later in the same game run. In SBO Xion and with no open run the tiers are off.
+[Enemy density](density.md) does not run in Online.
 
 ## The roll
 
