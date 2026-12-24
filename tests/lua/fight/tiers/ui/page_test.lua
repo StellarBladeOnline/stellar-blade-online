@@ -92,5 +92,5 @@ for _,says in ipairs({"return %a+,'([^'\n]*)'","why='([^'\n]*)'}","why or '([^'\
     end
 end
 assert(given==11,given..' reasons given')
-assert(n==15,n..' reasons')
+assert(n==16,n..' reasons')
 print('tiers page_test ok')
