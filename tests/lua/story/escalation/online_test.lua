@@ -693,6 +693,25 @@ do
     way.joined=jc pass(39054,39200)
     assert(x.member()==nil and way.asks==1 and x.result()==nil and homes(11)==0)
     assert(told[#told]==W.adam.page.mid.credited:format(11,W.difficulty[2],800),told[#told])
+    -- One not credited yet starts a mission of her own from SBO Xion while the host's run is open: her win counts, she is
+    -- brought home and the credit that comes then is a notice.
+    local GRUN='00000000000000ee'
+    way.joined=jo
+    joined(40000,true) way.held=true pass(40004,40044) assert(way.asks==1) way.on(true)
+    way.held,g.reads=nil,('0'):rep(15) pass(40046,40050) assert(x.member() and not x.run())
+    assert(x.start(2,2,function() end)==true) answer(201,{run=GRUN,mission=2,tier=2})
+    own={run=GRUN,mission=2,tier=2,started_at=1,step=0}
+    pass(40052,40054) assert(x.member()==nil and x.run().run==GRUN)
+    pass(40056,40056) assert(mid.keeps[#mid.keeps]==GRUN,'its mission save is armed')
+    mid.saved={run=GRUN,step=0,resumable=true,playing=true}
+    g.reads='11'..('0'):rep(13) pass(40058,40060)
+    g.reads='12'..('0'):rep(13)
+    local p=next_done(40062) assert(p and p.body.run==GRUN,'her win is posted') answer(200,with(OK))
+    way.joined=jc pass(40100,40140) assert(way.asks==2 and homes(2)==1 and homes(11)==0)
+    assert(told[#told]==W.adam.page.mid.credited:format(11,W.difficulty[2],800),told[#told])
+    own={run=RUN,mission=2,tier=2,started_at=1,step=0}
+    way.joined=nil
+
     -- The result of the mission, for the results page.
     local DONE=W.adam.page.server.done
     local function count(l) local n=0 for _,s in ipairs(told) do if s==l then n=n+1 end end return n end
