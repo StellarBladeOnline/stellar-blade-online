@@ -64,7 +64,8 @@ local WANT={
         ..'0.45 NS_A_LightningForce FX_CenterofMass 1 Color=0.64,1.66,3',
     brace='move P_Eve_Sword_SuitNormal_SuperGuard_S 1; glow 0.2 0.5; '
         ..'0.2 NS_A_CRW_RingDefault_2 RootSocket 1.5 Color=0.64,1.66,3',
-    challenge='move Proto_Battle_start 1.2; glow 0.5 0.35; 0.45 NS_Lion_RoarShockWv RootSocket 2; '
+    -- Its glow starts with the blow 0.5 s into the clip.
+    challenge='move Proto_Battle_start 1.2; glow 0 0.35; 0.45 NS_Lion_RoarShockWv RootSocket 2; '
         ..'0.5 NS_A_LightningForce_radial RootSocket 1.5 Color=0.64,1.66,3 Brightness=3 StartRadius=300 '
         ..'UseCustomColor=true',
     guard_slam='move P_Eve_Sword_SlotNormal_ShieldCrush 1.5; glow 0.2 0.35; '

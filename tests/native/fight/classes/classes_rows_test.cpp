@@ -33,7 +33,7 @@ enum Field : uint16_t {
   restore = 0x192, overlap = 0x193, life_type = 0x198, life = 0x19c, delay = 0x1a0, loop = 0x1a4, filter = 0x1b8,
   children = 0x1c0, loop_filter = 0x1e4, loop_children = 0x1f0, keep_show = 0x24a, show = 0x250, chain = 0x290,
   state1 = 0x2c8, action1 = 0x2fc, action_value1 = 0x300, immune = 0x380, end1 = 0x3a0, save = 0x3f1,
-  ignore_time = 0x400, dead_type = 0x404, chain_type = 0x414, hit_chain = 0x418, target_chain = 0x428,
+  ignore_time = 0x400, aggro = 0x401, dead_type = 0x404, chain_type = 0x414, hit_chain = 0x418, target_chain = 0x428,
   at_place = 0x438, upgrade = 0x48c, upgrade_type = 0x494, upgrade_value = 0x498, shot_filter = 0x54c, shot = 0x554,
   // TargetFilterTable's:
   target = 0x14, many = 0x15, far = 0x24, without = 0x78, easy_without = 0x98,
@@ -42,7 +42,7 @@ enum Field : uint16_t {
   acquire = 0x17c, upgrade1 = 0x18c, upgrade1_type = 0x194, upgrade1_value = 0x198,
   // SkillActiveStepTable's:
   step_type = 0x14, duration = 0x18, next_step = 0x34, step_result = 0xcc, start_self = 0x110,
-  self_move = 0x138, step_show = 0x160,
+  self_move = 0x138, step_show = 0x160, step_filter = 0x1b4,
   // SkillResultTable's:
   self_effects = 0x18, target_effects = 0x28, hit_effects = 0x38, weak_self = 0x298,
   // ProjectileTable's:
@@ -137,6 +137,7 @@ const std::map<std::string, Fields> kShipped = {
       {immune, "Airborne|Down|Groggy|KnockBack|KnockDown|WallHit|ShieldZero|StaminaDamage"}}},
     {"AddHitDefense3_Infinite", {{flag, "HitDefense"}, {stat_type, 37}, {value, 3}, {restore, 1}, {overlap, 1},
       {life_type, 3}, {filter, "Self"}}},
+    {"KeepDetectTarget_10s", {{flag, "KeepDetect"}, {life_type, 2}, {life, 10}, {filter, "Self"}, {state1, 44}}},
     // SkillTable. Its two rows have no second upgrade.
     {"P_Eve_Sword_Burst_MeleeCombatBuff1_1", {{tags, "BurstSkill"},
       {first_step, "P_Eve_Sword_Burst_MeleeCombatBuff1_1_Cast1"}, {cool_time, 1}, {cost, 600}, {hurt, 3},
@@ -166,12 +167,14 @@ const std::map<std::string, Fields> kShipped = {
        "\"Time\":1}, {\"Alias\":\"Check_LinkIgnore_Step\"}]"}}},
     {"P_Eve_Sword_Burst_FinishAttack1_1_Hit1", {{step_type, 1}, {duration, 0.15f},
       {next_step, "P_Eve_Sword_Burst_FinishAttack1_1_Cast2"}, {step_result, "P_Eve_Sword_Burst_FinishAttack1_1_Hit1"},
+      {step_filter, "P_Eve_Sword_Burst_FinishAttack1_1_HitArea"},
       {start_self, "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockAction_Step\"}, "
        "{\"Alias\":\"Check_LinkIgnore_Step\"}]"}}},
     // SkillResultTable (a step has the same name).
     {"P_Eve_Sword_Burst_MeleeCombatBuff1_1_Hit1", {
       {target_effects, "[{\"Alias\":\"DisableDeadSkill_Lurker\"}, {\"Alias\":\"SkillDamage_Eve\"}]"},
       {hit_effects, "[{\"Alias\":\"HitStun\", \"Time\":1}]"}}},
+    {"P_Eve_Tachy_Normal_Guard1_1_Guard1", {}}, // No effect, no show, no move.
     // The missile of EVE's drone gun and its hit (ProjectileTable, SkillResultTable).
     {"P_Eve_Gun_ShootMissile1_Projectile1", {{on_hit, "P_Eve_Gun_ShootMissile1_Projectile1_Hit1"}}},
     {"P_Eve_Gun_ShootMissile1_Projectile1_Hit1", {
@@ -248,7 +251,7 @@ int main() {
   // IDs and names: 11 filters, then the 80 effects of the skills and the node steps in ID order, then the Burst skills'
   // 11 rows, then the only CharacterTable row, then Field dressing's two effects, then Long Shot's drone shot, then the
   // passives' 17 effects, then the rows of the starter classes' skills. Every one unique and every patch of one row.
-  assert(kClassesRows == 147 && !std::strcmp(kClasses.word, "classes"));
+  assert(kClassesRows == 156 && !std::strcmp(kClasses.word, "classes"));
   const struct {
     Table table;
     const char *name;
@@ -281,7 +284,12 @@ int main() {
                {Table::effect, "PotionBack", 9101332}, {Table::effect, "SmallBack", 9101333},
                {Table::effect, "TumblerBack", 9101334},
                {Table::step, "ShieldBoostCast", 9102120},
-               {Table::step, "BraceCast", 9102121},    {Table::effect, "BraceSteady", 9101389}};
+               {Table::step, "BraceCast", 9102121},    {Table::effect, "BraceSteady", 9101389},
+               {Table::filter, "DareFilter", 9101925}, {Table::effect, "Dare", 9101380},
+               {Table::effect, "DareGuard", 9101381},  {Table::effect, "DareFill", 9101382},
+               {Table::effect, "DareMark", 9101383},   {Table::step, "DareCast", 9102122},
+               {Table::step, "DareBlow", 9102123},     {Table::result, "DareHit", 9102220},
+               {Table::skill, "Challenge", 9102020}};
   constexpr size_t kTools = 91; // The rows before them.
   assert(sizeof rest / sizeof rest[0] == kClassesRows - kTools);
   size_t filters = 0, patches = 0;
@@ -292,13 +300,13 @@ int main() {
     assert(!std::strncmp(r.name, "SBOClass_", 9) && ids.insert(r.id).second && r.count > 0);
     assert(r.first == patches);
     patches += r.count;
-    if (r.table == Table::filter) {
-      assert(filters++ == i && r.id == (filters <= 5 ? 9101900 : 9101905) + filters);
-      continue;
-    }
     if (i >= kTools) {
       const auto &b = rest[i - kTools];
       assert(r.table == b.table && r.name == std::string("SBOClass_") + b.name && r.id == b.id);
+      continue;
+    }
+    if (r.table == Table::filter) {
+      assert(filters++ == i && r.id == (filters <= 5 ? 9101900 : 9101905) + filters);
       continue;
     }
     const size_t step = i - (kTools - 33); // The node steps' effects: 9101201 to 9101233, none left out.
@@ -317,7 +325,7 @@ int main() {
       {"BarrierShield", 0.1f}, {"BatteryShield", 0.1f}, {"SurgeShield", 0.1f}, {"BreakerShield", 0.1f},
       {"ScanNext", 0.1f}, {"StasisNextA", 0.1f}, {"StasisNextB", 0.1f}, {"StasisNextC", 0.1f},
       {"ShockAgain", 2}, {"ShieldAgain", 8}};
-  const std::set<std::string> early = {"SecondWind", "Mark", "Barrier"};
+  const std::set<std::string> early = {"SecondWind", "Mark", "DareMark", "Barrier"};
   // What a few of the node steps' rows keep of their template's job: the field's actor sets up, heals and dies, the
   // stun ends an enemy's skill.
   const std::map<std::string, std::string> chains = {{"FieldSetup", "SBOClass_FieldArea"},
@@ -335,6 +343,7 @@ int main() {
                {"Speed", "SBOClass_Speed"}, {"Lifeline", "SBOClass_Lifeline"}, {"Purge", "SBOClass_Purge"},
                {"PurgeGuard", "SBOClass_PurgeGuard"}, {"BraceSteady", "SBOClass_BraceSteady"},
                {"ReviveCover", "SBOClass_ReviveCover"},
+               {"Dare", "SBOClass_Dare"}, {"DareGuard", "SBOClass_DareGuard"}, {"DareMark", "SBOClass_Marked"},
                {"HealUp", "SBOClass_HealUp"}},
       shows = {{"FieldSetup", "Item/P_Item_Heal_Setup"}, {"FieldArea", "Item/P_Item_Heal_Idle"},
                {"FieldHeal", "Item/P_Item_Heal_Effect"}, {"PurgeHeal", "Item/P_Item_Heal_Effect"},
@@ -398,9 +407,10 @@ int main() {
     if (s == 71 && num(f, value) > 0)
       reduce[own] = std::max(reduce[own], num(f, value) / 100);
   }
-  // Only Brace and Purge cut the damage EVE takes before any step. tests/lua/.../progress/steps_test.lua has the
-  // highest sum.
-  assert(reduce.size() == 2 && near(reduce["SBOClass_Brace"], 0.35f) && near(reduce["SBOClass_Purge"], 0.25f));
+  // Only Brace, Purge and Challenge cut the damage EVE takes before any step. tests/lua/.../progress/steps_test.lua has
+  // the highest sum.
+  assert(reduce.size() == 3 && near(reduce["SBOClass_Brace"], 0.35f) && near(reduce["SBOClass_Purge"], 0.25f) &&
+         near(reduce["SBOClass_DareGuard"], 0.1f));
   // The barrier: above 1 with her own rows a shot would heal her. It stays under that with the best gears and
   // exospines (Gear_RangeAttackDamageReductionRate_3_MK2, Gear_MeleeRangeDamageReductionRate_3_MK2_Range,
   // P_Protector_Survive1_MK2_2, P_Protector_Recovery2_MK2_Effect_RangeDmgReduce). With the three
@@ -736,7 +746,7 @@ int main() {
     }
     return out;
   };
-  for (const char *name : {"Burst1", "Burst2", "Burst3", "Burst4", "VitalStrike"}) {
+  for (const char *name : {"Burst1", "Burst2", "Burst3", "Burst4", "VitalStrike", "Challenge"}) {
     const Fields &f = row(name);
     // None of EVE's own: no achievement counts it, she need not have learned it, no upgrade of hers changes it.
     assert(text(f, tags).empty() && text(f, acquire).empty() && text(f, upgrade1).empty() &&
@@ -800,6 +810,31 @@ int main() {
     const size_t from = at + alias.size();
     assert(num(rows.at(hit.substr(from, hit.find('"', from) - from)), overlap) == 2);
   }
+  // Challenge: a cast, a blow that takes every enemy around EVE and the common end. Its hit hurts nobody: it starts our
+  // four rows alone, once for each enemy, and nothing by the hit's level.
+  assert((chain_of("Challenge") ==
+          std::vector<std::string>{"SBOClass_DareCast", "SBOClass_DareBlow", "SBOClass_BurstFinish"}));
+  const Fields &dare_cast = row("DareCast"), &dare_blow = row("DareBlow"), &dare_hit = row("DareHit");
+  assert(near(num(dare_cast, duration), 0.7f) && text(dare_cast, step_show) == "CH_P_EVE_01/Basic/Eve_Drawing" &&
+         text(dare_cast, self_move).empty() && text(dare_cast, start_self) == text(row("BurstCast"), start_self));
+  assert(num(dare_blow, step_type) == 1 && text(dare_blow, step_result) == "SBOClass_DareHit" &&
+         text(dare_blow, step_filter) == "SBOClass_DareFilter" && text(dare_blow, step_show).empty());
+  assert(num(row("DareFilter"), target) == 1 && num(row("DareFilter"), many) == 1 &&
+         num(row("DareFilter"), far) == 1200);
+  assert(text(dare_hit, self_effects) == "[{\"Alias\":\"SBOClass_DareGuard\"}, {\"Alias\":\"SBOClass_DareFill\"}]" &&
+         text(dare_hit, target_effects) == "[{\"Alias\":\"SBOClass_Dare\"}, {\"Alias\":\"SBOClass_DareMark\"}]" &&
+         text(dare_hit, hit_effects).empty() && text(dare_hit, weak_self).empty());
+  // The dare turns the enemy to EVE and keeps it there. A second one replaces the first, as her guard does.
+  const Fields &dare = row("Dare"), &dare_guard = row("DareGuard"), &dare_fill = row("DareFill"),
+               &dare_mark = row("DareMark");
+  assert(num(dare, aggro) == 1 && num(dare, state1) == 44 && num(dare, stat_type) == 0 && num(dare, overlap) == 1);
+  assert(num(dare_guard, stat_type) == 71 && num(dare_guard, value) == 10 && num(dare_guard, overlap) == 1);
+  assert(num(dare_fill, stat_type) == 7 && num(dare_fill, value) == 0 && num(dare_fill, overlap) == 0);
+  // The scanner's mark with its end. Its own flag lets both run on one enemy.
+  assert(num(dare_mark, stat_type) == 71 && num(dare_mark, value) == 0 && text(dare_mark, end1) == mark &&
+         text(row("Mark"), flag).empty());
+  for (const Fields *f : {&dare, &dare_guard, &dare_mark})
+    assert(num(*f, life) == 6 && text(*f, filter) == "Self");
   // Field dressing: a loop on EVE of three heals of 10 % in 3 s. SB ends a life before it counts the loop of that tick
   // (0x141bc5780), so the life must outlast the third heal, late frames included. A fourth never comes.
   const Fields &dressing = row("Dressing"), &drip = row("DressingHeal");

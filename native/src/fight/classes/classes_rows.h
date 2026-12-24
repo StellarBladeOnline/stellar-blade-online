@@ -115,6 +115,18 @@
 // (3000500 to 3000507) HitAir. LinkDown is left out: the grabs of bosses are in it and a refused one could break off
 // halfway. Lua writes Brace's time into it.
 //
+// Challenge's rows. A skill of its own like Vital Strike, whose blow takes every enemy of DareFilter around EVE
+// (OverrideTargetFilterAlias +0x1b4 of the step). Its hit result DareHit copies 100410102, a row with no effect, no
+// show and no move, so nobody is hurt. Once for each enemy it starts:
+// - on the enemy Dare. Its bAggroToConstructorActor (+0x401, set by 0x1426cb570) makes EVE its target (0x141b18e90,
+//   0x141c3b6d0, 0x141a385e0). ActorState1 44 (KeepDetectTarget) keeps her while the row runs (0x141a35790,
+//   0x141a36330).
+// - on the enemy DareMark, the scanner's mark with a flag of its own, so it runs beside that one. It ends as the
+//   scanner's does. 0 before its node.
+// - on EVE DareGuard, less damage for her. It is Change with a flag of its own: the next enemy starts it again. The cut
+//   is hers and not the enemies', so passives/engine.lua counts it into the 60 %.
+// - on EVE DareFill, a share of the shield for each enemy. 0 before its node.
+//
 // The looks. fight/classes/looks/shows.lua writes the show of a move into ShowPath (+0x160) of a cast and the show of a
 // glow into ActiveShowPath (+0x250) of an effect (fight/classes/looks/list.lua). Here such a field has the show of the
 // game that stands there until ours is made. rows/list.lua does not check it.
@@ -738,6 +750,39 @@ constexpr Patch kClassesPatches[] = {
     {0x19c, Kind::f32, 8.0f, nullptr},              // LifeTime
     {0x380, Kind::names, 0,
      "Airborne|Down|Groggy|KnockBack|KnockDown|WallHit|Stun|HitAir"}, // ImmuneEffectGroupArray
+    // Challenge's rows.
+    // SBOClass_DareFilter
+    {0x024, Kind::f32, 1200.0f, nullptr}, // FarDistance
+    // SBOClass_Dare
+    {0x014, Kind::name, 0, "SBOClass_Dare"}, // Flag
+    {0x193, Kind::u8, 1, nullptr},           // Overlap
+    {0x19c, Kind::f32, 6.0f, nullptr},       // LifeTime
+    {0x401, Kind::u8, 1, nullptr},           // bAggroToConstructorActor
+    // SBOClass_DareGuard
+    {0x014, Kind::name, 0, "SBOClass_DareGuard"}, // Flag
+    {0x174, Kind::f32, 10.0f, nullptr},           // CalculationValue
+    {0x193, Kind::u8, 1, nullptr},                // Overlap
+    {0x19c, Kind::f32, 6.0f, nullptr},            // LifeTime
+    // SBOClass_DareFill
+    {0x174, Kind::f32, 0.0f, nullptr}, // CalculationValue
+    {0x1a0, Kind::f32, 0.0f, nullptr}, // StartDelayTime
+    // SBOClass_DareMark
+    {0x014, Kind::name, 0, "SBOClass_Marked"}, // Flag
+    {0x174, Kind::f32, 0.0f, nullptr},         // CalculationValue
+    {0x19c, Kind::f32, 6.0f, nullptr},         // LifeTime
+    // SBOClass_DareCast
+    {0x034, Kind::name, 0, "SBOClass_DareBlow"},             // NextStepAlias
+    {0x160, Kind::name, 0, "CH_P_EVE_01/Basic/Eve_Drawing"}, // ShowPath
+    // SBOClass_DareBlow
+    {0x0cc, Kind::name, 0, "SBOClass_DareHit"},    // SkillResultAlias
+    {0x1b4, Kind::name, 0, "SBOClass_DareFilter"}, // OverrideTargetFilterAlias
+    // SBOClass_DareHit
+    {0x018, Kind::string, 0,
+     "[{\"Alias\":\"SBOClass_DareGuard\"}, {\"Alias\":\"SBOClass_DareFill\"}]"}, // ResultSelfCommonEffect
+    {0x028, Kind::string, 0,
+     "[{\"Alias\":\"SBOClass_Dare\"}, {\"Alias\":\"SBOClass_DareMark\"}]"}, // ResultTargetCommonEffect
+    // SBOClass_Challenge
+    {0x100, Kind::name, 0, "SBOClass_DareCast"}, // FirstSkillActiveAlias
 };
 constexpr Row kClassesRecipe[] = {
     {Table::filter, "SBOClass_Area600", "Item_P_GrenadeArea_Target", 9101901u, 0, 1},
@@ -887,6 +932,15 @@ constexpr Row kClassesRecipe[] = {
     {Table::step, "SBOClass_ShieldBoostCast", "SBOClass_BurstCast", 9102120u, 329, 1},
     {Table::step, "SBOClass_BraceCast", "SBOClass_BurstCast", 9102121u, 330, 2},
     {Table::effect, "SBOClass_BraceSteady", "AddHitDefense3_Infinite", 9101389u, 332, 4},
+    {Table::filter, "SBOClass_DareFilter", "Item_P_GrenadeArea_Target", 9101925u, 336, 1},
+    {Table::effect, "SBOClass_Dare", "KeepDetectTarget_10s", 9101380u, 337, 4},
+    {Table::effect, "SBOClass_DareGuard", "SBOClass_Brace", 9101381u, 341, 4},
+    {Table::effect, "SBOClass_DareFill", "SBOClass_ShieldFill", 9101382u, 345, 2},
+    {Table::effect, "SBOClass_DareMark", "SBOClass_Mark", 9101383u, 347, 3},
+    {Table::step, "SBOClass_DareCast", "SBOClass_BurstCast", 9102122u, 350, 2},
+    {Table::step, "SBOClass_DareBlow", "SBOClass_VitalBlow", 9102123u, 352, 2},
+    {Table::result, "SBOClass_DareHit", "P_Eve_Tachy_Normal_Guard1_1_Guard1", 9102220u, 354, 2},
+    {Table::skill, "SBOClass_Challenge", "SBOClass_VitalStrike", 9102020u, 356, 1},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

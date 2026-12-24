@@ -48,7 +48,7 @@ for _,c in ipairs(Classes.LIST) do
         IDS[#IDS+1]=id
     end
 end
-assert(next(left)==nil and #IDS==23)
+assert(next(left)==nil and #IDS==24)
 
 -- No step, then every sold step: cost, cooldown, reach, charges, then the skill's numbers.
 local WANT={
@@ -62,6 +62,8 @@ local WANT={
     sentry={'500 12 15 1 time=12 hit=0.5 every=1','500 10 15 1 time=16 hit=0.826 every=0.7'},
     shield_boost={'500 18 nil 1 time=15 more=0.5 again=0 drip=0','400 15 nil 1 time=20 more=0.75 again=100 drip=5'},
     brace={'400 15 nil 1 time=8 less=35 shield=0 attack=0','400 13 nil 2 time=10.9 less=45 shield=40 attack=0.2'},
+    challenge={'300 12 nil 1 time=6 reach=12 less=10 fill=0 mark=0',
+        '300 10 nil 1 time=8 reach=16 less=20 fill=5 mark=20'},
     barrier={'500 15 nil 1 time=10 less=0 shield=0','500 12 nil 1 time=15.26 less=30 shield=40'},
     beta_battery={'500 20 nil 1 beta=300 heal=0 shield=0','500 17 nil 2 beta=472 heal=10 shield=40'},
     shockwave={'500 8 6 1 hit=4.5 reach=6 again=0','500 6 9 2 hit=7.08 reach=9 again=6'},
@@ -157,6 +159,8 @@ local t,also=tool('vital_strike','10.10.10.10.10.9')
 assert(t.id=='vital_strike' and t.row==nil and t.active==0 and t.charges==1 and also=='')
 t=tool('purge')
 assert(t.id=='purge' and t.row==nil and t.active==0 and t.charges==1)
+t=tool('challenge','10.10.10.10.10.10')
+assert(t.id=='challenge' and t.row==nil and t.active==8 and t.near==nil and t.charges==1)
 t=tool('revive')
 assert(t.id=='revive' and t.row==9101328 and t.active==0 and t.charges==1)
 for _,c in ipairs({{'heal_pulse','10.10.0.0.0.0',''},{'heal_pulse','10.10.1.0.0.0','9101201'},
@@ -228,16 +232,17 @@ for _,id in ipairs(IDS) do
     for _,n in ipairs(Nodes[id].nodes) do if not n.to and n.sold~=0 then fillers=fillers+1 end end
     assert(fillers<=2 and (fillers==0)==(Nodes[id].more==nil),id)
 end
-assert(steps==1190 and sum==2164200,steps..' steps, '..sum..' XP')
+assert(steps==1250 and sum==2283200,steps..' steps, '..sum..' XP')
 -- The less damage of one class's skills together, at their highest. passives/list.lua's CUTS has each of them. Purge and
--- Revive cut 70 % together: passives/engine.lua takes back what is over 60 (its test).
-local MOST={vitalist=70}
+-- Revive cut 70 % together, Brace and Challenge 65 %, 80 % with Iron stance: passives/engine.lua takes back what is
+-- over 60 (its test).
+local MOST={vitalist=70,exoguard=80}
 local counted={}
 for _,c in pairs(require('fight.classes.passives.list').CUTS) do counted[c[1]]=true end
 for _,c in ipairs(Classes.LIST) do
     local less=0
     for _,id in ipairs(Skills.list(c.id)) do
-        for _,row in ipairs({'Brace','Cover','FieldCover','Purge','ReviveCover'}) do
+        for _,row in ipairs({'Brace','Cover','FieldCover','Purge','ReviveCover','DareGuard'}) do
             local cut=field(id,walk(id,function() end),row,'CalculationValue')
             assert(not cut or counted[id],id); less=less+(cut or 0)
         end
@@ -290,7 +295,7 @@ for _,c in ipairs(Classes.LIST) do
     for _,id in ipairs(Skills.list(c.id)) do
         local all=walk(id,function() end)
         all.variant=true
-        for _,row in ipairs({'Brace','Cover','FieldCover','Purge','ReviveCover'}) do
+        for _,row in ipairs({'Brace','Cover','FieldCover','Purge','ReviveCover','DareGuard'}) do
             less=less+(field(id,all,row,'CalculationValue') or 0)
         end
     end
@@ -314,6 +319,7 @@ for _,c in ipairs({
     {'sentry','0.0.0.0.0.0','hit',1},{'sentry','0.0.0.0.0.0','every',2},{'sentry','0.0.0.0.0.0','cost',400},
     {'shield_boost','10.10.10.10.10.0','cost',200},{'shield_boost','10.10.0.0.0.0','time',10},
     {'brace','0.0.0.0.0.0','less',52.5},{'brace','10.10.10.0.0.0','less',60},{'brace','10.10.0.0.0.0','time',5},
+    {'challenge','10.10.10.0.0.0','time',12},{'challenge','10.10.10.0.0.0','cooldown',14},
     {'barrier','0.0.0.0.0.0','time',16},{'barrier','0.0.0.0.0.0','cost',700},
     {'beta_battery','10.10.0.0.0.0','beta',200},{'beta_battery','10.0.0.0.0.0','cooldown',8.5},
     {'beta_battery','0.0.0.0.0.0','cost',250},
@@ -356,7 +362,7 @@ assert(near(Steps.values('second_wind',on('10.10.9')).cooldown,1.26))
 Variants.beta_battery,Variants.second_wind=trickle,last
 -- The numbers its words show, in order.
 for id,want in pairs({heal_pulse='60 8',vital_strike='40',purge='3 50',revive='300 40',
-        triage='50 30',good_timing='40',field_medic='60 1',brace='50 60 50',sentry='100 100 100',
+        triage='50 30',good_timing='40',field_medic='60 1',brace='50 60 50',challenge='50 4',sentry='100 100 100',
         beta_battery='50 50 50',shield_breaker='50 33',stasis='200 30',scanner='10 45 50',long_shot='35',
         barrier='60 200',slow_field='25 40'}) do
     assert(table.concat(Steps.says(id),' ')==want,id..': '..table.concat(Steps.says(id),' '))

@@ -92,7 +92,7 @@ function Use.new(o)
     local function start(t,pc,guid,seconds)
         local band,active=self.band(),t.active
         -- The enemy she is locked on to first. A lock that cannot be read or is too far takes the nearest one. The game
-        -- starts all of Vital Strike and Purge, so they have no row here.
+        -- starts all of Vital Strike, Purge and Challenge, so they have no row here.
         local seen,locked=pcall(function() return t.lock~=nil and o.locked(t.near)==true end)
         local row,lock=t.row,t.lock
         if t.shot and o.drone and o.drone()==true then row,lock=t.shot[1],t.shot[2] end

@@ -231,6 +231,10 @@ for _,c in ipairs({
         'Shield boost also fills 5% of the shield each second. Now 0%, next step 0.5%.'},
     {'brace','10.10.10.10.10.0',6,'Brace also raises attack by 20% for 10 s. The last one: '
         ..'nothing staggers you or knocks you down. Now 0%, next step 2%. 3000 XP.'},
+    {'challenge','10.0.0.0.0.0',2,'Challenge reaches 16 m, not 12 m. Now 12 m, next step 12.4 m.'},
+    {'challenge','10.10.10.0.0.0',4,'Challenge fills 5% of the shield for each enemy. Now 0%, next step 0.5%.'},
+    {'challenge','10.10.10.10.10.0',6,
+        'Challenge: each enemy takes 20% more damage from everyone. Now 0%, next step 2%.'},
     {'barrier','10.10.0.0.0.0',3,'Barrier also cuts all damage by 15% for 14 s. Now 0%, next step 1.5%.'},
     {'barrier','10.10.10.10.0.0',5,
         'Each step makes Barrier 1% stronger. The last one: Barrier also slows enemies around it by 30%.'},

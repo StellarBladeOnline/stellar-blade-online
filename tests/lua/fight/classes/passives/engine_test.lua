@@ -350,6 +350,11 @@ start('vitalist',{purge={0,0,0,10,0,0},revive={0,0,0,10,0,0}}); g.rows={[9101324
 pass(0.25,'9101310'); assert(holds('Guard',-10)); pass(3)
 g.rows[9101324]=nil; pass(0.25,'9101310'); assert(holds('Guard',0))
 
+-- So do Brace and Challenge with 65 %, though the Exoguard has no passive yet
+start('exoguard',{brace={0,0,10,0,0,0},challenge={0,0,0,0,10,0}}); g.rows={[9101023]=true,[9101381]=true}
+pass(0.25,'9101310'); assert(holds('Guard',-5)); pass(3)
+g.rows[9101023]=nil; pass(0.25,'9101310'); assert(holds('Guard',0))
+
 -- the sum heal makes the 8 % of what the passives give smaller
 Skills.PASSIVE.exoguard={'t_heal'}
 Nodes.t_heal={passive=true,cooldown=60,numbers={},nodes={{},{},{}}}

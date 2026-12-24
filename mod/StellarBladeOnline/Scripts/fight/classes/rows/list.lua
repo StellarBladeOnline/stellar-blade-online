@@ -275,5 +275,18 @@ L.ROWS={
     step('BraceCast',9102121,{{'Duration','f',0.6}}),
     effect('BraceSteady',9101389,{{'Flag','n','SBOClass_BraceSteady'},{'LifeType','e',2},
         {'ImmuneEffectGroupArray','N','Airborne|Down|Groggy|KnockBack|KnockDown|WallHit|Stun|HitAir'}}),
+    -- Challenge: whom it takes, what the enemies and EVE get, its two steps, its hit, then the skill.
+    filter('DareFilter',9101925,{}),
+    effect('Dare',9101380,{{'Flag','n','SBOClass_Dare'},{'Overlap','e',1},{'bAggroToConstructorActor','b',1}}),
+    effect('DareGuard',9101381,{{'Flag','n','SBOClass_DareGuard'},{'Overlap','e',1}}),
+    effect('DareFill',9101382,{{'StartDelayTime','f',0}}),
+    effect('DareMark',9101383,{{'Flag','n','SBOClass_Marked'}}),
+    step('DareCast',9102122,{{'NextStepAlias','n','SBOClass_DareBlow'}}),
+    step('DareBlow',9102123,{{'SkillResultAlias','n','SBOClass_DareHit'},
+        {'OverrideTargetFilterAlias','n','SBOClass_DareFilter'}}),
+    row('SkillResultTable','DareHit',9102220,{
+        {'ResultSelfCommonEffect','s','[{"Alias":"SBOClass_DareGuard"}, {"Alias":"SBOClass_DareFill"}]'},
+        {'ResultTargetCommonEffect','s','[{"Alias":"SBOClass_Dare"}, {"Alias":"SBOClass_DareMark"}]'}}),
+    row('SkillTable','Challenge',9102020,{{'FirstSkillActiveAlias','n','SBOClass_DareCast'}}),
 }
 return L

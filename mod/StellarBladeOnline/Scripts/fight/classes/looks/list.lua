@@ -87,9 +87,14 @@ List.LOOKS={
             SBOClass_BraceCast={show='move',fields={ShowPath={'CH_P_EVE_01/Skill/P_Eve_Sword_Normal_Guard1'}}},
             SBOClass_Brace={show='glow',fields={ActiveShowPath={''}}},
         }},
-    challenge={move={clip=clip('Proto_Battle_start'),seconds=1.2},glow={at=0.5},
+    -- Its glow comes with what guards her, which starts with the blow, 0.5 s into the clip.
+    challenge={move={clip=clip('Proto_Battle_start'),seconds=1.2},glow={at=0},
         lights={light(0.45,fx('Char/Monster/Lion/NS_Lion_RoarShockWv'),FEET,nil,2),
-            light(0.5,RADIAL,FEET,BLUE,1.5,WIDE)}},
+            light(0.5,RADIAL,FEET,BLUE,1.5,WIDE)},
+        rows={
+            SBOClass_DareCast={show='move',fields={ShowPath={'CH_P_EVE_01/Basic/Eve_Drawing'},Duration={0.7,0.5}}},
+            SBOClass_DareGuard={show='glow',fields={ActiveShowPath={''}}},
+        }},
     guard_slam={move={clip=clip('P_Eve_Sword_SlotNormal_ShieldCrush'),seconds=1.5},glow={at=0.2},
         lights={light(0.62,fx('Char/Monster/Juggernaut/NS_C_Juggernaut_ShockWv_02'),FEET,nil,2.5),
             light(0.62,RADIAL,FEET,BLUE,1.2,CUSTOM)}},

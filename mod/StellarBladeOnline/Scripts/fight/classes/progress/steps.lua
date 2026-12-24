@@ -87,9 +87,9 @@ function Steps.rows(id,bought)
 end
 
 -- The skill for tools/use.lua: id, row, lock and shot as in classes.lua (one that is no tool there has the row of its
--- entry, or none: the game starts all of Vital Strike and Purge), near, active and charges now, renew, also (the rows
--- asked with it, {row=}), third (a row asked with every third start). cooldown is the wheel's. For a passive it is the
--- one its steps give.
+-- entry, or none: the game starts all of Vital Strike, Purge and Challenge), near, active and charges now, renew,
+-- also (the rows asked with it, {row=}), third (a row asked with every third start). cooldown is the wheel's. For a
+-- passive it is the one its steps give.
 function Steps.tool(id,bought)
     local e,v,t=Nodes[id],Steps.values(id,bought),TOOLS[id] or {active=0}
     local also={}
