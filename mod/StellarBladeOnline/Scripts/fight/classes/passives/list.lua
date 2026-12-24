@@ -117,5 +117,17 @@ List.PASSIVES={
         end
         if v.refill>0 and x.p.once('last_plate_refill',v.again) then x.p.shield(v.refill) end
     end},
+    -- A boss counts as three enemies. The light comes when the cut reaches its top, once in 10 s.
+    surrounded={sum=function(x,s)
+        local v,n,bosses=x.v,s.near(x.v.size)
+        n=n+2*bosses
+        local top=n*v.each>=v.most-0.01
+        if top and not x.top and s.now>=(x.again or 0) then
+            x.p.look(x.id)
+            x.again=s.now+10
+        end
+        x.top=top
+        return {guard=math.min(n*v.each,v.most),power=math.min(n*v.hit,v.hits)}
+    end},
 }
 return List

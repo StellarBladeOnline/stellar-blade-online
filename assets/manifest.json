@@ -934,6 +934,11 @@
     "size": 23112,
     "version": "2026.12.22"
   },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/variants/surrounded.png": {
+    "sha256": "eaed7043de93f9c0cf7f5a88e0e815e995a04ebfd1fc7299200128b40f6d780c",
+    "size": 10439,
+    "version": "2026.12.23"
+  },
   "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/variants/triage.png": {
     "sha256": "83d0231023b236cde8f71df11c9f02e39968527730713a4da8a631a576c89671",
     "size": 9128,

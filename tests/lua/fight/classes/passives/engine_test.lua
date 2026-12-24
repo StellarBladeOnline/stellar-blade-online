@@ -460,6 +460,24 @@ assert(holds('GiveShield',100)); pass(35); e.event('broken'); pass(0,'9101392')
 pass(54.75); e.event('broken'); pass(0,'9101392'); pass(0.25); e.event('broken'); pass(0,'9101307'); assert(#lit==6)
 lit={}
 
+-- Surrounded: 5 % less damage for each enemy within 8 m, a boss counts as three, 20 % at most. One light at the top
+start('exoguard',{surrounded={0,0,0}}); g.near='30,80,81'; pass(0.25,'9101310'); assert(holds('Guard',10))
+g.near='30,40,50'; pass(0.25,'9101310'); assert(holds('Guard',15) and #lit==0)
+g.near='30b,40'; pass(0.25,'9101310'); assert(holds('Guard',20) and #lit==1 and lit[1]=='surrounded'); pass(3)
+g.near='30'; pass(0.25,'9101310'); g.near='30b,40,50'; pass(0.25,'9101310'); assert(#lit==1); pass(10)
+g.near='-'; pass(0.25,'9101310'); assert(holds('Guard',0)); g.near='30b,40'; pass(0.25,'9101310'); assert(#lit==2)
+-- a boss and two others at 6 % each make 24 %, then 30 % and 15 % more damage with the mastery
+g.steps.surrounded={10,0,0}; g.near='30b,40,50'; pass(0.25,'9101310'); assert(holds('Guard',24))
+g.steps.surrounded={10,0,10}; pass(0.25,'9101310 9101311 9101312'); assert(holds('Guard',30) and holds('Power',0.15))
+-- its reach in tenths of a metre: 8.5 m are within the 8.6 of its third step, not within the 8.4 of the second
+g.steps.surrounded={0,2,0}; g.near='85'; pass(0.25,'9101310 9101311 9101312'); assert(holds('Guard',0))
+g.steps.surrounded={0,3,0}; pass(0.25,'9101310'); assert(holds('Guard',5)); pass(3)
+-- with Stand Together, Brace and Challenge at their highest it is 60 % in all
+g.steps={surrounded={10,10,10},stand_together={10,10,10},brace={0,0,10,0,0,0},challenge={0,0,0,0,10,0}}
+g.near='30b,40,50'; pass(0.25,'9101310 9101311 9101312'); assert(holds('Guard',46))
+g.rows[9101023]=true; pass(0.25,'9101310'); assert(holds('Guard',15))
+g.rows[9101381]=true; pass(0.25,'9101310'); assert(holds('Guard',-5)); lit={}
+
 -- sbo class events on: the holders of every trigger with no passive that needs them. Not with a friend linked
 start('exoguard'); pass(1); e.events(true); pass(1,'9101300 9101302 9101304'); g.linked=true; pass(1,'9101316')
 g.linked=nil; pass(1,'9101300 9101302 9101304'); e.events(false); pass(1,'9101316')

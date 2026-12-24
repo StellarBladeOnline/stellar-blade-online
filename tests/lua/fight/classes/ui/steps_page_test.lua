@@ -278,6 +278,11 @@ for _,c in ipairs({
     {'last_plate','10.0.0',2,'Last plate also stuns. Now 0.1 s, next step 0.24 s.'},
     {'last_plate','10.10.0',3,
         'Last plate also fills 100% of the shield, every 90 s. Now 0%, next step 10%. 3000 XP.'},
+    {'surrounded','0.0.0',1,
+        'Surrounded cuts damage by 6% for each enemy close to you, 24% at most. Now 5%, next step 5.1%.'},
+    {'surrounded','10.0.0',2,'Surrounded reaches 10 m, not 8 m. Now 8 m, next step 8.2 m.'},
+    {'surrounded','10.10.0',3,
+        'Surrounded cuts up to 30%. Each enemy adds 3% damage, 15% at most. Now 0%, next step 0.3%. 3000 XP.'},
     {'field_medic','0.0.0',1,'Field medic: potions heal 30% more, not 20%. Now 20%, next step 21%.'},
     {'field_medic','10.0.0',2,'Each step makes Field medic 1% stronger. '
         ..'The last one: potions also end skill and shield blocks. 600 XP.'},

@@ -108,6 +108,7 @@ List.LOOKS={
     counter_plate={lights={light(0.25,BOLTS,BODY,BLUE,0.5)}}, -- After SB's own flash of a perfect parry.
     stand_together={lights={light(0,RING,FEET,BLUE,1)}},
     last_plate={lights={light(0,RADIAL,FEET,BLUE,1.2,WIDE)}},
+    surrounded={lights={light(0,CLOTH,BODY,BLUE,1)}},
     -- Descender
     shockwave={move={clip=clip('Proto_Sword_Chargeattack_01_end'),seconds=1.4},glow={at=0.2},
         lights={light(0.38,RADIAL,FEET,RED,1.5,WIDE),light(0.38,BOLTS,BODY,RED,0.8)}},

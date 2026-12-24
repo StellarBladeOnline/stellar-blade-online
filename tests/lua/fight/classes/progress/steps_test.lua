@@ -48,7 +48,7 @@ for _,c in ipairs(Classes.LIST) do
         IDS[#IDS+1]=id
     end
 end
-assert(next(left)==nil and #IDS==28)
+assert(next(left)==nil and #IDS==29)
 
 -- No step, then every sold step: cost, cooldown, reach, charges, then the skill's numbers.
 local WANT={
@@ -70,6 +70,7 @@ local WANT={
     stand_together={'nil nil nil 1 less=8 below=100','nil nil nil 1 less=16 below=100'},
     last_plate={'nil 45 nil 1 stun=0.1 elite=0.1 boss=0 refill=0 again=90',
         'nil 35 nil 1 stun=1.5 elite=0.75 boss=1 refill=100 again=90'},
+    surrounded={'nil nil nil 1 each=5 most=20 size=8 hit=0 hits=0','nil nil nil 1 each=6 most=30 size=10 hit=3 hits=15'},
     barrier={'500 15 nil 1 time=10 less=0 shield=0','500 12 nil 1 time=15.26 less=30 shield=40'},
     beta_battery={'500 20 nil 1 beta=300 heal=0 shield=0','500 17 nil 2 beta=472 heal=10 shield=40'},
     shockwave={'500 8 6 1 hit=4.5 reach=6 again=0','500 6 9 2 hit=7.08 reach=9 again=6'},
@@ -242,7 +243,7 @@ for _,id in ipairs(IDS) do
     for _,n in ipairs(Nodes[id].nodes) do if not n.to and n.sold~=0 then fillers=fillers+1 end end
     assert(fillers<=2 and (fillers==0)==(Nodes[id].more==nil),id)
 end
-assert(steps==1400 and sum==2654200,steps..' steps, '..sum..' XP')
+assert(steps==1430 and sum==2738200,steps..' steps, '..sum..' XP')
 -- The less damage of one class's skills together, at their highest. passives/list.lua's CUTS has each of them. Purge and
 -- Revive cut 70 % together, Brace, Challenge and Counter Plate 115 %, 130 % with Iron stance: passives/engine.lua takes
 -- back what is over 60 (its test).
@@ -336,6 +337,8 @@ for _,c in ipairs({
     {'stand_together','0.0.0','less',12},{'stand_together','10.10.10','less',24},{'stand_together','0.0.0','below',50},
     {'last_plate','0.0.0','cooldown',67.5},{'last_plate','10.10.0','cooldown',52.5},{'last_plate','10.10.0','stun',3},
     {'last_plate','10.10.0','elite',1.5},{'last_plate','10.10.0','boss',1},
+    {'surrounded','0.0.0','each',7.5},{'surrounded','10.10.10','each',9},{'surrounded','10.10.10','size',5},
+    {'surrounded','10.10.10','most',30},
     {'barrier','0.0.0.0.0.0','time',16},{'barrier','0.0.0.0.0.0','cost',700},
     {'beta_battery','10.10.0.0.0.0','beta',200},{'beta_battery','10.0.0.0.0.0','cooldown',8.5},
     {'beta_battery','0.0.0.0.0.0','cost',250},
@@ -379,7 +382,7 @@ Variants.beta_battery,Variants.second_wind=trickle,last
 -- The numbers its words show, in order.
 for id,want in pairs({heal_pulse='60 8',vital_strike='40',purge='3 50',revive='300 40',
         triage='50 30',good_timing='40',field_medic='60 1',brace='50 60 50',challenge='50 4',guard_slam='40',
-        counter_plate='100',stand_together='50 50',last_plate='100 50',
+        counter_plate='100',stand_together='50 50',last_plate='100 50',surrounded='50 50',
         sentry='100 100 100',
         beta_battery='50 50 50',shield_breaker='50 33',stasis='200 30',scanner='10 45 50',long_shot='35',
         barrier='60 200',slow_field='25 40'}) do

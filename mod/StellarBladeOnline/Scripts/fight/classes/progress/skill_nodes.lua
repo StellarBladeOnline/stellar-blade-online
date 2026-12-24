@@ -159,4 +159,8 @@ return {
         numbers={stun={0.1,'PlateStun.LifeTime'},elite={0.1,'PlateStunElite.LifeTime'},
             boss={0,'PlateBoss.CalculationValue',factor=-1},refill={0},again={90}},
         nodes={{to={cooldown=35}},{to={stun=1.5,elite=0.75,boss=1}},{to={refill=100}}}},
+    -- each, hit: percent less damage taken and percent more dealt for each enemy within size metres. most, hits: the most
+    -- of them.
+    surrounded={passive=true,numbers={each={5},most={20},size={8},hit={0},hits={0}},
+        nodes={{to={each=6,most=24}},{to={size=10}},{to={most=30,hit=3,hits=15}}}},
 }
