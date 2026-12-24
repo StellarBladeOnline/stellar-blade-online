@@ -105,6 +105,14 @@ start('counter_window'); shown[9101061]=true; pass(); t.event('counter_window','
 t.stop(); are(false,false); assert(math.abs(effects.SBOClass_Counter.LifeTime-time)<1e-4)
 -- a Lua reload while it runs: the next load, whose clocks are at 0, puts the names back in its first pass
 pass(); are(true,true); cooldown.reset(); shown={}; t=new(); pass(); are(false,false); assert(#logs==0,logs[1])
+-- Afterimage in the last 10 s may have taken 2 of the 6: the second parry of 2 balance is the last, not the third. 10 s
+-- after its end all 6 are there again
+t.stop(); shown={}; pass(90); cooldown.reset(); bought={0,0,0,0,0,0}; assert(t.line():find('left 6',1,true))
+cooldown.start('afterimage',15,6); pass(23); assert(t.line():find('left 4',1,true),t.line())
+bought={10,10,10,10,10,10}; start('counter_window'); shown[9101061]=true; pass(); are(true,true)
+t.event('counter_window','parry'); are(true,true)
+t.event('counter_window','parry'); are(false,false); assert(t.line():find('left 0',1,true),t.line())
+pass(41); assert(t.line():find('left 6',1,true),t.line()); t.stop(); shown={}; asked={}
 -- another mod's name is left alone: one line, the others written
 results[PARRY]='Other_Result'
 start('counter_window'); shown[9101061]=true; pass(20)

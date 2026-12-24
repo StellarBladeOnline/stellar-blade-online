@@ -172,6 +172,10 @@ List.LOOKS={
     afterimage={move={clip='/Game/DLC_2/Art/Character/Monster/CH_M_NA_961/Animation/M_Scarlet_CounterMove',seconds=1},
         glow={at=0.15},
         lights={light(0.02,fx('Char/PC/Skill/ChainStab/NS_PC_ChainStab_Shadow_only'),FEET,nil,1.5),
-            light(0.1,BOLTS,BODY,GOLD,0.8)}},
+            light(0.1,BOLTS,BODY,GOLD,0.8)},
+        rows={
+            SBOClass_AfterCast={show='move',fields={ShowPath={'CH_M_NA_961_Scarlet/Skill/M_Scarlet_CounterMove'}}},
+            SBOClass_Afterimage={show='glow',fields={ActiveShowPath={''}}},
+        }},
 }
 return List

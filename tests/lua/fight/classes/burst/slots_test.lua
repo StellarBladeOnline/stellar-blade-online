@@ -147,7 +147,8 @@ own={}; pass(Skills.OF.descender); assert(cast('Burst1')=='SBOClass_ShockwaveCas
 -- Blink Strike: ten steps of its fourth node change its first step alone, nine do not. Without them it is back
 pass(Skills.OF.tachyon)
 assert(names(3)=='SBOClass_BlinkStrike None' and cast('BlinkStrike')=='SBOClass_BlinkCast'
-    and cast('Burst1')=='SBOClass_CounterCast' and cast('Burst2')=='SBOClass_SurgeCast'); shipped(4)
+    and cast('Burst1')=='SBOClass_CounterCast' and cast('Burst2')=='SBOClass_SurgeCast'
+    and names(4):find('^SBOClass_Burst4 ') and cast('Burst4')=='SBOClass_AfterCast',names(4))
 own={blink_strike={cast=Steps.values('blink_strike',{0,0,0,9,0,0}).cast}}; assert(pass(Skills.OF.tachyon)=='')
 own={blink_strike={cast=Steps.values('blink_strike',{0,0,0,10,0,0}).cast}}
 assert(pass(Skills.OF.tachyon)=='SBOClass_BlinkStrike FirstSkillActiveAlias=SBOClass_BlinkVanish',

@@ -262,6 +262,9 @@ g.steps=nil; u.ready(); burst('drop_strike','9101466')
 -- Blink Strike asks nothing. With all its steps the mark that lets it strike on
 u.ready(); burst('blink_strike','')
 g.steps={blink_strike={0,0,0,0,0,10}}; u.ready(); burst('blink_strike','9101509'); g.steps=nil
+-- Afterimage: its cast starts it. With all steps of node 5 the clock that lets it stop a second hit
+u.ready(); burst('afterimage',''); assert(select(2,cooldown.left('afterimage'))==6)
+g.steps={afterimage={0,0,0,0,10,0}}; u.ready(); burst('afterimage','9101503'); g.steps=nil
 -- Frenzy runs 8 s, more with a kill. Its button lets it start again while it runs
 u.ready(); burst('frenzy','9101458'); assert(select(2,cooldown.left('frenzy'))==8)
 u.ready(); burst('guard_slam',''); button('guard_slam','600 10 0/1 held')

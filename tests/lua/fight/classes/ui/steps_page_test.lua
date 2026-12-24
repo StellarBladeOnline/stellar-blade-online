@@ -288,6 +288,12 @@ for _,c in ipairs({
         ..'the enemy. Now 0%, next step 10%.'},
     {'blink_strike','10.10.10.10.10.0',6,'Each step makes Blink strike 1% stronger. The last one: '
         ..'strikes three enemies or one three times. 3000 XP.'},
+    {'afterimage','10.10.0.0.0.0',3,'Afterimage stuns the attacker for 3 s, not 2 s. Now 2 s, next step 2.1 s.'},
+    {'afterimage','10.10.10.0.0.0',4,'Afterimage: each hit it stops fills 20% of the shield. Now 0%, next step 2%.'},
+    {'afterimage','10.10.10.10.0.0',5,
+        'Each step makes Afterimage 1% stronger. The last one: it stops two hits. 1600 XP.'},
+    {'afterimage','10.10.10.10.10.0',6,
+        'Afterimage: each hit it stops strikes back for 300% of your attack. Now 0%, next step 30%.'},
     {'stasis','10.0.0.0.0.0',2,'Stasis also gives 100 Beta. Now 0, next step 10.'},
     {'stasis','10.10.2.0.0.0',3,
         'Stasis lasts up to 1 s longer against enemies of tier 3 and up. Now +0.2 s, next step +0.3 s.'},

@@ -48,7 +48,7 @@ for _,c in ipairs(Classes.LIST) do
         IDS[#IDS+1]=id
     end
 end
-assert(next(left)==nil and #IDS==36)
+assert(next(left)==nil and #IDS==37)
 
 -- No step, then every sold step: cost, cooldown, reach, charges, then the skill's numbers.
 local WANT={
@@ -91,6 +91,8 @@ local WANT={
         '600 17 nil 1 time=13 attack=0.25 heal=2 shield=40 speed=15 extend=true'},
     blink_strike={'500 8 nil 1 rate=5 reach=15 crit=0',
         '500 6 nil 2 rate=7.67 reach=20 crit=100 cast=SBOClass_BlinkVanish'},
+    afterimage={'400 15 nil 1 time=6 stun=2 elite=1 shield=0 strike=0',
+        '400 12 nil 1 time=8.72 stun=3 elite=1.5 shield=20 strike=3'},
     stasis={'500 15 15 1 normal=4/3/2 elite=2.5/1.9/1.3 boss=1.5/1.1/0.8 beta=0',
         '500 12 15 2 normal=4.72/4.72/3.54 elite=2.95/2.95/2.242 boss=1.77/1.77/1.298 beta=100'},
     shield_breaker={'500 10 6 1 breaks=35 boss=20 stun=0.1 elite=0.1 shield=0 reach=6',
@@ -209,6 +211,7 @@ for _,c in ipairs({{'heal_pulse','10.10.0.0.0.0',''},{'heal_pulse','10.10.1.0.0.
         {'mending_field','10.10.10.10.10.10','9101208'},{'ricochet','10.10.10.10.10.9',''},
         {'ricochet','10.10.10.10.10.10','9101444'},{'drop_strike','10.10.0.10.10.0',''},
         {'blink_strike','10.10.10.10.10.9',''},{'blink_strike','0.0.0.0.0.10','9101509'},
+        {'afterimage','10.10.10.10.9.10',''},{'afterimage','0.0.0.0.10.0','9101503'},
         {'drop_strike','0.0.1.0.0.0','9101451'},{'drop_strike','0.0.1.0.0.1','9101451 9101453'}}) do
     local _,got=tool(c[1],c[2])
     assert(got==c[3],c[1]..' '..c[2]..': '..got)
@@ -273,7 +276,7 @@ for _,id in ipairs(IDS) do
     for _,n in ipairs(Nodes[id].nodes) do if not n.to and n.sold~=0 then fillers=fillers+1 end end
     assert(fillers<=2 and (fillers==0)==(Nodes[id].more==nil),id)
 end
-assert(steps==1754 and sum==3559000,steps..' steps, '..sum..' XP')
+assert(steps==1814 and sum==3678000,steps..' steps, '..sum..' XP')
 -- The less damage of one class's skills together, at their highest. passives/list.lua's CUTS has each of them. Purge and
 -- Revive cut 70 % together, Brace, Challenge and Counter Plate 115 %, 130 % with Iron stance: passives/engine.lua takes
 -- back what is over 60 (its test).
@@ -377,6 +380,8 @@ for _,c in ipairs({
     {'ricochet','10.10.10.0.0.0','hit',0.8},{'ricochet','10.10.0.0.0.0','time',7},
     {'drop_strike','10.10.0.0.0.0','rate',14},{'drop_strike','10.0.0.0.0.10','extra',7},
     {'blink_strike','10.10.0.0.0.0','rate',9.1},{'blink_strike','0.0.10.0.0.0','reach',12},
+    {'afterimage','10.10.10.0.0.0','stun',4.5},{'afterimage','10.10.10.0.0.0','elite',2.25},
+    {'afterimage','10.10.0.0.0.0','time',4},
     {'drop_strike','10.0.0.0.0.0','cooldown',12},{'drop_strike','0.0.0.10.0.0','breaks',45},
     {'frenzy','0.0.0.0.0.0','stack',0.03},{'frenzy','10.10.10.10.0.0','stack',0.045},
     {'frenzy','10.10.10.10.0.0','heal',0},
@@ -423,7 +428,8 @@ Variants.beta_battery,Variants.second_wind=trickle,last
 for id,want in pairs({heal_pulse='60 8',vital_strike='40',purge='3 50',revive='300 40',
         triage='50 30',good_timing='40',field_medic='60 1',brace='50 60 50',challenge='50 4',guard_slam='40',
         counter_plate='100',stand_together='50 50',last_plate='100 50',surrounded='50 50',
-        sentry='100 100 100',drop_strike='40 4',blink_strike='40 40',frenzy='50',chain_reaction='50',executioner='50 45 10',
+        sentry='100 100 100',drop_strike='40 4',blink_strike='40 40',afterimage='50 50',
+        frenzy='50',chain_reaction='50',executioner='50 45 10',
         momentum='40 70',blood_rush='50',
         beta_battery='50 50 50',shield_breaker='50 33',stasis='200 30',scanner='10 45 50',long_shot='35',
         barrier='60 200',slow_field='25 40'}) do

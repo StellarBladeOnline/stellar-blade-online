@@ -15,6 +15,7 @@ local Tachyon={
     CHECK=2,             -- Seconds between two looks at steps that should not have changed.
     SEEN=1,              -- Seconds after a start in which the status need not show the row yet.
     BALANCE=6,WINDOW=10, -- The balance our rows may take in so many seconds.
+    AFTER=2,             -- What Afterimage may take of it in that time: BossSway, 1 for each of two stopped hits.
 }
 local COUNTER,SURGE,SPEED=9101061,9101062,9101513
 -- The steps by what the player did: {step, its result as shipped}. Tachy Mode's parry takes no balance in the game. It
@@ -39,6 +40,7 @@ function Tachyon.new(o)
     local pointed={}  -- By kind: true while its steps are ours, nil until the first look.
     local checked=nil -- The last look at the steps.
     local spent={}    -- {when, balance} of our rows.
+    local after=nil   -- When Afterimage last ran.
     local said={}     -- By step: why its result is not written, logged once.
     local function point(kind,on)
         for _,s in ipairs(STEPS[kind]) do
@@ -59,6 +61,7 @@ function Tachyon.new(o)
         while spent[1] and t-spent[1][1]>=Tachyon.WINDOW do table.remove(spent,1) end
         local sum=0
         for _,x in ipairs(spent) do sum=sum+x[2] end
+        if after and t-after<Tachyon.WINDOW then sum=sum+Tachyon.AFTER end
         return Tachyon.BALANCE-sum
     end
     -- Whether the skill's row is on EVE. A death or a map change ends it. The clock runs on.
@@ -94,6 +97,7 @@ function Tachyon.new(o)
             if now[id] and not (run>0 and v) then ended(id) end
             if run>0 and v and not now[id] then now[id]={at=t,base=v.time} end
         end
+        if o.runs('afterimage')>0 then after=t end
         local due=not checked or t-checked>=Tachyon.CHECK
         if due then checked=t end
         aim(due)
@@ -116,7 +120,7 @@ function Tachyon.new(o)
     function self.stop()
         for id in pairs(RUNS) do if now[id] then ended(id) end end
         for kind in pairs(STEPS) do if pointed[kind] then point(kind,false) end end
-        spent={}
+        spent,after={},nil
     end
     -- For sbo class.
     function self.line()

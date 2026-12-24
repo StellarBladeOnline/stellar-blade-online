@@ -54,6 +54,9 @@ local NOT_BLINKED=NOT_PICKED:gsub('Picked$','BlinkMark')
 -- What a step of Blink Strike starts on EVE, then what one of them starts besides.
 local BLINK_START='[{"Alias":"UseSkill_Step"}, {"Alias":"BlockAction_Step"}, %s{"Alias":"AddHitDefense_BNSkill", '
     ..'"CalculationValue":2, "Time":0.9}, {"Alias":"SBOClass_BlinkCrit"}]'
+-- What the cast of Afterimage starts on EVE: what every Burst cast starts, then Afterimage.
+local AFTER_START='[{"Alias":"UseSkill_Step"}, {"Alias":"BlockAction_Step"}, {"Alias":"AddHitDefense_BNSkill", '
+    ..'"CalculationValue":2, "Time":0.7}, {"Alias":"Check_LinkIgnore_Step"}, {"Alias":"SBOClass_Afterimage"}]'
 -- What the cast of Purge starts on EVE: what every Burst cast starts, SB's get-up, then Purge.
 local PURGE_START='[{"Alias":"UseSkill_Step"}, {"Alias":"BlockAction_Step"}, {"Alias":"AddHitDefense_BNSkill", '
     ..'"CalculationValue":2, "Time":0.7}, {"Alias":"Check_LinkIgnore_Step"}, {"Alias":"FastGetup", "Time":0.7}, '
@@ -399,7 +402,7 @@ L.ROWS={
         {'ConditionChainSelfEffectAliasArray','N','SBOClass_MomentumNext'}}),
     -- Counter Window: a strike with the light of a sword's hit, the balance of a parry, its strike, the results of a
     -- perfect parry and a perfect dodge, its cast.
-    effect('AfterStrike',9101508,{{'CalculationValue','f',0},{'Overlap','e',2},{'LifeTime','f',0.4},
+    effect('AfterStrike',9101508,{{'Overlap','e',2},{'LifeTime','f',0.4},
         {'ActiveShowPath','s','Hit/Result_Hit_Stand_Sword_StrongAttack_NoAnim'}}),
     effect('CounterBalance',9101511,{}),
     effect('CounterStrike',9101512,{}),
@@ -455,5 +458,25 @@ L.ROWS={
     row('SkillTable','BlinkStrike',9102040,{{'AchievementTags','N',''},{'bCheckTargetExists','b',1},
         {'TargetFilterAlias','n','SBOClass_BlinkFilter'},{'LockOnOverrideTargetFilterAlias','n','SBOClass_BlinkLock'},
         {'AcquisitionSkillAlias','n','None'}}),
+    -- Afterimage: the row on EVE that stops a hit, what ends it, the same for a second hit with its clock and its end,
+    -- the stuns, the shield of a stopped hit, its cast.
+    effect('Afterimage',9101500,{{'Flag','n','SBOClass_Afterimage'},{'StatType','e',37},{'CalculationValue','f',10},
+        {'bStatRestore','b',1},{'Overlap','e',1},{'ActorState1','e',4},{'ActorState2','e',0},{'ActorState3','e',0},
+        {'ConditionChainType','e',2},
+        {'ConditionChainSelfEffectAliasArray','N','SBOClass_AfterStop|SBOClass_AfterShield'},
+        {'ConditionChainTargetEffectAliasArray','N',
+            'SBOClass_AfterStun|SBOClass_AfterStunElite|SBOClass_BossSway|SBOClass_AfterStrike'}}),
+    effect('AfterStop',9101501,{{'DispelFlagsArray','N','SBOClass_Afterimage'},{'LifeTime','f',0},
+        {'StartDelayTime','f',0.02},{'ChainEffectAliasArray','N','SBOClass_AfterTwo'}}),
+    effect('AfterTwo',9101502,{{'Flag','n','SBOClass_AfterTwo'},
+        {'ConditionActive_CheckEffectAliasArray','N','SBOClass_AfterClock'},
+        {'ConditionChainSelfEffectAliasArray','N','SBOClass_AfterEnd|SBOClass_AfterShield'}}),
+    effect('AfterClock',9101503,{{'ChainEffectAliasArray','N','SBOClass_AfterEnd'}}),
+    effect('AfterEnd',9101504,{{'DispelFlagsArray','N','SBOClass_AfterTwo'},{'ChainEffectAliasArray','N',''}}),
+    effect('AfterStun',9101505,{{'ActiveShowPath','s','Condition/Result_State_Stun'}}),
+    effect('AfterStunElite',9101506,{{'ActiveShowPath','s','Condition/Result_State_Stun'}}),
+    effect('AfterShield',9101507,{{'StartDelayTime','f',0}}),
+    step('AfterCast',9102162,{{'Duration','f',0.5},{'StartSelfEffect','s',AFTER_START},
+        {'SelfMoveAliasArray','N','M_Scarlet_CounterMove_Move1'},{'bLookAtTarget','b',0}}),
 }
 return L

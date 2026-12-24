@@ -34,7 +34,8 @@ enum Field : uint16_t {
   stat_type = 0x164, calc = 0x170, value = 0x174, restore = 0x192,
   overlap = 0x193, overlap_count = 0x194, life_type = 0x198, life = 0x19c, delay = 0x1a0, loop = 0x1a4, filter = 0x1b8,
   children = 0x1c0, loop_filter = 0x1e4, loop_children = 0x1f0, keep_show = 0x24a, show = 0x250, chain = 0x290,
-  state1 = 0x2c8, action1 = 0x2fc, action_value1 = 0x300, immune = 0x380, end1 = 0x3a0, save = 0x3f1,
+  state1 = 0x2c8, state2 = 0x2c9, state3 = 0x2ca, action1 = 0x2fc, action_value1 = 0x300, immune = 0x380,
+  end1 = 0x3a0, save = 0x3f1,
   ignore_time = 0x400, aggro = 0x401, dead_type = 0x404, chain_type = 0x414, hit_chain = 0x418, target_chain = 0x428,
   at_place = 0x438, upgrade = 0x48c, upgrade_type = 0x494, upgrade_value = 0x498, shot_filter = 0x54c, shot = 0x554,
   // TargetFilterTable's:
@@ -47,7 +48,8 @@ enum Field : uint16_t {
   // SkillActiveStepTable's:
   step_type = 0x14, duration = 0x18, step_rate = 0x20, step_shield_rate = 0x24, next_step = 0x34,
   no_target_step = 0x9c, next_check = 0xb8, step_result = 0xcc, start_self = 0x110,
-  self_move = 0x138, step_show = 0x160, step_filter = 0x1b4, critical = 0x238, cutoff = 0x240, step_end = 0x248,
+  self_move = 0x138, step_show = 0x160, step_filter = 0x1b4, look_at = 0x1f9, critical = 0x238,
+  cutoff = 0x240, step_end = 0x248,
   // SkillResultTable's:
   self_effects = 0x18, target_effects = 0x28, hit_effects = 0x38, critical_self = 0x258, weak_self = 0x298,
   // ProjectileTable's:
@@ -148,6 +150,10 @@ const std::map<std::string, Fields> kShipped = {
     {"P_Eve_SkillTree_JustParry_StaminaDamage", {{check_none, "NoJustParryStaminaDamage_Infinite"}, {stat_type, 12},
       {calc, 3}, {value, -1}, {life_type, 2}, {filter, "Self"}}},
     {"AddHitDefense_Skill", {{stat_type, 37}, {value, 1}, {restore, 1}, {overlap, 1}, {filter, "Self"}}},
+    {"NoDamageNoHitImmuneAbnormal", {{flag, "NoDamageNoHitImmuneAbnormal"}, {life_type, 2}, {life, 0.1f},
+      {filter, "Self"}, {state1, 3}, {state2, 83}, {state3, 84},
+      {immune, "Airborne|Down|Groggy|KnockBack|KnockDown|WallHit|ShieldZero|StaminaDamage"}}},
+    {"T_Buff_Dispel", {{dispel, "TestBuff"}, {overlap, 1}, {life_type, 2}, {life, 0.1f}, {filter, "Self"}}},
     // SkillTable. Its two rows have no second upgrade.
     {"P_Eve_Sword_Burst_MeleeCombatBuff1_1", {{tags, "BurstSkill"},
       {first_step, "P_Eve_Sword_Burst_MeleeCombatBuff1_1_Cast1"}, {cool_time, 1}, {cost, 600}, {hurt, 3},
@@ -158,7 +164,7 @@ const std::map<std::string, Fields> kShipped = {
       {shield_hurt, 8}, {acquire, "BurstFinishAttack1"}, {upgrade1, "BurstFinishAttack1Upgrade3_1"},
       {upgrade1_type, 4}, {upgrade1_value, "20"}}},
     // SkillActiveStepTable.
-    {"P_Eve_Sword_Burst_MeleeCombatBuff1_1_Cast1", {{duration, 0.2f},
+    {"P_Eve_Sword_Burst_MeleeCombatBuff1_1_Cast1", {{duration, 0.2f}, {look_at, 1},
       {step_show, "CH_P_EVE_01/Skill/P_Eve_Sword_Burst_MeleeCombatBuff1"},
       {next_step, "P_Eve_Sword_Burst_MeleeCombatBuff1_1_Hit1"},
       {start_self, "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockAction_Step\"}, "
@@ -332,7 +338,7 @@ int main() {
   // IDs and names: 11 filters, then the 80 effects of the skills and the node steps in ID order, then the Burst skills'
   // 11 rows, then the only CharacterTable row, then Field dressing's two effects, then Long Shot's drone shot, then the
   // passives' 17 effects, then the rows of the starter classes' skills. Every one unique and every patch of one row.
-  assert(kClassesRows == 240 && !std::strcmp(kClasses.word, "classes"));
+  assert(kClassesRows == 249 && !std::strcmp(kClasses.word, "classes"));
   const struct {
     Table table;
     const char *name;
@@ -413,7 +419,12 @@ int main() {
                {Table::step, "BlinkNext3", 9102169},   {Table::step, "BlinkHit3", 9102170},
                {Table::step, "BlinkLone2", 9102171},   {Table::step, "BlinkLoneHit2", 9102172},
                {Table::step, "BlinkLoneHit3", 9102173}, {Table::result, "BlinkResult", 9102242},
-               {Table::skill, "BlinkStrike", 9102040}};
+               {Table::skill, "BlinkStrike", 9102040},
+               {Table::effect, "Afterimage", 9101500}, {Table::effect, "AfterStop", 9101501},
+               {Table::effect, "AfterTwo", 9101502},   {Table::effect, "AfterClock", 9101503},
+               {Table::effect, "AfterEnd", 9101504},   {Table::effect, "AfterStun", 9101505},
+               {Table::effect, "AfterStunElite", 9101506}, {Table::effect, "AfterShield", 9101507},
+               {Table::step, "AfterCast", 9102162}};
   constexpr size_t kTools = 91; // The rows before them.
   assert(sizeof rest / sizeof rest[0] == kClassesRows - kTools);
   size_t filters = 0, patches = 0;
@@ -451,14 +462,17 @@ int main() {
       {"BarrierShield", 0.1f}, {"BatteryShield", 0.1f}, {"SurgeShield", 0.1f}, {"BreakerShield", 0.1f},
       {"Slam1", 0.1f}, {"Slam2", 0.1f}, {"Slam3", 0.1f}, {"Slam4", 0.1f},
       {"ScanNext", 0.1f}, {"StasisNextA", 0.1f}, {"StasisNextB", 0.1f}, {"StasisNextC", 0.1f},
-      {"ShockAgain", 2}, {"ShieldAgain", 8}, {"RiposteEnd", 0.1f}, {"RicochetAgain", 0.2f}};
+      {"ShockAgain", 2}, {"ShieldAgain", 8}, {"RiposteEnd", 0.1f}, {"RicochetAgain", 0.2f},
+      {"AfterStop", 0.02f}, {"AfterEnd", 0.02f}};
   const std::set<std::string> early = {"SecondWind", "Mark", "DareMark", "ExecutionerMark", "Barrier"};
   // What a few of the node steps' rows keep of their template's job: the field's actor sets up, heals and dies, the
   // stun ends an enemy's skill.
   const std::map<std::string, std::string> chains = {{"FieldSetup", "SBOClass_FieldArea"},
                                                      {"FieldArea", "Item_Heal_Grenade_Suicide"},
                                                      {"Frenzy", "SBOClass_FrenzyEnd"},
-                                                     {"FrenzyMore", "SBOClass_FrenzyEnd"}},
+                                                     {"FrenzyMore", "SBOClass_FrenzyEnd"},
+                                                     {"AfterStop", "SBOClass_AfterTwo"},
+                                                     {"AfterClock", "SBOClass_AfterEnd"}},
       dispels = {{"BreakerStun", "BlockIntgerForAction"}, {"BreakerStunElite", "BlockIntgerForAction"},
                  {"PassiveEnd", "SBOClass_Passive|SBOClass_Guard|SBOClass_Power|SBOClass_PowerGun|SBOClass_Speed|"
                                 "SBOClass_HealUp"},
@@ -471,7 +485,9 @@ int main() {
                  {"ShockStunElite", "BlockIntgerForAction"}, {"DropStun", "BlockIntgerForAction"},
                  {"DropStunElite", "BlockIntgerForAction"}, {"FrenzyEnd", "SBOClass_FrenzyStack"},
                  {"MomentumSpent", "SBOClass_Momentum"}, {"MomentumNext", "SBOClass_MomentumTwo"},
-                 {"MomentumTwo", "SBOClass_Momentum"}},
+                 {"MomentumTwo", "SBOClass_Momentum"}, {"AfterStop", "SBOClass_Afterimage"},
+                 {"AfterEnd", "SBOClass_AfterTwo"}, {"AfterStun", "BlockIntgerForAction"},
+                 {"AfterStunElite", "BlockIntgerForAction"}},
       flags = {{"FieldCover", "SBOClass_FieldCover"}, {"Field", "Summon"}, {"SecondWind", "SBOClass_Passive"},
                {"OnKill", "SBOClass_Passive"}, {"OnHit", "SBOClass_Passive"}, {"OnHurt", "SBOClass_Passive"},
                {"Guard", "SBOClass_Guard"}, {"Power", "SBOClass_Power"}, {"PowerGun", "SBOClass_PowerGun"},
@@ -483,17 +499,20 @@ int main() {
                {"FrenzyStack", "SBOClass_FrenzyStack"}, {"Frenzy", "SBOClass_Frenzy"},
                {"FrenzyMore", "SBOClass_Frenzy"}, {"ExecutionerMark", "SBOClass_Marked"},
                {"Executioner", "SBOClass_Passive"}, {"Momentum", "SBOClass_Momentum"},
-               {"MomentumTwo", "SBOClass_MomentumTwo"}},
+               {"MomentumTwo", "SBOClass_MomentumTwo"}, {"Afterimage", "SBOClass_Afterimage"},
+               {"AfterTwo", "SBOClass_AfterTwo"}},
       shows = {{"FieldSetup", "Item/P_Item_Heal_Setup"}, {"FieldArea", "Item/P_Item_Heal_Idle"},
                {"FieldHeal", "Item/P_Item_Heal_Effect"}, {"PurgeHeal", "Item/P_Item_Heal_Effect"},
                {"ReviveHeal", "Item/P_Item_Heal_Effect"}, {"ReviveNow", "Item/P_Item_Heal_Effect"},
                {"AfterStrike", "Hit/Result_Hit_Stand_Sword_StrongAttack_NoAnim"},
-               {"CounterStrike", "Hit/Result_Hit_Stand_Sword_StrongAttack_NoAnim"}};
+               {"CounterStrike", "Hit/Result_Hit_Stand_Sword_StrongAttack_NoAnim"},
+               {"AfterStun", "Condition/Result_State_Stun"}, {"AfterStunElite", "Condition/Result_State_Stun"}};
   const std::map<std::string, float> actions = {{"Field", 8}, {"BreakerStun", 1}, {"BreakerStunElite", 1},
                                                 {"PotionBack", 22}, {"SmallBack", 22}, {"TumblerBack", 22},
                                                 {"PlateStun", 1}, {"PlateStunElite", 1},
                                                 {"ShockStun", 1}, {"ShockStunElite", 1},
-                                                {"DropStun", 1}, {"DropStunElite", 1}};
+                                                {"DropStun", 1}, {"DropStunElite", 1},
+                                                {"AfterStun", 1}, {"AfterStunElite", 1}};
   // The passives' rows that stay on EVE without an end (LifeType Infinite), all others end by themselves.
   const std::set<std::string> stays = {"SecondWind", "OnKill", "OnHit",    "OnHurt",
                                        "Guard",      "Power",  "PowerGun", "Speed",
@@ -1218,6 +1237,38 @@ int main() {
   assert(text(blink_result, self_effects).empty() && text(blink_result, critical_self).empty() &&
          text(blink_result, target_effects).find("\"Stun\"") == std::string::npos &&
          text(blink_result, target_effects).find("SBOClass_BlinkMark") != std::string::npos);
+  // Afterimage: while it runs no hit takes HP from EVE or staggers her. The first one starts its chain: the stuns, the
+  // balance of a boss and the strike on the attacker, what ends it and the shield on her. NoDamage, not the
+  // NoDamageNoHit of the template: that one would let no hit start the chain.
+  const Fields &image = row("Afterimage"), &image_two = row("AfterTwo"), &image_stop = row("AfterStop"),
+               &image_end = row("AfterEnd"), &image_clock = row("AfterClock"), &image_cast = row("AfterCast");
+  for (const Fields *f : {&image, &image_two})
+    assert(num(*f, state1) == 4 && num(*f, state2) == 0 && num(*f, state3) == 0 && num(*f, stat_type) == 37 &&
+           num(*f, value) == 10 && num(*f, overlap) == 1 && num(*f, life) == 6 && num(*f, chain_type) == 2 &&
+           text(*f, filter) == "Self" && list(text(*f, immune)).count("KnockDown") == 1 &&
+           text(*f, target_chain) ==
+               "SBOClass_AfterStun|SBOClass_AfterStunElite|SBOClass_BossSway|SBOClass_AfterStrike");
+  assert(text(image, hit_chain) == "SBOClass_AfterStop|SBOClass_AfterShield" && text(image, check_effects).empty() &&
+         text(image_two, hit_chain) == "SBOClass_AfterEnd|SBOClass_AfterShield");
+  // The hit still finds the row: what ends it waits. Its end starts the second one, which only its clock on EVE lets
+  // start. The clock runs from the press and ends the second one, so both together are no longer than one.
+  for (const Fields *f : {&image_stop, &image_end})
+    assert(num(*f, delay) > 0 && num(*f, delay) < 0.1f && num(*f, life) == 0 && num(*f, stat_type) == 0 &&
+           text(*f, filter) == "Self");
+  assert(text(image_stop, dispel) == text(image, flag) && text(image_end, dispel) == text(image_two, flag));
+  assert(text(image_stop, chain) == "SBOClass_AfterTwo" && text(image_two, check_effects) == "SBOClass_AfterClock" &&
+         num(image_clock, life) == num(image, life) && text(image_clock, chain) == "SBOClass_AfterEnd" &&
+         num(image_clock, stat_type) == 0 && text(image_clock, filter) == "Self");
+  // No boss is stunned. The shield fills once in 0.4 s at most, by nothing before its node.
+  assert(text(row("AfterStun"), ranks) == "Animal|Normal1|Normal2|Normal3" && num(row("AfterStun"), life) == 2 &&
+         text(row("AfterStunElite"), ranks) == "Elite" && num(row("AfterStunElite"), life) == 1);
+  assert(num(row("AfterShield"), value) == 0 && num(row("AfterShield"), overlap) == 2 &&
+         near(num(row("AfterShield"), life), 0.4f) && num(row("AfterShield"), stat_type) == 7);
+  // Its cast starts it with what every Burst cast starts. She slips aside and does not turn to an enemy.
+  const std::string usual = text(row("BurstCast"), start_self);
+  assert(text(image_cast, start_self) == usual.substr(0, usual.size() - 1) + ", {\"Alias\":\"SBOClass_Afterimage\"}]" &&
+         text(image_cast, self_move) == "M_Scarlet_CounterMove_Move1" && num(image_cast, look_at) == 0 &&
+         near(num(image_cast, duration), 0.5f) && text(image_cast, next_step) == "SBOClass_BurstFinish");
   // Surge: its attack speed beside it is the game's own row under a flag of ours, 0 before its node. Asked again both
   // replace the ones that run. It has the light of the fusion form.
   const Fields &surge_speed = row("SurgeSpeed");

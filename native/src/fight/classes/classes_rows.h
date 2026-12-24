@@ -241,6 +241,18 @@
 //   skill's reach (BlinkNext, 0x141bfaef0). With none left the skill ends. With no second one BlinkLone2 swings twice
 //   at the one that has the mark (BlinkLone). Those two blows deal half: BlinkLoneHit2, BlinkLoneHit3.
 //
+// Afterimage's rows. AfterCast is its cast. It starts Afterimage on EVE and has the show and the first move of
+// Scarlet's counter: 1.3 m right and 0.5 m back.
+// - While Afterimage runs EVE has ActorState NoDamage: no row takes HP from her (0x141a64f60). A hit still counts as
+//   one, unlike with the NoDamageNoHit of the template. Her hit defence is 10 higher, so nothing staggers her.
+// - A hit on her starts the rows of the HitMe chain (0x141bb5900): AfterStun, AfterStunElite, BossSway and AfterStrike
+//   on the attacker, AfterStop and AfterShield on her. AfterShield and AfterStrike are 0 before their nodes.
+// - AfterStop ends Afterimage 0.02 s later. That hit still finds it. A perfect parry or dodge starts no HitMe chain, so
+//   Afterimage waits on.
+// - The end of AfterStop starts AfterTwo, the same again for a second hit. AfterTwo needs AfterClock on EVE, which Lua
+//   asks with the press once node 5 has all its steps. AfterClock runs as long as Afterimage alone would. Its end ends
+//   AfterTwo through AfterEnd.
+//
 // The looks. fight/classes/looks/shows.lua writes the show of a move into ShowPath (+0x160) of a cast and the show of a
 // glow into ActiveShowPath (+0x250) of an effect (fight/classes/looks/list.lua). Here such a field has the show of the
 // game that stands there until ours is made. rows/list.lua does not check it.
@@ -263,7 +275,7 @@
 //   FinalHPDamageReduceRate 71, TimeScale 104, MinimumHP 107, HealAdditiveRate 114, AdditiveJustActionTime 119;
 // - calculation (ESBEffectCalculationType): Static 0, StaminaDamage 3, MaxHPRate 4, StaticPercent 7, StaticPercentRate 8,
 //   HealMaxHPRate 12;
-// - ActorState1 (ESBActorState, its entry at 0x145e27490): None 0, Immortal 27, DisableTimeScale 36,
+// - ActorState1 (ESBActorState, its entry at 0x145e27490): None 0, NoDamage 4, Immortal 27, DisableTimeScale 36,
 //   ActiveWeakPointDamage 64;
 // - Overlap: Change 1 (ends the one that runs), Unique 2 (a second one is refused while the first runs). LifeType:
 //   SkillDependent 0, IndependentTime 2, Infinite 3 (no case of 0x141bc7f10 ends it by time);
@@ -1243,6 +1255,54 @@ constexpr Patch kClassesPatches[] = {
     {0x140, Kind::f32, 5.0f, nullptr},              // AttackDamageRate
     {0x144, Kind::f32, 5.0f, nullptr},              // ShieldAttackDamageRate
     {0x17c, Kind::name, 0, "None"},                 // AcquisitionSkillAlias
+    // Afterimage's rows.
+    // SBOClass_Afterimage
+    {0x014, Kind::name, 0, "SBOClass_Afterimage"}, // Flag
+    {0x164, Kind::u8, 37, nullptr},                // StatType
+    {0x174, Kind::f32, 10.0f, nullptr},            // CalculationValue
+    {0x192, Kind::u8, 1, nullptr},                 // bStatRestore
+    {0x193, Kind::u8, 1, nullptr},                 // Overlap
+    {0x19c, Kind::f32, 6.0f, nullptr},             // LifeTime
+    {0x2c8, Kind::u8, 4, nullptr},                 // ActorState1
+    {0x2c9, Kind::u8, 0, nullptr},                 // ActorState2
+    {0x2ca, Kind::u8, 0, nullptr},                 // ActorState3
+    {0x414, Kind::u8, 2, nullptr},                 // ConditionChainType
+    {0x418, Kind::names, 0, "SBOClass_AfterStop|SBOClass_AfterShield"}, // ConditionChainSelfEffectAliasArray
+    {0x428, Kind::names, 0,
+     "SBOClass_AfterStun|SBOClass_AfterStunElite|SBOClass_BossSway|"
+     "SBOClass_AfterStrike"}, // ConditionChainTargetEffectAliasArray
+    // SBOClass_AfterStop
+    {0x020, Kind::names, 0, "SBOClass_Afterimage"}, // DispelFlagsArray
+    {0x19c, Kind::f32, 0.0f, nullptr},              // LifeTime
+    {0x1a0, Kind::f32, 0.02f, nullptr},             // StartDelayTime
+    {0x290, Kind::names, 0, "SBOClass_AfterTwo"},   // ChainEffectAliasArray
+    // SBOClass_AfterTwo
+    {0x014, Kind::name, 0, "SBOClass_AfterTwo"},                       // Flag
+    {0x080, Kind::names, 0, "SBOClass_AfterClock"},                    // ConditionActive_CheckEffectAliasArray
+    {0x418, Kind::names, 0, "SBOClass_AfterEnd|SBOClass_AfterShield"}, // ConditionChainSelfEffectAliasArray
+    // SBOClass_AfterClock
+    {0x19c, Kind::f32, 6.0f, nullptr},            // LifeTime
+    {0x290, Kind::names, 0, "SBOClass_AfterEnd"}, // ChainEffectAliasArray
+    // SBOClass_AfterEnd
+    {0x020, Kind::names, 0, "SBOClass_AfterTwo"}, // DispelFlagsArray
+    {0x290, Kind::names, 0, ""},                  // ChainEffectAliasArray
+    // SBOClass_AfterStun
+    {0x19c, Kind::f32, 2.0f, nullptr},                        // LifeTime
+    {0x250, Kind::string, 0, "Condition/Result_State_Stun"}, // ActiveShowPath
+    // SBOClass_AfterStunElite
+    {0x19c, Kind::f32, 1.0f, nullptr},                        // LifeTime
+    {0x250, Kind::string, 0, "Condition/Result_State_Stun"}, // ActiveShowPath
+    // SBOClass_AfterShield
+    {0x1a0, Kind::f32, 0.0f, nullptr}, // StartDelayTime
+    // SBOClass_AfterCast
+    {0x018, Kind::f32, 0.5f, nullptr}, // Duration
+    {0x110, Kind::string, 0,
+     "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockAction_Step\"}, "
+     "{\"Alias\":\"AddHitDefense_BNSkill\", \"CalculationValue\":2, \"Time\":0.7}, "
+     "{\"Alias\":\"Check_LinkIgnore_Step\"}, {\"Alias\":\"SBOClass_Afterimage\"}]"}, // StartSelfEffect
+    {0x138, Kind::names, 0, "M_Scarlet_CounterMove_Move1"},                      // SelfMoveAliasArray
+    {0x160, Kind::name, 0, "CH_M_NA_961_Scarlet/Skill/M_Scarlet_CounterMove"}, // ShowPath
+    {0x1f9, Kind::u8, 0, nullptr},                                               // bLookAtTarget
 };
 constexpr Row kClassesRecipe[] = {
     {Table::filter, "SBOClass_Area600", "Item_P_GrenadeArea_Target", 9101901u, 0, 1},
@@ -1485,6 +1545,15 @@ constexpr Row kClassesRecipe[] = {
     {Table::step, "SBOClass_BlinkLoneHit3", "SBOClass_BlinkLoneHit2", 9102173u, 552, 2},
     {Table::result, "SBOClass_BlinkResult", "P_Eve_Sword_Normal_FlashBehindAttack1_1_Hit1", 9102242u, 554, 3},
     {Table::skill, "SBOClass_BlinkStrike", "P_Eve_Sword_Burst_MeleeCombatBuff1_1", 9102040u, 557, 8},
+    {Table::effect, "SBOClass_Afterimage", "NoDamageNoHitImmuneAbnormal", 9101500u, 565, 12},
+    {Table::effect, "SBOClass_AfterStop", "T_Buff_Dispel", 9101501u, 577, 4},
+    {Table::effect, "SBOClass_AfterTwo", "SBOClass_Afterimage", 9101502u, 581, 3},
+    {Table::effect, "SBOClass_AfterClock", "SBOClass_Picked", 9101503u, 584, 2},
+    {Table::effect, "SBOClass_AfterEnd", "SBOClass_AfterStop", 9101504u, 586, 2},
+    {Table::effect, "SBOClass_AfterStun", "SBOClass_BreakerStun", 9101505u, 588, 2},
+    {Table::effect, "SBOClass_AfterStunElite", "SBOClass_BreakerStunElite", 9101506u, 590, 2},
+    {Table::effect, "SBOClass_AfterShield", "SBOClass_StrikeShield", 9101507u, 592, 1},
+    {Table::step, "SBOClass_AfterCast", "SBOClass_BurstCast", 9102162u, 593, 5},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

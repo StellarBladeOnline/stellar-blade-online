@@ -224,7 +224,8 @@ start('tachyon',{t_just={10,0,0}})
 pass(1,'9101302'); assert(e.soon('surge')==true and e.soon('counter_window')==false)
 ran={}; e.event('parry'); assert(#ran==1 and ran[1]=='parry 1 10 '..now,ran[1])
 assert(asks[1]==9101306 and asks[2]==9101308 and value.SBOClass_GiveHeal.CalculationValue==5)
-assert(table.concat(sooner,', ')=='counter_window surge blink_strike 1.5, surge 2',table.concat(sooner,', ')); asks={}
+assert(table.concat(sooner,', ')=='counter_window surge blink_strike afterimage 1.5, surge 2',table.concat(sooner,', '))
+asks={}
 -- one parry or dodge a second. x keeps what the passive counts
 e.event('dodge'); now=now+0.9; e.event('parry'); assert(#ran==1); now=now+0.1; e.event('dodge')
 assert(ran[2]:find('dodge 2',1,true)); asks={}; pass(0.25); e.event('elite')
