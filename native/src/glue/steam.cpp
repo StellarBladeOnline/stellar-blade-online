@@ -56,6 +56,7 @@
 #include "online/saves/request.h" // The Online save: sbo-online.txt read, the shell written, the name switched.
 #include "online/saves/watch.h"
 #include "story/replay/ask.h" // The replay save: its checks, its build and its plant.
+#include "story/replay/ending_guard.h"
 #include "story/replay/keep.h" // The mission save of an Online run: its copies and its resume.
 
 #ifndef SBO_VERSION
@@ -884,6 +885,7 @@ struct GameView {
   std::string swap_online() {
     std::string why = sbo::pose::saves_online();
     saves_state = sbo::pose::saves();
+    sbo::pose::ending_guard_name(saves_state, sbo::ending_guard::wrote(why));
     return why;
   }
 };
@@ -918,6 +920,7 @@ struct OnlineView {
   std::string swap_back(bool coop) {
     std::string why = sbo::pose::saves_back(coop);
     saves_state = sbo::pose::saves(); // The status shows the switch at once (after sbo off: the name saves_back read).
+    sbo::pose::ending_guard_name(saves_state);
     return why;
   }
   std::string list() { return sbo::pose::ask_online_list(); }
@@ -1738,6 +1741,7 @@ bool step() {
       replay_alone = replayed && sbo::pose::replay_read();
       const sbo::slot::Saves was = saves_state;
       saves_state = sbo::pose::saves();
+      sbo::pose::ending_guard_name(saves_state); // After sbo off too: the name stays then.
       if (saves_state != was) { // Each change once, with why it reads off or ? (an entry that moved latches it: H6).
         const std::string why = sbo::pose::saves_why();
         event(std::string("save name: saves=") + sbo::slot::saves_name(saves_state) +
@@ -1949,6 +1953,8 @@ bool step() {
     if (const std::string theater = sbo::pose::theater_pass(); !theater.empty())
       event(theater);
     for (const std::string &line : sbo::pose::setting_guard_pass())
+      event(line);
+    for (const std::string &line : sbo::pose::ending_guard_pass())
       event(line);
     // Channel 2 both ways (none in a match lobby). The shared quests take their SBQ lines out first, by sender: on the
     // host, one quest::Host per guest past the handshake; on a guest, the host's only. The shared world (SBW lines),

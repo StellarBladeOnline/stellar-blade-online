@@ -336,6 +336,9 @@
 // copy of EVE's equipped items while she wears one. Point B skips the block's save while the diary holds one. The
 // worker logs the install, each skipped write and a fault.
 //
+// The guard on SB's ending data (story/replay/ending_guard.h) goes in the same way and stays for the run. Its four
+// detours skip SB's call while the save name is StellarBladeOnln.
+//
 // Her declared moves (realm wire 5, online/mmo/travel/declare_game.inc): while the realm is on, a detour on SB's warp
 // start puts each warp SB accepted in an outbox. Each frame a rise of the world's camp process type to 2 puts a
 // respawn there. The worker drains it into the realm session (glue/realm.h). The detour's bytes go back once the
@@ -478,6 +481,7 @@
 #include "game/stream.h"
 #include "game/quests/engine.h"
 #include "story/quests/own.h"
+#include "story/replay/ending_guard.h"
 #include "story/replay/quest.h"
 #include "game/rotation.h"
 #include "game/sbo_record.h"
@@ -608,6 +612,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "online/mmo/bodies/notify_game.inc" // After fight_worker_shared.inc: its swap_slot and slot_value.
 #include "online/mmo/travel/declare_game.inc" // After fight_worker_shared.inc: its fault_where.
 #include "glue/tick/setting_guard_game.inc" // After rows_game.inc, worker.inc, fight_worker_shared.inc.
+#include "story/replay/ending_guard_game.inc" // After setting_guard_game.inc: its GuardPoint and guard_point.
 // After acts_game.inc, notify_game.inc, pose_game_shared.inc and worker.inc: acts_name, the gate, clock_us and read_file.
 #include "online/mmo/bodies/bodies_game.inc"
 #include "fight/enemies/fight_worker.inc"
@@ -1321,6 +1326,9 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // The StellarBladeSetting guard, shared: its detours written once, after sbo off too (setting_guard_game.inc).
   if (game_pinned && !guard_done)
     guard_install();
+  // The guard on SB's ending data, the same way (story/replay/ending_guard_game.inc).
+  if (game_pinned && !finale_done)
+    finale_install();
   // The realm's bodies, their own latch: each frame until sbo off or their fault, then once to hide the bodies and
   // give the notify slots back.
   if (game_pinned && !realm_bodies_done)

@@ -243,6 +243,17 @@ feature or drops the input.
     set goes back for the run. After a sounds fault the context and audio sets go back for the run. After a world
     effects fault the world-effect set does. A slot that will not swap back keeps a hook that only runs the game's
     function.
+- Four detours keep the game's ending data of the Online save out of every other file
+  (`native/src/story/replay/ending_guard.h`). They are the game's ending write (`FUN_141cee800`), its scan of the save
+  files for Boss Challenge stages (`FUN_141ab0d80`), its New Game+ notice (`FUN_141cf7cf0`) and its art book check
+  (`FUN_141cfc930`).
+  - Each is a 12-byte jump over the start of the function. It is written once a run on the pinned build, in a frame
+    where the game's logic task is not running, only over the game's own bytes. Other bytes there refuse that point.
+  - While the save name is `StellarBladeOnln` each one skips the game's call. The last two then answer no. On your own
+    saves and on the coop saves the game's code runs unchanged.
+  - A failed read of the name keeps the last answer. Only your own or the coop name ends the skip.
+  - They stay after `sbo off`, since the game keeps the save name then. `sbo-link.log` has the install line
+    `ending guard:` and a line when a point skipped a call.
 - Except for those copies, the mod never reads or writes a save, unlocks or equipment. It adds to the inventory only for
   a Night Operation shop buy (`sbo nightop buy`, coop saves only) and for `sbo gift` (a take, or a gift coming back,
   coop saves only), through the game's own request (`ServerRequest_ItemBucketItemAdd`) with an item of its list and 1

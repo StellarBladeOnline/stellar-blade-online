@@ -358,6 +358,9 @@ slots, suit slots and the place. The file starts from a cleaned developer save o
   `online shell written:` names it.
 - The status line reads `slot=online ... saves=online` while the Online save is loaded. Features that wait for
   `slot=coop` stay off there for now.
+- Nothing you finish on the Online save reaches your own saves or the game's settings file
+  (`StellarBladeSetting.sav`): no New Game+, no Boss Challenge stage and no art book. Your own saves and the coop saves
+  get them from the game as usual. This holds after `sbo off` too ([Safety design](../dev/safety.md#safety-design)).
 - A staff kick or ban in Online pauses the game and shows the sanction card. Its Return to title button takes the game
   back to the title. With no press, the game goes back by itself after 120 s. The save name goes back to
   `StellarBladeSave` or `StellarBladeCoop` there, the same as after Quit to Title, so Continue and Load Game show your

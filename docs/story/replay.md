@@ -195,6 +195,7 @@ mission and the quest's ID: `replay save: mission 1, quest 15 held, asks 1`. Wit
 | `native/src/story/replay/replay_game.inc` | The reads and the one call on the game thread |
 | `native/src/story/replay/replay_worker.inc` | The log lines and the status fields |
 | `native/src/story/replay/keep.h` | The mission save of an Online run: its copies, its mark, the resume's copy |
+| `native/src/story/replay/ending_guard.h`, `ending_guard_game.inc` | The guard that keeps the game's ending data of the Online save out of every other file ([Safety design](../dev/safety.md#safety-design)) |
 
 ## The mission save of an Online run
 
@@ -217,4 +218,4 @@ reads it. No game address is used: the copy reads and writes files only. Nothing
 `sbo replay` and `sbo replay off` belong to the [ghost](../online/partner.md), which hands `eidos7` to this module.
 
 `tests/lua/story/replay/`: `commands_test`, `wiring_test` and `off_test`. `tests/native/story/replay/`: `replay_test`,
-`ask_test`, `quest_test` and `keep_test`.
+`ask_test`, `quest_test`, `keep_test` and `ending_guard_test`.

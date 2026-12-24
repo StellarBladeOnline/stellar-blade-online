@@ -569,6 +569,11 @@ std::string theater_pass();
 // the install line once, each point's first thread once, a line each time a point's count of skipped writes grew and
 // its fault once.
 std::vector<std::string> setting_guard_pass();
+// The guard on SB's ending data (story/replay/ending_guard.h), worker thread. ending_guard_name: the save name as just
+// read, written when a switch to StellarBladeOnln wrote it and did not read it back. Every pass: the install line
+// once, then a line each time a point's count of skipped calls grew.
+void ending_guard_name(slot::Saves now, bool written = false);
+std::vector<std::string> ending_guard_pass();
 // The weather (world/weather/weather_worker.inc, world/weather/weather.h), worker thread. Lua's weather request
 // (Command::weather): its state with the map's region (want), a test spell for that region (set), the test spells
 // cleared (clear), the frame time bench (bench).
