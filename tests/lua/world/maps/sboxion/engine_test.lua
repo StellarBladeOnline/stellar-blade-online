@@ -162,6 +162,10 @@ assert(#order==2 and order[1]=='put -63228 151213 -15800' and order[2]=='telepor
     ..table.concat(order,', '))
 Engine.travel=nil
 assert(Engine.put({X=1,Y=2,Z=3},0)==true and #order==3)
+-- SB's guard against fall damage comes before the teleport: EVE lands within a few frames of it.
+Engine.unhurt=function() order[#order+1]='unhurt' end
+assert(Engine.put({X=1,Y=2,Z=3},0)==true and order[4]=='unhurt' and order[5]=='teleport' and #order==5)
+Engine.unhurt=nil
 walker.K2_TeleportTo=real
 -- The respawn's pieces: the controller, the standalone test on it and SB's request with the GUID and false.
 local asked={}
