@@ -923,7 +923,7 @@ itself or as its variant.
 | Mending field | Wide field | 50 % wider, heals 30 % less |
 | Sentry | Heavy sentry | hits twice as hard, waits twice as long between hits, costs 100 less |
 | Shield boost | Quick plate | costs 200 less, runs half as long |
-| Brace | Iron stance | cuts 50 % more damage, 60 % at most, runs half as long |
+| Brace | Iron stance | cuts a third more damage, runs half as long |
 | Challenge | Long grudge | runs 50 % longer, the button's cooldown 4 s longer |
 | Guard slam | Full weight | 40 % more damage, fills no shield |
 | Counter plate | Parry plate | a parry fills twice as much, a dodge nothing |
@@ -937,7 +937,7 @@ itself or as its variant.
 | Drop strike | Heavy fall | 40 % more damage, its button's cooldown 4 s longer |
 | Frenzy | Cold fury | 50 % more attack a hit, its hits heal nothing |
 | Chain reaction | Domino | skills ready 50 % sooner still, no Burst |
-| Executioner | Last cut | 50 % more, 45 % at most, from 10 points less HP on |
+| Executioner | Last cut | 50 % more, from 10 points less HP on |
 | Momentum | Quick answer | 40 % stronger still, 3 s to land the hit |
 | Blood rush | Small prey | 50 % more at a kill, nothing more for an elite or a boss |
 | Scanner | Bright mark | the mark 10 points stronger, 45 at most, runs half as long |
@@ -951,7 +951,7 @@ itself or as its variant.
 - `Steps.values` puts the variant on the numbers after the steps bought: the numbers of the nodes, then each change of
   the variant in order (times, plus, at most). So every node still counts. A reach that shrinks also shrinks the range
   within which the skill needs an enemy.
-- The limits of the class design hold: Iron stance stops at a 60 % cut. No skill on a button gets a cooldown under 3 s.
+- The limits of the class design hold: Iron stance cuts 60 % with every step bought. No skill on a button gets a cooldown under 3 s.
   Bright mark stops at 45: the mark ends on a boss held at 90 % only while it takes 45 or
   less (its end at 0.445, `classes_rows.h`). `steps_test.lua` checks the limits of the nodes at every sold step with
   each variant on.

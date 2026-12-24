@@ -22,7 +22,7 @@ return {
     mending_field={{'size',times=1.5},{'heal',times=0.7}},                     -- Wide field
     sentry={{'hit',times=2},{'every',times=2},{'cost',plus=-100}},             -- Heavy sentry
     shield_boost={{'cost',plus=-200},{'time',times=0.5}},                      -- Quick plate
-    brace={{'less',times=1.5,most=60},{'time',times=0.5}},                     -- Iron stance: 60 % is the limit of cuts
+    brace={{'less',times=4/3},{'time',times=0.5}},                             -- Iron stance: 60 % with every step
     challenge={{'time',times=1.5},{'cooldown',plus=4}},                        -- Long grudge
     guard_slam={{'rate',times=1.4},{{'fill','fourth'},times=0}},              -- Full weight
     counter_plate={{'shield',times=2},{'dodge',times=0}},                      -- Parry plate
@@ -36,7 +36,7 @@ return {
     drop_strike={{{'rate','extra'},times=1.4},{'cooldown',plus=4}},            -- Heavy fall
     frenzy={{'stack',times=1.5},{'heal',times=0}},                             -- Cold fury
     chain_reaction={{'sooner',times=1.5},{'burst',times=0}},                   -- Domino
-    executioner={{'deals',times=1.5,most=45},{'under',plus=-10}},              -- Last cut
+    executioner={{'deals',times=1.5},{'under',plus=-10}},                      -- Last cut
     momentum={{'bonus',times=1.4},{'time',times=0.3}},                         -- Quick answer
     blood_rush={{'heal',times=1.5},{'elite',times=0}},                         -- Small prey
     scanner={{'mark',plus=10,most=45},{'time',times=0.5}},                     -- Bright mark: 45 at most (docs)
