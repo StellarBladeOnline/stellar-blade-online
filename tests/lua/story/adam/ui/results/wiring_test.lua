@@ -94,7 +94,7 @@ local class=0
 for _,f in ipairs(files) do if f:find('story\\adam\\ui\\results\\emblems\\vitalist.png',1,true) then class=class+1 end end
 assert(class==1)
 local v=kit_views[View.GROUP]
-assert(v.title.s==W.adam.results.title and v.xp.n.s=='+400')
+assert(v.kicker.s==W.adam.screen.memory:format(2) and v.xp.n.s=='+400')
 pass(2); key('SPACE'); assert(not M.adam_talk.is_open()); pass(4)
 assert(not kit_input and not kit_shown[View.GROUP] and #frames==0 and #seen==1)
 -- the test word
