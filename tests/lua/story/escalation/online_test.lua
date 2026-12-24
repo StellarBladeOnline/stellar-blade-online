@@ -659,6 +659,17 @@ do
     over(36600) answer(503) way.held=true pass(36606,36646,503) way.on(true) way.held=nil g.reads=('0'):rep(15)
     pass(36648,36650,503) g.reads='01'..('0'):rep(13)
     assert(next_done(36652)) answer(200,with(OK)) go(36700) go(36712) assert(way.asks==2 and homes(2)==1)
+    -- She won, went to the title and pressed Play: the done taken in SBO Xion brings the notice, no second way home. The
+    -- same when its first answer was lost.
+    for i,v in ipairs({OK,{verdict='dup',mission=2,run_tier=2,xp=0,marks=MARKED}}) do
+        local t=36720+30*i
+        over(t) answer(503) way.plays,g.reads=2,('0'):rep(15)
+        assert(next_done(t+6)) answer(200,with(v))
+        assert(told[#told]==W.adam.page.server.done:format(2,W.difficulty[2],800)==(i==1))
+        g.clock=t+70 x.tick() g.clock=t+90 x.tick()
+        assert(way.asks==0 and homes(2)==0 and x.result()==nil,v.verdict)
+        way.plays=1 if pending() then answer(200,with({})) end
+    end
     -- Another ending than the run's, and no run at all.
     over(36800) answer(400,{error='bad_request'}) g.reads='11'..('0'):rep(13) way.held=true
     pass(36806,36844) assert(way.asks==0) pass(36846,36846) assert(way.asks==1) way.on(true)
@@ -682,8 +693,6 @@ do
     way.joined=jc pass(39054,39200)
     assert(x.member()==nil and way.asks==1 and x.result()==nil and homes(11)==0)
     assert(told[#told]==W.adam.page.mid.credited:format(11,W.difficulty[2],800),told[#told])
-    way.joined=nil
-
     -- The result of the mission, for the results page.
     local DONE=W.adam.page.server.done
     local function count(l) local n=0 for _,s in ipairs(told) do if s==l then n=n+1 end end return n end

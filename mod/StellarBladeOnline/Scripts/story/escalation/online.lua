@@ -108,7 +108,8 @@ function Online.new(o)
     local state,of,at=nil,nil,nil -- The server's last Missions, its character, the clock of its read.
     local absent,calling,last=false,false,nil
     local fresh=nil -- The run whose mission was read not done.
-    -- The run whose mission she won, its done not taken by the server yet: {run, with (the members of that moment)}.
+    -- The run whose mission she won, its done not taken by the server yet: {run, with (the members of that moment),
+    -- plays (the count of Plays then)}.
     local won=nil
     local left=nil -- The open run whose mission she left for a host's or for SBO Xion.
     local over=nil -- The run whose place may read done of another run's mission, or whose done the server answered.
@@ -320,10 +321,11 @@ function Online.new(o)
             local holds=m and m.run==r.run and m.playing
             if holds then once(('run %s: its mission save holds the end of mission %d'):format(r.run,r.mission)) end
             if place=='2' and (fresh==r.run or holds) and not (won and won.run==r.run) then
-                won={run=r.run,with=members()}
+                won={run=r.run,with=members(),plays=plays()}
             end
         end
         if member or not (won and won.run==r.run) or o.clock()<due then return false end
+        if won.plays~=plays() then left=r.run end -- Another Play took her out of the mission.
         local body,count={character=c,run=r.run,with=won.with},plays()
         return call('POST','/v1/me/missions/done',body,function(status,v)
             local unheard={run=r.run,mission=r.mission,tier=r.tier,verdict='dup',members={},plays=count}
