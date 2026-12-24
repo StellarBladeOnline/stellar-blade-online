@@ -273,6 +273,7 @@ for _,c in ipairs({
     {'counter_plate','10.0.0',2,'Counter plate also works on a perfect dodge. Now 0%, next step 10%.'},
     {'counter_plate','10.10.0',3,
         'Counter plate also cuts the next hit by 50%, within 5 s. Now 0%, next step 5%. 3000 XP.'},
+    {'stand_together','10.10.0',3,'Stand together cuts damage by 16%, not 12%. Now 12%, next step 12.4%. 3000 XP.'},
     {'field_medic','0.0.0',1,'Field medic: potions heal 30% more, not 20%. Now 20%, next step 21%.'},
     {'field_medic','10.0.0',2,'Each step makes Field medic 1% stronger. '
         ..'The last one: potions also end skill and shield blocks. 600 XP.'},

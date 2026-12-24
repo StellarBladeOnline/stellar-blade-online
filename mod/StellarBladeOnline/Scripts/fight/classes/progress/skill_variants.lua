@@ -26,6 +26,7 @@ return {
     challenge={{'time',times=1.5},{'cooldown',plus=4}},                        -- Long grudge
     guard_slam={{'rate',times=1.4},{{'fill','fourth'},times=0}},              -- Full weight
     counter_plate={{'shield',times=2},{'dodge',times=0}},                      -- Parry plate
+    stand_together={{'less',times=1.5},{'below',times=0.5}},                   -- Last line
     barrier={{'time',times=1.6},{'cost',plus=200}},                            -- Long wall
     beta_battery={{'beta',times=0.5},{'cooldown',times=0.5},{'cost',times=0.5}}, -- Trickle cell
     shockwave={{{'hit','again'},times=1.5},{'reach',times=0.6}},               -- Focused wave

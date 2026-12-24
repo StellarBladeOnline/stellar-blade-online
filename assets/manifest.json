@@ -914,6 +914,11 @@
     "size": 15906,
     "version": "2026.12.22"
   },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/variants/stand_together.png": {
+    "sha256": "b483a37b32f65617546459ad777ea89bc70c1d9d9732f742ad37d7f17b7e801a",
+    "size": 11848,
+    "version": "2026.12.23"
+  },
   "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/variants/stasis.png": {
     "sha256": "316d929ed8cedd8cdd0462600fa9b4b51c36525642dcf67058ca839b803d004b",
     "size": 18922,

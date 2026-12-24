@@ -97,5 +97,15 @@ List.PASSIVES={
         x.p.shield(v.shield*(name=='dodge' and v.dodge/100 or 1))
         if v.half>0 then x.p.ask(9101390) end
     end},
+    -- It works while her HP are not over v.below percent. Its light says so at the start of a fight: an enemy within
+    -- 15 m after 30 s with none.
+    stand_together={sum=function(x,s)
+        if s.share>x.v.below then return {} end
+        if s.near(15)>0 then
+            if s.now-(x.seen or -math.huge)>=30 then x.p.look(x.id) end
+            x.seen=s.now
+        end
+        return {guard=x.v.less}
+    end},
 }
 return List

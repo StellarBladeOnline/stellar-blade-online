@@ -438,6 +438,16 @@ g.rows[9101390]=nil; pass(0.25,'9101310'); assert(holds('Guard',0)); g.rows[9101
 g.steps.counter_plate={10,10,0,variant=true}; e.tick(); e.event('dodge'); pass(1); e.event('parry')
 pass(0,'9101307'); assert(holds('GiveShield',28)); lit={}
 
+-- Stand Together: 8 % less damage, 16 % with its steps. One light when an enemy comes within 15 m after 30 s with none
+start('exoguard',{stand_together={0,0,0}}); pass(0.25,'9101310'); assert(holds('Guard',8) and #lit==0)
+g.near='149'; pass(0.25); assert(#lit==1 and lit[1]=='stand_together'); pass(40); g.near='-'; pass(29)
+g.near='30'; pass(1); assert(#lit==1); g.near='-'; pass(30); g.near='30,40b'; pass(1); assert(#lit==2)
+g.steps.stand_together={10,10,10}; pass(0.25,'9101310'); assert(holds('Guard',16))
+-- Last line: 24 %, only at half of her HP or less. No light while it does not work
+g.steps.stand_together={10,10,10,variant=true}; g.near='-'; pass(0.25,'9101310'); assert(holds('Guard',0)); pass(31)
+g.near='30'; pass(1); assert(#lit==2); g.hp=500; pass(0.25,'9101310'); assert(holds('Guard',24) and #lit==3)
+g.hp=501; pass(0.25,'9101310'); assert(holds('Guard',0)); lit={}
+
 -- sbo class events on: the holders of every trigger with no passive that needs them. Not with a friend linked
 start('exoguard'); pass(1); e.events(true); pass(1,'9101300 9101302 9101304'); g.linked=true; pass(1,'9101316')
 g.linked=nil; pass(1,'9101300 9101302 9101304'); e.events(false); pass(1,'9101316')

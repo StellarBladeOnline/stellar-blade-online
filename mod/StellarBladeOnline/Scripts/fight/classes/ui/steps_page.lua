@@ -63,6 +63,7 @@ local WORDS={
     heal_pulse={[4]='later',[6]='lifeline'},vital_strike={[6]='overflow'},purge={[5]='steady'},revive={[6]='at_once'},
     second_wind={[3]='sooner'},good_timing={[2]='more'},
     shield_boost={[4]='refill',[6]='drip'},guard_slam={[6]='balance'},counter_plate={[2]='dodge'},
+    stand_together={[2]='sturdier',[3]='phalanx'},
 }
 -- What a sentence takes after the skill's name, where that is not the number after the node and the one before it.
 -- v(name) is another number of the skill after the node. The delays and the slow stand in the rows (rows/list.lua).

@@ -151,4 +151,7 @@ return {
     counter_plate={passive=true,
         numbers={shield={10},dodge={0},half={0,'Riposte.CalculationValue'}},
         nodes={{to={shield=14}},{to={dodge=100}},{to={half=50}}}},
+    -- below: the percent of her max HP up to which it works.
+    stand_together={passive=true,numbers={less={8},below={100}},
+        nodes={{to={less=10}},{to={less=12}},{to={less=16}}}},
 }
