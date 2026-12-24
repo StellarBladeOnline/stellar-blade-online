@@ -72,7 +72,7 @@ inline Held held(uint64_t at_ms, uint64_t now_ms, int32_t flow, bool reloading, 
 }
 
 // Whether a point does its part: written, and not off after a fault in its hook. SB's own way out runs then.
-inline bool guards(guard::Install install, bool off) { return install == guard::Install::on && !off; }
+inline bool guards(setting_guard::Install install, bool off) { return install == setting_guard::Install::on && !off; }
 
 // Whether the detours skip SB's calls after the save name read as now (written: a switch to StellarBladeOnln wrote it).
 // Sticky: after a failed read the game may still use the Online save, so only her own or the coop name ends it. listing:

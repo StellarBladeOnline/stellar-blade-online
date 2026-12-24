@@ -117,7 +117,7 @@ int main() {
     assert(held(t, t + 80'000, 1, false, off) == Held::drop && held(t, t + 80'000, 2, true, off) == Held::drop);
 
   // A point guards once it is written. The ending screen's hook does not after its fault.
-  using sbo::guard::Install;
+  using sbo::setting_guard::Install;
   assert(guards(Install::on, false) && !guards(Install::on, true));
   for (const Install i : {Install::wait, Install::bytes, Install::write, Install::names})
     assert(!guards(i, false));
