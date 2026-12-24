@@ -87,4 +87,5 @@ for lang,w in pairs(T) do
     end
 end
 assert(n==22,n)
+assert(T.ru.adam.screen.first:find(T.ru.adam.results.first,1,true)==1,'the missions screen\'s word for a first clear')
 print('adam results model_test ok')
