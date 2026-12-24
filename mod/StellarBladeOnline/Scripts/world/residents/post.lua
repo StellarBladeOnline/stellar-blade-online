@@ -41,23 +41,20 @@ Post.PARTS={
     {skinned=true,mesh=named(BEHEMOTH..'CH_M_NA_46'),clip=named(BEHEMOTH..'Animation/M_Behemoth_BattleIdle01'),
         look=named('/Game/Art/Character/Monster/CH_M_NA_53/Materials/HologramMat/MI_Holograms_03'),
         at=put(TABLE,0,0,104),yaw=TABLE.yaw-60,scale={X=0.14,Y=0.14,Z=0.14}},
-    -- on and behind the console: field phone, computer, radio, servers, old monitors, pole
+    -- on and behind the console: field phone, computer, radio, old monitors, pole. The raid terminal (cast.lua) stands
+    -- to its right.
     prop(DESK,'Deco/Furniture_003/062_A',60,20,85),
     prop(DESK,'Deco/Furniture_003/090_A',-60,-75,216,-90),
     prop(DESK,'Deco/Furniture_003/053_A',20,-80,216),
-    prop(DESK,'AltesLab/Actor/Deco/Equipment/004_B',-60,-150,0,90),
-    prop(DESK,'Interaction/ControlMachine/001_A',90,-170,0),
     prop(DESK,'Interaction/ControlMachine/002_B',-215,-150,0,0,{scale=1.2}),
     prop(DESK,'Interaction/Camp/001_U',-120,-190,0),
-    -- beside it: cases, cable drum, folding chair, crate with two shells, a covered load, generator
-    prop(DESK,'Deco/Equipment/058_A',-215,-60,0,-90),
-    prop(DESK,'Deco/Equipment/058_B',-215,-60,61,-85,{scale=0.6}),
+    -- beside it: cases, cable drum, folding chair, crate with two shells
+    prop(DESK,'Deco/Equipment/058_A',-225,-60,0,-90),
+    prop(DESK,'Deco/Equipment/058_B',-225,-60,61,-85,{scale=0.6}),
     prop(DESK,'Interaction/Camp/001_N',-260,60,0,20),
     prop(DESK,'Deco/Furniture_003/092_A',-190,120,0,200),
-    prop(DESK,'Deco/Box/028_A',250,120,0,-80,{scale=0.8,solid=true}),
-    prop(DESK,'Deco/Equipment/022_A',150,130,56,-14,{scale=0.9}),
-    prop(DESK,'Deco/Box/020_A',260,-60,0,20,{scale=0.62}),
-    prop(DESK,'Interaction/Generator/001_B',30,-300,0,0,{scale=0.6}),
+    prop(DESK,'Deco/Box/028_A',330,60,0,-80,{scale=0.8,solid=true}),
+    prop(DESK,'Deco/Equipment/022_A',230,70,56,-14,{scale=0.9}),
     -- on the frame: posters, lamps, string lights, tarps, antennas
     prop(DESK,'Deco/Poster/003_A',-178,-10,395,0,{scale=0.9}),
     prop(DESK,'Deco/Poster/004_A',175,-60,395,0,{scale=0.9}),

@@ -32,7 +32,7 @@ Cast.LIST={
         hello=kasim_clip('Proud')},
     {key='raid desk',static=true,mesh=Post.ROOT.mesh,at=Post.ROOT.at,yaw=Post.ROOT.yaw,solid=true,parts=Post.PARTS},
     {key='raid terminal',static=true,mesh=named('/Game/Art/BG/Actor/Interaction/ControlMachine/002_A_SM'),
-        at={X=-12400,Y=18690,Z=-10},yaw=196,solid=true},
+        at={X=-12330,Y=19245,Z=-12},yaw=210,solid=true},
     {key='nova',online=true,mesh=nova,at={X=-12475,Y=18965,Z=-10},yaw=204,idle=nova_clip('Idle1'),
         hello=nova_clip('Stand_WaveHand'),talk={nova_clip('Stand_Give'),nova_clip('Stand_Affirm')}},
 }
