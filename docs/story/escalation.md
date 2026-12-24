@@ -116,11 +116,11 @@ applies in a replay save. `sbo difficulty` adds the save to its line, for exampl
 
 ## The story's end
 
-The three finales (places 13 to 15) are each the story's end: the achievement `Nest_Ending` (AchievementTable ID 10144)
-is completed. Every ending completes it. Until SBO replays the finale, any ending ticks all three: save Lily
+On a coop save the three finales (places 13 to 15) are each the story's end: the achievement `Nest_Ending`
+(AchievementTable ID 10144) is completed. Every ending completes it. So any ending ticks all three there: save Lily
 (`Quest_Epic_14_1`, 900119), kill Lily (`Quest_Epic_14_2`, 900120) and kill the Elder (`Quest_Epic_14_3`, 900121) are not
-told apart. `native/src/story/escalation/ending.h` looks the achievement up in the set at EVE's FSBActor
-+0x2670, as the game's `FUN_141a340c0` does. It only reads memory. The status line is `ending=0` or `ending=1`. No line means not read.
+told apart. On the Online save each finale reads its own quest instead ([The story missions](#the-story-missions)).
+`native/src/story/escalation/ending.h` looks the achievement up in the set at EVE's FSBActor +0x2670, as the game's `FUN_141a340c0` does. It only reads memory. The status line is `ending=0` or `ending=1`. No line means not read.
 `ending_game.inc` walks from the game's client to EVE's logic actor and her FSBActor at each read, once a second and in
 game only. A fault there ends the read for the run and gives no line. The log then says `ending fault` once.
 
@@ -143,7 +143,7 @@ is in the world. `sbo difficulty` shows both reads.
 
 ## The story missions
 
-The status line `missions=<15 digits>` says how far each story mission is on the loaded coop save
+The status line `missions=<15 digits>` says how far each story mission is on the loaded coop save or Online save
 (`native/src/story/escalation/missions.h`):
 
 | Place | Mission | Held while | Done when |
@@ -160,22 +160,24 @@ The status line `missions=<15 digits>` says how far each story mission is on the
 | 10 | Spire 4 to the second Belial fight | `Quest_Epic_10` (23) | 900138 is completed |
 | 11 | Spire 4 to the end | `Quest_Epic_10` | `Quest_Epic_10` is complete |
 | 12 | Last Fragment | `Quest_Epic_12` (25) | it is complete |
-| 13 to 15 | The finales: save Lily, kill Lily, kill the Elder | - | the story's end (`ending=1`) |
+| 13 to 15, coop save | The finales: save Lily, kill Lily, kill the Elder | - | the story's end (`ending=1`) |
+| 13 to 15, Online save | The same three | `Quest_Epic_13` (26) or the finale's own quest is held: `Quest_Epic_14_1` (27), `14_2` (28), `14_3` (29) | its own quest is complete |
 
 `Quest_Epic_01`, `03`, `05`, `07` and `09` are talks. Burning Xion (`Quest_Epic_11`) and `Quest_Epic_13` are no mission
-either. A replay save starts at `Quest_Epic_02`, so that quest holds mission 1 too.
+either. On the Online save `Quest_Epic_13` holds the three finales. A coop save's quests 26 to 29 are not read.
+A replay save starts at `Quest_Epic_02`, so that quest holds mission 1 too.
 
 | Digit | Meaning |
 |---|---|
 | `0` | Not held |
 | `1` | Held and not done |
-| `2` | Done: the quest is complete or its reward is taken (ESBQuestState 3 or 4), or the kill achievement is completed while its quest is held. For the finales: the story is finished |
+| `2` | Done: the quest is complete or its reward is taken (ESBQuestState 3 or 4), or the kill achievement is completed while its quest is held. For the finales on a coop save: the story is finished |
 
 A kill achievement counts only while its quest is held: the set of the last save may still stand while a load cleared the
 quests.
 
-`missions=-` means not read: no coop save is loaded, EVE is not in the world, `ending=` or the kill achievements have no
-answer or the quests cannot be read. There is no line after `sbo off`, on another build of the game and after a fault in this read. The fault is
+`missions=-` means not read: no coop save or Online save is loaded, EVE is not in the world, `ending=` (coop save only)
+or the kill achievements have no answer or the quests cannot be read. There is no line after `sbo off`, on another build of the game and after a fault in this read. The fault is
 logged once.
 
 The game clears the quests while a save loads and then puts them back. So fifteen zeros do not prove that no mission was

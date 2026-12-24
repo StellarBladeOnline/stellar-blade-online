@@ -13,8 +13,9 @@
 -- One file a save, sbo-escalation-<SteamID>-<coop index>.txt. An old file (a v1 file, the file of the game before a new
 -- game in that slot) is kept beside it as <the same>.old.txt, or .old2.txt to .old9.txt when that one is there.
 -- The New Game+ count is link.cycles()'s, read only while EVE is in the world. The story missions are the status line
--- missions=<15 digits or -> (native/src/story/escalation/missions.h). Its places 13 to 15, the finales, are each the
--- native ending= read (native/src/story/escalation/ending.h), which sbo difficulty shows too.
+-- missions=<15 digits or -> (native/src/story/escalation/missions.h). On a coop save its places 13 to 15, the finales,
+-- are each the native ending= read (native/src/story/escalation/ending.h), which sbo difficulty shows too. On the
+-- Online save each finale reads its own quest.
 -- Above tier 1 a mission counts only while world tiers run at this save's tier or above (M.tiers.base(): the host's on
 -- a guest). Tier 1 is the game's own enemies: nothing fights below it.
 -- On the Online save the SBO server keeps the mission record of the played character (online.lua, through
