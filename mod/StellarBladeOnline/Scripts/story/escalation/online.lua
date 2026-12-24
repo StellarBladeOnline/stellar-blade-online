@@ -116,7 +116,7 @@ function Online.new(o)
     local said={}
     -- {plays, of}: she stood in the host's mission as her part in it ended. She stays in it until a Play, Start, Resume
     -- or join.
-    local left=nil
+    local stray=nil
     local function once(m) if not said[m] then said[m]=true o.log(m) end end
     local function api() return o.api and o.api() end
     local function character()
@@ -399,7 +399,7 @@ function Online.new(o)
         if member and not (s and not s.host and s.id==member.host) then -- She left the host's session.
             local m=member
             member=nil
-            if m.seen then left={plays=plays(),of=of} end
+            if m.seen then stray={plays=plays(),of=of} end
             o.log(('run %s: left the session of %s, no credit from it'):format(m.run,m.host))
             o.tell(function(w) return w.adam.page.mid.left:format(m.mission) end)
             return
@@ -408,7 +408,7 @@ function Online.new(o)
         if not (j and j.run==member.run and (j.credited or not j.open)) then return end
         local m=member
         member=nil
-        if m.seen then left={plays=plays(),of=of} end
+        if m.seen then stray={plays=plays(),of=of} end
         o.log(('run %s: joined run ended, %s'):format(j.run,
             j.credited and 'credited '..j.xp..' class XP' or 'no credit'))
         local old=before[j.run]
@@ -493,10 +493,10 @@ function Online.new(o)
     -- run(), but nil too while she still stands in the mission of a host whose run she plays no more: fight.tiers' tier.
     -- shortcut: a Lua reload in that mission forgets it, until the native part names the run of the mission in play.
     function self.in_play()
-        if left and left.of==of and left.plays==plays() then return nil end
+        if stray and stray.of==of and stray.plays==plays() then return nil end
         return self.run()
     end
-    function self.resumed() left=nil end -- Adam's Resume was taken: her own run's mission loads.
+    function self.resumed() stray=nil end -- Adam's Resume was taken: her own run's mission loads.
     -- The invite of the Coop session's host ({run, mission, tier, host}), nil while none.
     function self.invite()
         local s,sess=read(),o.session and o.session()
@@ -540,7 +540,7 @@ function Online.new(o)
         if not i then return false,'no_invite' end
         local ok=call('POST','/v1/me/missions/join',{character=c,run=i.run},function(status,v)
             if status==200 and take(c,v) then
-                member,kept,ended,left=i,nil,nil,nil
+                member,kept,ended,stray=i,nil,nil,nil
                 i.plays=plays()
                 homed('she joined a mission of the host')
                 if armed and o.keep_off then o.keep_off(); armed=nil end
@@ -588,7 +588,7 @@ function Online.new(o)
                     before[run]=state
                 end
                 homed('she started another mission')
-                left=nil
+                stray=nil
                 o.log(('run %s: mission %d started at tier %d'):format(run,i,t))
                 return done_(run)
             end
