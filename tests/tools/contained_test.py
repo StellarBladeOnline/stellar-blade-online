@@ -252,7 +252,7 @@ def check(tmp):
     copy = Path(tmp) / 'staging-copy/mods.txt'
     copy.parent.mkdir()
     for link_to in (lambda path: os.link(copy, path), lambda path: path.symlink_to(copy)):
-        copy.write_text(MODS_TXT)
+        copy.write_bytes(MODS_TXT.encode())
         (mods / 'mods.txt').unlink()
         link_to(mods / 'mods.txt')
         contained.contain(game)
@@ -260,14 +260,14 @@ def check(tmp):
         assert contained.restore(game) is True and os.path.samefile(copy, mods / 'mods.txt')
         assert copy.read_text() == MODS_TXT and tree(game) == before
     (mods / 'mods.txt').unlink()
-    (mods / 'mods.txt').write_text(MODS_TXT)
+    (mods / 'mods.txt').write_bytes(MODS_TXT.encode())
     shutil.rmtree(copy.parent)
     assert tree(game) == before
 
     # 13. One run at a time: the lock of a run going on, or the one a killed run left, stops a run and a --restore
     # with the full restore command. Nothing changes, the lock stays.
     lock = game / contained.LOCK
-    lock.write_text('Process 1\n')
+    lock.write_bytes(b'Process 1\n')
     for argv in (('--game', game), ('--game', game, '--restore')):
         code, out = run(*argv)
         assert f'{lock} exists (Process 1)' in code and contained.restore_command(game) in code, (code, out)
@@ -323,16 +323,22 @@ def check(tmp):
         assert 'cannot be written' in code and tree(game) == before and not state.exists(), (code, out)
 
     # 17. state.json and the saved lists reach the disk (fsync) before the first move.
-    synced, real_fsync = [], os.fsync
+    names, synced, real_fsync = {}, [], os.fsync
+
+    def opened(path, mode):  # Remembers each handle's file: only Linux can read the name back from the handle.
+        out = open(path, mode)
+        names[out.fileno()] = Path(path).name
+        return out
 
     def fsync(handle):
-        synced.append(Path(os.readlink(f'/proc/self/fd/{handle}')).name)
+        synced.append(names[handle])
         real_fsync(handle)
 
-    os.fsync = fsync
+    contained.open, os.fsync = opened, fsync
     try:
         contained.contain(game)
     finally:
+        del contained.open
         os.fsync = real_fsync
     assert synced == ['state.json.tmp', 'mods.txt', 'mods.json'], synced
     assert contained.restore(game) is True and tree(game) == before
@@ -531,7 +537,7 @@ def check(tmp):
     (mods / 'mods.json').write_text('[{')
     assert contained.windowless(['--game', str(game), '--dry-run'], log, shown.append) == 1
     assert len(shown) == 7 and 'before it changed anything' in shown[-1], shown
-    (mods / 'mods.json').write_text(MODS_JSON)
+    (mods / 'mods.json').write_bytes(MODS_JSON.encode())
     assert tree(game) == before
 
 
