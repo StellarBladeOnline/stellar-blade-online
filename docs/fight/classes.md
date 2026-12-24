@@ -526,9 +526,8 @@ No boss falls.
 - The first four enemies fill 15 % of her shield each. The hit starts the four rows `SBOClass_Slam4` to `SBOClass_Slam1`
   for each enemy. Each starts only while the one before it runs, so one enemy fills one part. With node 3 three enemies
   fill 20 % each. It is 60 % at most at every step.
-- With the mastery each enemy loses up to 3 of its balance. The game counts whole points: 1 from the fourth step on, 2
-  from the seventh, 3 with the tenth. The class tree shows the whole points too. An enemy that EVE's flash grenade
-  cannot unbalance loses none.
+- Each step of the mastery adds 10 % attack. With the tenth each enemy loses 3 of its balance. The game counts whole
+  points of balance only, so the other steps give none. An enemy that EVE's flash grenade cannot unbalance loses none.
 
 Shockwave comes with EVE's blow, 0.38 s into her move. It stuns normal enemies for 1.5 s and elites for 0.75 s. No boss
 is stunned: it loses 1 balance, once in 5 s.
@@ -903,7 +902,7 @@ tenth would reach.
 | Shield boost | 500, 18 s. 15 s, 50 % more max shield | 15 s | 20 s long | 75 % more | fills all of the shield again after 8 s | 400 Burst | fills 5 % a second |
 | Brace | 400, 15 s. 8 s, 35 % less damage | 13 s | 10 s long | 45 % less | fills 40 % of the shield | +1 % time, then two charges | 20 % more attack, then nothing staggers EVE or knocks her down while it runs |
 | Challenge | 300, 12 s. 6 s, enemies in 12 m turn on EVE, 10 % less damage | 10 s | 16 m | 8 s long | fills 5 % of the shield for each enemy | 20 % less damage | each enemy takes 20 % more damage |
-| Guard slam | 600, 10 s. 600 % attack within 5 m, 15 % of the shield for each of four enemies | 8 s | 750 % attack | 20 % of the shield for each of three enemies | 7 m | 450 Burst | takes 3 balance from each enemy |
+| Guard slam | 600, 10 s. 600 % attack within 5 m, 15 % of the shield for each of four enemies | 8 s | 750 % attack | 20 % of the shield for each of three enemies | 7 m | 450 Burst | 850 % attack. The tenth step: takes 3 balance from each enemy |
 | Barrier | 500, 15 s. 10 s, 30 % less damage from shots | 12 s | 14 s long | 15 % less from all damage too | fills 40 % of the shield | +1 % time, then enemies within 6 m 30 % slower | 30 % less from all damage |
 | Beta battery | 500, 20 s. 300 Beta | 17 s | 400 Beta | heals 10 % | fills 40 % of the shield | +1 % Beta, then two charges | +1 % Beta (9) |
 | Shockwave | 500, 8 s. 450 % attack in 6 m, stuns 1.5 s, an elite 0.75 s, takes 1 balance from a boss | 6 s | 600 % attack | 9 m | strikes again after 2 s, 600 % attack | +1 % damage, then two charges | +1 % damage, then every third one hits twice and takes 2 balance |
@@ -996,7 +995,7 @@ itself or as its variant.
 | Mending field | Wide field | 50 % wider, heals 30 % less |
 | Sentry | Heavy sentry | hits twice as hard, waits twice as long between hits, costs 100 less |
 | Shield boost | Quick plate | costs 200 less, runs half as long |
-| Brace | Iron stance | cuts 50 % more damage, 60 % at most, runs half as long |
+| Brace | Iron stance | cuts a third more damage, runs half as long |
 | Challenge | Long grudge | runs 50 % longer, the button's cooldown 4 s longer |
 | Guard slam | Full weight | 40 % more damage, fills no shield |
 | Counter plate | Parry plate | a parry fills twice as much, a dodge nothing |
@@ -1010,7 +1009,7 @@ itself or as its variant.
 | Drop strike | Heavy fall | 40 % more damage, its button's cooldown 4 s longer |
 | Frenzy | Cold fury | 50 % more attack a hit, its hits heal nothing |
 | Chain reaction | Domino | skills ready 50 % sooner still, no Burst |
-| Executioner | Last cut | 50 % more, 45 % at most, from 10 points less HP on |
+| Executioner | Last cut | 50 % more, from 10 points less HP on |
 | Momentum | Quick answer | 40 % stronger still, 3 s to land the hit |
 | Blood rush | Small prey | 50 % more at a kill, nothing more for an elite or a boss |
 | Scanner | Bright mark | the mark 10 points stronger, 45 at most, runs half as long |
@@ -1030,7 +1029,7 @@ itself or as its variant.
 - `Steps.values` puts the variant on the numbers after the steps bought: the numbers of the nodes, then each change of
   the variant in order (times, plus, at most). So every node still counts. A reach that shrinks also shrinks the range
   within which the skill needs an enemy.
-- The limits of the class design hold: Iron stance stops at a 60 % cut. No skill on a button gets a cooldown under 3 s.
+- The limits of the class design hold: Iron stance cuts 60 % with every step bought. No skill on a button gets a cooldown under 3 s.
   Bright mark stops at 45: the mark ends on a boss held at 90 % only while it takes 45 or
   less (its end at 0.445, `classes_rows.h`). `steps_test.lua` checks the limits of the nodes at every sold step with
   each variant on.

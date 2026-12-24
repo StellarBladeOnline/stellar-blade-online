@@ -65,7 +65,7 @@ local WANT={
     challenge={'300 12 nil 1 time=6 reach=12 less=10 fill=0 mark=0',
         '300 10 nil 1 time=8 reach=16 less=20 fill=5 mark=20'},
     guard_slam={'600 10 nil 1 rate=6 reach=5 fill=15 fourth=15 balance=0',
-        '450 8 nil 1 rate=7.5 reach=7 fill=20 fourth=0 balance=3'},
+        '450 8 nil 1 rate=8.5 reach=7 fill=20 fourth=0 balance=3'},
     counter_plate={'nil nil nil 1 shield=10 dodge=0 half=0','nil nil nil 1 shield=14 dodge=100 half=50'},
     stand_together={'nil nil nil 1 less=8 below=100','nil nil nil 1 less=16 below=100'},
     last_plate={'nil 45 nil 1 stun=0.1 elite=0.1 boss=0 refill=0 again=90',
@@ -366,7 +366,7 @@ for _,c in ipairs({
     {'mending_field','10.10.10.0.0.0','size',9},{'mending_field','0.0.0.0.0.0','heal',1.75},
     {'sentry','0.0.0.0.0.0','hit',1},{'sentry','0.0.0.0.0.0','every',2},{'sentry','0.0.0.0.0.0','cost',400},
     {'shield_boost','10.10.10.10.10.0','cost',200},{'shield_boost','10.10.0.0.0.0','time',10},
-    {'brace','0.0.0.0.0.0','less',52.5},{'brace','10.10.10.0.0.0','less',60},{'brace','10.10.0.0.0.0','time',5},
+    {'brace','0.0.0.0.0.0','less',140/3},{'brace','10.10.10.0.0.0','less',60},{'brace','10.10.0.0.0.0','time',5},
     {'challenge','10.10.10.0.0.0','time',12},{'challenge','10.10.10.0.0.0','cooldown',14},
     {'guard_slam','10.10.0.0.0.0','rate',10.5},{'guard_slam','10.10.10.0.0.0','fill',0},
     {'guard_slam','0.0.0.0.0.0','fourth',0},
@@ -395,7 +395,7 @@ for _,c in ipairs({
     {'frenzy','10.10.10.10.0.0','heal',0},
     {'chain_reaction','0.0.0','sooner',3},{'chain_reaction','10.0.0','sooner',4.5},
     {'chain_reaction','10.10.10','burst',0},
-    {'executioner','0.0.0','deals',30},{'executioner','10.10.10','deals',45},{'executioner','10.10.10','under',30},
+    {'executioner','0.0.0','deals',30},{'executioner','10.10.10','deals',60},{'executioner','10.10.10','under',30},
     {'momentum','0.0.0','bonus',0.7},{'momentum','10.0.10','bonus',1.4},{'momentum','0.0.0','time',3},
     {'blood_rush','0.0.0','heal',4.5},{'blood_rush','10.0.0','heal',6},{'blood_rush','10.10.0','elite',0},
     {'scanner','10.10.10.0.0.0','mark',45},{'scanner','10.10.10.0.0.9','mark',45},{'scanner','10.0.0.0.0.0','mark',36},
@@ -412,6 +412,28 @@ for _,c in ipairs({
     local got=Steps.values(c[1],on(c[2]))[c[3]]
     local text=type(c[4])=='string'
     assert(text and show(got)==c[4] or not text and near(got,c[4]),('%s %s %s: %s'):format(c[1],c[2],c[3],show(got)))
+end
+-- No variant makes a step worth nothing: with every other node full, a step that changes a number changes it with the
+-- variant on too. A number that the variant takes away in full is left out.
+for id,changes in pairs(Variants) do
+    for _,c in ipairs(changes) do
+        if type(c[1])=='string' and c.times~=0 and Skills.built(id)
+            and id~='scanner' then -- Bright mark is of a class still to come.
+            for node=1,#Nodes[id].nodes do
+                local function at(s,variant)
+                    local b={variant=variant}
+                    for i=1,#Nodes[id].nodes do b[i]=10 end
+                    b[node]=s
+                    local v=Steps.values(id,b)[c[1]]
+                    return type(v)=='table' and table.concat(v,' ') or ('%.9g'):format(v)
+                end
+                for s=0,9 do
+                    assert(at(s,false)==at(s+1,false) or at(s,true)~=at(s+1,true),
+                        ('%s node %d step %d adds nothing'):format(id,node,s+1))
+                end
+            end
+        end
+    end
 end
 -- What the rows and the tool get: the live fields, the time a skill runs, its reach.
 assert(near(field('brace',on('10.10.10.0.0.0'),'Brace','CalculationValue'),60))
@@ -434,10 +456,10 @@ assert(near(Steps.values('second_wind',on('10.10.9')).cooldown,1.26))
 Variants.beta_battery,Variants.second_wind=trickle,last
 -- The numbers its words show, in order.
 for id,want in pairs({heal_pulse='60 8',vital_strike='40',purge='3 50',revive='300 40',
-        triage='50 30',good_timing='40',field_medic='60 1',brace='50 60 50',challenge='50 4',guard_slam='40',
+        triage='50 30',good_timing='40',field_medic='60 1',brace='33 50',challenge='50 4',guard_slam='40',
         counter_plate='100',stand_together='50 50',last_plate='100 50',surrounded='50 50',
         sentry='100 100 100',drop_strike='40 4',blink_strike='40 40',afterimage='50 50',
-        rhythm='50',quick_hands='40',flow='30 50',even_keel='50',frenzy='50',chain_reaction='50',executioner='50 45 10',
+        rhythm='50',quick_hands='40',flow='30 50',even_keel='50',frenzy='50',chain_reaction='50',executioner='50 10',
         momentum='40 70',blood_rush='50',
         beta_battery='50 50 50',shield_breaker='50 33',stasis='200 30',scanner='10 45 50',long_shot='35',
         barrier='60 200',slow_field='25 40'}) do
