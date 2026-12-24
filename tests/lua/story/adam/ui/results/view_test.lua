@@ -139,6 +139,14 @@ local function big(slot) for _,a in ipairs(v.big) do if a.slot==slot and a.img.c
 memory[Art.picture(2).path]=false
 frames(0.1); assert(big('picture')==nil,'dark while it loads'); memory[Art.picture(2).path]='big:2'; frames(0.4)
 local tex,alpha,wide=big('picture'); assert(tex=='big:2' and alpha==1 and wide==false and big('portrait')=='boss:2' and kit.alpha==1)
+-- No empty band of a painting is in the view: 107 of 2160 at the top and bottom, 74 of 3840 at the sides; 1 of 512, 1024.
+for _,a in ipairs(v.big) do
+    if a.slot=='picture' then
+        local g,x,y=a.img,a.wide and 1/1024 or 74/3840,a.wide and 1/512 or 107/2160
+        assert(g.x+g.w*x<=0 and g.x+g.w*(1-x)>=3840 and g.y+g.h*y<=0 and g.y+g.h*(1-y)>=2160,'a band shows')
+        assert(math.abs(g.w/g.h-(a.wide and 2 or 16/9))<0.001 and math.abs(g.x*2+g.w-3840)<=1 and g.y*2+g.h==2160)
+    end
+end
 local n=#asked; frames(1); tick(); assert(#asked==n,'asked for no more once they are in')
 
 -- a click beside the button does nothing, one on it closes

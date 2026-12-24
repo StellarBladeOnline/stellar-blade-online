@@ -106,8 +106,10 @@ function View.new(o)
                 move=function(nx,ny) for _,t in ipairs(list) do t.move(nx,ny) end end}
         end
         b.shade(0,0,3840,2160,DARK) -- Takes the mouse: no click reaches the game.
-        big(0,0,3840,2160,'picture',false,0.7)
-        big(-240,0,4320,2160,'picture',true,0.7) -- A camp picture is 2:1.
+        -- The paintings are larger than the view: some have empty bands at their edges, at most 107 of 2160 at the top
+        -- and the bottom (ArtBook_World_013) and 74 of 3840 at a side (044). A camp picture is 2:1, its band one pixel.
+        big(-222,-125,4284,2410,'picture',false,0.7)
+        big(-280,-20,4400,2200,'picture',true,0.7)
         -- SB's fade is dark at its lower end, with round corners there: they lie outside the view. Turned once it is dark
         -- at the left, up to 3400.
         v.fades={{img=b.image(365,-735,2440,3630,nil,THEME.clear)},{img=b.image(-300,1340,4440,890,nil,THEME.clear)}}
