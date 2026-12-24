@@ -121,8 +121,9 @@
 // - on the enemy Dare. Its bAggroToConstructorActor (+0x401, set by 0x1426cb570) makes EVE its target (0x141b18e90,
 //   0x141c3b6d0, 0x141a385e0). ActorState1 44 (KeepDetectTarget) keeps her while the row runs (0x141a35790,
 //   0x141a36330).
-// - on the enemy DareMark, the scanner's mark with a flag of its own, so it runs beside that one. It ends as the
-//   scanner's does. 0 before its node.
+// - on the enemy DareMark, the scanner's mark with a flag of its own. The two would add up. No class has both. It ends
+//   as the scanner's does. 0 before its node. ActorState1 is None: the scanner's ActiveWeakPointDamage would let hits
+//   on a weak point deal more (0x141bf2310, 0x141bc82c0) before the node too.
 // - on EVE DareGuard, less damage for her. It is Change with a flag of its own: the next enemy starts it again. The cut
 //   is hers and not the enemies', so passives/engine.lua counts it into the 60 %.
 // - on EVE DareFill, a share of the shield for each enemy. 0 before its node.
@@ -173,7 +174,8 @@
 //   FinalHPDamageReduceRate 71, TimeScale 104, MinimumHP 107, HealAdditiveRate 114, AdditiveJustActionTime 119;
 // - calculation (ESBEffectCalculationType): Static 0, MaxHPRate 4, StaticPercent 7, StaticPercentRate 8, HealMaxHPRate
 //   12;
-// - ActorState1 (ESBActorState, its entry at 0x145e27490): Immortal 27, DisableTimeScale 36;
+// - ActorState1 (ESBActorState, its entry at 0x145e27490): None 0, Immortal 27, DisableTimeScale 36,
+//   ActiveWeakPointDamage 64;
 // - Overlap: Change 1 (ends the one that runs), Unique 2 (a second one is refused while the first runs). LifeType:
 //   IndependentTime 2, Infinite 3 (no case of 0x141bc7f10 ends it by time);
 // - ConditionChainType (ESBEffectConditionChainType): HitTarget 1, HitMe 2, DeadTarget 5, DeadMe 6;
@@ -794,6 +796,7 @@ constexpr Patch kClassesPatches[] = {
     {0x014, Kind::name, 0, "SBOClass_Marked"}, // Flag
     {0x174, Kind::f32, 0.0f, nullptr},         // CalculationValue
     {0x19c, Kind::f32, 6.0f, nullptr},         // LifeTime
+    {0x2c8, Kind::u8, 0, nullptr},             // ActorState1
     // SBOClass_DareCast
     {0x034, Kind::name, 0, "SBOClass_DareBlow"},             // NextStepAlias
     {0x160, Kind::name, 0, "CH_P_EVE_01/Basic/Eve_Drawing"}, // ShowPath
@@ -1024,28 +1027,28 @@ constexpr Row kClassesRecipe[] = {
     {Table::effect, "SBOClass_Dare", "KeepDetectTarget_10s", 9101380u, 337, 4},
     {Table::effect, "SBOClass_DareGuard", "SBOClass_Brace", 9101381u, 341, 4},
     {Table::effect, "SBOClass_DareFill", "SBOClass_ShieldFill", 9101382u, 345, 2},
-    {Table::effect, "SBOClass_DareMark", "SBOClass_Mark", 9101383u, 347, 3},
-    {Table::step, "SBOClass_DareCast", "SBOClass_BurstCast", 9102122u, 350, 2},
-    {Table::step, "SBOClass_DareBlow", "SBOClass_VitalBlow", 9102123u, 352, 2},
-    {Table::result, "SBOClass_DareHit", "P_Eve_Tachy_Normal_Guard1_1_Guard1", 9102220u, 354, 2},
-    {Table::skill, "SBOClass_Challenge", "SBOClass_VitalStrike", 9102020u, 356, 1},
-    {Table::filter, "SBOClass_SlamFilter", "Item_P_GrenadeArea_Target", 9101926u, 357, 1},
-    {Table::effect, "SBOClass_Slam1", "SBOClass_StrikeShield", 9101384u, 358, 1},
-    {Table::effect, "SBOClass_Slam2", "SBOClass_Slam1", 9101385u, 359, 1},
-    {Table::effect, "SBOClass_Slam3", "SBOClass_Slam1", 9101386u, 360, 1},
-    {Table::effect, "SBOClass_Slam4", "SBOClass_Slam1", 9101387u, 361, 1},
-    {Table::effect, "SBOClass_SlamBalance", "Item_Flash_GrenadeAreaEffect2", 9101388u, 362, 3},
-    {Table::step, "SBOClass_SlamCast", "SBOClass_VitalCast", 9102124u, 365, 4},
-    {Table::step, "SBOClass_SlamBlow", "SBOClass_VitalBlow", 9102125u, 369, 2},
-    {Table::result, "SBOClass_SlamHit", "SBOClass_VitalHit", 9102221u, 371, 3},
-    {Table::skill, "SBOClass_GuardSlam", "SBOClass_VitalStrike", 9102021u, 374, 1},
-    {Table::effect, "SBOClass_Riposte", "SBOClass_Brace", 9101390u, 375, 6},
-    {Table::effect, "SBOClass_RiposteEnd", "T_Buff_Dispel", 9101391u, 381, 3},
-    {Table::effect, "SBOClass_PlateBlast", "SBOClass_Shockwave", 9101392u, 384, 2},
-    {Table::effect, "SBOClass_PlateStunArea", "SBOClass_Shockwave", 9101393u, 386, 2},
-    {Table::effect, "SBOClass_PlateStun", "SBOClass_BreakerStun", 9101394u, 388, 1},
-    {Table::effect, "SBOClass_PlateStunElite", "SBOClass_BreakerStunElite", 9101395u, 389, 1},
-    {Table::effect, "SBOClass_PlateBoss", "SBOClass_SlamBalance", 9101396u, 390, 3},
+    {Table::effect, "SBOClass_DareMark", "SBOClass_Mark", 9101383u, 347, 4},
+    {Table::step, "SBOClass_DareCast", "SBOClass_BurstCast", 9102122u, 351, 2},
+    {Table::step, "SBOClass_DareBlow", "SBOClass_VitalBlow", 9102123u, 353, 2},
+    {Table::result, "SBOClass_DareHit", "P_Eve_Tachy_Normal_Guard1_1_Guard1", 9102220u, 355, 2},
+    {Table::skill, "SBOClass_Challenge", "SBOClass_VitalStrike", 9102020u, 357, 1},
+    {Table::filter, "SBOClass_SlamFilter", "Item_P_GrenadeArea_Target", 9101926u, 358, 1},
+    {Table::effect, "SBOClass_Slam1", "SBOClass_StrikeShield", 9101384u, 359, 1},
+    {Table::effect, "SBOClass_Slam2", "SBOClass_Slam1", 9101385u, 360, 1},
+    {Table::effect, "SBOClass_Slam3", "SBOClass_Slam1", 9101386u, 361, 1},
+    {Table::effect, "SBOClass_Slam4", "SBOClass_Slam1", 9101387u, 362, 1},
+    {Table::effect, "SBOClass_SlamBalance", "Item_Flash_GrenadeAreaEffect2", 9101388u, 363, 3},
+    {Table::step, "SBOClass_SlamCast", "SBOClass_VitalCast", 9102124u, 366, 4},
+    {Table::step, "SBOClass_SlamBlow", "SBOClass_VitalBlow", 9102125u, 370, 2},
+    {Table::result, "SBOClass_SlamHit", "SBOClass_VitalHit", 9102221u, 372, 3},
+    {Table::skill, "SBOClass_GuardSlam", "SBOClass_VitalStrike", 9102021u, 375, 1},
+    {Table::effect, "SBOClass_Riposte", "SBOClass_Brace", 9101390u, 376, 6},
+    {Table::effect, "SBOClass_RiposteEnd", "T_Buff_Dispel", 9101391u, 382, 3},
+    {Table::effect, "SBOClass_PlateBlast", "SBOClass_Shockwave", 9101392u, 385, 2},
+    {Table::effect, "SBOClass_PlateStunArea", "SBOClass_Shockwave", 9101393u, 387, 2},
+    {Table::effect, "SBOClass_PlateStun", "SBOClass_BreakerStun", 9101394u, 389, 1},
+    {Table::effect, "SBOClass_PlateStunElite", "SBOClass_BreakerStunElite", 9101395u, 390, 1},
+    {Table::effect, "SBOClass_PlateBoss", "SBOClass_SlamBalance", 9101396u, 391, 3},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

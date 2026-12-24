@@ -280,7 +280,7 @@ L.ROWS={
     effect('Dare',9101380,{{'Flag','n','SBOClass_Dare'},{'Overlap','e',1},{'bAggroToConstructorActor','b',1}}),
     effect('DareGuard',9101381,{{'Flag','n','SBOClass_DareGuard'},{'Overlap','e',1}}),
     effect('DareFill',9101382,{{'StartDelayTime','f',0}}),
-    effect('DareMark',9101383,{{'Flag','n','SBOClass_Marked'}}),
+    effect('DareMark',9101383,{{'Flag','n','SBOClass_Marked'},{'ActorState1','e',0}}),
     step('DareCast',9102122,{{'NextStepAlias','n','SBOClass_DareBlow'}}),
     step('DareBlow',9102123,{{'SkillResultAlias','n','SBOClass_DareHit'},
         {'OverrideTargetFilterAlias','n','SBOClass_DareFilter'}}),

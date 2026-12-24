@@ -1069,9 +1069,9 @@ gives the addresses that show how SB runs them.
 | Field dressing | `SBOClass_Dressing` | `SBOClass_DressingHeal` gives 10 % of max HP after 1, 2 and 3 s |
 
 The rows 9101201 to 9101233 are for the nodes and the Mending field. A shield, a heal or a damage cut that a node adds
-holds 0 until that node has a step. `StrikeShield`, `RicochetHeal`, `FieldCover`, `DareFill`, `DareMark`
-`SlamBalance`
-and `PlateBoss` start from another row, so they run before that. Their 0 changes nothing.
+holds 0 until that node has a step. `StrikeShield`, `RicochetHeal`, `FieldCover`, `DareFill`, `DareMark`,
+`SlamBalance` and `PlateBoss` start from another row, so they run before that. Their 0 changes nothing. `DareMark` also
+leaves out the scanner's state `ActiveWeakPointDamage`, which would let hits on a weak point deal more.
 
 The rows 9101300 to 9101316 are for the [passives](#the-passives): the holders `SBOClass_OnKill`, `OnHit` and `OnHurt`
 with the short markers they start, the tag on an elite that EVE hit, one row each for a heal, a shield, Burst and Beta,

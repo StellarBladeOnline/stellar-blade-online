@@ -109,7 +109,7 @@ const std::map<std::string, Fields> kShipped = {
       {hit_chain, "P_Eve_Buff_HPRecoverWhenAttack_GainHP"}}},
     {"P_Eve_Buff_HPRecoverWhenAttack_GainHP", {{stat_type, 1}, {value, 20}, {overlap, 1}, {life_type, 2},
       {life, 0.1f}, {filter, "Self"}, {show, "CH_P_EVE_01/Basic/P_EVE_SWORD_USE_POTION"}}},
-    {"T_WeakPointDamage", {{overlap, 1}, {life_type, 2}, {life, 5}, {filter, "Self"}}},
+    {"T_WeakPointDamage", {{overlap, 1}, {life_type, 2}, {life, 5}, {filter, "Self"}, {state1, 64}}},
     {"StoryEffect_IncreaseJustTime1", {{stat_type, 119}, {value, 0.05f}, {restore, 1}, {life_type, 3},
       {filter, "Self"}}},
     {"MinimumHP_5p", {{flag, "MinimumHP"}, {stat_type, 107}, {calc, 4}, {value, 5}, {restore, 1}, {overlap, 1},
@@ -849,9 +849,10 @@ int main() {
   assert(num(dare, aggro) == 1 && num(dare, state1) == 44 && num(dare, stat_type) == 0 && num(dare, overlap) == 1);
   assert(num(dare_guard, stat_type) == 71 && num(dare_guard, value) == 10 && num(dare_guard, overlap) == 1);
   assert(num(dare_fill, stat_type) == 7 && num(dare_fill, value) == 0 && num(dare_fill, overlap) == 0);
-  // The scanner's mark with its end. Its own flag lets both run on one enemy.
+  // The scanner's mark with its end. Its own flag lets both run on one enemy. It leaves out the state that lets hits on
+  // a weak point deal more.
   assert(num(dare_mark, stat_type) == 71 && num(dare_mark, value) == 0 && text(dare_mark, end1) == mark &&
-         text(row("Mark"), flag).empty());
+         text(row("Mark"), flag).empty() && num(dare_mark, state1) == 0 && num(row("Mark"), state1) == 64);
   for (const Fields *f : {&dare, &dare_guard, &dare_mark})
     assert(num(*f, life) == 6 && text(*f, filter) == "Self");
   // Guard Slam: a blow of 600 % on every enemy around EVE. It throws enemies down, bosses never.
