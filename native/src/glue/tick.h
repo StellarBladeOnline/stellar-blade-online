@@ -315,10 +315,11 @@ std::string ask_outlands(const sbo::Request &request);
 // Worker thread, the Online save (online/saves/play.h): SB's in-game reload of StellarBladeOnln00.sav, only from the
 // asked zone (its FName: index | number << 32), at the game thread's next frame. Refused off the pinned build, after
 // sbo off and after its latch's fault. Returns the line for the log; online_play_pass logs the game thread's answer.
-std::string ask_online_play(uint64_t zone);
+// ended: ending_held() below, whose paused film does not stop the reload.
+std::string ask_online_play(uint64_t zone, bool ended);
 // Worker thread, the same part: why that reload would be refused now (the guard's word), empty when it would run. Asked
 // before the save file is written.
-std::string online_play_check(uint64_t zone);
+std::string online_play_check(uint64_t zone, bool ended);
 // Worker thread, the same part: SB's return to the title from the asked zone (the Online map's), refused like the reload.
 std::string ask_online_back(uint64_t zone);
 // Worker thread, the same part: the title's slot list read again (SB's 0x141cd7310) at the title, after sbo off too.
@@ -574,6 +575,8 @@ std::vector<std::string> setting_guard_pass();
 // once, then a line each time a point's count of skipped calls grew.
 void ending_guard_name(slot::Saves now, bool written = false);
 std::vector<std::string> ending_guard_pass();
+// Whether SB's ending screen is over on the Online save and the game waits there for the way home.
+bool ending_held();
 // The weather (world/weather/weather_worker.inc, world/weather/weather.h), worker thread. Lua's weather request
 // (Command::weather): its state with the map's region (want), a test spell for that region (set), the test spells
 // cleared (clear), the frame time bench (bench).

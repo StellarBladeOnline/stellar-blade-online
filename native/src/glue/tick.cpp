@@ -337,7 +337,8 @@
 // worker logs the install, each skipped write and a fault.
 //
 // The guard on SB's ending data (story/replay/ending_guard.h) goes in the same way and stays for the run. Its four
-// detours skip SB's call while the save name is StellarBladeOnln.
+// detours skip SB's call while the save name is StellarBladeOnln. Its slot hook then keeps SB from the title after an
+// ending; each frame of that hold is looked at until SB reloads the save or the hold ends in SB's title return.
 //
 // Her declared moves (realm wire 5, online/mmo/travel/declare_game.inc): while the realm is on, a detour on SB's warp
 // start puts each warp SB accepted in an outbox. Each frame a rise of the world's camp process type to 2 puts a
@@ -1329,6 +1330,8 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // The guard on SB's ending data, the same way (story/replay/ending_guard_game.inc).
   if (game_pinned && !finale_done)
     finale_install();
+  if (finale_at)
+    finale_hold_tick();
   // The realm's bodies, their own latch: each frame until sbo off or their fault, then once to hide the bodies and
   // give the notify slots back.
   if (game_pinned && !realm_bodies_done)

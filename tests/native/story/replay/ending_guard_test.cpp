@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The guard on SB's ending data (story/replay/ending_guard.h): when it holds, over every state of the save name and
-// over game/slot.h's own switch to the Online save, and the length of each detour's cut.
+// over game/slot.h's own switch to the Online save, the length of each detour's cut and what a held ending does.
 #include "story/replay/ending_guard.h"
 
 #include <cassert>
@@ -20,6 +20,7 @@ static_assert(cut<kEndingWrite, kEndingWriteResume>(kEndingWritePrologue));
 static_assert(cut<kUnlockScan, kUnlockScanResume>(kUnlockScanPrologue));
 static_assert(cut<kPlusNotice, kPlusNoticeResume>(kPlusNoticePrologue));
 static_assert(cut<kArtBook, kArtBookResume>(kArtBookPrologue));
+static_assert(kHoldMs == 75'000);
 
 // SB's constant table with one element, the save name (game/slot.h's find()).
 struct Table {
@@ -91,6 +92,16 @@ int main() {
   assert(switched(u"StellarBladeSave", true, false));
   assert(!switched(u"StellarBladeSave", false, true));
   assert(!wrote("") && !wrote("the save name could not be written"));
+
+  // The held ending: it waits 75 s, then SB's title return. sbo off or a fault leaves at once. The title or SB's reload
+  // ends it with no call, whatever else holds. Any other flow waits.
+  constexpr uint64_t t = 1'000'000;
+  assert(held(0, t, 2, false, false) == Held::none && held(0, t, 2, false, true) == Held::none);
+  for (const int32_t flow : {0, 2, 3})
+    assert(held(t, t, flow, false, false) == Held::wait && held(t, t + 74'999, flow, false, false) == Held::wait &&
+           held(t, t + 75'000, flow, false, false) == Held::leave && held(t, t, flow, false, true) == Held::leave);
+  for (const bool off : {false, true})
+    assert(held(t, t + 80'000, 1, false, off) == Held::drop && held(t, t + 80'000, 2, true, off) == Held::drop);
 
   std::puts("ending_guard_test: ok");
 }

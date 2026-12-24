@@ -26,10 +26,11 @@ namespace {
 // One request handed to the game thread. A request it has not taken yet is replaced. Refused off the pinned build and
 // after the latch's fault, after sbo off too unless after_off: the answer then reads off, build or fault with no
 // call made.
-std::string ask_online(online_play::Op op, uint64_t zone, bool after_off) {
+std::string ask_online(online_play::Op op, uint64_t zone, bool after_off, bool ended = false) {
   online_play::Ask ask;
   ask.asks = ++oplay_count;
   ask.op = op;
+  ask.ended = ended;
   ask.zone = zone; // The FName as the client holds it: the index, the number in the upper half.
   if (!game_pinned || oplay_faulted || (blocked && !after_off)) {
     online_play::Answer a;
@@ -54,13 +55,14 @@ std::string ask_online(online_play::Op op, uint64_t zone, bool after_off) {
 
 // The reload's guard before the shell is written (online/saves/request.h): empty when the game thread would reload now,
 // else the guard's word. It runs again there in the frame of the call.
-std::string online_play_check(uint64_t zone) {
+std::string online_play_check(uint64_t zone, bool ended) {
   online_play::Why why = oplay_faulted  ? online_play::Why::fault
                          : !game_pinned ? online_play::Why::build
                          : blocked      ? online_play::Why::off
                                         : online_play::Why::none;
   if (why == online_play::Why::none) {
     online_play::Reads r = online_play::worker_reads(base, rpm, saves_now() == slot::Saves::online);
+    r.ended = ended;
     if (!theater_faulted) { // As oplay_reload: after the theater's fault nothing is known.
       std::lock_guard<std::mutex> lock(theater_m);
       r.cutscene = theater_text != "theater=none";
@@ -71,7 +73,9 @@ std::string online_play_check(uint64_t zone) {
 }
 // The reload's half of "saves online play <zone FName index>" (online/saves/request.h asks it once the shell is
 // written), for the game thread's next frame.
-std::string ask_online_play(uint64_t zone) { return ask_online(online_play::Op::reload, zone, false); }
+std::string ask_online_play(uint64_t zone, bool ended) {
+  return ask_online(online_play::Op::reload, zone, false, ended);
+}
 // "saves online back <zone FName index>": SB's return to the title from the Online map.
 std::string ask_online_back(uint64_t zone) { return ask_online(online_play::Op::title, zone, false); }
 // The title's slot list read again once the save name is back (request.h's pass), after sbo off too.

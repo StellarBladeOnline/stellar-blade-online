@@ -19,6 +19,14 @@
 // SB's own answer for no. The scan (0x141ab15f9) stores it. The art book's check FUN_141cd1520 (0x141cd174c) returns
 // it: with 1 the title shows a popup whose close writes option 0x9d into StellarBladeSetting.sav. SB's load
 // FUN_141cd8230 (0x141cd87fc) takes it where it loads no file: 1 with a new game gives the after-ending start items.
+//
+// The way out of SB's ending screen. All three endings close in the screen class FinishEve2 (type 0x7e), the film
+// paused. SB takes a closed screen out of its list, then calls the vtable slot kFinishSlot (+0x88 of 0x145c268e0) once
+// (0x141fc9470). It holds kFinish, FUN_141d8a5d0(screen RCX): kFinishDown, FUN_141d89cb0(screen), gives input and HUD
+// back. This class sets no pause reason (+0xa0 is 0x140e43a70: 0). Then kFinishLeave, FUN_141cdaa70(client), writes the
+// difficulty and the time into the entered slot and starts SB's return to the title. On the Online save the hook runs kFinishDown alone and holds:
+// story.escalation's way home reloads the save from there. A hold with no reload ends in kFinishLeave (held()).
+// kFinish has relative calls in its first 12 bytes, so its slot is swapped and not its code.
 #pragma once
 
 #include <cstdint>
@@ -44,6 +52,22 @@ constexpr uint8_t kPlusNoticePrologue[12] = {0x48, 0x89, 0x4c, 0x24, 0x08, 0x55,
 constexpr uint64_t kArtBook = 0x141cfc930, kArtBookResume = 0x141cfc93d;
 constexpr uint8_t kArtBookPrologue[13] = {0x48, 0x89, 0x5c, 0x24, 0x08, 0x57, 0x48,
                                           0x83, 0xec, 0x20, 0x48, 0x8b, 0xd9};
+
+constexpr uint64_t kFinishSlot = 0x145c26968, kFinish = 0x141d8a5d0;
+constexpr uint64_t kFinishDown = 0x141d89cb0, kFinishLeave = 0x141cdaa70;
+
+constexpr uint64_t kHoldMs = 75'000; // Above story/escalation/online.lua's LEAVE (40 s) and its next try.
+constexpr int32_t kTitleFlow = 1;    // Client +0xa00 at the title, kFinishLeave's own test.
+// What a hold taken at at_ms (0: none) does now: nothing yet, SB's return to the title, or its end with no call, since
+// SB reloads the save or shows the title already. off: sbo off or a fault in the hook.
+enum class Held { none, wait, leave, drop };
+inline Held held(uint64_t at_ms, uint64_t now_ms, int32_t flow, bool reloading, bool off) {
+  if (!at_ms)
+    return Held::none;
+  if (reloading || flow == kTitleFlow)
+    return Held::drop;
+  return off || now_ms - at_ms >= kHoldMs ? Held::leave : Held::wait;
+}
 
 // Whether the detours skip SB's calls after the save name read as now (written: a switch to StellarBladeOnln wrote it).
 // Sticky: after a failed read the game may still use the Online save, so only her own or the coop name ends it.

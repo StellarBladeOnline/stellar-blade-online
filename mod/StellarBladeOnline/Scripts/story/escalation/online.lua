@@ -38,6 +38,11 @@
 -- with the run then. She waits no longer once his session ended. Until she is home her own run waits as it does while
 -- she plays the host's: the mission in play is not her run's. She is home once the missions= place of the mission reads
 -- no longer done.
+-- After an ending (held()) SB would show the title. The game waits on its last picture instead, 75 s at most. She goes
+-- at the first quiet pass there, without the CALM s. With no way home after LEAVE s (the done was not taken, no run is
+-- open, another ending than the run's) she goes all the same, without a notice or a result. Her run stays open. A
+-- credited member waits LEAVE s for her host's word at most. One not credited yet goes after LEAVE s too: her credit is
+-- a notice.
 -- The result of the mission she goes home from is kept as plain data for the results page (result()): what the done
 -- answer or, for a member, the record said. What the end opened shows against the last record read before it. It is
 -- dropped once seen, at another Play, for another character, at a Start and at a join. The notice of the done is said
@@ -47,7 +52,7 @@
 -- mission had before the run proves nothing once the run was replaced: she goes home without a result.
 -- A 404 not_found (an SBO server without these routes) marks the record absent for this Lua load: no tier in Online.
 local Missions=require('story.escalation.missions')
-local Online={EVERY=2,REFRESH=60,POST=30,TOP=6,CALM=10,WAIT_TOP=300,WORD='missionhome'}
+local Online={EVERY=2,REFRESH=60,POST=30,TOP=6,CALM=10,LEAVE=40,WAIT_TOP=300,WORD='missionhome'}
 local function int(v) return math.tointeger(v) end
 local function word(v) return type(v)=='table' and type(v.error)=='string' and v.error or nil end
 -- Whether a done refused with that answer is sent again: no answer (0), too many calls (429), a server fault (5xx) or
@@ -96,7 +101,8 @@ end
 -- members={SteamID}} on its host, {host=false, id=the host's SteamID} on a member, nil outside one). The way home, each
 -- optional: home() online.entry's entry_home ({go(still, on), plays()}) or nil, quiet() true or false and what holds
 -- her, send(run) a WORD line to the session's members, heard() the WORD lines since the last call ({from=, text=}
--- each). shows(), optional: true while the results page can show.
+-- each). shows(), optional: true while the results page can show. held(), optional: true while SB's ending screen is
+-- over and holds her.
 function Online.new(o)
     local self={}
     local state,of,at=nil,nil,nil -- The server's last Missions, its character, the clock of its read.
@@ -115,6 +121,7 @@ function Online.new(o)
     local home=nil
     -- The run whose done may have counted unheard, as homeward() takes it, with plays. no_run: the server said so.
     local ended=nil
+    local held_at=nil -- The clock when held() was first true, nil while it is not.
     local before={} -- By run: the last record read while it was open.
     local kept=nil -- result()'s, with the count of Plays she played the mission at.
     local host_home={} -- run..SteamID of the host whose game said that he went home from it.
@@ -225,6 +232,7 @@ function Online.new(o)
         leaves(why)
         home=nil
     end
+    local function leaving() return held_at~=nil and o.clock()-held_at>=Online.LEAVE end
     local function homing()
         local h=o.home and o.home()
         if not h then return end
@@ -256,8 +264,10 @@ function Online.new(o)
             o.tell(function(w) return w.adam.page.mid.home:format(i) end)
         end
         local s=home.host and o.session and o.session()
-        if s and not s.host and s.id==home.host and not host_home[home.run..home.host] then return end
-        if o.clock()-home.calm<home.wait then return end
+        if s and not s.host and s.id==home.host and not host_home[home.run..home.host] and not leaving() then
+            return
+        end
+        if o.clock()-home.calm<home.wait-(held_at and Online.CALM or 0) then return end
         local mine=home
         mine.asked=true
         local function no(what)
@@ -275,6 +285,15 @@ function Online.new(o)
             mine.asked=nil
             once('run '..mine.run..': her way home waits: '..tostring(what))
         end
+    end
+    -- An ending holds her for LEAVE s and nothing brought her home: she goes, whatever the server says.
+    local function leave()
+        local count=not home and leaving() and plays()
+        if not count then return end
+        local r=member or state and state.run or {run='-',mission=0} -- Mission 0: no place of missions= to wait for.
+        home={run=r.run,mission=r.mission,plays=count,wait=Online.CALM,told=true,sent=r.run=='-'}
+        if member then member.seen=false end -- Her credit after this is a notice, no second way home.
+        o.log(('run %s: her way home after the ending: %d s with no done taken'):format(r.run,Online.LEAVE))
     end
     -- The host's WORD lines: a member reads the server's record at once for the credit of his done.
     local function hear()
@@ -401,7 +420,7 @@ function Online.new(o)
         if not member and open and open.open and not open.credited and s and not s.host and s.id==open.host then
             member={run=open.run,mission=open.mission,tier=open.tier,host=open.host,plays=plays()}
         end
-        local saved=member and not member.seen and o.saved and o.saved()
+        local saved=member and member.seen==nil and o.saved and o.saved()
         if saved and saved.playing then member.seen=true end -- She stands in the host's mission.
         if member and not (s and not s.host and s.id==member.host) then -- She left the host's session.
             local m=member
@@ -448,6 +467,8 @@ function Online.new(o)
         hear()
         arm(c)
         member_end()
+        held_at=o.held and o.held() and (held_at or t) or nil
+        leave()
         if home then homing() end
         invite_said()
         if done(c) or step(c) or invite_members(c) then return end

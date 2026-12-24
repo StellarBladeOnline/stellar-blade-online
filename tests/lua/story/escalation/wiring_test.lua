@@ -204,6 +204,8 @@ do
         now=t
         M.hud_shown=not t.photo
         status=(t.slot or ONLINE)..'engine='..(t.engine or 'on fight=waiting warp=idle me=1 bike_life=1 theater=none')..'\n'
+            ..(t.over and 'mission_end=held\n' or 'mission_end=none\n')
+        assert(given.held()==(t.over==true))
         return given.quiet()
     end
     assert(quiet({})==true)
@@ -217,7 +219,15 @@ do
         local ok,why=quiet(t)
         assert(ok==false and type(why)=='string',name)
     end
-    M.off=true assert(quiet({})==false) M.off=false
+    -- After an ending its paused film, the hidden HUD and the fight do not hold her. The rest does.
+    assert(quiet({over=true,photo=true,paused=true,held=true,fight=true,
+        engine='on warp=idle bike_life=2 theater=MV_Outro'})==true)
+    for name,t in pairs({coop={slot='slot=coop index=2 marker=none saves=coop\n'},run={run=true},trip={trip='a trip is on'},
+        warp={engine='on warp=busy theater=none'},menu={menu=true},screen={screen={}}}) do
+        t.over=true
+        assert(quiet(t)==false,name)
+    end
+    M.off=true assert(quiet({})==false and quiet({over=true})==false) M.off=false
     Player.her=function() error('no EVE') end
     assert(quiet({})==false)
     Player.her,Player.engaged=her,engaged

@@ -254,6 +254,11 @@ feature or drops the input.
   - A failed read of the name keeps the last answer. Only your own or the coop name ends the skip.
   - They stay after `sbo off`, since the game keeps the save name then. `sbo-link.log` has the install line
     `ending guard:` and a line when a point skipped a call.
+  - The vtable slot `0x145c26968` (the end of the game's ending screen) is swapped in the same frame, only from the
+    game's own function. On the Online save its hook gives input and HUD back through the game's function and leaves out
+    the return to the title ([The hold](../story/replay.md#the-hold-after-an-ending)). The game makes that return after
+    75 s, after `sbo off` or after a fault in the hook. Everywhere else the hook runs the game's function. It is not
+    swapped back.
 - Except for those copies, the mod never reads or writes a save, unlocks or equipment. It adds to the inventory only for
   a Night Operation shop buy (`sbo nightop buy`, coop saves only) and for `sbo gift` (a take, or a gift coming back,
   coop saves only), through the game's own request (`ServerRequest_ItemBucketItemAdd`) with an item of its list and 1

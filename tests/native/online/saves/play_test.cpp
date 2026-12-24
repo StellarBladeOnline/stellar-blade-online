@@ -223,6 +223,13 @@ int main() {
     c.set(x);
     assert(op::guard(x, 0x1234) == c.why);
   }
+  for (const auto &c : kCases) { // SB's ending over: its paused film does not stop the reload, everything else does.
+    op::Reads x = r;
+    c.set(x), x.ended = true;
+    assert(op::guard(x, 0x1234) == (c.why == op::Why::cutscene ? op::Why::none : c.why));
+    x.cutscene = true;
+    assert(op::guard(x, 0x1234) == (c.why == op::Why::cutscene ? op::Why::none : c.why));
+  }
   assert(op::guard(r, 0) == op::Why::zone); // No zone asked: never the client's None.
   { // Zone_WLA_10 and Zone_WLA_20 share the index: the number in the upper half tells them apart.
     op::Reads x = r;

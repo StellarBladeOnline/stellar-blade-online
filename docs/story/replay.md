@@ -187,7 +187,7 @@ mission and the quest's ID: `replay save: mission 1, quest 15 held, asks 1`. Wit
 | File | Job |
 |---|---|
 | `story/replay/commands.lua` | `sbo replay eidos7`, asked twice, its refusals |
-| `story/replay/wiring.lua` | The export `M.story_replay`. Its `source()` gives `from`: 0 to 3, `false` for `?`, nil for `-`. `has_start()` and `online()` are a mission's start in Online. `keep()`, `keep_off()`, `resume()` and `saved()` are the mission save's |
+| `story/replay/wiring.lua` | The export `M.story_replay`. Its `source()` gives `from`: 0 to 3, `false` for `?`, nil for `-`. `has_start()` and `online()` are a mission's start in Online. `keep()`, `keep_off()`, `resume()` and `saved()` are the mission save's. `held()` says that an ending is held |
 | `native/src/story/replay/starts.h` | Where each mission starts: map, camp, place, zones and quest, one row each. The `mission_starts=` line |
 | `native/src/story/replay/replay.h` | The replay save made from a coop save's bytes and a row of that table |
 | `native/src/story/replay/ask.h` | The checks, the read, the write through the coop saves' plant, the mark |
@@ -195,7 +195,18 @@ mission and the quest's ID: `replay save: mission 1, quest 15 held, asks 1`. Wit
 | `native/src/story/replay/replay_game.inc` | The reads and the one call on the game thread |
 | `native/src/story/replay/replay_worker.inc` | The log lines and the status fields |
 | `native/src/story/replay/keep.h` | The mission save of an Online run: its copies, its mark, the resume's copy |
-| `native/src/story/replay/ending_guard.h`, `ending_guard_game.inc` | The guard that keeps the game's ending data of the Online save out of every other file ([Safety design](../dev/safety.md#safety-design)) |
+| `native/src/story/replay/ending_guard.h`, `ending_guard_game.inc` | The guard that keeps the game's ending data of the Online save out of every other file ([Safety design](../dev/safety.md#safety-design)) and the hold after an ending (below) |
+
+## The hold after an ending
+
+When its ending screen closes, the game calls one function that gives input and HUD back and returns to the title
+(`FUN_141d8a5d0`). On the Online save the DLL runs only the first half of it (`FUN_141d89cb0`). The game then stays on its
+last picture. The status line reads `mission_end=held`, else `mission_end=none`. Lua's way home reloads the Online save
+from there ([Difficulty](escalation.md#mid-mission-play-in-online)). The paused film does not stop that reload.
+
+- The hold ends when the reload starts or the title shows.
+- After 75 s, after `sbo off` and after a fault the DLL makes the game's own return to the title (`FUN_141cdaa70`).
+- On your own saves, on the coop saves and after `sbo off` the game's function runs unchanged.
 
 ## The mission save of an Online run
 

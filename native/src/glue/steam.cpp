@@ -914,8 +914,8 @@ struct OnlineView {
   }
   std::string swap() { return game.swap_online(); }
   std::string hold(bool on) { return sbo::pose::online_pick(on); }
-  std::string check(uint64_t zone) { return sbo::pose::online_play_check(zone); }
-  std::string reload(uint64_t zone) { return sbo::pose::ask_online_play(zone); }
+  std::string check(uint64_t zone) { return sbo::pose::online_play_check(zone, sbo::pose::ending_held()); }
+  std::string reload(uint64_t zone) { return sbo::pose::ask_online_play(zone, sbo::pose::ending_held()); }
   std::string leave(uint64_t zone) { return sbo::pose::ask_online_back(zone); }
   std::string swap_back(bool coop) {
     std::string why = sbo::pose::saves_back(coop);
@@ -985,7 +985,7 @@ std::string status_text() {
          sbo::slot::line(slot_index, coop_marker, sbo::pose::lua_state().world, saves_state) + "\n" +
          coop_saves.status() + "\nreplay=" + replay_maker.word() + " " + sbo::pose::replay_status() +
          " from=" + replay_maker.from(sbo::pose::replay_quests()) + "\n" + mission_keep.status() + "\n" +
-         sbo::replay::starts_line() + "\n" +
+         sbo::replay::starts_line() + "\n" + (sbo::pose::ending_held() ? "mission_end=held\n" : "mission_end=none\n") +
          sbo::pose::entry_status() + "\n" + sbo::pose::fight_status() + "\n" + sbo::pose::pilot_status() + "\n" +
          sbo::pose::sbo_status() + "\n" + (uidev.empty() ? uidev : uidev + "\n") + sbo::pose::rows_status() + "\n" +
          (camp_text.empty() ? camp_text : camp_text + "\n") +

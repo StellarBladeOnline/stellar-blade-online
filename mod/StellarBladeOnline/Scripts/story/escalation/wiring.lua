@@ -114,19 +114,27 @@ local view=require('main.loader').view
 local sp_party,sp_world=view(M,'sp_party'),view(M,'sp_world')
 -- Whether nothing holds her where she is, for the way home: true, or false and what does. A scene and EVE down are
 -- fight.classes' copy of main/ui.lua's cutscene read. M.hud_shown: a world is loaded and neither photo mode is on.
+-- After an ending (story.replay's held()) the last film stays paused for ever. Only the save, a Survival Protocol run,
+-- a warp and an open menu hold her then.
 local Player=require('core.player')
 local NEAR=3000 -- cm: an engaged enemy that near is a fight (the SBO menu's, main/ui.lua).
+local function held() return replay('held')==true end
 local function quiet()
     if M.off==true or not (M.slot_line() or ''):find('^slot=online ') then
         return false,'the Online save is not in play'
     end
     if sp_party.in_run()==true or sp_world.busy() then return false,'Survival Protocol runs' end
     local engine=status():match('\nengine=([^\r\n]*)') or ''
-    if M.hud_shown~=true or not engine:find(' warp=idle',1,true) then return false,'a load or photo mode' end
+    local over=held()
+    if not (over or M.hud_shown==true) or not engine:find(' warp=idle',1,true) then
+        return false,'a load or photo mode'
+    end
+    if M.kit.menu_held(true) or M.open_screen() then return false,'a menu is open' end
+    if over then return true end
     if engine:match(' bike_life=[2-5]%f[%D]') then return false,'EVE is down' end
     local theater=engine:match(' theater=(%S+)') -- '-' plays too: its name was not read.
     if theater and theater~='none' and theater~='fault' then return false,'a scene plays' end
-    if M.kit.paused(true) or M.kit.menu_held(true) or M.open_screen() then return false,'a menu is open' end
+    if M.kit.paused(true) then return false,'a menu is open' end
     local read,why=pcall(function()
         local her=Player.her()
         return her:IsAttachedToLevelSequenceWithoutPlayable()==true and 'a scene holds EVE'
@@ -143,7 +151,7 @@ local online=require('story.escalation.online').new({api=require('main.loader').
     keep=function(c,run,step,mission) return replay('keep',c,run,step,mission) end,
     keep_off=function() return replay('keep_off') end,
     load=function(mission,on) return replay('online',mission,on) end,
-    session=session,quiet=quiet,shows=function() local f=M.adam.shows_results return f and f() end,
+    session=session,quiet=quiet,held=held,shows=function() local f=M.adam.shows_results return f and f() end,
     home=require('main.loader').get(M,'online.entry','entry_home'),
     send=function(run) return M.link.mode_line(WORD,run) end,
     heard=function() return M.link and M.link.take_mode(WORD) end})

@@ -48,7 +48,7 @@ uintptr_t oplay_global(uint64_t where) { return at<uintptr_t>(base + (where - ga
 __declspec(noinline) online_play::Why oplay_reload(const online_play::Ask &ask) {
   const uintptr_t client = oplay_global(travel::kClientAt); // 0x1470373f8: the client, FUN_141a987d0's global.
   online_play::Reads r;
-  r.online = ask.online;
+  r.online = ask.online, r.ended = ask.ended;
   r.ready = game::plausible(client) && game::plausible(oplay_global(travel::kWorldAt)) &&
             game::plausible(oplay_global(slot::kNames));
   if (r.ready) {

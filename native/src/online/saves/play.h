@@ -141,6 +141,7 @@ struct Reads {
   bool ready = false, online = false;
   bool menu = false, screen = false, photo = false, may_pause = false; // The kick's.
   bool cutscene = false; // The kick's and the reload's.
+  bool ended = false;    // The reload's: Ask's ended.
   int32_t slot = -1, flow = 0, phase = 0, load = 0, kept = 0;
   uint8_t warp = 0, reload = 0, source_a = 0, source_b = 0;
   uint64_t zone = 0;
@@ -165,7 +166,7 @@ inline Why guard(const Reads &r, uint64_t asked) {
     return Why::reload;
   if (r.source_a || r.source_b)
     return Why::source;
-  if (r.cutscene) // The reload's only: the way home from a mission never cuts a film (story/escalation/).
+  if (r.cutscene && !r.ended) // The reload's only: the way home from a mission never cuts a film (story/escalation/).
     return Why::cutscene;
   return Why::none;
 }
@@ -340,10 +341,12 @@ inline int end_dim(uint8_t *list, int n, const uint32_t (&guid)[4]) {
 
 // A request as the worker hands it over: its number, what it asks, the zone's FName and whether the save name read
 // StellarBladeOnln at the ask. card (Op::kick): the card shows under the hold (bye kicked); false for the return alone.
+// ended (Op::reload): SB's ending screen is over and held (story.replay's, through glue/steam.cpp). Its film stays
+// paused in the theater, so a cutscene does not stop that reload.
 struct Ask {
   uint32_t asks = 0;
   Op op = Op::reload;
-  bool online = false, card = false;
+  bool online = false, card = false, ended = false;
   uint64_t zone = 0;
 };
 // The answer to the last request handled, one word: asks 32-63, op 8-15, why 0-7.

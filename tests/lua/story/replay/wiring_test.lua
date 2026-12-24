@@ -36,6 +36,10 @@ for _,c in ipairs({{' from=0',0},{' from=3',3},{' from=?',false},{' from=-',nil}
     assert(M.story_replay.source()==c[2],c[1])
 end
 status='slot=none index=- marker=none saves=coop\n'; assert(M.story_replay.source()==nil)
+-- SB's ending screen over and held by the native part.
+assert(M.story_replay.held()==false) status=status..'mission_end=none\n' assert(M.story_replay.held()==false)
+status='slot=none index=- marker=none saves=coop\nmission_end=held\n' assert(M.story_replay.held()==true)
+status='slot=none index=- marker=none saves=coop\n'
 M.run('replay','off'); assert(asked[3]=='replay off')
 M.off=true; assert(twice('1')==false and #asked==3); M.off=false
 -- A mission's start in Online: only one of the status line's mission_starts=, with the FName index and number of the

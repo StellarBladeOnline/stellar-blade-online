@@ -22,6 +22,9 @@
 -- members, home only in SBO Xion, a member's from the record; given until seen, dropped at another Play, for another
 -- character, at a Start and at a join. The notice of a done: not said while the page can show, said when it cannot or
 -- when she does not go home. The win kept until the server took its done.
+-- After an ending (held()): home at the first quiet pass, then 10 and 30 s after refusals. With no done taken after
+-- LEAVE s home all the same: no notice, no result, the run open and its done posted from there. A credited member waits
+-- LEAVE s for her host, one credited later gets the notice only.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Online=require('story.escalation.online')
 local Z=('0'):rep(15)
@@ -416,6 +419,7 @@ do
         t.keep=function(_,run,step) if step then mid.keeps[#mid.keeps+1]=run end return step~=nil end
         t.quiet=function() if way.quiet then return true end return false,'a scene plays' end
         t.shows=function() return way.shows end
+        t.held=function() return way.held end
         t.send=function(run) way.sent[#way.sent+1]=run end
         t.heard=function() local l=way.heard way.heard={} return l end
         return t
@@ -609,6 +613,76 @@ do
     way.heard={LINE}
     go(34032) go(34050) assert(way.asks==0 and homes(11)==0)
     assert(x.result()==nil and told[#told]==W.adam.page.mid.credited:format(11,W.difficulty[2],800))
+
+    -- After an ending SB's last picture stays: she goes at the first quiet pass. A try that did not start: again after
+    -- 10, 30 and 70 s.
+    way.held=nil
+    over(35000) way.quiet=false
+    answer(200,with(OK))
+    go(35006) go(35300) assert(way.asks==0)
+    way.held,way.quiet=true,true
+    go(35302) assert(way.asks==1 and homes(2)==1,'at once')
+    local at=35302
+    for i,s in ipairs({10,30,70}) do
+        way.on(false,'x')
+        go(at+2) go(at+s) assert(way.asks==i,s) go(at+2+s) assert(way.asks==i+1,s)
+        at=at+2+s
+    end
+    -- An open menu holds her there too.
+    over(35600) answer(200,with(OK)) way.quiet=false go(35606) go(35700) assert(way.asks==0) way.quiet=true
+    -- The done refused: she goes after LEAVE s, not before. No notice, no result. The host's members are told. Then it
+    -- goes from SBO Xion: its notice, no second way home.
+    mid.session={host=true,members={GUEST}} way.held=nil
+    over(36000) answer(409,{error='too_soon'})
+    way.held=true
+    local function pass(from,to,reply) -- Each open run read again; a done gets reply.
+        for t=from,to,2 do
+            go(t)
+            local p=pending()
+            if p then answer(p.path=='/v1/me/missions/done' and reply or 200,p.verb=='GET' and with({run=own,joined=way.joined}) or {}) end
+        end
+    end
+    pass(36006,36044,503) assert(way.asks==0)
+    pass(36046,36046,503) assert(way.asks==1 and homes(2)==0 and x.result()==nil and x.run()==nil)
+    way.on(true) assert(way.sent[1]==RUN)
+    way.held=nil g.reads=('0'):rep(15)
+    pass(36048,36050,503) assert(x.run().run==RUN,'her run stays open')
+    assert(next_done(36060)) answer(200,with(OK))
+    assert(told[#told]==W.adam.page.server.done:format(2,W.difficulty[2],800) and x.result()==nil)
+    pass(36102,36200) assert(way.asks==1 and homes(2)==0)
+    -- The done taken while that way home is asked: the notice, no second one.
+    over(36300) answer(503) way.held=true pass(36306,36346,503) assert(way.asks==1)
+    assert(next_done(36348)) answer(200,with(OK)) way.on(true) way.held=nil g.reads=('0'):rep(15)
+    assert(told[#told]==W.adam.page.server.done:format(2,W.difficulty[2],800))
+    pass(36392,36500) assert(way.asks==1 and homes(2)==0)
+    -- She resumed the run before its done was taken: she goes home from it as from any done.
+    over(36600) answer(503) way.held=true pass(36606,36646,503) way.on(true) way.held=nil g.reads=('0'):rep(15)
+    pass(36648,36650,503) g.reads='01'..('0'):rep(13)
+    assert(next_done(36652)) answer(200,with(OK)) go(36700) go(36712) assert(way.asks==2 and homes(2)==1)
+    -- Another ending than the run's, and no run at all.
+    over(36800) answer(400,{error='bad_request'}) g.reads='11'..('0'):rep(13) way.held=true
+    pass(36806,36844) assert(way.asks==0) pass(36846,36846) assert(way.asks==1) way.on(true)
+    mid.session=nil
+    calls,logs,way.asks={},{},0
+    x=Online.new(hopts()) g.reads=('0'):rep(15)
+    go(37000) answer(200,with({}))
+    go(37038) assert(way.asks==0) go(37040) assert(way.asks==1) way.on(true) way.held=nil
+    go(37042) assert(logs[#logs]:find('she is home',1,true))
+    go(37044) go(37090) assert(way.asks==1)
+    -- A credited member waits LEAVE s for her host.
+    way.joined=jc
+    joined(38000,true) go(38030) answer(200,with({run=own,joined=jc}))
+    way.held=true
+    pass(38032,38070) assert(way.asks==0 and homes(11)==1) pass(38072,38072) assert(way.asks==1) way.on(true)
+    -- One not credited yet goes home. Her credit later is a notice.
+    way.held,way.joined=nil,jo
+    joined(39000,true) way.held=true
+    pass(39004,39042) assert(way.asks==0) pass(39044,39044) assert(way.asks==1 and homes(11)==0)
+    pass(39046,39048) way.on(true) way.held,g.reads=nil,('0'):rep(15) pass(39050,39052)
+    way.joined=jc pass(39054,39200)
+    assert(x.member()==nil and way.asks==1 and x.result()==nil and homes(11)==0)
+    assert(told[#told]==W.adam.page.mid.credited:format(11,W.difficulty[2],800),told[#told])
+    way.joined=nil
 
     -- The result of the mission, for the results page.
     local DONE=W.adam.page.server.done

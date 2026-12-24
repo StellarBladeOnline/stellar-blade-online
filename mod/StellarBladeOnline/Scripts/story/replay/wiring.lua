@@ -10,7 +10,8 @@
 -- the SBO server started the run: her state read again (online.entry's entry_home), then the Online save written again
 -- as that mission's start and reloaded from the zone EVE stands in (the link's engine line names it). story.escalation
 -- arms the mission save of her open run (keep, keep_off, saved) and loads the host's mission after a join
--- (online(mission, on)). Adam's Resume calls resume(mission).
+-- (online(mission, on)). Adam's Resume calls resume(mission). held() is true while SB's ending screen is over on the
+-- Online save and the native part holds the game there (native/src/story/replay/ending_guard.h): she goes home from it.
 return {
 uses={'online.entry'},
 exports={'story_replay'},
@@ -53,6 +54,9 @@ M.story_replay=require('story.replay.commands').new({ask=M.ask,tell=M.tell,clock
 function M.story_replay.source()
     local from=(state() or ''):match(' from=([0-3?])$')
     return from~='?' and tonumber(from)
+end
+function M.story_replay.held()
+    return ('\n'..(M.link and M.link.status() or '')):find('\nmission_end=held',1,true)~=nil
 end
 end,
 }
