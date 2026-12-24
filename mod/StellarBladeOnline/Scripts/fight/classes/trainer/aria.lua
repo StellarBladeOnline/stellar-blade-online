@@ -84,7 +84,7 @@ function Aria.new(o)
         pcall(o.store.save,body.path)
         local painted,no=pcall(o.paint,body)
         if not painted then o.log('aria: not painted: '..tostring(no)) end
-        o.log(string.format('aria: stands at %.0f %.0f %.0f',at.X,at.Y,at.Z))
+        o.log(string.format('aria: stands at %.0f %.0f %.0f%s',at.X,at.Y,at.Z,body.lit and ', '..body.lit or ''))
     end
     -- Every 250 ms, after sbo off too.
     function self.tick()
