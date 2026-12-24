@@ -703,7 +703,7 @@ local function imports()
     return n,#art.imports
 end
 local _,n1=imports(); M.classes.tick(); assert(select(2,imports())==n1+1,'one a tick')
-for _=1,130 do M.classes.tick() end
+for _=1,140 do M.classes.tick() end
 local n2,total=imports(); assert(n2==#require('fight.classes.ui.art').pictures(),n2)
 for _=1,5 do M.classes.tick() end; assert(select(2,imports())==total,'read again')
 -- a new build of the root (a map change) asks for each again: none read while it is still that texture; the engine

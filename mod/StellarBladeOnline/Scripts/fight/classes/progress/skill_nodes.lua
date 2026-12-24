@@ -192,4 +192,7 @@ return {
         numbers={bonus={0.5,'Momentum.CalculationValue','MomentumTwo.CalculationValue'},
             time={10,'Momentum.LifeTime','MomentumTwo.LifeTime'}},
         nodes={{to={bonus=0.65}},{last={two=true}},{to={bonus=1}}}},
+    -- elite: what an elite or a boss heals on top. over: what is over her max HP fills the shield.
+    blood_rush={passive=true,more='heal',numbers={heal={3},elite={0}},
+        nodes={{to={heal=4}},{to={elite=6}},{last={over=true}}}},
 }

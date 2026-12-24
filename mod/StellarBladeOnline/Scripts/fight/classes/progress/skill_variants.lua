@@ -38,6 +38,7 @@ return {
     chain_reaction={{'sooner',times=1.5},{'burst',times=0}},                   -- Domino
     executioner={{'deals',times=1.5,most=45},{'under',plus=-10}},              -- Last cut
     momentum={{'bonus',times=1.4},{'time',times=0.3}},                         -- Quick answer
+    blood_rush={{'heal',times=1.5},{'elite',times=0}},                         -- Small prey
     scanner={{'mark',plus=10,most=45},{'time',times=0.5}},                     -- Bright mark: 45 at most (docs)
     long_shot={{'after',times=0},{'hit',times=0.65}},                          -- Snap shot
     counter_window={{'longer',times=2},{'time',times=0.5}},                    -- Narrow window

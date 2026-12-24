@@ -31,7 +31,8 @@ Skills.CAST={heal_pulse='SBOClass_PulseCast',purge='SBOClass_PurgeCast',revive='
     ricochet='SBOClass_RicochetCast',frenzy='SBOClass_FrenzyCast'}
 -- The skills with no button. passives/list.lua says what each does.
 Skills.PASSIVE={vitalist={'second_wind','triage','good_timing','field_medic'},
-    exoguard={'counter_plate','stand_together','last_plate','surrounded'},descender={'chain_reaction','executioner','momentum'}}
+    exoguard={'counter_plate','stand_together','last_plate','surrounded'},
+    descender={'chain_reaction','executioner','momentum','blood_rush'}}
 -- Every skill of a class: those of the buttons, then the passives.
 function Skills.list(class)
     local out={table.unpack(Skills.OF[class])}

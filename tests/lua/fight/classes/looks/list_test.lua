@@ -133,7 +133,8 @@ local LIGHT={second_wind='0 NS_A_ClothChange FX_CenterofMass 1.5 Color=0.15,1.6,
     surrounded='0 NS_A_ClothChange FX_CenterofMass 1 Color=0.64,1.66,3',
     chain_reaction='0 NS_A_LightningForce FX_CenterofMass 0.8 Color=2,0.25,0.2',
     executioner='0 NS_A_LightningForce_radial RootSocket 1 Color=2,0.25,0.2 UseCustomColor=true',
-    momentum='0.25 NS_A_LightningForce FX_WeaponFX_Begin 0.5 Color=2,0.25,0.2'}
+    momentum='0.25 NS_A_LightningForce FX_WeaponFX_Begin 0.5 Color=2,0.25,0.2',
+    blood_rush='0 NS_A_ClothChange FX_CenterofMass 1 Color=2,0.25,0.2'}
 for _,class in ipairs(STARTERS) do
     for _,id in ipairs(Skills.PASSIVE[class] or {}) do
         assert(List.LOOKS[id] and show(List.LOOKS[id])==LIGHT[id],id)

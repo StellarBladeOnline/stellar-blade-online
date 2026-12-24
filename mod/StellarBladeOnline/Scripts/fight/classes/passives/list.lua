@@ -145,6 +145,11 @@ List.PASSIVES={
         x.p.look(x.id)
         x.p.ask(x.v.two and 9101465 or 9101463)
     end},
+    -- An elite or a boss sends elite beside kill, so its heal comes on top.
+    blood_rush={on={'kill','elite'},run=function(x,name)
+        x.p.look(x.id)
+        x.p.heal(name=='elite' and x.v.elite or x.v.heal,x.v.over)
+    end},
     -- A boss counts as three enemies. The light comes when the cut reaches its top, once in 10 s.
     surrounded={sum=function(x,s)
         local v,n,bosses=x.v,s.near(x.v.size)

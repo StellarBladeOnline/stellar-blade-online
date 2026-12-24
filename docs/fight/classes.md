@@ -43,7 +43,7 @@ four pairs, then "No class". The chosen one says "Chosen".
 | Healing | Overseer | Mending field 60 s, Sentry 45 s |
 | Defense | Exoguard | Shield boost 45 s, Brace 40 s, Challenge and Guard slam (Burst buttons only), Counter plate, Stand together, Last plate and Surrounded (passives) |
 | Defense | Mechanist | Barrier 45 s, Beta battery 60 s |
-| Attack | Descender | Shockwave 30 s, Ricochet 40 s, Drop strike and Frenzy (Burst buttons only), Chain reaction, Executioner and Momentum (passives) |
+| Attack | Descender | Shockwave 30 s, Ricochet 40 s, Drop strike and Frenzy (Burst buttons only), Chain reaction, Executioner, Momentum and Blood rush (passives) |
 | Attack | Lancer | Scanner 35 s, Long shot 35 s |
 | Balanced | Tachyon | Counter window 30 s, Surge 60 s |
 | Balanced | Beta Splicer | Stasis 45 s, Shield breaker 30 s, Slow field 50 s |
@@ -363,6 +363,10 @@ more damage, 40 % with all steps. Each hit starts that time anew. The hit that p
 Momentum raises EVE's attack by 50 % for her next hit after a perfect parry or dodge, once a second. It waits 10 s for
 that hit. It ends 0.1 s after the hit, so a swing that reaches several enemies is stronger for each of them. With the
 tenth step of node 2 it counts for two hits: `SBOClass_MomentumTwo` ends in `SBOClass_Momentum`.
+
+Blood rush heals 3 % of max HP at a kill, 4 % with node 1. Each 5 % of its max HP that a boss loses counts as a kill,
+once in 10 s. With node 2 an elite or a boss that EVE kills heals another 6 %. With the mastery a heal at full HP fills
+the shield instead.
 
 - The passives run where the tools run (see [A tool used](#a-tool-used)). Anywhere else, with another class and after
   `sbo off` their rows are taken off EVE.
@@ -859,8 +863,9 @@ tenth would reach.
 | Chain reaction | a kill makes the active skills ready 2 s sooner | 3 s | +1 % of that, then a boss's broken shield counts as a kill | a kill gives 80 Burst |
 | Executioner | an enemy under 30 % HP takes 20 % more damage | 25 % | under 40 % HP | 40 % |
 | Momentum | the next hit within 10 s of a perfect parry or dodge 50 % stronger | 65 % | +1 % of that, then the next two hits | 100 % |
+| Blood rush | a kill heals 3 % | 4 % | an elite or a boss heals 6 % more | +1 % of that, then what is over her max HP fills the shield |
 
-All 34 skills sell 1,642 steps for 3,252,200 XP. `steps_test.lua` holds these limits at every step that is sold: no
+All 35 skills sell 1,672 steps for 3,336,200 XP. `steps_test.lua` holds these limits at every step that is sold: no
 button has a cooldown under 3 s. Healing over time and from hits gives 8 % of max HP a second at most. Revive is no such
 heal: it is one heal in six parts, once in 50 s at most. The general damage cuts of one class are 60 % at most together.
 Those of Purge and Revive make 70 %, those of Brace, Challenge and Counter plate 115 %. The engine holds them to 60
@@ -933,6 +938,7 @@ itself or as its variant.
 | Chain reaction | Domino | skills ready 50 % sooner still, no Burst |
 | Executioner | Last cut | 50 % more, 45 % at most, from 10 points less HP on |
 | Momentum | Quick answer | 40 % stronger still, 3 s to land the hit |
+| Blood rush | Small prey | 50 % more at a kill, nothing more for an elite or a boss |
 | Scanner | Bright mark | the mark 10 points stronger, 45 at most, runs half as long |
 | Long shot | Snap shot | hits at once, 35 % less damage |
 | Counter window | Narrow window | the window twice as much longer, runs half as long |
@@ -1191,7 +1197,7 @@ What sets these numbers:
 | `burst/skills_test.lua` | the skill of each button with its Burst and cooldown |
 | `burst/slots_test.lua` | the live rows written, repaired and put back, the cast of each skill in the row it shares, the 3 s of a skill with two charges and of one that a passive makes ready sooner, a start through a stun, a price of 0 |
 | `burst/watch_test.lua` | the poll, a start, the gauge, a trigger of the passives, the poll for them with no button ours |
-| `passives/engine_test.lua` | made-up passives and Second wind: a row asked, put back and ended, each case in which nothing is asked, the triggers, the clocks, the sums and their limit, also with no passive, the end after `sbo off`. An entry of an active skill and each thing an entry can do. Triage: its share, a heal that finds her under it. Good timing: once a second, Heal pulse sooner with its mastery alone. Field medic: the heal of each potion, what the tenth steps add. Counter plate: once a second, a dodge with its node alone, the cut with its mastery. Stand together: its cut, its light once a fight, its variant at half of her HP. Last plate: one blast in 45 s, the stun with its node alone, the shield on its own clock. Drop strike's mastery: a kill in time, one too late, a second one. Frenzy's mastery: the time left and its most, none without a running Frenzy. Surrounded: a boss as three, its most, its reach, the 60 % with the other cuts. Chain reaction: every active, a boss's shield with the tenth step alone, the Burst. Executioner: its row, its light. Momentum: once a second, the row for two hits with the tenth step alone. Field dressing: the 30 %, the 180 s over a change of the class, a pause, each case in which it does not start |
+| `passives/engine_test.lua` | made-up passives and Second wind: a row asked, put back and ended, each case in which nothing is asked, the triggers, the clocks, the sums and their limit, also with no passive, the end after `sbo off`. An entry of an active skill and each thing an entry can do. Triage: its share, a heal that finds her under it. Good timing: once a second, Heal pulse sooner with its mastery alone. Field medic: the heal of each potion, what the tenth steps add. Counter plate: once a second, a dodge with its node alone, the cut with its mastery. Stand together: its cut, its light once a fight, its variant at half of her HP. Last plate: one blast in 45 s, the stun with its node alone, the shield on its own clock. Drop strike's mastery: a kill in time, one too late, a second one. Frenzy's mastery: the time left and its most, none without a running Frenzy. Surrounded: a boss as three, its most, its reach, the 60 % with the other cuts. Chain reaction: every active, a boss's shield with the tenth step alone, the Burst. Executioner: its row, its light. Momentum: once a second, the row for two hits with the tenth step alone. Blood rush: a kill, an elite, the shield at full HP. Field dressing: the 30 %, the 180 s over a change of the class, a pause, each case in which it does not start |
 | `passives/give_test.lua` | 8 % HP a second with the rest later, less where heals are stronger, 400 Burst in 10 s, a cost given back whole, HP over the full bar to the shield, 0.25 s between two asks |
 | `progress/steps_test.lua` | each skill with no step and with all, a made-up node whose tenth step brings more, the drone shot's wait, the limits, the prices and their sum, each reason a step is refused. Each variant: the numbers it changes after the steps, the limits at every sold step with it, the numbers of its words, its price |
 | `progress/store_test.lua` | the file and every wrong line, a file of the first format, a damaged and a held one, a purchase, the XP limits, the catch-up bonus, a variant's word, its purchase once with grade points, a switch and each refusal |

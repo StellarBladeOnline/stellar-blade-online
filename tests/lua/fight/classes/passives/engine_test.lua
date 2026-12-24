@@ -532,6 +532,15 @@ assert(#lit==1 and lit[1]=='momentum'); e.event('dodge'); pass(0); pass(1); e.ev
 g.steps.momentum={0,9,0}; pass(1); e.event('parry'); pass(0,'9101463')
 g.steps.momentum={0,10,0}; pass(1); e.event('parry'); pass(0,'9101465'); lit={}
 
+-- Blood Rush: a kill heals 3 %. An elite heals 6 % on top with node 2 and nothing more before it
+start('descender',{blood_rush={0,0,0}}); g.hp=500; pass(1,'9101300 9101302'); e.event('kill'); pass(0,'9101306')
+assert(holds('GiveHeal',3) and #lit==1 and lit[1]=='blood_rush'); pass(10); e.event('elite'); pass(1)
+g.steps.blood_rush={0,10,0}; pass(1); e.event('elite'); pass(0,'9101306'); assert(holds('GiveHeal',6)); pass(10)
+-- at full HP the tenth step of the mastery alone gives the shield what is over
+g.hp=1000; g.shield='0/200'; g.steps.blood_rush={10,0,9}; pass(1); e.event('kill'); pass(0,'9101306'); pass(10)
+g.steps.blood_rush={10,0,10}; pass(1); e.event('kill'); pass(0,'9101306 9101307'); assert(value.SBOClass_GiveShield)
+pass(10); lit={}
+
 -- sbo class events on: the holders of every trigger with no passive that needs them. Not with a friend linked
 start('exoguard'); pass(1); e.events(true); pass(1,'9101300 9101302 9101304'); g.linked=true; pass(1,'9101316')
 g.linked=nil; pass(1,'9101300 9101302 9101304'); e.events(false); pass(1,'9101316')
