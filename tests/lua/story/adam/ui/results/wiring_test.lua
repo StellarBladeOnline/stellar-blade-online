@@ -76,6 +76,11 @@ for _,k in ipairs({'approval','lobby','code_box','box','saves_ui','wheel','sanct
     local had=rawget(M,k)
     M[k]=setmetatable({is_open=function() return true end},{__index=had}); kept(k); M[k]=had
 end
+-- Their modules stand in uses: modules_test.py sees plain reads only.
+local uses=table.concat(dofile('mod/StellarBladeOnline/Scripts/story/adam/wiring.lua').uses,' ')
+for _,name in ipairs({'online.session','online.lobby','online.saves','online.notices'}) do
+    assert(uses:find(name,1,true),name..' is read and not in uses')
+end
 local open_screen=M.open_screen
 M.open_screen=function() return {} end; kept('another screen of ours'); M.open_screen=open_screen
 local paused,held=M.kit.paused,M.kit.menu_held

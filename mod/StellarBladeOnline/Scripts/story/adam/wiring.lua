@@ -22,7 +22,8 @@
 -- stands in.
 local screens -- new's: makes his talk box and his missions screen with their kit groups, for the build step.
 return {
-uses={'fight.classes','online.entry','story.escalation','story.replay'},
+uses={'fight.classes','online.entry','online.lobby','online.notices','online.saves','online.session','story.escalation',
+    'story.replay'},
 exports={'adam','adam_talk','adam_page','adam_spot'},
 new=function(M)
 local log=function(m) M.print('[SBO][ADAM] '..tostring(m)..'\n') end
@@ -291,9 +292,8 @@ local function may()
     local m=require('core.where').me()
     if not (m and m.map==require('story.adam.spot').MAP) or M.hud_shown~=true or M.entry_flow.loading()==true
         or not ('\n'..(M.link and M.link.status() or '')):find('\nengine=[^\r\n]* warp=idle') then return false end
-    for _,k in ipairs({'approval','lobby','code_box','box','saves_ui','wheel','sanction_card'}) do
-        if M[k] and M[k].is_open() then return false end
-    end
+    if M.approval.is_open() or M.lobby.is_open() or M.code_box.is_open() or M.box.is_open() or M.saves_ui.is_open()
+        or M.sanction_card.is_open() or M.wheel and M.wheel.is_open() then return false end
     return M.open_screen()==nil and not (M.kit.paused(true) or M.kit.menu_held(true)) and not (away() or fighting())
 end
 function screens()
