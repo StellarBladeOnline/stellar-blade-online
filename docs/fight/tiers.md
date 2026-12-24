@@ -79,8 +79,9 @@ It has not been tested in game.
 
 On the Online save the tiers run while a memory mission is in play. They use the tier picked at Adam for that run, not
 the character's highest tier. A member who joined the host's mission gets the tier of his run and follows his line. The
-rules are those of a coop save: the raises, the rolled tiers with their colours, the story bosses, the remixes. The
-rolls are always on. `sbo tiers on`, `off`, `pay`, `bosshp` and `remix` and the World tiers page belong to a coop save.
+seed is the run's, so a run keeps its coloured enemies after a restart of the game. The rules are those of a coop save:
+the raises, the rolled tiers with their colours, the story bosses, the remixes. The rolls are always on. `sbo tiers on`,
+`off`, `pay`, `bosshp` and `remix` and the World tiers page belong to a coop save.
 
 A member who leaves the host's session, or whose host's run ends without her credit, still stands in his mission. The
 tiers are off for her there, also with an open run of her own. They come back when she resumes it, starts or joins a

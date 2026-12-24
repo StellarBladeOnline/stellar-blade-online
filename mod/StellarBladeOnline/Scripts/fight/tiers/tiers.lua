@@ -139,7 +139,7 @@ end
 -- o: status() the native part's status text; ask(line) true, or false and why; world (online.modes.sp's sp_world:
 -- installed(), lines(), tiers(), busy(), pay(key, amount)); runs, a list of functions giving why another mode's run is
 -- on (nil when none); base() this save's difficulty tier (nil with none); run() (optional) nil off the Online save,
--- there {tier 1-6, joined true for the host's mission} of the mission in play or false with none; mode() the link mode
+-- there {id, tier 1-6, joined true for the host's mission} of the mission in play or false with none; mode() the link mode
 -- (none, host, guest, nil before the Steam link); off() true after sbo off;
 -- files (core/link.lua's read, write, remove, rename); folder (the mod's); optional for a Coop session: pair() true
 -- while the pair is linked, host() the session's host's SteamID (nil outside one), send(text) mode word tiers's line
@@ -262,7 +262,9 @@ function Tiers.new(o)
             if why then return false,why end
         end
         if follows then return true,nil,host_plan end
-        return true,nil,{seed=Tiers.seed_of(native and native.run),base=base,only=p~=nil and not p.on(),remix=remix or run~=nil,
+        -- An Online run has a seed of its own: the native part fixes the remixes' tier as a load begins, before the new
+        -- run's group is in. Only another seed makes it take the new tier in that map.
+        return true,nil,{seed=Tiers.seed_of(run and run.id or native and native.run),base=base,only=p~=nil and not p.on(),remix=remix or run~=nil,
             sets=sets_of(w,base)}
     end
     -- Mode word tiers in: a guest keeps the host's newest good line. A line from any member but the host of the Coop

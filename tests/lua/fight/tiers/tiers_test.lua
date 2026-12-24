@@ -799,7 +799,7 @@ do
     local ONLINE='slot=online index=0\nmod=x steamid=42\n'
     local FIELD='tiers=on why=none run=5 seen=1 raised=1 kept=1 tk='
     local function at(n,open)
-        local out=GROUP:gsub('(tiers seed [^\n]*)','%1\ntiers base '..n)
+        local out=GROUP:gsub('tiers seed %d+','tiers seed '..Tiers.seed_of('run'..n)):gsub('(tiers seed [^\n]*)','%1\ntiers base '..n)
         return open and out or out:gsub('\ntiers set 8 1 1 5 0 0','')
     end
     s=world(SLOT..FIELD..'1.1.0.700.0\n')
@@ -810,10 +810,10 @@ do
     s.status,s.online,s.base=ONLINE..FIELD..'1.1.0.700.0;2.1.0.701.0\n',false,6
     tick(s)
     assert(asks(s)=='tiers off' and s.tiers.state().why=='no memory mission in play' and s.tiers.base()==0)
-    s.online={tier=1,joined=false}
+    s.online={id='run1',tier=1,joined=false}
     tick(s)
     assert(asks(s)==at(1) and s.tiers.base()==1)
-    s.online={tier=2,joined=false}
+    s.online={id='run2',tier=2,joined=false}
     tick(s)
     assert(asks(s)==at(2,true) and s.tiers.base()==2 and s.tiers.line():find('^tiers: on Online, difficulty tier 2,'))
     -- the switches of a coop save's rules change nothing here
@@ -821,17 +821,21 @@ do
     s.tiers.remix(false)
     tick(s)
     assert(asks(s)=='')
-    s.online={tier=1,joined=false}
+    s.online={id='run1',tier=1,joined=false}
     tick(s)
     assert(asks(s)==at(1),'the boss lines keep their HP and the remixes stay on')
     s.tiers.boss_hp(true)
     s.tiers.remix(true)
-    s.online={tier=2,joined=false}
+    s.online={id='run2',tier=2,joined=false}
     tick(s)
     asks(s)
     s.t=s.t+100
     tick(s)
     assert(s.files[FILE]==kept and #s.told==0 and next(s.paid)==nil and s.tiers.set(false)==false)
+    -- another run at the same tier is another group: the native part fixes the remixes' tier anew at another seed
+    s.online={id='other',tier=2,joined=false}
+    tick(s)
+    assert(asks(s):find('^tiers seed '..Tiers.seed_of('other')..'\n'))
     s.lines=false
     tick(s)
     assert(asks(s)=='tiers off' and s.tiers.state().why=='no world lines')
@@ -847,7 +851,7 @@ do
     -- a member of a Coop session follows the host's line only in the mission she joined
     local HOST='76561198000000001'
     local g=world(ONLINE..'tiers=off why=none run=9 seen=0 raised=0 kept=0 tk=-\n')
-    g.mode,g.pair,g.host,g.online='guest',true,HOST,{tier=3,joined=true}
+    g.mode,g.pair,g.host,g.online='guest',true,HOST,{id='run3',tier=3,joined=true}
     tick(g)
     assert(g.tiers.state().why=='waiting for the line of the host of the Coop session')
     asks(g)
@@ -855,12 +859,12 @@ do
     tick(g)
     assert(asks(g)=='tiers seed 77 near\ntiers force 0\ntiers base 3\ntiers set 1 0.5 0.25 0 0 0\ntiers on')
     g.inbox={{from=HOST,text='off'}}
-    g.online={tier=2,joined=false}
+    g.online={id='run2',tier=2,joined=false}
     tick(g)
     assert(g.tiers.state().want=='on' and g.tiers.base()==2 and next(g.files)==nil)
     -- the host's line has his run's tier
     local h=world(ONLINE..'tiers=off why=none run=5 seen=0 raised=0 kept=0 tk=-\n')
-    h.mode,h.pair,h.host,h.online='host',true,HOST,{tier=2,joined=false}
+    h.mode,h.pair,h.host,h.online='host',true,HOST,{id='run2',tier=2,joined=false}
     tick(h)
     assert(h.sent[1]:find('^on %d+ base 2;1 0%.5'),h.sent[1])
 end
