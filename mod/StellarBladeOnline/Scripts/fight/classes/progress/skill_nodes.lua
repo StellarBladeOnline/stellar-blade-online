@@ -214,4 +214,7 @@ return {
     rhythm={passive=true,numbers={burst={100},heal={0}},nodes={{to={burst=130}},{to={heal=2}},{to={burst=200}}}},
     quick_hands={passive=true,numbers={sooner={1},beta={0}},
         nodes={{to={sooner=1.5}},{to={beta=20}},{to={sooner=2.5}}}},
+    -- Percent more damage for every so many hits, the most of it and the seconds it stays. half: a hit taken takes half.
+    flow={passive=true,more='add',numbers={add={3},most={15},hits={5},hold={10}},
+        nodes={{last={hits=4}},{to={most=21}},{to={most=30},last={half=true}}}},
 }

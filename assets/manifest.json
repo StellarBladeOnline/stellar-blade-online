@@ -869,6 +869,11 @@
     "size": 9371,
     "version": "2026.12.22"
   },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/variants/flow.png": {
+    "sha256": "6d80e000ec5a8f843d3b9230d04005a901c07d4705dfb1aef2c833a97385628e",
+    "size": 7635,
+    "version": "2026.12.24"
+  },
   "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/variants/frenzy.png": {
     "sha256": "a610b50e2e34dbbcfa5fe9e34e67a68e6e4dc8ce389a93b00531c5b69f314e32",
     "size": 15150,

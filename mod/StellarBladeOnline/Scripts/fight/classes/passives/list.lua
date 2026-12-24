@@ -178,5 +178,24 @@ List.PASSIVES={
         x.p.sooner(x.v.sooner)
         x.p.beta(x.v.beta)
     end},
+    -- The count stops at the number that gives the most, so a hit taken after 200 hits still costs something. The light
+    -- comes when it gives the most, once in 10 s.
+    flow={on={'hit','hurt'},run=function(x,name)
+        local v,n=x.v,x.hits or 0
+        if name=='hurt' then x.hits=v.half and n//2 or 0 return end
+        x.hits=math.min(n+1,math.ceil(v.most/v.add)*v.hits)
+        x.last=x.now
+    end,sum=function(x,s)
+        local v=x.v
+        if x.last and s.now-x.last>=v.hold then x.hits,x.last=0,nil end
+        local power=math.min((x.hits or 0)//v.hits*v.add,v.most)
+        local top=power>=v.most
+        if top and not x.top and s.now>=(x.again or 0) then
+            x.p.look(x.id)
+            x.again=s.now+10
+        end
+        x.top=top
+        return {power=power}
+    end},
 }
 return List

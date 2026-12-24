@@ -583,6 +583,27 @@ for _,id in ipairs(Skills.OF.tachyon) do
     assert(actives.owed(id)==0 and (actives.left(id))==2,id)
 end
 
+-- Flow: every fifth hit in a row adds 3 %, 15 % at most. 10 s without a hit or one hit taken end it. The count stops at
+-- the most
+local function flow(steps,list,want)
+    local got={}
+    start('tachyon',{flow=steps}); pass(1,'9101302 9101304'); lit={}
+    for _,c in ipairs(list) do
+        if type(c)=='string' then e.event('hurt') elseif c<0 then now=now-c else for _=1,c do e.event('hit') end end
+        now=now+0.0001; e.tick(); got[#got+1]=e.line():match('power ([%d.]+)')
+    end
+    asks={}
+    assert(table.concat(got,' ')==want,table.concat(got,' '))
+end
+flow({0,0,0},{4,1,20,-9,5,-9.75,-0.25,5,'hurt',200,'hurt'},'0 3 15 15 15 15 0 3 0 15 0')
+assert(lit[1]=='flow' and #lit==2,'at its most, again 10 s later')
+flow({10,10,10},{3,1,36,200,'hurt','hurt',-10},'0 3.3 30 30 16.4 6.5 0')
+-- the tenth step of node 1 alone makes it four hits. Fast current: 30 % more at most, 5 s
+flow({9,0,0},{4,1},'0 3.3'); flow({10,0,0,variant=true},{23,1,-4.9,-0.2},'16.4 19.5 19.5 0')
+-- the rows: melee and shots alike
+start('tachyon',{flow={0,0,0}}); pass(1,'9101302 9101304'); for _=1,5 do e.event('hit') end
+pass(0.25,'9101311 9101312'); assert(holds('Power',0.03) and holds('PowerGun',0.03)); lit={}
+
 -- sbo class events on: the holders of every trigger with no passive that needs them. Not with a friend linked
 start('exoguard'); pass(1); e.events(true); pass(1,'9101300 9101302 9101304'); g.linked=true; pass(1,'9101316')
 g.linked=nil; pass(1,'9101300 9101302 9101304'); e.events(false); pass(1,'9101316')

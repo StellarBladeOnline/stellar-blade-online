@@ -22,7 +22,7 @@ for _,p in ipairs(list) do
     assert(files[path],path..': no file'); assert(not listed[path],path..': listed twice'); listed[path]=true
 end
 for path in pairs(files) do assert(listed[path],path..': shown nowhere') end
-assert(#list==8+64+1+8+6+11+39,#list)
+assert(#list==8+64+1+8+6+11+40,#list)
 for id,e in pairs(Nodes) do
     for i,node in ipairs(e.nodes) do assert(listed['kinds/'..Page.kind(id,node)],id..' '..i) end
 end

@@ -73,6 +73,7 @@ local OWN={
         strike={'damage','stopped_strikes','percent',100},last={'charges','stops_two'}},
     rhythm={burst={'cost','just_burst'},heal={'healing','heal','percent'}},
     quick_hands={sooner={'cooldown','just_sooner','seconds'},beta={'beta','beta'}},
+    flow={most={'damage','at_most','percent'},hits={'damage','each_hits_of'},half={'damage','loses_half'}},
     stasis={beta={'beta','beta'},normal={'time','tiers','seconds'},last={'targets','second'}},
     slow_field={heal={'healing','heal','percent'},time={'time','tiers','seconds'},later='less'},
 }
@@ -89,6 +90,7 @@ local WORDS={
     surge={[6]='overdrive'},blink_strike={[4]='behind'},afterimage={[3]='longer_stun'},
     rhythm={[3]='in_tune'},
     quick_hands={[3]='blur'},
+    flow={[1]='fewer',[3]='unbroken'},
 }
 -- What a sentence takes after the skill's name, where that is not the number after the node and the one before it.
 -- v(name) is another number of the skill after the node. The delays and the slow stand in the rows (rows/list.lua).

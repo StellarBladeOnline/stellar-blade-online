@@ -298,6 +298,8 @@ for _,c in ipairs({
     {'quick_hands','0.0.0',1,
         'Quick hands makes your active skills ready 1.5 s sooner, not 1 s. Now 1 s, next step 1.05 s.'},
     {'quick_hands','10.0.0',2,'Quick hands also gives 20 Beta. Now 0, next step 2.'},
+    {'flow','0.0.0',1,'Each step makes Flow 1% stronger. The last one: it grows with every 4 hits.'},
+    {'flow','10.0.0',2,'Flow adds up to 21% damage, not 15%. Now 15%, next step 15.6%.'},
     {'stasis','10.0.0.0.0.0',2,'Stasis also gives 100 Beta. Now 0, next step 10.'},
     {'stasis','10.10.2.0.0.0',3,
         'Stasis lasts up to 1 s longer against enemies of tier 3 and up. Now +0.2 s, next step +0.3 s.'},
