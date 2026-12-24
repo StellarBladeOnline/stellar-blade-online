@@ -77,7 +77,7 @@ return {
             fill={15,'Slam1.CalculationValue','Slam2.CalculationValue','Slam3.CalculationValue'},
             fourth={15,'Slam4.CalculationValue'},balance={0,'SlamBalance.CalculationValue',factor=-1}},
         nodes={{to={cooldown=8}},{to={rate=7.5}},{to={fill=20,fourth=0}},{to={reach=7}},{to={cost=450}},
-            {to={balance=3}}}},
+            {to={rate=8.5},last={balance=3}}}},
     barrier={cost=500,cooldown=15,more='time',active='time',renew=true,
         numbers={time={10,'Barrier.LifeTime','Cover.LifeTime','BarrierSlow.LifeTime'},
             less={0,'Cover.CalculationValue'},shield={0,'BarrierShield.CalculationValue'}},

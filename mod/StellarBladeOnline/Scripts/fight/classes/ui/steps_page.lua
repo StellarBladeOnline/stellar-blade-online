@@ -86,6 +86,7 @@ local ARGS={
     tiers=function(to,from) return to-from,3 end, -- The tier from which a node of three values by tier band gives more.
     later_heal=function(to) return to,5 end,
     refill=function() return 8 end,
+    balance=function() return Nodes.guard_slam.nodes[6].last.balance end,
     again=function() return 2 end,
     slows=function() return 30 end,
     breaks=function(to,_,v) return to,v('boss') end,
@@ -157,7 +158,6 @@ function Page.gives(t,id,bought,i)
         local steps={table.unpack(bought)}
         steps[i],steps.variant=step,bought.variant
         local v=Steps.values(id,steps)[name]
-        if name=='balance' then v=math.floor(v) end -- The game cuts the fraction of a balance change (0x141c78870).
         steps[i]=0
         local text=type(v)=='table' and '+'..num(v[3]-Steps.values(id,steps)[name][3])
             or num(v*(s[3]=='percent' and s[4] or 1))

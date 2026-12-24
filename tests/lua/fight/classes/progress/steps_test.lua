@@ -65,7 +65,7 @@ local WANT={
     challenge={'300 12 nil 1 time=6 reach=12 less=10 fill=0 mark=0',
         '300 10 nil 1 time=8 reach=16 less=20 fill=5 mark=20'},
     guard_slam={'600 10 nil 1 rate=6 reach=5 fill=15 fourth=15 balance=0',
-        '450 8 nil 1 rate=7.5 reach=7 fill=20 fourth=0 balance=3'},
+        '450 8 nil 1 rate=8.5 reach=7 fill=20 fourth=0 balance=3'},
     counter_plate={'nil nil nil 1 shield=10 dodge=0 half=0','nil nil nil 1 shield=14 dodge=100 half=50'},
     stand_together={'nil nil nil 1 less=8 below=100','nil nil nil 1 less=16 below=100'},
     last_plate={'nil 45 nil 1 stun=0.1 elite=0.1 boss=0 refill=0 again=90',
