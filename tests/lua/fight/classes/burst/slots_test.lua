@@ -26,11 +26,11 @@ end
 local commands,skills={},{}
 -- The skills with a row and a first step of their own.
 local FIRST={SBOClass_VitalStrike='SBOClass_VitalCast',SBOClass_Challenge='SBOClass_DareCast',
-    SBOClass_GuardSlam='SBOClass_SlamCast'}
+    SBOClass_GuardSlam='SBOClass_SlamCast',SBOClass_DropStrike='SBOClass_DropRise'}
 for _,b in ipairs(Skills.BUTTONS) do
     commands[b.command]=row(b.command,{SkillAlias=name(b.skill),SkillPriorityAlias=name(b.priority)})
 end
-for _,n in ipairs({'Burst1','Burst2','Burst3','Burst4','VitalStrike','Challenge','GuardSlam'}) do
+for _,n in ipairs({'Burst1','Burst2','Burst3','Burst4','VitalStrike','Challenge','GuardSlam','DropStrike'}) do
     n='SBOClass_'..n
     skills[n]=row(n,{CoolTime=1.0,UseEnergyAmount=600.0,bIgnoreBlockSkill=false,
         FirstSkillActiveAlias=name(FIRST[n] or 'SBOClass_BurstCast')})
@@ -136,7 +136,8 @@ assert(skills.SBOClass_Burst1.CoolTime==15 and skills.SBOClass_Burst2.CoolTime==
 s.tick({})
 assert(pass(Skills.OF.descender):find([[SBOClass_Burst1 FirstSkillActiveAlias=SBOClass_ShockwaveCast
 P_Eve_Sword_Burst_SpinAttack1_1 SkillAlias=SBOClass_Burst1]],1,true),table.concat(writes,'\n'))
-assert(cast('Burst1')=='SBOClass_ShockwaveCast' and cast('Burst2')=='SBOClass_RicochetCast')
+assert(cast('Burst1')=='SBOClass_ShockwaveCast' and cast('Burst2')=='SBOClass_RicochetCast'
+    and names(3)=='SBOClass_DropStrike None' and cast('DropStrike')=='SBOClass_DropRise')
 own={shockwave={cast='SBOClass_NextCast'}}
 assert(pass(Skills.OF.descender)=='SBOClass_Burst1 FirstSkillActiveAlias=SBOClass_NextCast',table.concat(writes,'\n'))
 own={}; pass(Skills.OF.descender); assert(cast('Burst1')=='SBOClass_ShockwaveCast')

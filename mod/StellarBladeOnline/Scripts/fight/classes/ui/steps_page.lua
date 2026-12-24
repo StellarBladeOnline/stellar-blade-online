@@ -55,6 +55,7 @@ local OWN={
     beta_battery={heal={'healing','heal','percent'}},
     shockwave={again={'damage','again','percent',100},last={'damage','third'}},
     ricochet={heal={'healing','melee','percent'},last={'targets','twice'}},
+    drop_strike={extra={'damage','elites','percent',100},last={'cost','refund'}},
     scanner={last={'targets','second'}},
     surge={heal={'healing','melee','percent'}},
     stasis={beta={'beta','beta'},normal={'time','tiers','seconds'},last={'targets','second'}},
@@ -66,6 +67,7 @@ local WORDS={
     second_wind={[3]='sooner'},good_timing={[2]='more'},
     shield_boost={[4]='refill',[6]='drip'},guard_slam={[6]='balance'},counter_plate={[2]='dodge'},
     stand_together={[2]='sturdier',[3]='phalanx'},shockwave={[4]='aftershock',[6]='cataclysm'},
+    drop_strike={[4]='breaker',[6]='meteor'},
 }
 -- What a sentence takes after the skill's name, where that is not the number after the node and the one before it.
 -- v(name) is another number of the skill after the node. The delays and the slow stand in the rows (rows/list.lua).

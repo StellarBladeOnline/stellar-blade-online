@@ -235,6 +235,10 @@ for _,c in ipairs({
     {'challenge','10.10.10.0.0.0',4,'Challenge fills 5% of the shield for each enemy. Now 0%, next step 0.5%.'},
     {'challenge','10.10.10.10.10.0',6,
         'Challenge: each enemy takes 20% more damage from everyone. Now 0%, next step 2%.'},
+    {'drop_strike','10.10.10.0.0.0',4,"Drop strike breaks 45% of a shield, 22.5% of a boss's. "
+        .."Now 30%, next step 31.5%."},
+    {'drop_strike','10.10.10.10.10.0',6,'Drop strike hits elites and bosses for another 500%. The last one: a kill '
+        ..'refunds Burst and cooldown. Now 0%, next step 50%. 3000 XP.'},
     {'guard_slam','10.10.0.0.0.0',3,
         'Guard slam fills 20% of the shield for each enemy, 60% at most. Now 15%, next step 15.5%.'},
     {'guard_slam','10.10.10.10.10.0',6,

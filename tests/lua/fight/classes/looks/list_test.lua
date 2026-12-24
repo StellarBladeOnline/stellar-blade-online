@@ -79,8 +79,8 @@ local WANT={
     ricochet='move Proto_Sword_Parryattack_01 1.4; glow 0.15 0.35; '
         ..'0.25 NS_A_LightningForce FX_WeaponFX_Begin 1.5 Color=2,0.25,0.2',
     drop_strike='move P_Eve_Sword_SlotNormal_PushBackAttack2 1.4; glow 0.2 0.35; '
-        ..'0.7 NS_A_PCBurstFinishImpact_Heavy RootSocket 1.5; '
-        ..'0.7 NS_A_LightningForce_radial RootSocket 1.2 Color=2,0.25,0.2 UseCustomColor=true',
+        ..'0.77 NS_A_PCBurstFinishImpact_Heavy RootSocket 1.5; '
+        ..'0.77 NS_A_LightningForce_radial RootSocket 1.2 Color=2,0.25,0.2 UseCustomColor=true',
     frenzy='move P_Eve_Sword_StanceBurst_S 0.8; after P_Eve_Sword_StanceBurst_E 1 at 0.75; glow 0.2 0.35; '
         ..'0.25 NS_A_LightningForce FX_CenterofMass 1.5 Color=2,0.25,0.2; '
         ..'0.75 NS_A_ClothChange FX_CenterofMass 1.5 Color=2,0.25,0.2',
@@ -188,7 +188,9 @@ for id,l in pairs(List.LOOKS) do
             assert(not mine[key],key..' is written for two skills')
             mine[key]=id
         end
-        if r.show=='move' then
+        -- The move is the show of the first step. A later step can only leave its own out.
+        if r.show=='move' and r.fields.ShowPath[2]~=nil then assert(r.fields.ShowPath[2]=='None',row)
+        elseif r.show=='move' then
             assert(row==(first[Skills.ROW[id]] or Skills.CAST[id]),row..' is not how '..id..' starts')
         end
     end
@@ -199,4 +201,10 @@ assert(mine['SBOClass_PulseCast.ShowPath']=='heal_pulse' and mine['SBOClass_Heal
 for _,row in ipairs({'SBOClass_Shockwave','SBOClass_Cataclysm'}) do
     assert(List.LOOKS.shockwave.rows[row].fields.StartDelayTime[2]==List.LOOKS.shockwave.lights[1].at,row)
 end
+-- Drop Strike: no later step cuts the clip, and its lights come with the blow
+local drop=List.LOOKS.drop_strike
+for _,row in ipairs({'SBOClass_DropDive','SBOClass_DropBlow'}) do
+    assert(drop.rows[row].fields.ShowPath[2]=='None',row)
+end
+assert(math.abs(held('SBOClass_DropRise','Duration')+held('SBOClass_DropDive','Duration')-drop.lights[1].at)<1e-6)
 print('looks list_test ok')

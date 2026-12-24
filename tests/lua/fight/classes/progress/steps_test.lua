@@ -48,7 +48,7 @@ for _,c in ipairs(Classes.LIST) do
         IDS[#IDS+1]=id
     end
 end
-assert(next(left)==nil and #IDS==29)
+assert(next(left)==nil and #IDS==30)
 
 -- No step, then every sold step: cost, cooldown, reach, charges, then the skill's numbers.
 local WANT={
@@ -75,6 +75,8 @@ local WANT={
     beta_battery={'500 20 nil 1 beta=300 heal=0 shield=0','500 17 nil 2 beta=472 heal=10 shield=40'},
     shockwave={'500 8 6 1 hit=4.5 reach=6 again=0','500 6 9 2 hit=7.08 reach=9 again=6'},
     ricochet={'500 18 nil 1 time=10 hit=0.35 size=6 heal=0','500 15 nil 1 time=14 hit=0.545 size=9 heal=0.5'},
+    drop_strike={'600 10 nil 1 rate=8 breaks=30 boss=15 stun=0.1 elite=0.1 extra=0',
+        '450 8 nil 1 rate=10 breaks=45 boss=22.5 stun=1.5 elite=0.75 extra=5'},
     scanner={'400 15 15 1 time=10 mark=26','300 12 15 1 time=15.26 mark=44'},
     long_shot={'600 10 40 1 hit=7 after=1 reach=40','600 8 60 2 hit=9.81 after=0.4 reach=60'},
     counter_window={'300 15 nil 1 time=8 longer=0.1','300 13 nil 1 time=12.98 longer=0.14'},
@@ -171,6 +173,8 @@ t=tool('challenge','10.10.10.10.10.10')
 assert(t.id=='challenge' and t.row==nil and t.active==8 and t.near==nil and t.charges==1)
 t=tool('guard_slam')
 assert(t.id=='guard_slam' and t.row==nil and t.active==0 and t.near==nil and t.charges==1)
+t=tool('drop_strike')
+assert(t.id=='drop_strike' and t.row==9101466 and t.active==0 and t.near==nil and t.charges==1)
 t=tool('revive')
 assert(t.id=='revive' and t.row==9101328 and t.active==0 and t.charges==1)
 for _,c in ipairs({{'heal_pulse','10.10.0.0.0.0',''},{'heal_pulse','10.10.1.0.0.0','9101201'},
@@ -184,7 +188,8 @@ for _,c in ipairs({{'heal_pulse','10.10.0.0.0.0',''},{'heal_pulse','10.10.1.0.0.
         {'shield_breaker','10.10.10.10.10.10','9101229 9101228'},
         {'barrier','10.10.10.10.10.10','9101143 9101215 9101216'},
         {'mending_field','10.10.10.10.10.10','9101208'},{'ricochet','10.10.10.10.10.9',''},
-        {'ricochet','10.10.10.10.10.10','9101444'}}) do
+        {'ricochet','10.10.10.10.10.10','9101444'},{'drop_strike','10.10.0.10.10.0',''},
+        {'drop_strike','0.0.1.0.0.0','9101451'},{'drop_strike','0.0.1.0.0.1','9101451 9101453'}}) do
     local _,got=tool(c[1],c[2])
     assert(got==c[3],c[1]..' '..c[2]..': '..got)
 end
@@ -248,7 +253,7 @@ for _,id in ipairs(IDS) do
     for _,n in ipairs(Nodes[id].nodes) do if not n.to and n.sold~=0 then fillers=fillers+1 end end
     assert(fillers<=2 and (fillers==0)==(Nodes[id].more==nil),id)
 end
-assert(steps==1432 and sum==2762200,steps..' steps, '..sum..' XP')
+assert(steps==1492 and sum==2881200,steps..' steps, '..sum..' XP')
 -- The less damage of one class's skills together, at their highest. passives/list.lua's CUTS has each of them. Purge and
 -- Revive cut 70 % together, Brace, Challenge and Counter Plate 115 %, 130 % with Iron stance: passives/engine.lua takes
 -- back what is over 60 (its test).
@@ -350,6 +355,8 @@ for _,c in ipairs({
     {'shockwave','10.10.10.10.0.0','hit',9},{'shockwave','10.10.10.10.0.0','again',9},
     {'shockwave','10.10.10.0.0.0','reach',5.4},{'shockwave','0.0.0.0.0.0','near',3.6},
     {'ricochet','10.10.10.0.0.0','hit',0.8},{'ricochet','10.10.0.0.0.0','time',7},
+    {'drop_strike','10.10.0.0.0.0','rate',14},{'drop_strike','10.0.0.0.0.10','extra',7},
+    {'drop_strike','10.0.0.0.0.0','cooldown',12},{'drop_strike','0.0.0.10.0.0','breaks',45},
     {'scanner','10.10.10.0.0.0','mark',45},{'scanner','10.10.10.0.0.9','mark',45},{'scanner','10.0.0.0.0.0','mark',36},
     {'scanner','0.0.0.0.0.0','time',5},
     {'long_shot','0.0.0.0.0.0','after',0},{'long_shot','10.10.0.0.0.0','hit',5.85},
@@ -388,7 +395,7 @@ Variants.beta_battery,Variants.second_wind=trickle,last
 for id,want in pairs({heal_pulse='60 8',vital_strike='40',purge='3 50',revive='300 40',
         triage='50 30',good_timing='40',field_medic='60 1',brace='50 60 50',challenge='50 4',guard_slam='40',
         counter_plate='100',stand_together='50 50',last_plate='100 50',surrounded='50 50',
-        sentry='100 100 100',
+        sentry='100 100 100',drop_strike='40 4',
         beta_battery='50 50 50',shield_breaker='50 33',stasis='200 30',scanner='10 45 50',long_shot='35',
         barrier='60 200',slow_field='25 40'}) do
     assert(table.concat(Steps.says(id),' ')==want,id..': '..table.concat(Steps.says(id),' '))

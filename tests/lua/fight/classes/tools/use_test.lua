@@ -258,7 +258,8 @@ wait(11); button('brace','400 13 1/2 held'); wait(1); button('brace','400 13 1/2
 g.steps.brace[6]=9; u.ready(); burst('brace','9101023 9101213 9101214')
 g.steps.brace[6]=10; u.ready(); burst('brace','9101023 9101213 9101214 9101389')
 -- Guard Slam and Challenge: the game starts all of them, so no row is asked. Challenge is held while its rows run
-g.steps=nil; u.ready(); burst('guard_slam',''); button('guard_slam','600 10 0/1 held')
+g.steps=nil; u.ready(); burst('drop_strike','9101466')
+u.ready(); burst('guard_slam',''); button('guard_slam','600 10 0/1 held')
 g.steps=nil; u.ready(); burst('challenge',''); button('challenge','300 12 0/1 held'); assert(u.cooling()==12)
 -- one that renews itself starts again while it runs, once its cooldown is over
 g.id='overseer'; g.steps={sentry={10,10}}; u.ready(); burst('sentry','9101011'); wait(10)

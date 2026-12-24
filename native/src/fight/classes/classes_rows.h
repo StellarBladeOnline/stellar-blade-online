@@ -166,6 +166,19 @@
 // 0.4 s of the first jump, in which both are Unique. A jump is damage of an effect, so it starts no jump itself.
 // RicochetAgainHeal is what the second jump heals. Lua writes the time and the heal into both pairs.
 //
+// Drop Strike's rows. DropStrike is a Burst skill of its own. The game looks for the enemy: the one EVE is locked on to
+// (DropLock), else the nearest one (DropNear), within 10 m. With none it refuses the press and takes no Burst
+// (bCheckTargetExists +0x088, 0x141ba3600). Its steps:
+// - DropRise lifts her about 2.5 m with the first move of her Burst finisher. DropDive brings her down on the enemy
+//   with the move of her own plunge from the air.
+// - DropBlow is the blow of that plunge on every enemy within 3 m (DropArea). It ends in BurstFinish: EVE may act 0.3 s
+//   after it. The plunge's own steps after the blow would hold her for 0.9 s and play a landing of their own.
+// - DropHit is the plunge's hit without EVE's gains. DropBreak and DropBreakBoss take a share of the enemy's shield
+//   first, then the damage falls on what is left: the game starts the list in its order (0x141c00f80).
+// - DropStunning and DropMeteor are on EVE for 1.2 s from the press, once their nodes have a step. The blow comes 0.8 s
+//   after it. While they run her hit starts the stuns with BossSway, or MeteorHit on an elite and a boss.
+// - DropGlow does nothing. It carries the glow of the look.
+//
 // The looks. fight/classes/looks/shows.lua writes the show of a move into ShowPath (+0x160) of a cast and the show of a
 // glow into ActiveShowPath (+0x250) of an effect (fight/classes/looks/list.lua). Here such a field has the show of the
 // game that stands there until ours is made. rows/list.lua does not check it.
@@ -920,6 +933,59 @@ constexpr Patch kClassesPatches[] = {
     {0x174, Kind::f32, 0.0f, nullptr}, // CalculationValue
     // SBOClass_RicochetCast
     {0x160, Kind::name, 0, "CH_P_EVE_01/Skill/P_Eve_Sword_Beta_ChargeSlash1_Charge"}, // ShowPath
+    // Drop Strike's rows.
+    // SBOClass_DropNear
+    {0x024, Kind::f32, 1000.0f, nullptr}, // FarDistance
+    // SBOClass_DropLock
+    {0x024, Kind::f32, 1000.0f, nullptr}, // FarDistance
+    // SBOClass_DropArea
+    {0x024, Kind::f32, 300.0f, nullptr}, // FarDistance
+    // SBOClass_DropBreak
+    {0x174, Kind::f32, -30.0f, nullptr}, // CalculationValue
+    // SBOClass_DropBreakBoss
+    {0x174, Kind::f32, -15.0f, nullptr}, // CalculationValue
+    // SBOClass_DropStun
+    {0x19c, Kind::f32, 0.1f, nullptr}, // LifeTime
+    // SBOClass_DropStunElite
+    {0x19c, Kind::f32, 0.1f, nullptr}, // LifeTime
+    // SBOClass_DropStunning
+    {0x19c, Kind::f32, 1.2f, nullptr}, // LifeTime
+    {0x414, Kind::u8, 1, nullptr},     // ConditionChainType
+    {0x428, Kind::names, 0,
+     "SBOClass_DropStun|SBOClass_DropStunElite|SBOClass_BossSway"}, // ConditionChainTargetEffectAliasArray
+    // SBOClass_MeteorHit
+    {0x0e0, Kind::names, 0, "Elite|Boss"}, // ConditionActive_CheckCharacterRankArray
+    {0x174, Kind::f32, 0.0f, nullptr},     // CalculationValue
+    // SBOClass_DropMeteor
+    {0x428, Kind::names, 0, "SBOClass_MeteorHit"}, // ConditionChainTargetEffectAliasArray
+    // SBOClass_DropGlow
+    {0x19c, Kind::f32, 0.6f, nullptr}, // LifeTime
+    // SBOClass_DropRise
+    {0x018, Kind::f32, 0.57f, nullptr},                                                // Duration
+    {0x034, Kind::name, 0, "SBOClass_DropDive"},                                       // NextStepAlias
+    {0x138, Kind::names, 0, "P_Eve_Sword_Burst_FinishAttack1_1_Move1"},                // SelfMoveAliasArray
+    {0x160, Kind::name, 0, "CH_P_EVE_01/Skill/P_Eve_Sword_Air_GuardBreakAttack1_S"},   // ShowPath
+    // SBOClass_DropDive
+    {0x018, Kind::f32, 0.2f, nullptr},           // Duration
+    {0x034, Kind::name, 0, "SBOClass_DropBlow"}, // NextStepAlias
+    // SBOClass_DropBlow
+    {0x034, Kind::name, 0, "SBOClass_BurstFinish"},                                  // NextStepAlias
+    {0x0cc, Kind::name, 0, "SBOClass_DropHit"},                                      // SkillResultAlias
+    {0x160, Kind::name, 0, "CH_P_EVE_01/Skill/P_Eve_Sword_Air_GuardBreakAttack1_E"}, // ShowPath
+    {0x1b4, Kind::name, 0, "SBOClass_DropArea"},                                     // OverrideTargetFilterAlias
+    // SBOClass_DropHit
+    {0x018, Kind::string, 0, ""}, // ResultSelfCommonEffect
+    {0x028, Kind::string, 0,
+     "[{\"Alias\":\"SBOClass_DropBreak\"}, {\"Alias\":\"SBOClass_DropBreakBoss\"}, "
+     "{\"Alias\":\"SkillDamage_Eve\"}]"}, // ResultTargetCommonEffect
+    {0x258, Kind::string, 0, ""},         // ResultSelfCriticalEffect
+    // SBOClass_DropStrike
+    {0x088, Kind::u8, 1, nullptr},                // bCheckTargetExists
+    {0x0b4, Kind::name, 0, "SBOClass_DropNear"},  // TargetFilterAlias
+    {0x0bc, Kind::name, 0, "SBOClass_DropLock"},  // LockOnOverrideTargetFilterAlias
+    {0x100, Kind::name, 0, "SBOClass_DropRise"},  // FirstSkillActiveAlias
+    {0x140, Kind::f32, 8.0f, nullptr},            // AttackDamageRate
+    {0x144, Kind::f32, 8.0f, nullptr},            // ShieldAttackDamageRate
 };
 constexpr Row kClassesRecipe[] = {
     {Table::filter, "SBOClass_Area600", "Item_P_GrenadeArea_Target", 9101901u, 0, 1},
@@ -1105,6 +1171,22 @@ constexpr Row kClassesRecipe[] = {
     {Table::effect, "SBOClass_RicochetAgain", "SBOClass_RicochetArea", 9101445u, 408, 2},
     {Table::effect, "SBOClass_RicochetAgainHeal", "SBOClass_SurgeHeal", 9101446u, 410, 1},
     {Table::step, "SBOClass_RicochetCast", "SBOClass_BurstCast", 9102151u, 411, 1},
+    {Table::filter, "SBOClass_DropNear", "SBOClass_One1500", 9101931u, 412, 1},
+    {Table::filter, "SBOClass_DropLock", "SBOClass_Lock1500", 9101932u, 413, 1},
+    {Table::filter, "SBOClass_DropArea", "P_Eve_Sword_Burst_FinishAttack1_1_HitArea", 9101933u, 414, 1},
+    {Table::effect, "SBOClass_DropBreak", "SBOClass_BreakerHit", 9101447u, 415, 1},
+    {Table::effect, "SBOClass_DropBreakBoss", "SBOClass_BreakerBoss", 9101448u, 416, 1},
+    {Table::effect, "SBOClass_DropStun", "SBOClass_BreakerStun", 9101449u, 417, 1},
+    {Table::effect, "SBOClass_DropStunElite", "SBOClass_BreakerStunElite", 9101450u, 418, 1},
+    {Table::effect, "SBOClass_DropStunning", "SBOClass_Picked", 9101451u, 419, 3},
+    {Table::effect, "SBOClass_MeteorHit", "SBOClass_ShockwaveHit", 9101452u, 422, 2},
+    {Table::effect, "SBOClass_DropMeteor", "SBOClass_DropStunning", 9101453u, 424, 1},
+    {Table::effect, "SBOClass_DropGlow", "SBOClass_Picked", 9101466u, 425, 1},
+    {Table::step, "SBOClass_DropRise", "P_Eve_Sword_Burst_FinishAttack1_1_Cast1", 9102153u, 426, 4},
+    {Table::step, "SBOClass_DropDive", "P_Eve_Sword_Air_GuardBreakAttack1_1_Cast2", 9102154u, 430, 2},
+    {Table::step, "SBOClass_DropBlow", "P_Eve_Sword_Air_GuardBreakAttack1_1_Hit1", 9102155u, 432, 4},
+    {Table::result, "SBOClass_DropHit", "P_Eve_Sword_Air_GuardBreakAttack1_1_Hit1", 9102250u, 436, 3},
+    {Table::skill, "SBOClass_DropStrike", "SBOClass_VitalStrike", 9102050u, 439, 6},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

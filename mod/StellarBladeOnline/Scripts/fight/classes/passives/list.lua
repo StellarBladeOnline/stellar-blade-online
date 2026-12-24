@@ -62,6 +62,14 @@ local List={
 -- What each potion heals in all, in percent of max HP, and the row that puts one back.
 local DOSE={potion={40,9101332},sip={40,9101333},tumbler={60,9101334}}
 List.PASSIVES={
+    -- Drop Strike's mastery: a kill within 1.5 s of the press gives back what it cost, once for each use. Two uses are
+    -- 3 s apart at least.
+    drop_strike={on={'kill'},soon=function(v) return v.meteor and 'drop_strike' or nil end,run=function(x)
+        if x.v.meteor and x.p.ago('drop_strike')<=1.5 and x.p.once('meteor',2) then
+            x.p.burst(x.v.cost,true)
+            x.p.sooner(x.v.cooldown,'drop_strike')
+        end
+    end},
     -- Its row stops EVE's HP at 5 %, then ends and heals. The heal's start is the trigger wind.
     second_wind={hold={9101002},rest=true,yields=true,fires='wind',on={'wind'},run=function(x) x.p.look(x.id) end},
     -- HP that were too low in one pass and higher in the next are a heal that reached her. The cut for 3 s starts anew

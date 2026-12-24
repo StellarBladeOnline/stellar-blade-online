@@ -39,13 +39,14 @@ enum Field : uint16_t {
   // TargetFilterTable's:
   target = 0x14, many = 0x15, far = 0x24, without = 0x78, easy_without = 0x98,
   // SkillTable's:
-  tags = 0x58, first_step = 0x100, cool_time = 0x124, cost = 0x130, hurt = 0x140, shield_hurt = 0x144,
+  tags = 0x58, check_target = 0x88, target_filter = 0xb4, lock_filter = 0xbc,
+  first_step = 0x100, cool_time = 0x124, cost = 0x130, hurt = 0x140, shield_hurt = 0x144,
   acquire = 0x17c, upgrade1 = 0x18c, upgrade1_type = 0x194, upgrade1_value = 0x198,
   // SkillActiveStepTable's:
   step_type = 0x14, duration = 0x18, next_step = 0x34, step_result = 0xcc, start_self = 0x110,
   self_move = 0x138, step_show = 0x160, step_filter = 0x1b4,
   // SkillResultTable's:
-  self_effects = 0x18, target_effects = 0x28, hit_effects = 0x38, weak_self = 0x298,
+  self_effects = 0x18, target_effects = 0x28, hit_effects = 0x38, critical_self = 0x258, weak_self = 0x298,
   // ProjectileTable's:
   on_hit = 0xcc,
   // CharacterTable's:
@@ -146,6 +147,7 @@ const std::map<std::string, Fields> kShipped = {
       {first_step, "P_Eve_Sword_Burst_MeleeCombatBuff1_1_Cast1"}, {cool_time, 1}, {cost, 600}, {hurt, 3},
       {shield_hurt, 3}, {acquire, "MeleeAttackBuff1"}}},
     {"P_Eve_Sword_Burst_FinishAttack1_1", {{tags, "BurstSkill"},
+      {target_filter, "P_Eve_Sword_0500_360_500_Target"},
       {first_step, "P_Eve_Sword_Burst_FinishAttack1_1_Cast1"}, {cool_time, 1}, {cost, 600}, {hurt, 8},
       {shield_hurt, 8}, {acquire, "BurstFinishAttack1"}, {upgrade1, "BurstFinishAttack1Upgrade3_1"},
       {upgrade1_type, 4}, {upgrade1_value, "20"}}},
@@ -173,11 +175,35 @@ const std::map<std::string, Fields> kShipped = {
       {step_filter, "P_Eve_Sword_Burst_FinishAttack1_1_HitArea"},
       {start_self, "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockAction_Step\"}, "
        "{\"Alias\":\"Check_LinkIgnore_Step\"}]"}}},
+    {"P_Eve_Sword_Air_GuardBreakAttack1_1_Cast2", {{duration, 0.1f},
+      {step_show, "CH_P_EVE_01/Skill/P_Eve_Sword_Air_GuardBreakAttack1_L"},
+      {self_move, "P_Eve_Sword_Air_GuardBreakAttack1_Move2"},
+      {next_step, "P_Eve_Sword_Air_GuardBreakAttack1_1_Cast3"},
+      {start_self, "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockAction_Step\"}]"}}},
+    {"P_Eve_Sword_Air_GuardBreakAttack1_1_Hit1", {{step_type, 1}, {duration, 0.06f},
+      {next_step, "P_Eve_Sword_Air_GuardBreakAttack1_1_Cast4"},
+      {step_result, "P_Eve_Sword_Air_GuardBreakAttack1_1_Hit1"},
+      {step_filter, "P_Eve_Sword_Air_GuardBreakAttack1_2_HitArea"},
+      {start_self, "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockAction_Step\"}]"}}},
+    // TargetFilterTable: the area of EVE's Burst finisher.
+    {"P_Eve_Sword_Burst_FinishAttack1_1_HitArea", {{target, 1}, {many, 1}, {far, 250}}},
     // SkillResultTable (a step has the same name).
     {"P_Eve_Sword_Burst_MeleeCombatBuff1_1_Hit1", {
       {target_effects, "[{\"Alias\":\"DisableDeadSkill_Lurker\"}, {\"Alias\":\"SkillDamage_Eve\"}]"},
       {hit_effects, "[{\"Alias\":\"HitStun\", \"Time\":1}]"}}},
     {"P_Eve_Tachy_Normal_Guard1_1_Guard1", {}}, // No effect, no show, no move.
+    // The hit of EVE's plunge, whose step stands above with the same name.
+    {"SkillResultTable P_Eve_Sword_Air_GuardBreakAttack1_1_Hit1", {
+      {self_effects, "[{\"Alias\":\"BetaGauge\", \"CalculationValue\":15}, "
+                     "{\"Alias\":\"Gear_AdditiveFixedDamage_1_Damage\"}, "
+                     "{\"Alias\":\"Gear_AdditiveFixedDamage_2_Damage\"}, "
+                     "{\"Alias\":\"Gear_AdditiveFixedDamage_3_Damage\"}, "
+                     "{\"Alias\":\"Gear_AdditiveFixedDamage_1_MK2_Damage\"}, "
+                     "{\"Alias\":\"Gear_AdditiveFixedDamage_2_MK2_Damage\"}, "
+                     "{\"Alias\":\"Gear_AdditiveFixedDamage_3_MK2_Damage\"}]"},
+      {target_effects, "[{\"Alias\":\"SkillDamage_Eve\"}]"},
+      {hit_effects, "[{\"Alias\":\"HitStun\", \"Time\":0.5}]"},
+      {critical_self, "[{\"Alias\":\"BetaGauge\", \"CalculationValue\":4}]"}}},
     // The missile of EVE's drone gun and its hit (ProjectileTable, SkillResultTable).
     {"P_Eve_Gun_ShootMissile1_Projectile1", {{on_hit, "P_Eve_Gun_ShootMissile1_Projectile1_Hit1"}}},
     {"P_Eve_Gun_ShootMissile1_Projectile1_Hit1", {
@@ -197,14 +223,18 @@ const std::set<std::pair<std::string, uint16_t>> kLive = {
     {"SBOClass_FieldTarget", far},  {"SBOClass_SlowArea", far},         {"SBOClass_FieldHeal", value},
     {"SBOClass_BreakerStun", life}, {"SBOClass_BreakerStunElite", life}, {"SBOClass_SentryTwo", life},
     {"SBOClass_SentryTwo", loop},   {"SBOClass_Revive", loop},         {"SBOClass_ReviveNow", value},
-    {"SBOClass_PlateStun", life},   {"SBOClass_PlateStunElite", life}};
+    {"SBOClass_PlateStun", life},   {"SBOClass_PlateStunElite", life}, {"SBOClass_DropStun", life},
+    {"SBOClass_DropStunElite", life}};
 
 std::map<std::string, Fields> build() {
   std::map<std::string, Fields> rows;
   for (size_t i = 0; i < kClassesRows; ++i) {
     const Row &r = kClassesRecipe[i];
     // An earlier row of the batch, or a shipped row read above: at() throws on any other.
-    Fields fields = rows.count(r.donor) ? rows.at(r.donor) : kShipped.at(r.donor);
+    const std::string twin = std::string("SkillResultTable ") + r.donor; // A step has the same name.
+    Fields fields = rows.count(r.donor)                                  ? rows.at(r.donor)
+                    : r.table == Table::result && kShipped.count(twin) ? kShipped.at(twin)
+                                                                         : kShipped.at(r.donor);
     for (size_t p = r.first; p < size_t(r.first) + r.count; ++p) {
       const Patch &patch = kClassesPatches[p];
       const std::string text = patch.text ? patch.text : "";
@@ -255,7 +285,7 @@ int main() {
   // IDs and names: 11 filters, then the 80 effects of the skills and the node steps in ID order, then the Burst skills'
   // 11 rows, then the only CharacterTable row, then Field dressing's two effects, then Long Shot's drone shot, then the
   // passives' 17 effects, then the rows of the starter classes' skills. Every one unique and every patch of one row.
-  assert(kClassesRows == 183 && !std::strcmp(kClasses.word, "classes"));
+  assert(kClassesRows == 199 && !std::strcmp(kClasses.word, "classes"));
   const struct {
     Table table;
     const char *name;
@@ -307,7 +337,15 @@ int main() {
                {Table::effect, "CataclysmSway", 9101442}, {Table::effect, "Cataclysm", 9101443},
                {Table::step, "ShockwaveCast", 9102150}, {Table::effect, "RicochetStorm", 9101444},
                {Table::effect, "RicochetAgain", 9101445}, {Table::effect, "RicochetAgainHeal", 9101446},
-               {Table::step, "RicochetCast", 9102151}};
+               {Table::step, "RicochetCast", 9102151},
+               {Table::filter, "DropNear", 9101931},   {Table::filter, "DropLock", 9101932},
+               {Table::filter, "DropArea", 9101933},   {Table::effect, "DropBreak", 9101447},
+               {Table::effect, "DropBreakBoss", 9101448}, {Table::effect, "DropStun", 9101449},
+               {Table::effect, "DropStunElite", 9101450}, {Table::effect, "DropStunning", 9101451},
+               {Table::effect, "MeteorHit", 9101452},  {Table::effect, "DropMeteor", 9101453},
+               {Table::effect, "DropGlow", 9101466},   {Table::step, "DropRise", 9102153},
+               {Table::step, "DropDive", 9102154},     {Table::step, "DropBlow", 9102155},
+               {Table::result, "DropHit", 9102250},    {Table::skill, "DropStrike", 9102050}};
   constexpr size_t kTools = 91; // The rows before them.
   assert(sizeof rest / sizeof rest[0] == kClassesRows - kTools);
   size_t filters = 0, patches = 0;
@@ -360,7 +398,8 @@ int main() {
                              "SBOClass_HarmStun"},
                  {"RiposteEnd", "SBOClass_Riposte"}, {"PlateStun", "BlockIntgerForAction"},
                  {"PlateStunElite", "BlockIntgerForAction"}, {"ShockStun", "BlockIntgerForAction"},
-                 {"ShockStunElite", "BlockIntgerForAction"}},
+                 {"ShockStunElite", "BlockIntgerForAction"}, {"DropStun", "BlockIntgerForAction"},
+                 {"DropStunElite", "BlockIntgerForAction"}},
       flags = {{"FieldCover", "SBOClass_FieldCover"}, {"Field", "Summon"}, {"SecondWind", "SBOClass_Passive"},
                {"OnKill", "SBOClass_Passive"}, {"OnHit", "SBOClass_Passive"}, {"OnHurt", "SBOClass_Passive"},
                {"Guard", "SBOClass_Guard"}, {"Power", "SBOClass_Power"}, {"PowerGun", "SBOClass_PowerGun"},
@@ -375,7 +414,8 @@ int main() {
   const std::map<std::string, float> actions = {{"Field", 8}, {"BreakerStun", 1}, {"BreakerStunElite", 1},
                                                 {"PotionBack", 22}, {"SmallBack", 22}, {"TumblerBack", 22},
                                                 {"PlateStun", 1}, {"PlateStunElite", 1},
-                                                {"ShockStun", 1}, {"ShockStunElite", 1}};
+                                                {"ShockStun", 1}, {"ShockStunElite", 1},
+                                                {"DropStun", 1}, {"DropStunElite", 1}};
   // The passives' rows that stay on EVE without an end (LifeType Infinite), all others end by themselves.
   const std::set<std::string> stays = {"SecondWind", "OnKill", "OnHit",    "OnHurt",
                                        "Guard",      "Power",  "PowerGun", "Speed",
@@ -772,7 +812,8 @@ int main() {
     }
     return out;
   };
-  for (const char *name : {"Burst1", "Burst2", "Burst3", "Burst4", "VitalStrike", "Challenge", "GuardSlam"}) {
+  for (const char *name : {"Burst1", "Burst2", "Burst3", "Burst4", "VitalStrike", "Challenge", "GuardSlam",
+                           "DropStrike"}) {
     const Fields &f = row(name);
     // None of EVE's own: no achievement counts it, she need not have learned it, no upgrade of hers changes it.
     assert(text(f, tags).empty() && text(f, acquire).empty() && text(f, upgrade1).empty() &&
@@ -899,6 +940,55 @@ int main() {
   const Fields &balance = row("SlamBalance");
   assert(num(balance, stat_type) == 12 && num(balance, calc) == 0 && num(balance, value) == 0 &&
          num(balance, life) == 10 && text(balance, children).empty() && text(balance, filter) == "Self");
+  // Drop Strike: up, down on the enemy, the blow and the common end. The game looks for the enemy within 10 m and
+  // starts nothing without one. Every other Burst skill starts with nobody near.
+  assert((chain_of("DropStrike") == std::vector<std::string>{"SBOClass_DropRise", "SBOClass_DropDive",
+                                                             "SBOClass_DropBlow", "SBOClass_BurstFinish"}));
+  const Fields &drop = row("DropStrike"), &drop_blow = row("DropBlow"), &drop_hit = row("DropHit");
+  assert(num(drop, check_target) == 1 && text(drop, target_filter) == "SBOClass_DropNear" &&
+         text(drop, lock_filter) == "SBOClass_DropLock" && num(drop, hurt) == 8 && num(drop, shield_hurt) == 8);
+  for (const char *name : {"VitalStrike", "Challenge", "GuardSlam"})
+    assert(num(row(name), check_target) == 0);
+  assert(num(row("DropNear"), target) == 1 && num(row("DropNear"), many) == 0 && num(row("DropNear"), far) == 1000);
+  assert(num(row("DropLock"), target) == 9 && num(row("DropLock"), many) == 0 && num(row("DropLock"), far) == 1000);
+  // The first move of EVE's Burst finisher lifts her, the move of her plunge brings her down. Only the third step hits,
+  // on every enemy within 3 m. No step has a Burst skill's show or the one that slows the game (_S_Ex).
+  assert(text(row("DropRise"), self_move) == "P_Eve_Sword_Burst_FinishAttack1_1_Move1" &&
+         text(row("DropDive"), self_move) == "P_Eve_Sword_Air_GuardBreakAttack1_Move2" &&
+         near(num(row("DropRise"), duration), 0.57f) && near(num(row("DropDive"), duration), 0.2f));
+  for (const std::string &at : chain_of("DropStrike")) {
+    const std::string seen = text(step(at), step_show);
+    assert((num(step(at), step_type) == 1) == (at == "SBOClass_DropBlow") &&
+           text(step(at), step_result) == (at == "SBOClass_DropBlow" ? "SBOClass_DropHit" : "") &&
+           seen.find("_Burst_") == std::string::npos && seen.find("_S_Ex") == std::string::npos);
+  }
+  assert(text(drop_blow, step_filter) == "SBOClass_DropArea" && num(row("DropArea"), target) == 1 &&
+         num(row("DropArea"), many) == 1 && num(row("DropArea"), far) == 300);
+  // Its hit gives EVE nothing. It takes a share of the shield before the damage, of a boss's half as much.
+  assert(text(drop_hit, self_effects).empty() && text(drop_hit, critical_self).empty() &&
+         text(drop_hit, target_effects) == "[{\"Alias\":\"SBOClass_DropBreak\"}, "
+                                           "{\"Alias\":\"SBOClass_DropBreakBoss\"}, {\"Alias\":\"SkillDamage_Eve\"}]");
+  const Fields &drop_break = row("DropBreak"), &boss_break = row("DropBreakBoss");
+  assert(text(drop_break, ranks) == "Animal|Normal1|Normal2|Normal3|Elite" && text(boss_break, ranks) == "Boss" &&
+         num(drop_break, value) == -30 && num(boss_break, value) == -15);
+  for (const Fields *f : {&drop_break, &boss_break})
+    assert(num(*f, stat_type) == 7 && num(*f, calc) == 10);
+  // Two rows on EVE from the press on outlast the blow and are over before the next use. While one runs her hit starts
+  // the stuns, or what an elite and a boss take on top. No boss is stunned. No stun before its node has a step.
+  const Fields &stunning = row("DropStunning"), &meteor = row("DropMeteor"), &extra = row("MeteorHit");
+  for (const Fields *f : {&stunning, &meteor})
+    assert(num(*f, chain_type) == 1 && num(*f, life) > 0.57f + 0.2f + 0.06f && num(*f, life) < 3 &&
+           num(*f, overlap) == 1 && text(*f, hit_chain).empty() && text(*f, filter) == "Self" &&
+           num(*f, stat_type) == 0);
+  assert(text(stunning, target_chain) == "SBOClass_DropStun|SBOClass_DropStunElite|SBOClass_BossSway" &&
+         text(meteor, target_chain) == "SBOClass_MeteorHit");
+  assert(text(row("DropStun"), ranks) == "Animal|Normal1|Normal2|Normal3" &&
+         text(row("DropStunElite"), ranks) == "Elite" &&
+         near(num(row("DropStun"), life), 0.1f) && near(num(row("DropStunElite"), life), 0.1f));
+  assert(text(extra, ranks) == "Elite|Boss" && num(extra, value) == 0 &&
+         num(extra, calc) == num(row("ShockwaveHit"), calc) && num(extra, stat_type) == 1);
+  assert(text(row("DropGlow"), show).empty() && text(row("DropGlow"), children).empty() &&
+         num(row("DropGlow"), stat_type) == 0 && num(row("DropGlow"), chain_type) == 0);
   // Counter Plate: a cut on EVE that a hit on her ends, 0.1 s later so that this hit still finds it. It has none of the
   // other cuts' flags and cuts nothing before its node.
   const Fields &riposte = row("Riposte"), &riposte_end = row("RiposteEnd");

@@ -424,6 +424,16 @@ for _,c in ipairs({{'potion',40*0.354},{'tumbler',60*0.354},{'potion',40*0.5664,
     assert(#asks==0 and math.abs(sum-c[2])<1e-6,c[1]..': '..sum..' %, not '..c[2])
 end
 
+-- Drop Strike's mastery: a kill within 1.5 s of the press gives back its 450 Burst and frees the button, once a use
+start('descender',{drop_strike={10,10,10,10,10,10}}); pass(1,'9101300'); assert(e.soon('drop_strike')==true)
+actives.start('drop_strike',8,0); now=now+1; e.event('kill'); pass(0,'9101308')
+assert(value.SBOClass_GiveBurst.CalculationValue==450 and #sooner==1 and sooner[1]:find('^drop_strike 8'),
+    value.SBOClass_GiveBurst.CalculationValue..' '..table.concat(sooner,','))
+e.event('kill'); pass(0); actives.reset(); pass(2); assert(#sooner==1)
+actives.start('drop_strike',8,0); now=now+2; e.event('kill'); pass(0); assert(#sooner==1,'the kill of another blow')
+g.steps.drop_strike={10,10,10,10,10,9}; actives.reset(); pass(1); assert(e.soon('drop_strike')==false)
+actives.start('drop_strike',8,0); now=now+1; e.event('kill'); pass(0); assert(#sooner==1)
+
 -- Counter Plate: a perfect parry fills 10 % of the shield, once a second. A dodge gives nothing before node 2 and does
 -- not start that second either
 start('exoguard',{counter_plate={0,0,0}}); g.shield='0/200'; pass(1); lit={}

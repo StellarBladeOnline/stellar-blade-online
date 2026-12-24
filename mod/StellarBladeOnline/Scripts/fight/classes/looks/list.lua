@@ -127,9 +127,18 @@ List.LOOKS={
             SBOClass_Ricochet={show='glow',fields={
                 ActiveShowPath={'CH_P_EVE_01/Skill/P_Eve_Sword_Burst_MeleeCombatBuffAtk_FX'}}},
         }},
+    -- The clip plays over all three steps, so the later ones have no show. The lights come with the blow at 0.77 s.
     drop_strike={move={clip=clip('P_Eve_Sword_SlotNormal_PushBackAttack2'),seconds=1.4},glow={at=0.2},
-        lights={light(0.7,fx('Char/PC/Skill/BurstStance/NS_A_PCBurstFinishImpact_Heavy'),FEET,nil,1.5),
-            light(0.7,RADIAL,FEET,RED,1.2,CUSTOM)}},
+        lights={light(0.77,fx('Char/PC/Skill/BurstStance/NS_A_PCBurstFinishImpact_Heavy'),FEET,nil,1.5),
+            light(0.77,RADIAL,FEET,RED,1.2,CUSTOM)},
+        rows={
+            SBOClass_DropRise={show='move',fields={ShowPath={'CH_P_EVE_01/Skill/P_Eve_Sword_Air_GuardBreakAttack1_S'}}},
+            SBOClass_DropDive={show='move',fields={
+                ShowPath={'CH_P_EVE_01/Skill/P_Eve_Sword_Air_GuardBreakAttack1_L','None'}}},
+            SBOClass_DropBlow={show='move',fields={
+                ShowPath={'CH_P_EVE_01/Skill/P_Eve_Sword_Air_GuardBreakAttack1_E','None'}}},
+            SBOClass_DropGlow={show='glow',fields={ActiveShowPath={''}}},
+        }},
     -- The second clip puts the sword back into her right hand.
     frenzy={move={clip=clip('P_Eve_Sword_StanceBurst_S'),seconds=0.8},
         after={at=0.75,clip=clip('P_Eve_Sword_StanceBurst_E'),seconds=1},glow={at=0.2},

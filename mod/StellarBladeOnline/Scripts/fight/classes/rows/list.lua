@@ -335,5 +335,30 @@ L.ROWS={
     effect('RicochetAgain',9101445,{{'LifeTime','f',0.2},{'StartDelayTime','f',0.2}}),
     effect('RicochetAgainHeal',9101446,{}),
     step('RicochetCast',9102151,{}),
+    -- Drop Strike: its enemy and whom it hits, the shield, the stuns, what the last node adds, its glow, its three
+    -- steps, its hit, the skill.
+    filter('DropNear',9101931,{{'FarDistance','f',1000}}),
+    filter('DropLock',9101932,{{'FarDistance','f',1000}}),
+    filter('DropArea',9101933,{{'FarDistance','f',300}}),
+    effect('DropBreak',9101447,{}),
+    effect('DropBreakBoss',9101448,{}),
+    effect('DropStun',9101449,{}),
+    effect('DropStunElite',9101450,{}),
+    effect('DropStunning',9101451,{{'LifeTime','f',1.2},{'ConditionChainType','e',1},
+        {'ConditionChainTargetEffectAliasArray','N','SBOClass_DropStun|SBOClass_DropStunElite|SBOClass_BossSway'}}),
+    effect('MeteorHit',9101452,{{'ConditionActive_CheckCharacterRankArray','N','Elite|Boss'}}),
+    effect('DropMeteor',9101453,{{'ConditionChainTargetEffectAliasArray','N','SBOClass_MeteorHit'}}),
+    effect('DropGlow',9101466,{{'LifeTime','f',0.6}}),
+    step('DropRise',9102153,{{'Duration','f',0.57},{'NextStepAlias','n','SBOClass_DropDive'},
+        {'SelfMoveAliasArray','N','P_Eve_Sword_Burst_FinishAttack1_1_Move1'}}),
+    step('DropDive',9102154,{{'Duration','f',0.2},{'NextStepAlias','n','SBOClass_DropBlow'}}),
+    step('DropBlow',9102155,{{'NextStepAlias','n','SBOClass_BurstFinish'},{'SkillResultAlias','n','SBOClass_DropHit'},
+        {'OverrideTargetFilterAlias','n','SBOClass_DropArea'}}),
+    row('SkillResultTable','DropHit',9102250,{{'ResultSelfCommonEffect','s',''},
+        {'ResultTargetCommonEffect','s','[{"Alias":"SBOClass_DropBreak"}, {"Alias":"SBOClass_DropBreakBoss"}, '
+            ..'{"Alias":"SkillDamage_Eve"}]'},
+        {'ResultSelfCriticalEffect','s',''}}),
+    row('SkillTable','DropStrike',9102050,{{'bCheckTargetExists','b',1},{'TargetFilterAlias','n','SBOClass_DropNear'},
+        {'LockOnOverrideTargetFilterAlias','n','SBOClass_DropLock'},{'FirstSkillActiveAlias','n','SBOClass_DropRise'}}),
 }
 return L
