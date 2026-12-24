@@ -567,6 +567,22 @@ g.steps.rhythm={10,10,10}; pass(1); e.event('parry'); pass(0,'9101306 9101308');
 pass(20); g.steps.rhythm={10,10,10,variant=true}; pass(1); e.event('parry'); pass(0,'9101308')
 assert(holds('GiveBurst',300)); pass(10); lit={}
 
+-- Quick Hands: a perfect parry or dodge takes 1 s off each active of the class, once a second. Beta comes with node 2
+start('tachyon',{quick_hands={0,0,0}}); pass(1); sooner={}; assert(e.soon('counter_window') and e.soon('afterimage'))
+e.event('parry'); pass(0); assert(#sooner==1 and sooner[1]=='counter_window surge blink_strike afterimage 1.0',sooner[1])
+assert(#lit==1 and lit[1]=='quick_hands'); e.event('dodge'); pass(0); assert(#sooner==1)
+g.steps.quick_hands={10,10,10}; pass(1); e.event('dodge'); pass(0,'9101309')
+assert(sooner[2]:find(' 2.5$') and holds('GiveBeta',20)); pass(10)
+g.steps.quick_hands={10,10,10,variant=true}; pass(1); e.event('dodge'); pass(0); assert(sooner[3]:find(' 3.5$'))
+lit={}
+-- no button of the class opens within 3 s of its last start
+start('tachyon'); for _,id in ipairs(Skills.OF.tachyon) do actives.start(id,8,0) end
+now=now+1; actives.tick()
+for _,id in ipairs(Skills.OF.tachyon) do
+    for _=1,4 do actives.sooner(id,2.5) end
+    assert(actives.owed(id)==0 and (actives.left(id))==2,id)
+end
+
 -- sbo class events on: the holders of every trigger with no passive that needs them. Not with a friend linked
 start('exoguard'); pass(1); e.events(true); pass(1,'9101300 9101302 9101304'); g.linked=true; pass(1,'9101316')
 g.linked=nil; pass(1,'9101300 9101302 9101304'); e.events(false); pass(1,'9101316')

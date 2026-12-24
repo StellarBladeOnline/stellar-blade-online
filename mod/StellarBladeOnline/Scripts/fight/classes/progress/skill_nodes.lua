@@ -212,4 +212,6 @@ return {
     blood_rush={passive=true,more='heal',numbers={heal={3},elite={0}},
         nodes={{to={heal=4}},{to={elite=6}},{last={over=true}}}},
     rhythm={passive=true,numbers={burst={100},heal={0}},nodes={{to={burst=130}},{to={heal=2}},{to={burst=200}}}},
+    quick_hands={passive=true,numbers={sooner={1},beta={0}},
+        nodes={{to={sooner=1.5}},{to={beta=20}},{to={sooner=2.5}}}},
 }

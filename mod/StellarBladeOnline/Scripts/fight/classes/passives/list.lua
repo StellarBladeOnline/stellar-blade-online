@@ -173,5 +173,10 @@ List.PASSIVES={
         x.p.burst(x.v.burst)
         x.p.heal(x.v.heal)
     end},
+    quick_hands={on={'just'},soon=true,run=function(x)
+        x.p.look(x.id)
+        x.p.sooner(x.v.sooner)
+        x.p.beta(x.v.beta)
+    end},
 }
 return List

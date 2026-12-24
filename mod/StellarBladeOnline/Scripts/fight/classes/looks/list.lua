@@ -178,5 +178,6 @@ List.LOOKS={
             SBOClass_Afterimage={show='glow',fields={ActiveShowPath={''}}},
         }},
     rhythm={lights={light(0.25,BOLTS,BODY,GOLD,0.5)}}, -- After SB's own flash of a perfect parry.
+    quick_hands={lights={light(0.45,BOLTS,BLADE,GOLD,0.5)}}, -- After Rhythm's, which comes at the same trigger.
 }
 return List

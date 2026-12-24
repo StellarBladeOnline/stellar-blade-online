@@ -914,6 +914,11 @@
     "size": 10624,
     "version": "2026.12.22"
   },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/variants/quick_hands.png": {
+    "sha256": "0ec427c623814c80e7577abba4749d38f1ea0c1210d980d891ff8637abb88893",
+    "size": 7387,
+    "version": "2026.12.24"
+  },
   "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/variants/revive.png": {
     "sha256": "2489ab1a297321c2ccf6bbe3d4b544e4e9a24730d3a2f73e29b6cfe605d31799",
     "size": 9558,
