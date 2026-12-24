@@ -45,7 +45,10 @@ local INK={R=0.0037,G=0.0048,B=0.007,A=1} -- Text on the lit frame.
 local COLD={R=0.275,G=0.381,B=0.578,A=1} -- The small headings.
 local function white(a) return {R=1,G=1,B=1,A=a} end
 local LINE,SLOT,EMPTY=white(0.18),white(0.55),white(0.13)
-local SIZE={display=78,title=56,item=40,name=36,hint=30,body=34} -- The kit's font sizes (ui/kit/kit.lua's STYLES).
+-- The kit's font sizes (ui/kit/kit.lua's STYLES).
+local SIZE={hero=140,large=110,display=78,title=56,item=40,name=36,hint=30,body=34}
+View.TITLES={'hero','large','display'} -- The title.
+View.TITLE_ROOM=1480 -- What the title may take beside the badge: Model.width gives about 7 % too much.
 View.VALUES={'title','item','name'} -- The columns' values.
 View.NAMES={'title','item','name'} -- The mission's name.
 View.SLOTS={'item','name','hint'} -- A slot's name.
@@ -117,7 +120,7 @@ function View.new(o)
         big(CUT_X,CUT_Y,CUT,CUT,'portrait',nil,0.61)
         v.fades[3]={img=b.image(-300,1598,4440,632,nil,THEME.clear)}
         v.kicker=b.text(LEFT,KICKER_Y,'','hint',COLD,MIDDLE)
-        v.title=b.text(LEFT-4,TITLE_Y,'','display',THEME.text,MIDDLE)
+        v.title=fitted(LEFT-4,TITLE_Y,View.TITLES,THEME.text)
         v.name=fitted(LEFT,NAME_Y,View.NAMES,THEME.beta)
         v.badge={img=b.image(BADGE_X,BADGE_Y,BADGE,BADGE,nil,THEME.clear)}
         v.badge.img.turn(-8)
@@ -209,10 +212,11 @@ function View.new(o)
         if not v then return end
         local d=Model.view(shown,o)
         for _,f in ipairs(v.fades) do lit(f,Art.frame('fade'),DARK) end
-        v.kicker.set(d.kicker); v.title.set(d.title)
+        local size=style_for(d.title,View.TITLES,View.TITLE_ROOM)
+        v.kicker.set(d.kicker); v.title.set(d.title,size)
         v.name.set(d.name,style_for(d.name,View.NAMES,WIDTH))
         lit(v.badge,Art.frame('clear'))
-        v.badge.img.move(math.min(BADGE_X,LEFT+math.floor(Model.width(d.title,SIZE.display))+60),BADGE_Y)
+        v.badge.img.move(math.min(BADGE_X,LEFT+math.floor(Model.width(d.title,SIZE[View.TITLES[size]]))+60),BADGE_Y)
         local level,at,_,beside=View.columns(d)
         for _,k in ipairs({'tier','class'}) do
             local c,x=v[k],LEFT+(at[k] or 0)

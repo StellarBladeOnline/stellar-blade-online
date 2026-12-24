@@ -37,12 +37,17 @@ local function image(x,y,w,h,tex,tint)
 end
 local kit={ready=true,inputs={},sounds={},parts={},x=0,y=0}
 local view,rebuild
+local texts -- Every text of the page.
 function kit.add(name,p,f)
     assert(name==View.GROUP and p.w==3840 and p.h==2160 and p.hit and p.fixed)
     rebuild=function()
         widgets=0
         local b={image=image,shade=image}
-        function b.text(...) widgets=widgets+1 return text(...) end
+        texts={}
+        function b.text(...)
+            widgets=widgets+1; texts[#texts+1]=text(...)
+            return texts[#texts]
+        end
         function b.slice(x,y,w,h,margin,tint) assert(margin==0.3) return image(x,y,w,h,nil,tint) end
         function b.zone(x,y,w,h)
             return {hovered=function() return kit.x>=x and kit.x<x+w and kit.y>=y and kit.y<y+h end}
@@ -122,7 +127,14 @@ tick(); assert(screen.is_open() and #read==2 and seen[1]=='a' and #seen==1 and k
 
 -- the design's places: results_A.png's numbers twice
 assert(v.kicker.s=='EVE\'s memory 02' and v.kicker.x==240 and v.kicker.y==324)
-assert(v.title.s==W.adam.results.title and v.title.style=='display')
+local function title()
+    local found
+    for _,t in ipairs(texts) do
+        if t.s==words.adam.results.title then assert(not found); found=t end
+    end
+    return found.style
+end
+assert(title()=='hero')
 assert(v.badge.img.w==400 and v.badge.img.y==240 and v.badge.img.angle==-8 and v.badge.img.x>900 and v.badge.img.x<=1630)
 assert(v.tier.icon.img.x==240-18 and v.tier.icon.img.y==848-18 and v.tier.icon.img.w==160 and v.tier.icon.img.tex=='emblem:dawn' and v.tier.icon.img.c.A==1)
 assert(v.class.icon.img.tex=='emblem:vitalist' and v.class.icon.img.x>v.xp.note.x)
@@ -202,7 +214,7 @@ local said=0 for _,m in ipairs(logs) do if m:find('not on this PC',1,true) then 
 assert(said==1); screen.stop()
 
 -- every language, tier, class and kind of XP: no text runs into its neighbour
-local SIZE={display=78,title=56,item=40,name=36,hint=30}
+local SIZE={hero=140,large=110,display=78,title=56,item=40,name=36,hint=30}
 local function r(more) return first(more) end
 for lang,w in pairs(T) do
     if type(w)=='table' and w.adam then
@@ -211,7 +223,13 @@ for lang,w in pairs(T) do
         local function fits(t,style,most,what)
             assert(Model.width(t,SIZE[style])<=most,lang..' '..what..': '..t..' '..Model.width(t,SIZE[style]))
         end
-        fits(e.title,'display',1440,'title'); fits(e.next,'item',780,'button'); fits(e.next,'hint',360,'hint')
+        -- The title is as large as the badge beside it lets it be. The badge stands at 1630, the title from 240 on.
+        local style
+        for _,k in ipairs(View.TITLES) do
+            if not style and Model.width(e.title,SIZE[k])<=View.TITLE_ROOM then style=k end
+        end
+        assert(screen.open(first())); frames(0.1); assert(style and title()==style,lang..' title'); screen.stop()
+        fits(e.title,style,1480,'title'); fits(e.next,'item',780,'button'); fits(e.next,'hint',360,'hint')
         fits(e.opened,'hint',1520,'opened'); fits(e.opened_many:format(3),'hint',1520,'opened_many')
         fits(e.opened,'hint',View.HALF,'opened beside raised'); fits(e.raised,'hint',View.HALF,'raised')
         for t=1,6 do
