@@ -5,7 +5,7 @@
 -- no; the emblems are read first, one a tick; it opens once and marks the run seen; the places of the picked design; the
 -- painting and the cut-out are asked for only while the page is open and fade in; each word closes it, none within ARM s
 -- of the open, a click only on the button; the input comes back; the guards; stop(); nothing opened: the clears and the
--- button go up; two slots; the kit off: the line of the done as a notice. Every language: the longest texts fit.
+-- button go up; two slots; the kit off: the line of the done as a notice, once. Every language: the longest texts fit.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 for _,name in ipairs({'LoadAsset','StaticFindObject','FindAllOf','FindFirstOf'}) do
     _G[name]=function() error(name..' called') end
@@ -166,6 +166,8 @@ local p=W.adam.page
 result=first(); tick(); assert(#says==1 and says[1]==p.server.done:format(2,W.difficulty[1],400) and result==nil)
 result=first({host='1'}); tick(); assert(says[2]==p.mid.credited:format(2,W.difficulty[1],400))
 result=first({verdict='dup'}); result.xp=nil; tick(); assert(#says==2 and result==nil,'an answer sent again says nothing')
+result=first({told=true}); tick(); assert(#says==2 and result==nil,'said at the done already')
+result=first({told=true,host='1'}); tick(); assert(#says==2 and result==nil,'a member\'s too')
 kit.off_=false
 
 -- nothing opened, no class, no boss: no hole and no cut-out; the clears and the button go up, the click with them

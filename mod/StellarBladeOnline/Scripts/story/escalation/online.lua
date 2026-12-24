@@ -320,6 +320,7 @@ function Online.new(o)
                 if ok then result.verdict,result.first,result.xp='ok',v.first==true,xp end
                 local going=state and state.marks[t]:sub(r.mission,r.mission)=='1' and homeward(result,count)
                 if ok and not shown(going) then
+                    result.told=true
                     o.tell(function(w) return w.adam.page.server.done:format(r.mission,w.difficulty[t],xp) end)
                 end
                 if type(v.members)=='table' and #v.members>0 then
@@ -406,9 +407,10 @@ function Online.new(o)
         o.log(('run %s: joined run ended, %s'):format(j.run,
             j.credited and 'credited '..j.xp..' class XP' or 'no credit'))
         local old=before[j.run]
-        local going=j.credited and m.seen and homeward({run=j.run,mission=j.mission,tier=j.tier,verdict='ok',
-            first=old and (old.marks[j.tier] or ''):sub(j.mission,j.mission)~='1',xp=j.xp,members={},host=m.host},m.plays)
-        if shown(going) then return end
+        local result={run=j.run,mission=j.mission,tier=j.tier,verdict='ok',
+            first=old and (old.marks[j.tier] or ''):sub(j.mission,j.mission)~='1',xp=j.xp,members={},host=m.host}
+        if shown(j.credited and m.seen and homeward(result,m.plays)) then return end
+        result.told=true
         o.tell(function(w)
             local p=w.adam.page.mid
             if j.credited then return p.credited:format(j.mission,w.difficulty[j.tier],j.xp) end
@@ -493,7 +495,7 @@ function Online.new(o)
     function self.member() return member end
     -- The result of the mission she goes home from or came home from, until it was seen: {run, mission, tier (the run's),
     -- verdict, first, xp, opened (the missions newly open), raised (her new tier or nil), members ({steamid, first, xp}
-    -- each, the host's), host (a member's), character, home}. verdict dup: first and xp are nil, not known. A member's
+    -- each, the host's), host (a member's), told (true: the notice of the done was said), character, home}. verdict dup: first and xp are nil, not known. A member's
     -- first is nil when no record was read before the end.
     function self.result()
         if kept and (kept.plays~=plays() or kept.character~=character()) then kept=nil end

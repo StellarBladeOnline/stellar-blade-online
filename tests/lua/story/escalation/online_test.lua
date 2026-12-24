@@ -589,7 +589,7 @@ do
     assert(r.run==RUN and r.mission==2 and r.tier==2 and r.verdict=='ok' and r.first==true and r.xp==800)
     assert(list(r.opened)=='3' and r.raised==nil and r.host==nil and r.character=='0123456789abcdef')
     assert(#r.members==1 and r.members[1].steamid==GUEST and r.members[1].first==false and r.members[1].xp==0)
-    assert(r.home==false and count(DONE:format(2,W.difficulty[2],800))==0)
+    assert(r.home==false and r.told==nil and count(DONE:format(2,W.difficulty[2],800))==0)
     arrive(50200)
     assert(x.result().home==true and homes(2)==1,'she is told that she goes back')
     go(50400) if pending() then answer(200,record({marks=M2,open={1,2,3}})) end
@@ -662,7 +662,7 @@ do
     -- The kit cannot show the page: the notice. The result is kept all the same.
     open(56000,false)
     answer(200,record({verdict='ok',mission=2,run_tier=2,xp=800,first=true,marks=M2}))
-    assert(count(DONE:format(2,W.difficulty[2],800))==1 and x.result().xp==800)
+    assert(count(DONE:format(2,W.difficulty[2],800))==1 and x.result().xp==800 and x.result().told==true)
     way.shows=true
     -- Another Play: before she is home and after it. The Play itself took her out of the mission: the notice, no result.
     way.plays=2 assert(x.result()==nil)
@@ -696,12 +696,13 @@ do
     local CREDIT=W.adam.page.mid.credited
     r=member(61000,{'100000000000000',Z,Z,Z,Z,Z},800,{1,2,3,4})
     assert(r.run==HRUN and r.mission==3 and r.tier==2 and r.verdict=='ok' and r.first==true and r.xp==800)
-    assert(r.host==HOST and #r.members==0 and list(r.opened)=='3,4' and r.home==false and count(CREDIT:format(3,W.difficulty[2],800))==0)
+    assert(r.host==HOST and #r.members==0 and list(r.opened)=='3,4' and r.home==false and r.told==nil and count(CREDIT:format(3,W.difficulty[2],800))==0)
     way.heard={LINE} arrive(61200) assert(x.result().home==true)
     r=member(62000,{'100000000000000','001000000000000',Z,Z,Z,Z},0,{1,2})
     assert(r.first==false and r.xp==0 and #r.opened==0,'cleared before: a repeat')
     way.shows=false
-    member(63000,{'100000000000000',Z,Z,Z,Z,Z},800,{1,2}) assert(count(CREDIT:format(3,W.difficulty[2],800))==1)
+    r=member(63000,{'100000000000000',Z,Z,Z,Z,Z},800,{1,2})
+    assert(r.told==true and count(CREDIT:format(3,W.difficulty[2],800))==1)
     -- A join drops the result.
     way.shows=true
     local iv={run='00000000000000dd',mission=1,tier=2,host=HOST}

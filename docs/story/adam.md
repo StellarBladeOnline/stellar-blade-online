@@ -78,7 +78,7 @@ The files: `model.lua` holds what it shows, without the engine. `view.lua` draws
 read one a tick before it opens. The painting and the cut-out load off the game thread and fade in. The columns take
 the first look that fits their words: two font sizes with the note beside the XP, then three with the note under it.
 
-While the UI kit cannot show the page, the notice of the mission done shows in its place.
+While the UI kit cannot show the page, the notice of the mission done shows in its place, once.
 
 `sbo adam results [mission]` shows the page with made-up values of a first clear of that mission (1 to 15, 2 unless
 given). It writes nothing and pays nothing.

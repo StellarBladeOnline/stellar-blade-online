@@ -10,7 +10,7 @@
 -- Open, the page holds the game's input with the mouse cursor. The game is not paused. Enter, Space, Esc, a right
 -- click, a left click on the button and the pad's A and B close it, from ARM s after the open on. The input comes back
 -- BACK s after. It closes too in a fight, in a cutscene, with EVE down, when its view goes (a map change) and on stop()
--- (sbo off, sbo ui reset). With the kit off it says the line of the done as a notice.
+-- (sbo off, sbo ui reset). With the kit off it says the line of the done as a notice, unless that was said at the done.
 -- The columns and the names take the first font size of their list that fits (model.lua's width).
 -- o: kit, words(), keep (core/keep.lua), load(path) and loop(f) as the missions screen's, emblem(name, folder) ->
 -- Texture2D, false (it cannot be read) or nil (not yet), folder that of ui/ whose emblems/ has the file, result() and
@@ -327,7 +327,7 @@ function View.new(o)
         if not (r and r.home) then tries=0 return end
         if kit.off() then
             o.seen(r.run)
-            if r.verdict=='ok' then
+            if r.verdict=='ok' and not r.told then
                 o.say(function(w)
                     local p=w.adam.page
                     return (r.host and p.mid.credited or p.server.done):format(r.mission,w.difficulty[r.tier],r.xp)
