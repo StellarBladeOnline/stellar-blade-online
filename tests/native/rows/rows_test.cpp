@@ -2368,6 +2368,11 @@ int main() {
       return g.adds[0];
     };
     assert(g.name_text(Game::field<uint64_t>(added(Table::boss, "BC_RL_D1"), 0x20)) == "Zone_Xion_Boss_Mann");
+    // SP's stages stay out of SB's Boss Challenge screen: each asks for a pack nobody owns (tools/sp/rows/gen.py).
+    // D2 to D6 copy D1's list: this fake AddRow copies its header alone, so its count (+0x48) stands for them.
+    assert(g.list_field(added(Table::boss, "BC_RL_D1"), 0x40, Kind::strings) == "SBO_SP_STAGE");
+    for (const char *stage : {"BC_RL_D2", "BC_RL_D3", "BC_RL_D4", "BC_RL_D5", "BC_RL_D6"})
+      assert(Game::field<int32_t>(added(Table::boss, stage), 0x48) == 1);
     assert(g.id_name(g.tables[size_t(Table::zevent)], 8594) == g.name("RL_ZE_StartWaves"));
     assert(Game::field<float>(added(Table::spawn, "RL2_W01_E_CharS_001"), 0x208) == 87513.9296875f);
     assert(g.list_field(added(Table::phase, "RL_PB1_Abaddon"), 0x18, Kind::bytes) == "0");

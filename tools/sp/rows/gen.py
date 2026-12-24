@@ -11,7 +11,7 @@ sp/rows/list.lua, the same rows for core/enemy.lua's read-back.
   python3 -I tools/sp/rows/gen.py ROWS_RAW --check    exit 1 when either file differs from what ROWS_RAW gives
 
 ROWS_RAW is read as data only. The struct offsets, kinds and enum values come from tools/sp/rows/layout.json.
-Every added row goes in but DEAD's; the changed rows are patched in place whole; the ItemStringTable and
+Every added row goes in but DEAD's, SP's Boss Challenge stages under NO_PACK; the changed rows are patched in place whole; the ItemStringTable and
 StringTable_UI rows are not rows of a DataTable and stay out (UStringTable keys, added another way).
 """
 import argparse
@@ -63,6 +63,12 @@ RENUMBER = {('EventActorEffectTable', 'RL_AE_Recover'): (1058, 1060),
             ('EventActorEffectTable', 'RL_AE_KillMobs'): (1059, 1061),
             ('ZoneEventTable', 'RL_ZE_StartWaves'): (8480, 8594),
             ('ZoneEventTable', 'RL_ZE_Refill_001'): (8481, 8595)}
+# The pack SP's own Boss Challenge stages ask for (UnlockEntitlementArray +0x40). SB's list for the title's Boss Challenge
+# screen (0x141ab2050) looks each row's stage up in the stage map and lists a null for one that is not there. SP's rows go
+# in after SB built that map, so opening the screen crashed (0x141aba463, read at 0x20). A row whose pack the player does
+# not own is left out first (0x141ab21cf). SB's pack check 0x142298a00 answers no for a name it does not know. SP's start
+# never reads the field.
+NO_PACK = 'SBO_SP_STAGE'
 ROWS_PER_BATCH = 240  # rows.h counts a batch's rows in a byte.
 MAX_PATCHES = 0xffff  # A row's first patch is a uint16.
 POOL = 0x1000  # rows.h's kPoolBytes: a row's strings and lists.
@@ -208,6 +214,7 @@ def load(rows_raw, layout):
                 old, new = RENUMBER[table, name]
                 if ident != old: raise Bad(f'{table}.{name}: ID {ident}, not {old}')
                 ident = new
+            if table == 'BossChallengeTable': values['UnlockEntitlementArray'] = 'strings', (NO_PACK,)
             out.append((table, name, ident, values, False))
     for table, dead in DEAD.items():
         known = {n for t, n, *_ in out if t == table}

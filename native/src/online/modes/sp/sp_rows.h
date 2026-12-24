@@ -756,7 +756,7 @@ constexpr Patch kSp1Patches[] = {
     {0x20, Kind::name, 0, "Zone_Xion_Boss_Mann"}, // ZoneAlias
     {0x28, Kind::name, 0, "Xion_Boss_Mann"}, // SpawnPointAlias
     {0x30, Kind::names, 0, ""}, // UnlockAchievementArray
-    {0x40, Kind::strings, 0, ""}, // UnlockEntitlementArray
+    {0x40, Kind::strings, 0, "SBO_SP_STAGE"}, // UnlockEntitlementArray
     {0x50, Kind::names, 0, ""}, // EnemyEventSpawnList
     {0x60, Kind::name, 0, "Preset_Eve_Max"}, // MaximumPresetAlias
     {0x68, Kind::name, 0, "Preset_Eve_Max_NGP"}, // MaximumNewGamePlusPresetAlias
