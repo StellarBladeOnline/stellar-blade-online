@@ -1077,6 +1077,10 @@ return {
             '다시 황무지로. EVE에게 필요한 마지막 조각을 찾아라.',
             'EVE의 기억, 그 끝. 결말은 세 가지다.',
         }},
+    -- Adam's results page (story/adam/ui/results/): en.lua's comment says what each text is.
+    results={title='기억 완료',played='플레이한 클래스',opened='새 기억 열림',
+        opened_many='새 기억 열림: %d',raised='새 티어 열림',first='첫 완료',again='반복 완료',
+        no_xp='클래스 경험치 없음',no_xp_limit='경험치 한도 도달',no_xp_again='경험치는 첫 완료 시에만',next='계속'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: 임무',talk='Adam과 대화하기',none='아직 임무를 이용할 수 없습니다',

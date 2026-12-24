@@ -1141,6 +1141,10 @@ return {
             'العودة إلى الأرض القاحلة، من أجل آخر قطعة تحتاج إليها EVE.',
             'نهاية ذكريات EVE. يمكن أن تنتهي بثلاث طرق.',
         }},
+    -- Adam's results page (story/adam/ui/results/): en.lua's comment says what each text is.
+    results={title='اكتملت الذكرى',played='الفئة المستخدمة',opened='ذكرى جديدة متاحة',
+        opened_many='ذكريات جديدة متاحة: %d',raised='مستوى جديد متاح',first='أول إتمام',again='تكرار',
+        no_xp='بلا خبرة فئة',no_xp_limit='بلغت حد الخبرة',no_xp_again='الخبرة لأول إتمام فقط',next='متابعة'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: المهام',talk='تحدّث مع Adam',none='المهام غير متاحة بعد',

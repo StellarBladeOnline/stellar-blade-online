@@ -988,6 +988,10 @@ return {
             '重返荒原，尋找EVE所需的最後一塊拼圖。',
             'EVE記憶的終點。結局有三種可能。',
         }},
+    -- Adam's results page (story/adam/ui/results/): en.lua's comment says what each text is.
+    results={title='記憶完成',played='所用職業',opened='新記憶已開放',
+        opened_many='新記憶已開放：%d',raised='新層級已開放',first='首次完成',again='重複完成',
+        no_xp='無職業經驗',no_xp_limit='經驗已達上限',no_xp_again='僅首次完成獲得經驗',next='繼續'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam：任務',talk='和Adam交談',none='任務尚未開放',

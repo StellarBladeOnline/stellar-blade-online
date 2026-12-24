@@ -1229,6 +1229,10 @@ return {
             'Retour aux Terres désolées, pour la dernière pièce dont EVE a besoin.',
             'La fin des souvenirs d\'EVE. Tout peut se terminer de trois façons.',
         }},
+    -- Adam's results page (story/adam/ui/results/): en.lua's comment says what each text is.
+    results={title='Souvenir terminé',played='Classe jouée',opened='Nouveau souvenir ouvert',
+        opened_many='Nouveaux souvenirs ouverts : %d',raised='Nouveau palier ouvert',first='Première réussite',again='Rejouée',
+        no_xp='Pas d\'XP de classe',no_xp_limit='Limite d\'XP atteinte',no_xp_again='XP la première fois seulement',next='Continuer'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam : missions',talk='Parler à Adam',none='Missions pas encore disponibles',

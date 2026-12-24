@@ -1196,6 +1196,10 @@ return {
             'Z powrotem na Pustkowie, po ostatni element, którego potrzebuje EVE.',
             'Koniec wspomnień EVE. Wszystko może się skończyć na trzy sposoby.',
         }},
+    -- Adam's results page (story/adam/ui/results/): en.lua's comment says what each text is.
+    results={title='Wspomnienie ukończone',played='Grano jako',opened='Nowe wspomnienie otwarte',
+        opened_many='Nowe otwarte wspomnienia: %d',raised='Nowy poziom otwarty',first='Pierwsze ukończenie',again='Powtórka',
+        no_xp='Brak PD klasy',no_xp_limit='Osiągnięto limit PD',no_xp_again='PD tylko za pierwszym razem',next='Kontynuuj'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: misje',talk='Porozmawiaj z Adamem',none='Misje nie są jeszcze dostępne',

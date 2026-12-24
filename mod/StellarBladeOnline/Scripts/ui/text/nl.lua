@@ -1211,6 +1211,10 @@ return {
             'Terug naar de Woestenij, voor het laatste stuk dat EVE nodig heeft.',
             'Het einde van EVE\'s herinneringen. Het kan op drie manieren aflopen.',
         }},
+    -- Adam's results page (story/adam/ui/results/): en.lua's comment says what each text is.
+    results={title='Herinnering voltooid',played='Gespeeld als',opened='Nieuwe herinnering open',
+        opened_many='Nieuwe herinneringen open: %d',raised='Nieuw niveau open',first='Eerste voltooiing',again='Herhaling',
+        no_xp='Geen klasse-XP',no_xp_limit='XP-limiet bereikt',no_xp_again='Alleen XP de eerste keer',next='Doorgaan'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: missies',talk='Praat met Adam',none='Missies zijn nog niet beschikbaar',

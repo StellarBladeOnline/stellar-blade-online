@@ -1183,6 +1183,10 @@ return {
             'Tillbaka till Ödemarken för att hitta den sista delen EVE behöver.',
             'Slutet på EVEs minnen. Det kan sluta på tre sätt.',
         }},
+    -- Adam's results page (story/adam/ui/results/): en.lua's comment says what each text is.
+    results={title='Minne avklarat',played='Spelade som',opened='Nytt minne öppet',
+        opened_many='Nya minnen öppna: %d',raised='Ny nivå öppen',first='Första gången',again='Repris',
+        no_xp='Ingen klass-XP',no_xp_limit='XP-gränsen är nådd',no_xp_again='XP bara första gången',next='Fortsätt'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: uppdrag',talk='Prata med Adam',none='Uppdrag är inte tillgängliga än',
