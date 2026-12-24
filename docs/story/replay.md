@@ -49,20 +49,20 @@ together again.
 ## What the replay save holds
 
 `native/src/story/replay/replay.h` builds it from the bytes of the coop save. The map, the camp, EVE's place and the
-quest come from the mission's row in `native/src/story/replay/starts.h`. Missions 1 to 12 have a row so far.
-A mission without a row has no start: nothing is built for it.
+quest come from the mission's row in `native/src/story/replay/starts.h`. All 15 missions have a row. A mission without
+one would have no start: nothing is built for it.
 
 | Part | In the replay save |
 |---|---|
 | Outfits, weapons, skills, gears, items, difficulty, New Game+ count | As in the source |
-| Zones, quests, play records, achievements and story flags | Left out. Missions 4, 6 and 7 hold their own quest ([The quest](#the-quest)) |
+| Zones, quests, play records, achievements and story flags | Left out. Missions 4, 6, 7 and 13 to 15 hold their own quest ([The quest](#the-quest)). The finales also hold what [their part](#the-finales) lists |
 | The skill menu's three tutorials (`Ach_UT_SkillUnlock_JustEvade_Complete`, `_Blink_Complete`, `_Repulse_Complete`) and the first camp's guide (`Ach_Guide_AcqSkill_JustEvade1`) | Done |
 | The hair salon's button in the equipment menu (`Ach_LV_Quest_Sub_031_Complete_Maintain`, `Ach_Equip_OpenFinishHair`), on the Online save only | Done |
 | `EQ_DED_Item_CraneAccessKey`, `EQ_Item_IED` | Left out, since conditions of the area test them |
-| What the story has given EVE by then (a row's `modes`) | Added when she lacks it, for the mission only. Missions 4 and 5: the rifle. Missions 6 and 7: rifle and burst. Mission 8: rifle, burst, tachy and double jump |
+| What the story has given EVE by then (a row's `modes`) | Added when she lacks it, for the mission only. Missions 4 and 5: the rifle. Missions 6 and 7: rifle and burst. Missions 8 and 13 to 15: rifle, burst, tachy and double jump |
 | `Complete_Quest_Quest_Epic_11`, for mission 12 only | Done. 211 ordinary enemies of the Wasteland stay away then, as in the story |
-| Map and camp | Mission 1: `F02`, `DED10_EnvS_158`. Missions 2 and 3: `F02`, `DED20_EnvS_166`. Mission 4: `E03_WasteLand_P`, `WLA_10_EnvS_179`. Mission 5: `E05_GreatDesert_P`, `WLB_40_EnvS_002`. Mission 6: `Matrix_XI`, `ME_05_EnvS_057`. Mission 7: `Matrix_XI`, `ME_06_EnvS_021`. Mission 8: `E05_GreatDesert_P`, `WLB_10_EnvS_050`. Mission 9: `F01`, `DED40_EnvS_124`. Mission 10: `B07`, `SE_01_EnvS_049`. Mission 11: `B07`, `SE_07_EnvS_076`. Mission 12: `E03_WasteLand_P`, `WLA_10_EnvS_179` |
-| EVE's place | Mission 1: the landing spot of Eidos 7. Missions 2 and 3: where she leaves the monorail in Eidos 7. Mission 4: the Wasteland, in the gate where the story brings her in from Xion. Mission 5: the Great Desert, before the tunnel into Matrix 11. Mission 6: before the lift of Matrix 11. Mission 7: behind the sewer of Matrix 11. Mission 8: the Tetrapod in the Great Desert. Mission 9: where the story brings her into Eidos 9. Mission 10: the way into Spire 4, where the story brings her. Mission 11: the cargo lift of Spire 4. Mission 12: the Wasteland, where the story lands her after Xion |
+| Map and camp | Mission 1: `F02`, `DED10_EnvS_158`. Missions 2 and 3: `F02`, `DED20_EnvS_166`. Mission 4: `E03_WasteLand_P`, `WLA_10_EnvS_179`. Mission 5: `E05_GreatDesert_P`, `WLB_40_EnvS_002`. Mission 6: `Matrix_XI`, `ME_05_EnvS_057`. Mission 7: `Matrix_XI`, `ME_06_EnvS_021`. Mission 8: `E05_GreatDesert_P`, `WLB_10_EnvS_050`. Mission 9: `F01`, `DED40_EnvS_124`. Mission 10: `B07`, `SE_01_EnvS_049`. Mission 11: `B07`, `SE_07_EnvS_076`. Mission 12: `E03_WasteLand_P`, `WLA_10_EnvS_179`. Missions 13 to 15: `C05`, `Nest_10_EnvS_001` |
+| EVE's place | Mission 1: the landing spot of Eidos 7. Missions 2 and 3: where she leaves the monorail in Eidos 7. Mission 4: the Wasteland, in the gate where the story brings her in from Xion. Mission 5: the Great Desert, before the tunnel into Matrix 11. Mission 6: before the lift of Matrix 11. Mission 7: behind the sewer of Matrix 11. Mission 8: the Tetrapod in the Great Desert. Mission 9: where the story brings her into Eidos 9. Mission 10: the way into Spire 4, where the story brings her. Mission 11: the cargo lift of Spire 4. Mission 12: the Wasteland, where the story lands her after Xion. Missions 13 to 15: the Nest, 96 m before its last door |
 
 | Mode | Mark written as done | Skills and items added |
 |---|---|---|
@@ -87,6 +87,29 @@ camp asks only for the first rest on its chair, which plays the story's scene. T
 when it is written (`native/src/online/saves/shell.h`). Eidos 7's start on the Online save also shows the hair salon's
 button in the equipment menu from the start. The salon's quest in Xion stays open. No reward comes with these entries.
 
+### The finales
+
+Missions 13, 14 and 15 begin at one place in the Nest. The last two rows tell them apart:
+
+| In the start | Mission 13 | Mission 14 | Mission 15 |
+|---|---|---|---|
+| `Quest_Epic_13`, held at its one step | Yes | Yes | Yes |
+| `Ach_LV_NestBossBattleRoom_FirstEntering` and `Ach_Ending_VolatilityAchievement`, done | Yes | Yes | Yes |
+| The object of `Zone_Nest_10` that is On (`zone_state()` in `replay.h`) | `Nest_10_EnvS_013` | `Nest_10_EnvS_013` | `Nest_10_EnvS_012` |
+| `Quest_Epic_Hidden` complete, with `Ach_LV_Quest_Epic_Hidden_Clear` done | Yes | No | No |
+
+- The first mark and the object say that this fight was begun before. The last door then leads straight into it, as in the
+  game's own retry. So the fight is always the picked mission's.
+- The second mark is the one that starts the game's ending write. It is done already, so the game never starts that
+  write. No start holds a mark that names an ending or its boss. The kill completes those as in the story.
+- The ending screen, the save files and the settings are guarded by the DLL
+  ([Safety design](../dev/safety.md#safety-design)). A finale is written into the Online save only while every part of
+  that guard is in (`ending_guard_on()`). Else `mission_starts=` reads `0` for the three missions. A start or a Resume
+  of one of them then writes nothing. `sbo-link.log` says `the guard on SB's ending data is not in`.
+
+Not known before a test in the game: whether the map loads from such a save, whether the door leads to the right fight,
+where a death brings her back.
+
 ## A mission's start in Online
 
 Adam's Start, his Resume and a member's join write a mission's start over the Online save (`StellarBladeOnln00.sav`).
@@ -110,8 +133,8 @@ reloads the save only from that zone. The DLL checks this before it writes the s
 would refuse now leaves the Online save as it is. `sbo-link.log` then says `online play refused: SB's reload would be
 refused <reason>, nothing was written`. A mission without a row in `starts.h` is refused and nothing is written.
 
-The status line `mission_starts=<15 digits>` tells Lua which missions have a row: `1` with one, `0` without. The
-export's `has_start(mission)` reads it. Adam refuses a mission without a start before the SBO server opens a run.
+The status line `mission_starts=<15 digits>` tells Lua which missions can start: `1` with a row, `0` without. A
+[finale](#the-finales) reads `0` too while its guard is not in. The export's `has_start(mission)` reads it. Adam refuses a mission without a start before the SBO server opens a run.
 
 The Lua part and the DLL of two different versions do not start a mission together. A DLL without the status line has no
 start for Lua. A request without the mission or without the zone's number, as an older Lua sends it, is no request for
@@ -139,13 +162,15 @@ save's quest is always mission 1's.
 | 10 | `Quest_Epic_10` (ID 23) | Never: a trigger of `Zone_SE_01` gives it |
 | 11 | `Quest_Epic_10` (ID 23) | `Zone_SE_07`. She starts past mission 10's trigger |
 | 12 | `Quest_Epic_12` (ID 25) | `Zone_WLA_10` |
+| 13 to 15 | `Quest_Epic_13` (ID 26) | Never: the start holds it at its one step. The game gives the finale's own quest in the fight |
 
 A row without a zone is never asked for: the mission's own zone gives the quest or the start holds it. The game thread
 asks once for each stay in the world. A load or the title ends a stay. `sbo off` and a fault in this part end it until
 the game restarts.
 
 The game starts a quest at its first step only. A mission that begins later gets its quest written into the save. So does
-mission 4, whose first step ends sooner than SBO could ask. The save then holds the quest as the game saves a running one
+mission 4, whose first step ends sooner than SBO could ask. So do the finales, since nothing in the Nest gives theirs.
+The save then holds the quest as the game saves a running one
 (`running()` in `replay.h`). Every step is listed in its order: those before hers done, hers running, the later ones
 without tasks. The game makes only what is listed and does not complain about a missing step. The quest's
 marker begins at the start of its path, so it can point behind her at first.
@@ -188,7 +213,7 @@ mission and the quest's ID: `replay save: mission 1, quest 15 held, asks 1`. Wit
 |---|---|
 | `story/replay/commands.lua` | `sbo replay eidos7`, asked twice, its refusals |
 | `story/replay/wiring.lua` | The export `M.story_replay`. Its `source()` gives `from`: 0 to 3, `false` for `?`, nil for `-`. `has_start()` and `online()` are a mission's start in Online. `keep()`, `keep_off()`, `resume()` and `saved()` are the mission save's. `held()` says that an ending is held |
-| `native/src/story/replay/starts.h` | Where each mission starts: map, camp, place, zones and quest, one row each. The `mission_starts=` line |
+| `native/src/story/replay/starts.h` | Where each mission starts: map, camp, place, zones, quest, marks and the finales' object, one row each. The `mission_starts=` line |
 | `native/src/story/replay/replay.h` | The replay save made from a coop save's bytes and a row of that table |
 | `native/src/story/replay/ask.h` | The checks, the read, the write through the coop saves' plant, the mark |
 | `native/src/story/replay/quest.h` | When the quest is asked for |

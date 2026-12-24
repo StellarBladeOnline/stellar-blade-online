@@ -7,7 +7,8 @@
 // parts, not with the header's code. Eidos 7's two saves also keep the size and the checksum they had before their
 // start came from starts.h. Another row gives its own map, camp and place. A mission without a row gives nothing. A row
 // with modes adds their marks, the skills she lacks and the rifle's bullets. A row past its quest's first step holds
-// the quest with every step in its order. Nothing else changes. Then each refusal with its word, and the read-back
+// the quest with every step in its order. The finales hold their marks, one object of the Nest and mission 13 a
+// finished quest too. Nothing else changes. Then each refusal with its word, and the read-back
 // check on results with one wrong byte. No save of a player is in here.
 #include "story/replay/replay.h"
 
@@ -65,7 +66,7 @@ std::string structs(const std::string &name, const std::string &of, int32_t coun
   return tag(name, "ArrayProperty", fs("StructProperty"), i32(count) + raw(name, of, all));
 }
 std::string whole(const std::string &name, int32_t n) { return tag(name, "IntProperty", "", i32(n)); }
-std::string held_quest(const std::string &quest, int steps, int now) {
+std::string held_quest(const std::string &quest, int steps, int now, const std::string &complete = "") {
   const std::string no_map = i32(0) + i32(0), names = fs("NameProperty"), numbers = fs("IntProperty");
   std::string all;
   for (int n = 1; n <= steps; ++n) {
@@ -97,9 +98,86 @@ std::string held_quest(const std::string &quest, int steps, int now) {
       tag("LastUpdateTimestamp", "Int64Property", "", std::string(reinterpret_cast<const char *>(&ticks), 8)) + kNone;
   return names_map("DataMap_SBQuest", "StructProperty", 1,
                    fs("Quest") + structs("ProgressQuestList", "SBSaveGameData_QuestObject", 1, entry) +
-                       structs("CompleteQuestList", "SBSaveGameData_QuestObject", 0, "") +
+                       structs("CompleteQuestList", "SBSaveGameData_QuestObject", !complete.empty(), complete) +
                        structs("FailedQuestList", "SBSaveGameData_QuestObject", 0, "") +
                        tag("TrackingQuestAliases", "ArrayProperty", names, i32(1) + fs(quest)) + kNone);
+}
+// Quest_Epic_Hidden as a released-game save holds it once complete: 8 steps, the second with 3 tasks to count, the
+// fourth with 6.
+std::string hidden_done() {
+  const std::string no_map = i32(0) + i32(0), names = fs("NameProperty"), numbers = fs("IntProperty");
+  const auto task = [&](const std::string &alias, int32_t value, int32_t order, int32_t count,
+                        const std::string &children) {
+    return name_prop("TaskAlias", alias) + whole("CurrentValue", value) +
+           tag("TaskState", "ByteProperty", fs("ESBQuestTaskState"), fs("ESBQuestTaskState_Complete")) +
+           whole("CompleteOrder", order) + tag("CustomIntMap", "MapProperty", names + numbers, no_map) +
+           tag("CustomFloatMap", "MapProperty", names + fs("FloatProperty"), no_map) +
+           tag("ChildTaskAliasList", "ArrayProperty", names, i32(count) + children) + kNone;
+  };
+  std::string all;
+  for (int n = 1; n <= 8; ++n) {
+    const std::string step = "Quest_Epic_Hidden_M0" + std::to_string(n), top = step + "_T01";
+    const int32_t count = n == 2 ? 3 : n == 4 ? 6 : 0;
+    std::string aliases, children;
+    for (int32_t c = 1; c <= count; ++c) {
+      const std::string child = top + "_" + std::to_string(c);
+      aliases += fs(child);
+      children += fs(child) + task(child, 1, c, 0, "");
+    }
+    const std::string parent = task(top, count ? count : 1, -1, count, aliases);
+    all += name_prop("TaskGroupAlias", step) +
+           tag("TaskGroupState", "ByteProperty", fs("ESBQuestTaskGroupState"), fs("TaskGroup_Complete")) +
+           tag("TaskValueMap", "MapProperty", numbers + numbers, no_map) +
+           structs("TaskInfoList", "SBSaveGameData_QuestTaskInfo", 1,
+                   structs("TaskList", "SBSaveGameData_QuestTask", 1, parent) + kNone) +
+           names_map("AllChildTaskList", "StructProperty", count + 1, children + fs(top) + parent) +
+           whole("PathIndex", 0) + whole("PathNodeIndex", 0) + kNone;
+  }
+  const int64_t ticks = 639334944000000000;
+  return name_prop("QuestAlias", "Quest_Epic_Hidden") + whole("QuestState", 3) +
+         structs("QuestTaskGroupList", "SBSaveGameData_QuestTaskGroup", 8, all) + whole("PathIndex", 0) +
+         whole("PathNodeIndex", 0) +
+         tag("LastUpdateTimestamp", "Int64Property", "", std::string(reinterpret_cast<const char *>(&ticks), 8)) +
+         kNone;
+}
+// The zone states a finale's start holds: Zone_Nest_10 with that one object at On.
+std::string nest(const std::string &object) {
+  const std::string zero = f3(0, 0, 0), yes(1, '\1'), on = fs("ESBObject_Enable"), of = fs("ESBObjectState");
+  const auto flag = [](const std::string &name, const std::string &v) { return tag(name, "BoolProperty", v, ""); };
+  const auto buffer = [](const std::string &name, const std::string &type) {
+    return tag(name, "MapProperty", fs("ByteProperty") + fs(type), i32(0) + i32(0));
+  };
+  std::string states;
+  for (const char *state : {"Off", "On"})
+    states += name_prop("StateTagName", state) + flag("bDropedReward", kNo) + whole("CurrentProgressValue", 0) + kNone;
+  const std::string entry =
+      name_prop("EnvStateSlotTag", "On") + tag("EnvActivate", "ByteProperty", of, on) +
+      tag("EnvActiveState", "ByteProperty", fs("ESBZoneEnvActiveState"), fs("ESBENV_State_None")) +
+      name_prop("EnvAlias", object) + buffer("StringBufferData", "StrProperty") +
+      buffer("VectorBufferData", "StructProperty") + buffer("FloatBufferData", "FloatProperty") +
+      buffer("IntBufferData", "IntProperty") + buffer("BoolBufferData", "BoolProperty") +
+      tag("SaveType", "ByteProperty", fs("ESBZoneObjectSaveType"), fs("ESBZoneObjSaveType_Save")) +
+      structs("StateInfoList", "SBSaveGameData_ZoneEnvStateInfo", 2, states) +
+      structs("EnvProgressInfo", "SBSaveGameData_ZoneEnvProgressInfo", 0, "") + whole("CurrentTriggerCount", 0) +
+      raw("ActorLocation", "Vector", zero) + raw("ActorRotation", "Rotator", zero) +
+      raw("QuestMarkerLocation", "Vector", zero) +
+      raw("InteractData", "SBSaveGameData_InteractInfo",
+          flag("bInteracted", kNo) + names_map("CustomDataMap", "IntProperty", 0, "") + kNone) +
+      raw("PhysMainObject", "SBSaveGameData_ZoneEnvChildObjInfo",
+          name_prop("ObjectName", "None") +
+              tag("ObjectType", "ByteProperty", fs("ESBZoneEnvChildObjectType"), fs("ESBZoneEnvChildObjType_None")) +
+              raw("Location", "Vector", zero) + raw("Rotation", "Rotator", zero) + kNone) +
+      kNone;
+  std::string zone = flag("bDirty", yes) + flag("bZoneReset", yes) + name_prop("ZoneAlias", "Zone_Nest_10") +
+                     tag("ZoneObjectState", "ByteProperty", of, on) +
+                     structs("ZoneEnvStorageList", "SBSaveGameData_ZoneEnvStorage", 1, entry);
+  for (const char *none : {"Npc", "Trigger", "EventItem", "EventActor"})
+    zone += structs(std::string("Zone") + none + "StorageList", std::string("SBSaveGameData_Zone") + none + "Storage",
+                    0, "");
+  zone += structs("WorldObjectStorageMap", "SBSaveGameData_WorldObjectStorage", 0, "") + kNone;
+  return names_map("DataMap_SBEnv", "StructProperty", 1,
+                   fs("Env") + structs("WorldContainerList", "SBSaveGameData_WorldContainer", 0, "") +
+                       structs("ZoneContainerList", "SBSaveGameData_ZoneContainer", 1, zone) + kNone);
 }
 // The skill map as a save of the game holds it: a list of names.
 std::string learned(const std::vector<std::string> &skills) {
@@ -129,14 +207,14 @@ const std::vector<Gives> kGives = {
       "TachyMode_ScrewAttack1", "TachyMode_Guard1", "TachyMode_Evade1"}},
     {rp::kDoubleJump, "", {"DoubleJump1"}}};
 // The Online save's list with the marks of the modes.
-std::string online_list(unsigned modes, const std::string &mark = "") {
+std::string online_list(unsigned modes, const std::vector<std::string> &marks = {}) {
   int32_t count = 6;
   std::string all =
       kDone + done_entry("Ach_LV_Quest_Sub_031_Complete_Maintain") + done_entry("Ach_Equip_OpenFinishHair");
   for (const Gives &g : kGives)
     if (modes & g.mode && !g.mark.empty())
       all += done_entry(g.mark), ++count;
-  if (!mark.empty())
+  for (const std::string &mark : marks)
     all += done_entry(mark), ++count;
   return done_list(count, all);
 }
@@ -202,7 +280,9 @@ int main() {
     assert(s.mission >= 1 && s.mission <= 15 && rp::start_of(s.mission) == &s);
   for (int mission : {-1, 0, 16})
     assert(!rp::start_of(mission));
-  assert(rp::starts_line() == "mission_starts=111111111111000"); // The rows as Lua reads them.
+  // The rows as Lua reads them: the finales only while the guard on SB's ending data is in.
+  assert(rp::starts_line(true) == "mission_starts=111111111111111");
+  assert(rp::starts_line(false) == "mission_starts=111111111111000");
   std::string none = "left over";
   assert(rp::build(nullptr, source, none, done, true) == &rp::kNoStart && none.empty());
   // Another row's map, camp and place, also over a save that holds Eidos 7's.
@@ -265,11 +345,25 @@ int main() {
   for (const rp::Start &s : rp::kStarts)
     assert(!s.written.name || (!s.zone && s.written.now >= 1 && s.written.now <= s.written.steps));
 
-  // A row's mark comes last in the done list. It is never a trophy, a kill or the one that opens the next
-  // mission's warp.
+  // A row's marks come last in the done list. None is a trophy, a kill, one SB takes an ending or its boss from, or
+  // the one that opens the next mission's warp. A finale holds the ending write's mark, so SB never starts that write.
+  // It holds the door's mark and one object of its fight, since the door does nothing with one of the two alone. Only
+  // mission 13 holds the finished quest and that quest's mark.
+  const std::set<std::string> never{"Ach_LV_Quest_Epic_011_Clear", "Ach_Ending_KillElder",     "Ach_Ending_KillLily",
+                                    "Ach_Ending_SaveLily",         "Nest_Elder_KillCharacter", "Nest_Ending",
+                                    "Nest_Providence_KillCharacter"};
   for (const rp::Start &s : rp::kStarts) {
-    const std::string mark = s.mark ? s.mark : "";
-    assert(mark.rfind("Trophy_", 0) && mark.rfind("Kill_", 0) && mark != "Ach_LV_Quest_Epic_011_Clear");
+    std::set<std::string> marks;
+    for (const char *m : s.marks) {
+      const std::string mark = m ? m : "";
+      assert(mark.rfind("Trophy_", 0) && mark.rfind("Kill_", 0) && !never.count(mark));
+      marks.insert(mark);
+    }
+    const bool finale = s.mission >= 13;
+    assert(marks.count("Ach_Ending_VolatilityAchievement") == finale);
+    assert(marks.count("Ach_LV_NestBossBattleRoom_FirstEntering") == finale && !!s.env == finale);
+    assert(marks.count("Ach_LV_Quest_Epic_Hidden_Clear") == s.hidden && s.hidden == (s.mission == 13));
+    assert(!s.hidden || s.written.name);
   }
 
   // Mission 4 looks away from the way back to Xion: the middle of WLA_10_ZTrigger_001 in E03_Area01_A_LD_Visible.
@@ -287,7 +381,15 @@ int main() {
     const char *map, *camp;
     float x, y, z, yaw;
     unsigned modes = 0;
-    std::string quest = "", mark = "";
+    std::string quest = "";
+    std::vector<std::string> marks = {};
+  };
+  const std::string door = "Ach_LV_NestBossBattleRoom_FirstEntering", write = "Ach_Ending_VolatilityAchievement";
+  const unsigned all_modes = rp::kRifle | rp::kBurst | rp::kTachy | rp::kDoubleJump;
+  const auto finale = [&](int mission, const std::string &quest, const std::string &object,
+                          const std::vector<std::string> &marks) {
+    return Begins{mission, "C05", "Nest_10_EnvS_001", -39754.336f, 58147.543f, -1260.944f, -115.51726f,
+                  all_modes, held_quest("Quest_Epic_13", 1, 1, quest) + nest(object), marks};
   };
   const std::string saved = story(kOldItems, learned({"JustEvade1"}));
   for (const Begins &b :
@@ -306,12 +408,26 @@ int main() {
         Begins{10, "B07", "SE_01_EnvS_049", 13640.344f, -25483.516f, 4870.058f, 177.1877f},
         Begins{11, "B07", "SE_07_EnvS_076", 259685.5f, -216768.44f, 2150.571f, -137.81241f},
         Begins{12, "E03_WasteLand_P", "WLA_10_EnvS_179", -42510.914f, -14641.882f, -2682.1282f, -172.68597f, 0, "",
-               "Complete_Quest_Quest_Epic_11"}}) {
+               {"Complete_Quest_Quest_Epic_11"}},
+        finale(13, hidden_done(), "Nest_10_EnvS_013", {door, "Ach_LV_Quest_Epic_Hidden_Clear", write}),
+        finale(14, "", "Nest_10_EnvS_013", {door, write}), finale(15, "", "Nest_10_EnvS_012", {door, write})}) {
     std::string online, again;
     assert(!rp::build(rp::start_of(b.mission), saved, online, done, true));
-    assert(online == replayed(b.map, b.camp, f3(b.x, b.y, b.z), f3(0, b.yaw, 0), online_list(b.modes, b.mark),
+    assert(online == replayed(b.map, b.camp, f3(b.x, b.y, b.z), f3(0, b.yaw, 0), online_list(b.modes, b.marks),
                               b.modes & rp::kRifle ? kLoaded : kItems, with_skills({"JustEvade1"}, b.modes), b.quest));
     assert(!rp::build(rp::start_of(b.mission), online, again, done, true) && again == online && done.left_out.empty());
+  }
+  // A finale over a save without quests, zones and achievements, as the character's own shell: its three properties
+  // come before the closing None, in this order. A save with its zones twice gives nothing.
+  {
+    std::string with, again;
+    const std::string shell = kOldActors + kOldItems + learned({"JustEvade1"}) + kOldStrings;
+    assert(!rp::build(rp::start_of(14), wrap(gvas(shell)), with, done, true));
+    const std::string tail = online_list(all_modes, {door, write}) + held_quest("Quest_Epic_13", 1, 1) +
+                             nest("Nest_10_EnvS_013") + kNone + i32(0);
+    assert(with.compare(with.size() - 4 - tail.size(), tail.size(), tail) == 0);
+    assert(!rp::build(rp::start_of(14), with, again, done, true) && again == with && done.left_out.empty());
+    assert(rp::build(rp::start_of(14), wrap(gvas(shell + kZones + kZones)), with, done, true) == &rp::kTwice);
   }
 
   // Every refusal, each with its own word.

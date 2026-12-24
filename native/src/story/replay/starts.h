@@ -14,6 +14,7 @@
 namespace sbo::replay {
 
 constexpr int kMissions = 15; // In story/escalation/missions.h's order, as its kMissions.
+constexpr int kFinales = 13;  // The first of the story's three ends.
 // What the story has given EVE by a mission. replay.h writes it into the start when the character lacks it. The hub is
 // written from the character's own record, so it does not stay with her.
 enum Mode : unsigned { kRifle = 1, kBurst = 2, kTachy = 4, kDoubleJump = 8 };
@@ -32,8 +33,10 @@ struct Start {
   uint32_t quest;         // Its ID in QuestTable.
   unsigned modes = 0;     // The Mode bits it needs.
   Written written = {};   // The same quest, when the start holds it.
-  // An AchievementTable row the start holds as done, null for none. Never a trophy or a kill.
-  const char *mark = nullptr;
+  // AchievementTable rows the start holds as done, null for none. Never a trophy or a kill.
+  const char *marks[3] = {};
+  const char *env = nullptr; // An object of Zone_Nest_10 (ZoneEnvSpawnTable, states Off and On) the start holds at On.
+  bool hidden = false;       // The start holds Quest_Epic_Hidden as complete.
 };
 inline constexpr Start kStarts[] = {
     // Eidos 7. The camp and the place are those a first-run save holds there: CampEnvSpawnAlias DED10_EnvS_158, and the
@@ -148,7 +151,52 @@ inline constexpr Start kStarts[] = {
      25,
      0,
      {},
-     "Complete_Quest_Quest_Epic_11"},
+     {"Complete_Quest_Quest_Epic_11"}},
+    // The three finales: the Nest (WorldTable 18), 96 m before the last door, Nest_10_ZTrigger_014. The place and yaw
+    // are those of Nest30_Camp_01 in C05_LD_Respawn. The camp Nest_10_EnvS_001 is the save point at the entry, the
+    // Nest's only one that is on at first. Quest_Epic_13 (QuestTable 26, one step) is entering that door. No event of
+    // the Nest gives it, so the start holds it. By now the story has given her all four modes.
+    // The door goes straight to a fight the save says was begun: EVE entered it before (AchievementTable 1060) and
+    // Nest_10_EnvS_013 (missions 13 and 14, Nest_10_E_Theater_020) or Nest_10_EnvS_012 (mission 15, _019) is On. A row
+    // holds that mark and one of the two, never both: with the mark alone the door does nothing. Which end mission 13
+    // or 14 takes follows Quest_Epic_Hidden (30) and its mark 1061: 13 holds both, 14 neither.
+    // The last mark is AchievementTable 1071. SB writes the New Game+ data when it completes, so done at the load it
+    // keeps that write away (ending_guard.h is the second lock). Never a row's: the marks SB takes an ending or its
+    // boss from (1068 to 1070, 10140, 10143, 10144, 900144, 900145).
+    {13,
+     "C05",
+     "Nest_10_EnvS_001",
+     {-39754.336f, 58147.543f, -1260.944f},
+     -115.51726f,
+     nullptr,
+     26,
+     kRifle | kBurst | kTachy | kDoubleJump,
+     {"Quest_Epic_13", 1, 1},
+     {"Ach_LV_NestBossBattleRoom_FirstEntering", "Ach_LV_Quest_Epic_Hidden_Clear", "Ach_Ending_VolatilityAchievement"},
+     "Nest_10_EnvS_013",
+     true},
+    {14,
+     "C05",
+     "Nest_10_EnvS_001",
+     {-39754.336f, 58147.543f, -1260.944f},
+     -115.51726f,
+     nullptr,
+     26,
+     kRifle | kBurst | kTachy | kDoubleJump,
+     {"Quest_Epic_13", 1, 1},
+     {"Ach_LV_NestBossBattleRoom_FirstEntering", "Ach_Ending_VolatilityAchievement"},
+     "Nest_10_EnvS_013"},
+    {15,
+     "C05",
+     "Nest_10_EnvS_001",
+     {-39754.336f, 58147.543f, -1260.944f},
+     -115.51726f,
+     nullptr,
+     26,
+     kRifle | kBurst | kTachy | kDoubleJump,
+     {"Quest_Epic_13", 1, 1},
+     {"Ach_LV_NestBossBattleRoom_FirstEntering", "Ach_Ending_VolatilityAchievement"},
+     "Nest_10_EnvS_012"},
 };
 // Mission 1's row: the replay save's own (sbo replay eidos7).
 inline constexpr const Start &kEidos7 = kStarts[0];
@@ -160,11 +208,14 @@ constexpr const Start *start_of(int mission) {
       return &s;
   return nullptr;
 }
-// sbo-status.txt's mission_starts= line, for Lua: a digit for each mission, 1 with a row, else 0.
-inline std::string starts_line() {
+// Whether a mission may be written into the Online save: a finale only while its guard is in (guarded:
+// story/replay/ending_guard.h's four points and the ending screen's slot).
+constexpr bool allowed(int mission, bool guarded) { return guarded || mission < kFinales; }
+// sbo-status.txt's mission_starts= line, for Lua: a digit for each mission, 1 with a row that may start, else 0.
+inline std::string starts_line(bool guarded) {
   std::string line = "mission_starts=";
   for (int mission = 1; mission <= kMissions; ++mission)
-    line += start_of(mission) ? '1' : '0';
+    line += start_of(mission) && allowed(mission, guarded) ? '1' : '0';
   return line;
 }
 

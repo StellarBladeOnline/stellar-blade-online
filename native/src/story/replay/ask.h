@@ -97,8 +97,18 @@ private:
 // Online save keeps no mark beside it: written() remembers which mission was written last in this game run.
 class OnlineStart {
 public:
-  // The shell made into the mission's start in out: empty, or why not. A mission without a row leaves out empty.
-  static std::string shape(const std::string &shell, std::string &out, int mission) {
+  // Why the mission may not be written into the Online save now, else empty (starts.h's allowed()).
+  static std::string refused(int mission, bool guarded) {
+    return allowed(mission, guarded) ? ""
+                                     : "mission " + std::to_string(mission) +
+                                           "'s start: the guard on SB's ending data is not in";
+  }
+  // The shell made into the mission's start in out: empty, or why not. A mission without a row or a finale without its
+  // guard leaves out empty.
+  static std::string shape(const std::string &shell, std::string &out, int mission, bool guarded) {
+    out.clear();
+    if (const std::string why = refused(mission, guarded); !why.empty())
+      return why;
     Done done;
     const Refusal *why = build(start_of(mission), shell, out, done, true);
     return why ? "mission " + std::to_string(mission) + "'s start: " + why->text : std::string();

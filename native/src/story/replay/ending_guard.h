@@ -24,8 +24,9 @@
 // paused. SB takes a closed screen out of its list, then calls the vtable slot kFinishSlot (+0x88 of 0x145c268e0) once
 // (0x141fc9470). It holds kFinish, FUN_141d8a5d0(screen RCX): kFinishDown, FUN_141d89cb0(screen), gives input and HUD
 // back. This class sets no pause reason (+0xa0 is 0x140e43a70: 0). Then kFinishLeave, FUN_141cdaa70(client), writes the
-// difficulty and the time into the entered slot and starts SB's return to the title. On the Online save the hook runs kFinishDown alone and holds:
-// story.escalation's way home reloads the save from there. A hold with no reload ends in kFinishLeave (held()).
+// difficulty and the time into the entered slot and starts SB's return to the title. On the Online save the hook runs
+// kFinishDown alone and holds: story.escalation's way home reloads the save from there. A hold with no reload ends in
+// kFinishLeave (held()).
 // kFinish has relative calls in its first 12 bytes, so its slot is swapped and not its code.
 #pragma once
 

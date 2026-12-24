@@ -242,8 +242,8 @@ through online.entry's `entry_api`).
   mission save is armed for it from the server's step (`replay eidos7 keep <character> <run> <step> <mission>`). Each
   new step that the status line `mission_save=` reports is posted to `POST /v1/me/missions/step`. A refused step waits
   30 s. Adam's Resume plays the copy when it is this run's at the server's step or later. Otherwise the run's mission
-  starts again. Only a mission with a [start](replay.md#a-missions-start-in-online) can start in Online. So far those
-  are missions 1 to 12.
+  starts again. Only a mission with a [start](replay.md#a-missions-start-in-online) can start in Online. All 15
+  have one. The finales (13 to 15) start only while their [guard](replay.md#the-finales) is in.
 - **Done.** The status line `missions=` must read the run's mission not done first and done later. Then the mod posts
   `POST /v1/me/missions/done`. The copy may hold the end already: the game saved after it and closed before the server
   had the done. Then a Resume reads done at once. That counts while the copy plays (`mission_save=`), since a start never

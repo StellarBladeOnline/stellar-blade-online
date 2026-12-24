@@ -19,7 +19,8 @@
 //
 // Added for a row with modes (starts.h): their marks to that list (kModeMarks), their skills to
 // DataMap_SBAcquisitionSkill (kModeSkills) and, for the rifle, its bullets to the Inventory (bullets()). A row with
-// written gets a DataMap_SBQuest with that quest alone (running()). A row's mark goes to the achievement list as done.
+// written gets a DataMap_SBQuest with that quest alone, or beside the finished Quest_Epic_Hidden (running()). A row's
+// marks go to the achievement list as done. A row with env gets a DataMap_SBEnv with that object alone (zone_state()).
 //
 // Set from the row: DataMap_FString's MapName and CampAlias, and five fields of DataMap_SBActor's PlayerActor.
 // 0x141cf03d0 puts EVE where that struct's ActorLocation (+0x10) and ActorRotation (+0x1c) say and gives her its
@@ -116,7 +117,7 @@ inline std::string property(const char *name, const char *type, const std::strin
          '\0' + value;
 }
 // SBAchievement with kTutorialsDone and nothing else (then kOnlineOpen when online, then the marks of the start's
-// modes and its mark), each entry as the game writes a completed one (a released-game save read with
+// modes and its marks), each entry as the game writes a completed one (a released-game save read with
 // tools/save_read.py): the struct SBSaveGameData_Achievement, whose AchievementList is an array of
 // SBSaveGameData_AchievementObject {AchievementAlias, ProgressValue 1, bCompleted true, bRecievedReward false}.
 inline std::string tutorials_done(bool online = false, const Start *start = nullptr) {
@@ -129,8 +130,10 @@ inline std::string tutorials_done(bool online = false, const Start *start = null
   for (const Lent &m : kModeMarks)
     if (start && start->modes & m.mode)
       aliases.push_back(m.name);
-  if (start && start->mark)
-    aliases.push_back(start->mark);
+  if (start)
+    for (const char *mark : start->marks)
+      if (mark)
+        aliases.push_back(mark);
   for (const char *alias : aliases)
     list += tag("AchievementAlias", "NameProperty", "", twins::fstring(alias)) +
             tag("ProgressValue", "UInt32Property", "", shortcut::i32(1)) +
@@ -142,68 +145,159 @@ inline std::string tutorials_done(bool online = false, const Start *start = null
   return tag("SBAchievement", "StructProperty", twins::fstring("SBSaveGameData_Achievement") + guid,
              tag("AchievementList", "ArrayProperty", twins::fstring("StructProperty"), array) + none);
 }
+// The properties of the quests and zones below, by type: a name, a number, a flag, an enum's value (of: the enum) and
+// an array of structs (of: the struct).
+inline std::string name_of(const char *field, const std::string &v) {
+  return property(field, "NameProperty", "", twins::fstring(v));
+}
+inline std::string number_of(const char *field, int32_t v) {
+  return property(field, "IntProperty", "", shortcut::i32(v));
+}
+inline std::string flag_of(const char *field, bool v) {
+  return property(field, "BoolProperty", std::string(1, v ? '\1' : '\0'), "");
+}
+inline std::string state_of(const char *field, const char *of, const char *v) {
+  return property(field, "ByteProperty", twins::fstring(of), twins::fstring(v));
+}
+inline std::string struct_of(const char *field, const char *of, const std::string &v) {
+  return property(field, "StructProperty", twins::fstring(of) + std::string(16, '\0'), v);
+}
+inline std::string list_of(const char *field, const char *of, int32_t count = 0, const std::string &all = "") {
+  return property(field, "ArrayProperty", twins::fstring("StructProperty"),
+                  shortcut::i32(count) + struct_of(field, of, all));
+}
+inline std::string map_of(const char *field, const char *key, const char *value, int32_t count = 0,
+                          const std::string &all = "") {
+  return property(field, "MapProperty", twins::fstring(key) + twins::fstring(value),
+                  shortcut::i32(0) + shortcut::i32(count) + all);
+}
+// A quest's task. order: when a child was done among its parent's, -1 for a parent. children: how many it has, named
+// <alias>_1 and on.
+inline std::string quest_task(const std::string &alias, int32_t value, bool done, int32_t order = -1,
+                              int32_t children = 0) {
+  std::string names;
+  for (int n = 1; n <= children; ++n)
+    names += twins::fstring(alias + "_" + std::to_string(n));
+  return name_of("TaskAlias", alias) + number_of("CurrentValue", value) +
+         state_of("TaskState", "ESBQuestTaskState",
+                  done ? "ESBQuestTaskState_Complete" : "ESBQuestTaskState_Progress") +
+         number_of("CompleteOrder", order) + map_of("CustomIntMap", "NameProperty", "IntProperty") +
+         map_of("CustomFloatMap", "NameProperty", "FloatProperty") +
+         property("ChildTaskAliasList", "ArrayProperty", twins::fstring("NameProperty"),
+                  shortcut::i32(children) + names) +
+         twins::fstring("None");
+}
+// Step n of a quest, the task group <quest>_M0n with its task _T01: done, open (the one she is at) or neither, without
+// tasks then. children: the tasks a done step's task counts, all done. The struct lists them before it.
+inline std::string quest_step(const std::string &quest, int n, bool done, bool open, int32_t children = 0) {
+  const std::string none = twins::fstring("None"), step = quest + (n < 10 ? "_M0" : "_M") + std::to_string(n),
+                    alias = step + "_T01",
+                    task = quest_task(alias, children ? children : int32_t(done), done, -1, children);
+  std::string all;
+  for (int i = 1; i <= children; ++i) {
+    const std::string child = alias + "_" + std::to_string(i);
+    all += twins::fstring(child) + quest_task(child, 1, true, i);
+  }
+  const bool tasks = done || open;
+  if (tasks)
+    all += twins::fstring(alias) + task;
+  return name_of("TaskGroupAlias", step) +
+         state_of("TaskGroupState", "ESBQuestTaskGroupState",
+                  done   ? "TaskGroup_Complete"
+                  : open ? "TaskGroup_Progress"
+                         : "TaskGroup_None") +
+         map_of("TaskValueMap", "IntProperty", "IntProperty") +
+         list_of("TaskInfoList", "SBSaveGameData_QuestTaskInfo", tasks,
+                 tasks ? list_of("TaskList", "SBSaveGameData_QuestTask", 1, task) + none : "") +
+         map_of("AllChildTaskList", "NameProperty", "StructProperty", tasks ? children + 1 : 0, all) +
+         number_of("PathIndex", 0) + number_of("PathNodeIndex", 0) + none;
+}
+// A quest with its steps. state: 1 running, 3 complete.
+inline std::string quest_entry(const char *quest, int32_t state, int32_t count, const std::string &steps) {
+  // When it last changed, in ticks of 100 ns since year 1: 2026-12-22. It only sorts the journal.
+  constexpr int64_t kTicks = 639334944000000000;
+  return name_of("QuestAlias", quest) + number_of("QuestState", state) +
+         list_of("QuestTaskGroupList", "SBSaveGameData_QuestTaskGroup", count, steps) + number_of("PathIndex", 0) +
+         number_of("PathNodeIndex", 0) +
+         property("LastUpdateTimestamp", "Int64Property", "",
+                  std::string(reinterpret_cast<const char *>(&kTicks), sizeof kTicks)) +
+         twins::fstring("None");
+}
+// Quest_Epic_Hidden as a save holds it once complete (Coop00's NewGamePlusBaseData, read with tools/save_read.py): all
+// its 8 steps done. Those of step 2 (3) and step 4 (6) count children (QuestTaskTable).
+inline std::string hidden_quest() {
+  constexpr int32_t kChildren[8] = {0, 3, 0, 6};
+  std::string steps;
+  for (int n = 1; n <= 8; ++n)
+    steps += quest_step("Quest_Epic_Hidden", n, true, false, kChildren[n - 1]);
+  return quest_entry("Quest_Epic_Hidden", 3, 8, steps);
+}
 // DataMap_SBQuest with one running quest, as the game saves one: every step in its order, those before the row's done,
 // that one running, the later ones without tasks. The names and values are those of a released-game save (read with
 // tools/save_read.py): Quest_Epic_08 at M01 with M02 still to come, Quest_Sub_029 with M01 done and M02 running. The
 // load 0x141c5c400 takes the quest and follows it when TrackingQuestAliases names it. 0x141c58ca0 makes exactly the
 // steps listed and goes on at the first with the state 1 (TaskGroup_Progress). 0x141c6aaa0 makes exactly the tasks
-// listed. Neither complains about a missing one, so the quest would hang then.
+// listed. Neither complains about a missing one, so the quest would hang then. hidden: with hidden_quest() in
+// CompleteQuestList, which the same load takes entry by entry.
 // shortcut: PathIndex and PathNodeIndex are 0, the path's start. When the marker leads her back in the game, write the
 // node near her place.
-inline std::string running(const Written &quest) {
-  const std::string none = twins::fstring("None"), guid(16, '\0'), empty = shortcut::i32(0) + shortcut::i32(0),
-                    names = twins::fstring("NameProperty"), numbers = twins::fstring("IntProperty"),
-                    structs = twins::fstring("StructProperty");
-  auto name = [](const char *field, const std::string &v) {
-    return property(field, "NameProperty", "", twins::fstring(v));
-  };
-  auto number = [](const char *field, int32_t v) { return property(field, "IntProperty", "", shortcut::i32(v)); };
-  auto state = [](const char *field, const char *of, const char *v) {
-    return property(field, "ByteProperty", twins::fstring(of), twins::fstring(v));
-  };
-  auto list = [&](const char *field, const char *of, int32_t count, const std::string &all) {
-    return property(field, "ArrayProperty", structs,
-                    shortcut::i32(count) + property(field, "StructProperty", twins::fstring(of) + guid, all));
-  };
+inline std::string running(const Written &quest, bool hidden = false) {
   std::string steps;
-  for (int n = 1; n <= quest.steps; ++n) {
-    const bool done = n < quest.now, open = n <= quest.now;
-    const std::string step = std::string(quest.name) + (n < 10 ? "_M0" : "_M") + std::to_string(n),
-                      alias = step + "_T01";
-    const std::string task =
-        name("TaskAlias", alias) + number("CurrentValue", done) +
-        state("TaskState", "ESBQuestTaskState", done ? "ESBQuestTaskState_Complete" : "ESBQuestTaskState_Progress") +
-        number("CompleteOrder", -1) + property("CustomIntMap", "MapProperty", names + numbers, empty) +
-        property("CustomFloatMap", "MapProperty", names + twins::fstring("FloatProperty"), empty) +
-        property("ChildTaskAliasList", "ArrayProperty", names, shortcut::i32(0)) + none;
-    steps += name("TaskGroupAlias", step) +
-             state("TaskGroupState", "ESBQuestTaskGroupState",
-                   done   ? "TaskGroup_Complete"
-                   : open ? "TaskGroup_Progress"
-                          : "TaskGroup_None") +
-             property("TaskValueMap", "MapProperty", numbers + numbers, empty) +
-             list("TaskInfoList", "SBSaveGameData_QuestTaskInfo", open,
-                  open ? list("TaskList", "SBSaveGameData_QuestTask", 1, task) + none : "") +
-             property("AllChildTaskList", "MapProperty", names + structs,
-                      shortcut::i32(0) + shortcut::i32(open) + (open ? twins::fstring(alias) + task : "")) +
-             number("PathIndex", 0) + number("PathNodeIndex", 0) + none;
-  }
-  // When it last changed, in ticks of 100 ns since year 1: 2026-12-22. It only sorts the journal.
-  constexpr int64_t kTicks = 639334944000000000;
-  const std::string entry = name("QuestAlias", quest.name) + number("QuestState", 1) +
-                            list("QuestTaskGroupList", "SBSaveGameData_QuestTaskGroup", quest.steps, steps) +
-                            number("PathIndex", 0) + number("PathNodeIndex", 0) +
-                            property("LastUpdateTimestamp", "Int64Property", "",
-                                     std::string(reinterpret_cast<const char *>(&kTicks), sizeof kTicks)) +
-                            none;
-  return property(
-      "DataMap_SBQuest", "MapProperty", names + structs,
-      shortcut::i32(0) + shortcut::i32(1) + twins::fstring("Quest") +
-          list("ProgressQuestList", "SBSaveGameData_QuestObject", 1, entry) +
-          list("CompleteQuestList", "SBSaveGameData_QuestObject", 0, "") +
-          list("FailedQuestList", "SBSaveGameData_QuestObject", 0, "") +
-          property("TrackingQuestAliases", "ArrayProperty", names, shortcut::i32(1) + twins::fstring(quest.name)) +
-          none);
+  for (int n = 1; n <= quest.steps; ++n)
+    steps += quest_step(quest.name, n, n < quest.now, n == quest.now);
+  return map_of("DataMap_SBQuest", "NameProperty", "StructProperty", 1,
+                twins::fstring("Quest") +
+                    list_of("ProgressQuestList", "SBSaveGameData_QuestObject", 1,
+                            quest_entry(quest.name, 1, quest.steps, steps)) +
+                    list_of("CompleteQuestList", "SBSaveGameData_QuestObject", hidden, hidden ? hidden_quest() : "") +
+                    list_of("FailedQuestList", "SBSaveGameData_QuestObject") +
+                    property("TrackingQuestAliases", "ArrayProperty", twins::fstring("NameProperty"),
+                             shortcut::i32(1) + twins::fstring(quest.name)) +
+                    twins::fstring("None"));
+}
+// DataMap_SBEnv with one object of Zone_Nest_10 at On and nothing else. The entry's names and values are those of a
+// released-game save, which holds a zone with one object too (Zone_DED40 with Xion_10_EnvS_042). The load 0x141d217a0
+// touches the listed zones only and copies an entry whole (0x141d11eb0) without the table's values, so both states are
+// listed. bZoneReset makes the first enter clear what does not stay (0x141d16b80: the save types 2 and 4). These two
+// objects have type 1, ESBZoneObjSaveType_Save.
+inline std::string zone_state(const char *env) {
+  const std::string none = twins::fstring("None"), zero(12, '\0');
+  constexpr char kObject[] = "ESBObjectState", kEnable[] = "ESBObject_Enable";
+  std::string states;
+  for (const char *state : {"Off", "On"})
+    states += name_of("StateTagName", state) + flag_of("bDropedReward", false) + number_of("CurrentProgressValue", 0) +
+              none;
+  const std::string object =
+      name_of("EnvStateSlotTag", "On") + state_of("EnvActivate", kObject, kEnable) +
+      state_of("EnvActiveState", "ESBZoneEnvActiveState", "ESBENV_State_None") + name_of("EnvAlias", env) +
+      map_of("StringBufferData", "ByteProperty", "StrProperty") +
+      map_of("VectorBufferData", "ByteProperty", "StructProperty") +
+      map_of("FloatBufferData", "ByteProperty", "FloatProperty") +
+      map_of("IntBufferData", "ByteProperty", "IntProperty") +
+      map_of("BoolBufferData", "ByteProperty", "BoolProperty") +
+      state_of("SaveType", "ESBZoneObjectSaveType", "ESBZoneObjSaveType_Save") +
+      list_of("StateInfoList", "SBSaveGameData_ZoneEnvStateInfo", 2, states) +
+      list_of("EnvProgressInfo", "SBSaveGameData_ZoneEnvProgressInfo") + number_of("CurrentTriggerCount", 0) +
+      struct_of("ActorLocation", "Vector", zero) + struct_of("ActorRotation", "Rotator", zero) +
+      struct_of("QuestMarkerLocation", "Vector", zero) +
+      struct_of("InteractData", "SBSaveGameData_InteractInfo",
+                flag_of("bInteracted", false) + map_of("CustomDataMap", "NameProperty", "IntProperty") + none) +
+      struct_of("PhysMainObject", "SBSaveGameData_ZoneEnvChildObjInfo",
+                name_of("ObjectName", "None") +
+                    state_of("ObjectType", "ESBZoneEnvChildObjectType", "ESBZoneEnvChildObjType_None") +
+                    struct_of("Location", "Vector", zero) + struct_of("Rotation", "Rotator", zero) + none) +
+      none;
+  const std::string zone = flag_of("bDirty", true) + flag_of("bZoneReset", true) +
+                           name_of("ZoneAlias", "Zone_Nest_10") + state_of("ZoneObjectState", kObject, kEnable) +
+                           list_of("ZoneEnvStorageList", "SBSaveGameData_ZoneEnvStorage", 1, object) +
+                           list_of("ZoneNpcStorageList", "SBSaveGameData_ZoneNpcStorage") +
+                           list_of("ZoneTriggerStorageList", "SBSaveGameData_ZoneTriggerStorage") +
+                           list_of("ZoneEventItemStorageList", "SBSaveGameData_ZoneEventItemStorage") +
+                           list_of("ZoneEventActorStorageList", "SBSaveGameData_ZoneEventActorStorage") +
+                           list_of("WorldObjectStorageMap", "SBSaveGameData_WorldObjectStorage") + none;
+  return map_of("DataMap_SBEnv", "NameProperty", "StructProperty", 1,
+                twins::fstring("Env") + list_of("WorldContainerList", "SBSaveGameData_WorldContainer") +
+                    list_of("ZoneContainerList", "SBSaveGameData_ZoneContainer", 1, zone) + none);
 }
 constexpr const char *kKeyItems[] = {"EQ_DED_Item_CraneAccessKey", "EQ_Item_IED"};
 // The New Game+ snapshot, a copy of an earlier playthrough's inventory and zones: the one property that may still name
@@ -511,9 +605,10 @@ inline const Refusal *plan(const Start &start, const std::string &b, Edits &edit
     return &kTags;
   if (parts.cls != shortcut::kClass)
     return &kClass;
-  const Tag *map = nullptr, *player = nullptr, *items = nullptr, *flags = nullptr, *skills = nullptr, *quests = nullptr;
+  const Tag *map = nullptr, *player = nullptr, *items = nullptr, *flags = nullptr, *skills = nullptr, *quests = nullptr,
+            *zones = nullptr;
   for (const Tag &t : parts.tags) {
-    const bool ours = start.written.name && t.name == "DataMap_SBQuest";
+    const bool ours = (start.written.name && t.name == "DataMap_SBQuest") || (start.env && t.name == "DataMap_SBEnv");
     if (!ours && std::any_of(std::begin(kLeftOut), std::end(kLeftOut), [&](const char *n) { return t.name == n; })) {
       done.left_out.emplace_back(t.name, t.end - t.start);
       edits.push_back({t.start, t.end, {}});
@@ -524,6 +619,7 @@ inline const Refusal *plan(const Start &start, const std::string &b, Edits &edit
                        : t.name == "DataMap_SBAcquisitionSkill" ? &skills
                        : t.name == "SBAchievement"              ? &flags
                        : t.name == "DataMap_SBQuest"            ? &quests
+                       : t.name == "DataMap_SBEnv"              ? &zones
                                                                 : nullptr;
     if (slot && *slot)
       return &kTwice;
@@ -542,7 +638,9 @@ inline const Refusal *plan(const Start &start, const std::string &b, Edits &edit
   };
   own(flags, tutorials_done(online, &start));
   if (start.written.name)
-    own(quests, running(start.written));
+    own(quests, running(start.written, start.hidden));
+  if (start.env)
+    own(zones, zone_state(start.env));
   if (!map || !edit_map(start, b, *map, edits))
     return &kNoMap;
   if (!player || !edit_player(start, b, *player, edits))

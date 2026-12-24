@@ -167,6 +167,12 @@ int main() {
   assert(spire4.quest == 23 && !rp::in_area(spire4, "Zone_SE_01") && !rp::in_area(spire4, "Zone_SE_07") &&
          !rp::in_area(spire4, ""));
 
+  // Missions 13 to 15: the start holds Quest_Epic_13 (26) at its one step. Asked for nowhere.
+  for (const int mission : {13, 14, 15}) {
+    const rp::Start &nest = *rp::start_of(mission);
+    assert(nest.quest == 26 && nest.written.steps == 1 && nest.written.now == 1 && !rp::in_area(nest, "Zone_Nest_10"));
+  }
+
   const rp::Now good{true, true, true, false, false, Held::none, false, false};
   { // A quest the start holds is there from the first read on: held, never asked for.
     rp::Asker a;

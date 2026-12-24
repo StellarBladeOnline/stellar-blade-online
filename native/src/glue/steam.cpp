@@ -926,12 +926,12 @@ struct OnlineView {
   std::string list() { return sbo::pose::ask_online_list(); }
 };
 // replay eidos7 online <zone> <number> <mission>: online_request's play with the shell made into the mission's start
-// before its write. A mission without a start writes nothing.
+// before its write. A mission without a start writes nothing, nor does a finale without ending_guard_on().
 struct OnlineStartView : OnlineView {
   int mission = 0;
   std::string put(const std::string &shell) {
     std::string start;
-    std::string why = sbo::replay::OnlineStart::shape(shell, start, mission);
+    std::string why = sbo::replay::OnlineStart::shape(shell, start, mission, sbo::pose::ending_guard_on());
     if (why.empty())
       why = sbo::online_shell::put(*::account, start);
     if (why.empty())
@@ -941,12 +941,14 @@ struct OnlineStartView : OnlineView {
 };
 // replay eidos7 resume <zone> <number> <mission>: online_request's play with the run's mission save written over the
 // Online save in place of the shell (story/replay/keep.h). Without a copy of this run of that mission at the SBO
-// server's step it writes nothing.
+// server's step it writes nothing, nor for a finale without ending_guard_on().
 struct OnlineResumeView : OnlineView {
   int mission = 0;
   std::string put(const std::string &) {
     std::string save;
-    std::string why = mission_keep.copy(mission_files(), save, mission);
+    std::string why = sbo::replay::OnlineStart::refused(mission, sbo::pose::ending_guard_on());
+    if (why.empty())
+      why = mission_keep.copy(mission_files(), save, mission);
     if (why.empty())
       why = sbo::online_shell::put(*::account, save);
     if (why.empty())
@@ -985,7 +987,8 @@ std::string status_text() {
          sbo::slot::line(slot_index, coop_marker, sbo::pose::lua_state().world, saves_state) + "\n" +
          coop_saves.status() + "\nreplay=" + replay_maker.word() + " " + sbo::pose::replay_status() +
          " from=" + replay_maker.from(sbo::pose::replay_quests()) + "\n" + mission_keep.status() + "\n" +
-         sbo::replay::starts_line() + "\n" + (sbo::pose::ending_held() ? "mission_end=held\n" : "mission_end=none\n") +
+         sbo::replay::starts_line(sbo::pose::ending_guard_on()) + "\n" +
+         (sbo::pose::ending_held() ? "mission_end=held\n" : "mission_end=none\n") +
          sbo::pose::entry_status() + "\n" + sbo::pose::fight_status() + "\n" + sbo::pose::pilot_status() + "\n" +
          sbo::pose::sbo_status() + "\n" + (uidev.empty() ? uidev : uidev + "\n") + sbo::pose::rows_status() + "\n" +
          (camp_text.empty() ? camp_text : camp_text + "\n") +

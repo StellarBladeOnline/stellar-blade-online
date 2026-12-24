@@ -279,19 +279,30 @@ int main() {
   // its number, while the save name reads Onln. The character's own shell or another save name ends it.
   {
     std::string out;
-    assert(rp::OnlineStart::shape(kSource, out, 1).empty());
+    assert(rp::OnlineStart::shape(kSource, out, 1, false).empty());
     std::string built;
     rp::Done done;
     // With the Online save's list (kOnlineOpen).
     assert(!rp::build(&rp::kEidos7, kSource, built, done, true) && out == built);
     assert(out.find(rp::tutorials_done(true)) != std::string::npos);
     std::string none = "x";
-    assert(rp::OnlineStart::shape("not a save", none, 1) == std::string("mission 1's start: ") + rp::kHeader.text);
+    assert(rp::OnlineStart::shape("not a save", none, 1, true) ==
+           std::string("mission 1's start: ") + rp::kHeader.text);
     // A mission without a row: refused with its number, and nothing to write.
     for (int mission : {0, 16}) {
       out = "x";
-      assert(rp::OnlineStart::shape(kSource, out, mission) ==
+      assert(rp::OnlineStart::shape(kSource, out, mission, true) ==
              "mission " + std::to_string(mission) + "'s start: " + rp::kNoStart.text && out.empty());
+    }
+    // A finale while the guard on SB's ending data is not in: refused, and nothing to write. Its mission save neither.
+    for (int mission = 1; mission <= 15; ++mission) {
+      const std::string why = rp::OnlineStart::refused(mission, false);
+      assert(why.empty() == (mission < 13) && rp::OnlineStart::refused(mission, true).empty());
+      if (mission < 13)
+        continue;
+      out = "x";
+      assert(rp::OnlineStart::shape(kSource, out, mission, false) == why && out.empty());
+      assert(why == "mission " + std::to_string(mission) + "'s start: the guard on SB's ending data is not in");
     }
     rp::OnlineStart start;
     assert(!start.in_play(Saves::online, true));

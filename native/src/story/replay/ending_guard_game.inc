@@ -106,6 +106,13 @@ void finale_install() {
 
 bool ending_held() { return finale_at != 0; }
 
+bool ending_guard_on() {
+  for (const GuardPoint *g : {&finale_write, &finale_scan, &finale_notice, &finale_book, &finale_exit})
+    if (g->install != guard::Install::on)
+      return false;
+  return true;
+}
+
 void ending_guard_name(slot::Saves now, bool written) {
   finale_online = ending_guard::holds(finale_online, now, written);
 }
