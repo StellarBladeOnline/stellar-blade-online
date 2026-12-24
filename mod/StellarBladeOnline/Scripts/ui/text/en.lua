@@ -1344,7 +1344,8 @@ return {
             'The end of EVE\'s memories. There are three ways it can end.'}},
     -- Adam's results page of a finished mission (story/adam/ui/results/). opened_many: how many missions it opened.
     -- raised: over the new tier's name. first and again: beside the class XP, or in its place with a reason under them
-    -- when it is 0 (no_xp_limit after a first clear, no_xp_again after a repeat). no_xp: the same, neither known.
+    -- when it is 0 (no_xp_limit after a first clear, no_xp_again after a repeat). no_xp: the same, neither known. It
+    -- is the reason too after a first clear without a class.
     results={title='Memory complete',played='Played as',opened='New memory open',
         opened_many='New memories open: %d',raised='New tier open',first='First clear',again='Repeat',
         no_xp='No class XP',no_xp_limit='XP limit reached',no_xp_again='XP for first clears only',next='Continue'},

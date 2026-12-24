@@ -65,7 +65,8 @@ character and at the next Start.
   the button Continue.
 - The right side shows SB's cut-out of the boss. The background is the mission's painting. The missions without a boss
   (4, 8, 9 and 12 to 15) show the painting alone.
-- Every value is one the SBO server sent. A first clear with 0 XP says that the XP limit is reached. A repeat says so.
+- Every value is one the SBO server sent. A first clear with 0 XP says that the XP limit is reached,
+  or without a class that there is no class XP. A repeat says so.
   An answer sent again has no XP column. No deaths, no time and no kills: nothing counts them.
 - A run that opened nothing has no such block. The clears and the button move up.
 

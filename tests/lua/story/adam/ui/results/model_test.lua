@@ -1,7 +1,8 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- story/adam/ui/results/model.lua: a first clear with its XP, the class, what it opened and the clears; 0 XP says why;
+-- story/adam/ui/results/model.lua: a first clear with its XP, the class, what it opened and the clears; 0 XP says why
+-- (without a class no limit);
 -- a repeat; an answer sent again and a member's half-known result say only what is known; a mission without a boss;
 -- several opened missions, a raised tier in their place and beside one; a finale tells its ending only once it was done
 -- and a second finale adds no clear; no class. The made-up pages of sbo adam results. flow() takes the largest font
@@ -43,6 +44,7 @@ v=Model.view(result({first='nil',xp=0}),o); assert(v.xp.word==E.no_xp and v.xp.n
 class=nil
 v=Model.view(result({mission=4,opened='nil'}),o)
 assert(v.portrait==nil and v.picture==Art.picture(4) and v.class==nil and #v.slots==0)
+v=Model.view(result({xp=0}),o); assert(v.xp.word==E.first and v.xp.note==E.no_xp,'no class: no limit was reached')
 class='vitalist'
 -- several opened, a raised tier
 v=Model.view(result({mission=12,opened={13,14,15}}),o)

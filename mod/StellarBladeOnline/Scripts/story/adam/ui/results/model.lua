@@ -49,17 +49,18 @@ function Model.made(i)
         clears=math.min(i,Pick.FINALE)}
 end
 -- The class XP column: {n= '+400', note=} or {word=, note=}, nil when nothing is known.
-local function xp(r,e)
+-- A first clear without a class gets 0 XP too: that is no limit reached.
+local function xp(r,e,class)
     if r.verdict~='ok' or not r.xp then return nil end
     if r.xp>0 then return {n='+'..r.xp,note=r.first==true and e.first or r.first==false and e.again or ''} end
-    if r.first==true then return {word=e.first,note=e.no_xp_limit} end
+    if r.first==true then return {word=e.first,note=class and e.no_xp_limit or e.no_xp} end
     if r.first==false then return {word=e.again,note=e.no_xp_again} end
     return {word=e.no_xp,note=''}
 end
 -- r: the result (a made one also has clears). o: words(), open(i), done_at(i,t), name(i), class() her class or nil.
 function Model.view(r,o)
     local w=o.words()
-    local s,e=w.adam.screen,w.adam.results
+    local s,e,class=w.adam.screen,w.adam.results,o.class()
     local t,opened=r.tier,r.opened or {}
     -- What the result says is open is open, whatever the record read last says.
     local told={done_at=o.done_at,name=o.name,open=function(i)
@@ -68,9 +69,8 @@ function Model.view(r,o)
     end}
     local v={kicker=s.memory:format(r.mission),title=e.title,next=e.next,
         name=(Missions.told(w,r.mission,t,told)),picture=Art.picture(r.mission),portrait=Art.portrait(r.mission),
-        tier={label=s.tier,name=w.difficulty[t],emblem=Art.EMBLEMS[t]},xp=xp(r,e),slots={}}
+        tier={label=s.tier,name=w.difficulty[t],emblem=Art.EMBLEMS[t]},xp=xp(r,e,class),slots={}}
     if v.xp then v.xp.label=s.xp end
-    local class=o.class()
     if class then v.class={label=e.played,name=w.classes.names[class],emblem=class} end
     for i=1,math.min(#opened,r.raised and 1 or 2) do
         local name,boss=Missions.told(w,opened[i],t,told)
