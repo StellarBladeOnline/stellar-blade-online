@@ -559,6 +559,18 @@ says `photo pause: no player controller at sbo off`. Whether the game keeps the 
 checked, so choose Full before you remove the mod. The setting does not change your friend's game, and the synced photo
 pause above works the same with both values.
 
+### Pack ponytails in a pose
+
+When you pick a pose in photo mode, the game lays cloth points it stored for EVE's own ponytail on the ponytail she
+wears. A ponytail from a hair pack has other points, so it came out deformed. The mod now draws such a ponytail without
+cloth while the pose is on: it keeps its rest shape and follows her head and back. Its cloth moves again once the pose
+is None or you leave photo mode. EVE's own long and short ponytails keep the game's poses as they are. The mod tells
+them apart by their number of cloth points.
+
+This works alone and in every mode, on game build 26123051 only. It changes your own character, not the others in the
+photo. `sbo off` gives the game's drawing back. The log says `photo pose hair: ...` when a ponytail loses its cloth and
+when it has it again. This has not been tested in game yet.
+
 ### Cutscene wait
 
 While a cutscene plays in the host's game and both EVEs are on one map, the guest's game holds the same pause as photo
