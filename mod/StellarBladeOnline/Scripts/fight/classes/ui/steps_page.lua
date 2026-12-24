@@ -143,6 +143,7 @@ function Page.gives(t,id,bought,i)
         local steps={table.unpack(bought)}
         steps[i],steps.variant=step,bought.variant
         local v=Steps.values(id,steps)[name]
+        if name=='balance' then v=math.floor(v) end -- The game cuts the fraction of a balance change (0x141c78870).
         steps[i]=0
         local text=type(v)=='table' and '+'..num(v[3]-Steps.values(id,steps)[name][3])
             or num(v*(s[3]=='percent' and s[4] or 1))

@@ -485,7 +485,8 @@ No boss falls.
   for each enemy. Each starts only while the one before it runs, so one enemy fills one part. With node 3 three enemies
   fill 20 % each. It is 60 % at most at every step.
 - With the mastery each enemy loses up to 3 of its balance. The game counts whole points: 1 from the fourth step on, 2
-  from the seventh, 3 with the tenth. An enemy that EVE's flash grenade cannot unbalance loses none.
+  from the seventh, 3 with the tenth. The class tree shows the whole points too. An enemy that EVE's flash grenade
+  cannot unbalance loses none.
 
 - A button takes the Burst with no enemy near, as EVE's own Burst skills do. The wheel refuses there.
 - Both ways share one clock a skill. A start from a button adds the button's cooldown. A use from the wheel adds the

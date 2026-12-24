@@ -238,7 +238,7 @@ for _,c in ipairs({
     {'guard_slam','10.10.0.0.0.0',3,
         'Guard slam fills 20% of the shield for each enemy, 60% at most. Now 15%, next step 15.5%.'},
     {'guard_slam','10.10.10.10.10.0',6,
-        'Guard slam takes 3 balance from each enemy it hits. Now 0, next step 0.3. 3000 XP.'},
+        'Guard slam takes 3 balance from each enemy it hits. Now 0, next step 0. 3000 XP.'},
     {'barrier','10.10.0.0.0.0',3,'Barrier also cuts all damage by 15% for 14 s. Now 0%, next step 1.5%.'},
     {'barrier','10.10.10.10.0.0',5,
         'Each step makes Barrier 1% stronger. The last one: Barrier also slows enemies around it by 30%.'},
@@ -311,14 +311,22 @@ made('shockwave',6,{last={again=true}},
 for id,e in pairs(Nodes) do for i,node in ipairs(e.nodes) do
     assert((StepsPage.does(t,id,i):find('The last one: ',1,true)~=nil)==(node.last~=nil),id..' '..i)
 end end
--- every step of every node that raises a number shows another number
+-- the balance of Guard slam in whole points, as the game takes it
+local whole={}
+for step=0,9 do
+    local from,to=note('guard_slam','10.10.10.10.10.'..step,6):match('Now (.-), next step (.-)%. ')
+    assert(step==0 or from==whole[step],step..': '..from)
+    whole[step+1]=to
+end
+assert(table.concat(whole,' ')=='0 0 0 1 1 1 2 2 2 3',table.concat(whole,' '))
+-- every step of every node that raises a number shows another number, but for that balance
 for id,e in pairs(Nodes) do for i,node in ipairs(e.nodes) do
     for step=0,node.to and (node.sold or 10)-1 or -1 do
         local list={}
         for n,other in ipairs(e.nodes) do list[n]=n<i and (other.sold or 10) or n==i and step or 0 end
         local said=note(id,table.concat(list,'.'),i)
         local from,to=said:match('Now (.-), next step (.-)%. ')
-        assert(from and from~=to,id..' '..i..': '..said)
+        assert(from and (from~=to or id=='guard_slam' and i==6),id..' '..i..': '..said)
     end
 end end
 -- the delays and the slow of those sentences are the rows'
