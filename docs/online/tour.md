@@ -76,6 +76,10 @@ Lily's answer and starts the guide. Later plays hers and leaves the guide on her
 her voice is over, or with a press. Then the slot's intro file marks it seen. An intro closed before its end (its view
 gone, `sbo off`) is not marked and plays at the next arrival.
 
+Her body, face and hair take the light channels and the custom depth of EVE's own mesh (`online/tour/light.lua`). SB
+lights its characters on other channels than the scenery. On the engine's default channel her hair draws flat. The log
+line `lily: stands at` ends with the channels she got.
+
 Her mouth follows her voice. `online/tour/voice/mouths.lua` holds how loud each wave is, 30 values a second, written by
 the voice build. `voice/mouth.lua` turns them into the mouth shapes of her face each frame. If her body comes
 after her first line began, her mouth and her gesture start as soon as she stands. She has a gesture

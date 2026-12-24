@@ -427,6 +427,9 @@ bool can_freeze();
 // sbo freeze whose time is up, logs what the game thread did (a hold a new world ended, a pause applied again, a
 // fault) and returns a line for the player's screen (the fault's), or empty.
 std::string freeze_pass(bool sync, uint64_t now_ms);
+// Every pass: logs a pack ponytail drawn without cloth in a photo mode pose (online/photo/pose_hair.h), its cloth on
+// again, a refusal and the fault.
+void pose_hair_pass();
 // Worker: our pause tag is held (sbo-status.txt's frozen=).
 bool frozen();
 // The sbo freeze request (the solo tests): on, our pause tag held for ms, until sbo freeze off, sbo off or the

@@ -1065,7 +1065,7 @@ return {
                 first_online={{{'aria','Så det er dig, Lily sendte. Lad mig gætte. Hun kaldte mig sur.'},
                     {'eve','Jeg er EVE. Lily sagde, du kunne hjælpe.'},
                     {'aria','Lieutenant Aria, Starfall Squad. Jeg træner dem, der agter at overleve.'},
-                    {'aria','Adam venter med dine missioner. Han sender ingen ud uden en disciplin. Vælg en.'}}},
+                    {'aria','Adam venter med dine missioner. Han sender ingen ud uden en disciplin. Vælg en, du kan altid komme tilbage.'}}},
                 handoff={{{'aria','Godt. Gå nu til Adam. Han venter.'}}},
                 none_solo={{{'aria','Tilbage igen og stadig ingen disciplin. Beslut dig. Naytiba venter ikke på dig.'}}},
                 common_solo={{{'aria','Stadig hel. Godt. Hvad har du brug for?'}},

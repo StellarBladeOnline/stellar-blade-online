@@ -1917,6 +1917,7 @@ bool step() {
         loaded && !switched_off && link->photo_freeze() && sbo::pose::lua_state().world, GetTickCount64());
     if (loaded && !said.empty())
       link->notice(said);
+    sbo::pose::pose_hair_pass();
     sbo::pose::options_pass(linked); // The game's popups off while a peer is linked.
     // SB's menus do not pause the world while a peer is linked, outside a solo area of ours (nopause.h's solo_area:
     // never a match lobby or one of SBO's own zones).

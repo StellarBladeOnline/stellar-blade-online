@@ -1079,9 +1079,9 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   second warp under the hold (a guest following her host), which keeps the black and counts the cap from its own
   controller; a disarm (a refused warp, sbo off); the 60 s arm cap; a black that does not show; and a lift the native
   part cannot take, which still removes the veil;
-- `online/session/chat_test` covers the Thai leading vowels at a row's end and the function wheel's Chat entry (its
-  title, the box opened on its pad keyboard for a pad or no device and for typing for a key, a refusal's words, a
-  quiet refusal that says nothing, no box);
+- `online/session/chat_test` covers the notices' place above SB's gauges, their time and rows, the Thai leading vowels
+  at a row's end and the function wheel's Chat entry (its title, the box opened on its pad keyboard for a pad or no
+  device and for typing for a key, a refusal's words, a quiet refusal that says nothing, no box);
 - `online/session/join_test` covers the code box, then the join popups on a fake SB popup and on the kit panel that
   stands in for it. For the host's question: the popup filled before its Construct, SB's Accept and Decline, the cursor
   as its hover look, the seconds and a late name written on change only, the alert then SB's popup cues, the 1 s with no
@@ -2007,6 +2007,10 @@ vectors, a flipped tag bit, another session and the other direction refused, the
 ### Other native headers
 
 - `online_photo_photo_freeze_test`: the synced photo mode's pause against a fake pause set;
+- `online_photo_pose_hair_test`: a pack ponytail in a photo mode pose over fake memory: SB's own long and short
+  ponytails never written, a pack's drawn without cloth from the pick on, also when it only adds a cloth piece, a mesh
+  change in a pose, the bit given back at the pose's end, at `sbo off` and at a character change, a destroyed component
+  left alone; the DLL's tick over stand-ins for the Windows side, where a refused hook leaves the bit alone;
 - `online_modes_race_hold_test`: the Doro races' hold on EVE (`online/modes/race/hold.h`) over a fake memory of two
   movement components and two meshes: the four fields kept and set to 0 while the hold is asked, one the game writes
   again set to 0 and counted, the kept values back at the ask's end; the tick option the same way with its re-sets

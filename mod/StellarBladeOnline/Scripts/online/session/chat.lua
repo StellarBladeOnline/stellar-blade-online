@@ -72,9 +72,12 @@ function Chat.new(lines,on)
     return self
 end
 -- The feed and the chat box (UI-DESIGN 3.2, 4.2, 4.4) on the Uplink kit (ui/kit/kit.lua). The feed sits under the
--- partner card and holds chat lines and notices, newest at the bottom: while the box is closed, the last 6 rows of the
--- lines under 8 s old; while open, the last 12 on the panel's glass, the box under them. Her lines are teal (the
--- partner colour), ours white, notices grey, a line not sent red; lines wrap at a space, 70 columns a row. Enter
+-- partner card and holds chat lines, newest at the bottom: while the box is closed, the last 6 rows of the lines under
+-- 8 s old; while open, the last 12 on the panel's glass, notices among them, the box under them. Her lines are teal
+-- (the partner colour), ours white, notices grey, a line not sent red; lines wrap at a space, 70 columns a row.
+-- While the box is closed, notices show in a group of their own (notice) above SB's gauges at the bottom left, small
+-- and without their time, 5 to 8 s by their length, one said twice shown once: SB writes its quest where the feed is
+-- (WB_MainHUD_QuestInfo at (90, 356)). Enter
 -- (main.lua's bind) opens the box in a world during a session (or sbo loopback, or in the SBO lobby) with chat on,
 -- never while the game is paused or shows the mouse cursor; outside a session it says so, once per 10 s. While open the
 -- game ignores its keys and the box has the keyboard (kit.input with the chat's field, focused again 50 ms later):
@@ -98,11 +101,16 @@ local T=require('ui.text')
 local Keys=require('online.session.chat.keys')
 local ChatPad=require('online.session.ui.chat_pad')
 local ROWS,SHOWN,FADE,WIDE,HIGH=12,6,8,70,44 -- Rows open, rows closed, seconds shown closed, columns a row, units.
+-- The notices' group, layout units, as measured on SB's HUD in game: its Beta gauge starts at (290, 1886), its item
+-- slots end at x 230. One row over the gauge stays free. 4 rows of 60 columns hold a notice of 200 bytes.
+-- title_x, title_y: at the title screen, under its menu, whose last row ends at y 1912.
+local NOTICE={x=290,y=1660,title_x=230,title_y=1980,w=1000,rows=4,high=40,wide=60,shadow={2,2,0,0,0,0.8}}
 local BACK,REFOCUS,QUIET=0.15,0.05,10 -- Seconds: the game's input back; the box focused again; "needs a session" again.
 local COUNT=160 -- Bytes typed from which the box shows how many, of the MAX a line keeps (red past it: cut).
 local wrap=Line.wrap
 -- o: {kit=ui.kit.kit's, model=Chat.new's, settings= (main.lua's: chat, ui_language; the menu changes them in place),
--- theme=ui.THEME, covered=function() -> true while the menu is open over the feed, texture= ChatPad.new's (tests)}.
+-- theme=ui.THEME, covered=function() -> true while the menu is open over the feed, title=function() -> true at the
+-- title screen (optional), texture= ChatPad.new's (tests)}.
 function Chat.view(o)
     local kit,model,settings,theme=o.kit,o.model,o.settings,o.theme
     local self,open,now,back_at,refocus_at,said,covered,heard={},false,0,nil,nil,nil,false,nil
@@ -116,6 +124,13 @@ function Chat.view(o)
     kit.add('feed',{x=96,y=330,w=1300,h=40+ROWS*HIGH,shown=true},function(b)
         local rows={}
         for i=1,ROWS do rows[i]=b.text(24,32+(i-1)*HIGH,'','body') end
+        return {rows=rows}
+    end)
+    kit.add('notice',{x=NOTICE.x,y=NOTICE.y,w=NOTICE.w,h=NOTICE.rows*NOTICE.high,shown=true,pivot={X=0,Y=1}},function(b)
+        local rows={}
+        for i=1,NOTICE.rows do
+            rows[i]=b.text(0,(i-1)*NOTICE.high,'','status',theme.text,nil,{shadow=NOTICE.shadow})
+        end
         return {rows=rows}
     end)
     local pad_view=ChatPad.new{kit=kit,theme=theme,texture=o.texture}
@@ -134,6 +149,29 @@ function Chat.view(o)
         return line.unsent and theme.error or line.who=='partner' and theme.teal or line.who=='you' and theme.text
             or theme.grey
     end
+    -- The notices above the gauges: none while the box is open (they are in its history then).
+    local function notices(lines)
+        local v=kit.view('notice')
+        if not v then return end
+        local title=o.title~=nil and o.title()==true
+        kit.move('notice',title and NOTICE.title_x or NOTICE.x,title and NOTICE.title_y or NOTICE.y)
+        local k,seen=NOTICE.rows,{}
+        for i=#lines,1,-1 do
+            local line=lines[i]
+            if open or k==0 or now-line.at>=FADE then break end
+            if line.who=='system' then line.short=line.short or wrap(line.text,NOTICE.wide) end
+            if line.short and now-line.at<3+2*#line.short and not seen[line.text] then
+                seen[line.text]=true
+                for j=#line.short,1,-1 do
+                    if k==0 then break end
+                    v.rows[k].set(line.short[j])
+                    v.rows[k].show(true)
+                    k=k-1
+                end
+            end
+        end
+        for j=1,k do v.rows[j].show(false) end
+    end
     -- The feed as it is now: engine calls only for a row that changed (the kit's text views).
     local function draw()
         local v=kit.view('feed')
@@ -141,7 +179,7 @@ function Chat.view(o)
         -- Hidden under our menu and while the game is paused or shows one of its screens (SB's pause menu, our Online
         -- and Shop tabs on it): lines under 8 s old show again after.
         local over=o.covered~=nil and o.covered()==true or kit.paused() or kit.menu_held()
-        if over~=covered then covered=over; kit.show('feed',not over) end
+        if over~=covered then covered=over; kit.show('feed',not over); kit.show('notice',not over) end
         local lines=model.lines()
         local newest=lines[#lines]
         if newest~=heard then
@@ -153,7 +191,7 @@ function Chat.view(o)
         for i=#lines,1,-1 do
             local line=lines[i]
             if k==stop or not (open or now-line.at<FADE) then break end
-            if chatting or line.who=='system' then
+            if line.who~='system' and chatting or line.who=='system' and open then
                 if line.drawn~=words or line.drawn_unsent~=line.unsent then render(line) end
                 for j=#line.rows,1,-1 do
                     if k==stop then break end
@@ -166,6 +204,7 @@ function Chat.view(o)
             end
         end
         for j=1,k do v.rows[j].show(false) end
+        notices(lines)
     end
     local function label(key,page)
         if utf8.len(key)==1 then return key end
@@ -312,7 +351,7 @@ function Chat.view(o)
         end
         pad_draw()
     end
-    -- A notice into the feed: false when the feed cannot show it (no root, the kit off): the caller's line above EVE
+    -- A notice above the gauges: false when the UI cannot show it (no root, the kit off): the caller's line above EVE
     -- then shows it.
     function self.say(text)
         if not kit.ready() then return false end
