@@ -70,6 +70,8 @@ assert(fields=='Counter.CalculationValue Counter.LifeTime' and near(rows.Counter
 pass({'second_wind',{10,0,0}},{'vital_strike',{0,0,0,10,0,0}},{'shockwave',{10,10,10,0,0,0}})
 assert(rows.SecondWindHeal.CalculationValue==60 and rows.VitalStrike.AttackDamageRate==7.5)
 assert(rows.ShockFilter.FarDistance==900 and rows.VitalStrike.ShieldAttackDamageRate==7.5)
+-- a field with a number at its end
+pass({'executioner',{0,3,0}}); assert(rows.ExecutionerMark.ConditionActive_ActorStatCheckValue1==33)
 
 -- at most 20 rows a pass, the rest in the next ones
 l=new()

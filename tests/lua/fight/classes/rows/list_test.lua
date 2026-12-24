@@ -95,13 +95,13 @@ for t,name,donor,id,first,count in assert(src:match('constexpr Row kClassesRecip
     end
     assert(#r[4]==checked,name..': '..#r[4]..' checks, '..checked..' patches to check')
 end
-assert(n==207 and #L.ROWS==n and used==#patches,n..' rows, '..used..' patches')
+assert(n==209 and #L.ROWS==n and used==#patches,n..' rows, '..used..' patches')
 -- Every field of the steps is in a row that exists and starts at its value before any step: the header gives it to the
 -- row or to the one it copies. Every row asked with a skill is an effect.
 local names={}
 for _,r in ipairs(L.ROWS) do if r[1]~='CharacterTable' then names[r[2]]=r end end
 for key in pairs(live) do
-    local row,field=key:match('^([%w_]+)%.(%w+)$')
+    local row,field=key:match('^([%w_]+)%.([%w_]+)$')
     assert(names[row],key..': no such row')
     while row and not written[row..'.'..field] do row=of[row] end
     assert(row and same('f32',written[row..'.'..field],live[key]),key..': the header does not give it')

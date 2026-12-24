@@ -844,6 +844,11 @@
     "size": 14627,
     "version": "2026.12.24"
   },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/variants/executioner.png": {
+    "sha256": "0f42c7eb06185268fcabffeabdf5619ba274c902b6b7ded304ee212132c5eb98",
+    "size": 7744,
+    "version": "2026.12.24"
+  },
   "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/variants/field_medic.png": {
     "sha256": "4848b619019c8d975fb024fab6e9cb0d529ecfc70c2af5c0c971e41aa8ff1604",
     "size": 9371,

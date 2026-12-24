@@ -373,5 +373,14 @@ L.ROWS={
     effect('FrenzyMore',9101459,{{'ActiveShowPath','s',''}}),
     step('FrenzyCast',9102152,{{'NextStepAlias','n','SBOClass_FrenzyRise'}}),
     step('FrenzyRise',9102156,{{'Duration','f',1}}),
+    -- Executioner: the mark on an enemy low on HP, the holder on EVE.
+    effect('ExecutionerMark',9101460,{{'Flag','n','SBOClass_Marked'},{'ConditionActive_ActorStat1','e',1},
+        {'ConditionActive_ActorStatCheck1','e',2},{'ConditionActive_CheckNoneEffectAliasArray','N',
+            'M_Common_PhaseChangeReady|FinalHPDamageReduceRate090_Skill|FinalHPDamageReduceRate090_Step|'
+            ..'FinalHPDamageReduceRate090_Infinite|FinalHPDamageReduceRate100_Skill|FinalHPDamageReduceRate100_Step|'
+            ..'FinalHPDamageReduceRate100_Infinite|M_Crawler_DamageReduceHP|M_Tachy_DamageReduceHP'},
+        {'LifeTime','f',0.5},{'ActorState1','e',0}}),
+    effect('Executioner',9101461,{{'ConditionChainSelfEffectAliasArray','N',''},
+        {'ConditionChainTargetEffectAliasArray','N','SBOClass_ExecutionerMark'}}),
 }
 return L

@@ -248,6 +248,9 @@ for _,c in ipairs({
     {'chain_reaction','10.0.0',2,"Each step makes Chain reaction 1% stronger. The last one: a boss's broken shield "
         ..'counts as a kill.'},
     {'chain_reaction','10.10.0',3,'Chain reaction: a kill also gives 80 Burst. Now 0, next step 8. 3000 XP.'},
+    {'executioner','0.0.0',1,
+        'Executioner: enemies low on HP take 25% more damage from you, not 20%. Now 20%, next step 20.5%.'},
+    {'executioner','10.0.0',2,'Executioner works on enemies under 40% HP, not 30%. Now 30%, next step 31%.'},
     {'guard_slam','10.10.0.0.0.0',3,
         'Guard slam fills 20% of the shield for each enemy, 60% at most. Now 15%, next step 15.5%.'},
     {'guard_slam','10.10.10.10.10.0',6,

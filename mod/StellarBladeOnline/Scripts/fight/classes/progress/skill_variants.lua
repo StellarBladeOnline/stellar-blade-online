@@ -36,6 +36,7 @@ return {
     drop_strike={{{'rate','extra'},times=1.4},{'cooldown',plus=4}},            -- Heavy fall
     frenzy={{'stack',times=1.5},{'heal',times=0}},                             -- Cold fury
     chain_reaction={{'sooner',times=1.5},{'burst',times=0}},                   -- Domino
+    executioner={{'deals',times=1.5,most=45},{'under',plus=-10}},              -- Last cut
     scanner={{'mark',plus=10,most=45},{'time',times=0.5}},                     -- Bright mark: 45 at most (docs)
     long_shot={{'after',times=0},{'hit',times=0.65}},                          -- Snap shot
     counter_window={{'longer',times=2},{'time',times=0.5}},                    -- Narrow window

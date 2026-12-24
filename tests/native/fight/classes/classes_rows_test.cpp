@@ -29,7 +29,8 @@ namespace {
 
 // The fields read here, by their offset (read in Ghidra, see classes_rows.h).
 enum Field : uint16_t {
-  flag = 0x14, dispel = 0x20, check_effects = 0x80, check_none = 0x90, ranks = 0xe0,
+  flag = 0x14, dispel = 0x20, check_stat = 0x6b, check_kind = 0x6c, check_value = 0x70,
+  check_effects = 0x80, check_none = 0x90, ranks = 0xe0,
   stat_type = 0x164, calc = 0x170, value = 0x174, restore = 0x192,
   overlap = 0x193, overlap_count = 0x194, life_type = 0x198, life = 0x19c, delay = 0x1a0, loop = 0x1a4, filter = 0x1b8,
   children = 0x1c0, loop_filter = 0x1e4, loop_children = 0x1f0, keep_show = 0x24a, show = 0x250, chain = 0x290,
@@ -285,7 +286,7 @@ int main() {
   // IDs and names: 11 filters, then the 80 effects of the skills and the node steps in ID order, then the Burst skills'
   // 11 rows, then the only CharacterTable row, then Field dressing's two effects, then Long Shot's drone shot, then the
   // passives' 17 effects, then the rows of the starter classes' skills. Every one unique and every patch of one row.
-  assert(kClassesRows == 207 && !std::strcmp(kClasses.word, "classes"));
+  assert(kClassesRows == 209 && !std::strcmp(kClasses.word, "classes"));
   const struct {
     Table table;
     const char *name;
@@ -349,7 +350,8 @@ int main() {
                {Table::effect, "FrenzyStack", 9101454}, {Table::effect, "FrenzyHeal", 9101455},
                {Table::effect, "FrenzyHit", 9101456},  {Table::effect, "FrenzyEnd", 9101457},
                {Table::effect, "Frenzy", 9101458},     {Table::effect, "FrenzyMore", 9101459},
-               {Table::step, "FrenzyCast", 9102152},   {Table::step, "FrenzyRise", 9102156}};
+               {Table::step, "FrenzyCast", 9102152},   {Table::step, "FrenzyRise", 9102156},
+               {Table::effect, "ExecutionerMark", 9101460}, {Table::effect, "Executioner", 9101461}};
   constexpr size_t kTools = 91; // The rows before them.
   assert(sizeof rest / sizeof rest[0] == kClassesRows - kTools);
   size_t filters = 0, patches = 0;
@@ -388,7 +390,7 @@ int main() {
       {"Slam1", 0.1f}, {"Slam2", 0.1f}, {"Slam3", 0.1f}, {"Slam4", 0.1f},
       {"ScanNext", 0.1f}, {"StasisNextA", 0.1f}, {"StasisNextB", 0.1f}, {"StasisNextC", 0.1f},
       {"ShockAgain", 2}, {"ShieldAgain", 8}, {"RiposteEnd", 0.1f}, {"RicochetAgain", 0.2f}};
-  const std::set<std::string> early = {"SecondWind", "Mark", "DareMark", "Barrier"};
+  const std::set<std::string> early = {"SecondWind", "Mark", "DareMark", "ExecutionerMark", "Barrier"};
   // What a few of the node steps' rows keep of their template's job: the field's actor sets up, heals and dies, the
   // stun ends an enemy's skill.
   const std::map<std::string, std::string> chains = {{"FieldSetup", "SBOClass_FieldArea"},
@@ -415,7 +417,8 @@ int main() {
                {"Dare", "SBOClass_Dare"}, {"DareGuard", "SBOClass_DareGuard"}, {"DareMark", "SBOClass_Marked"},
                {"HealUp", "SBOClass_HealUp"}, {"Riposte", "SBOClass_Riposte"},
                {"FrenzyStack", "SBOClass_FrenzyStack"}, {"Frenzy", "SBOClass_Frenzy"},
-               {"FrenzyMore", "SBOClass_Frenzy"}},
+               {"FrenzyMore", "SBOClass_Frenzy"}, {"ExecutionerMark", "SBOClass_Marked"},
+               {"Executioner", "SBOClass_Passive"}},
       shows = {{"FieldSetup", "Item/P_Item_Heal_Setup"}, {"FieldArea", "Item/P_Item_Heal_Idle"},
                {"FieldHeal", "Item/P_Item_Heal_Effect"}, {"PurgeHeal", "Item/P_Item_Heal_Effect"},
                {"ReviveHeal", "Item/P_Item_Heal_Effect"}, {"ReviveNow", "Item/P_Item_Heal_Effect"}};
@@ -427,7 +430,7 @@ int main() {
   // The passives' rows that stay on EVE without an end (LifeType Infinite), all others end by themselves.
   const std::set<std::string> stays = {"SecondWind", "OnKill", "OnHit",    "OnHurt",
                                        "Guard",      "Power",  "PowerGun", "Speed",
-                                       "HealUp"};
+                                       "HealUp",     "Executioner"};
   std::set<std::string> stay_flags;
   std::map<std::string, float> reduce;
   for (size_t i = filters; i < kClassesRows; ++i) {
@@ -1029,6 +1032,22 @@ int main() {
   assert(row("FrenzyRise").size() == rise.size() && text(rise, step_show).empty() && text(rise, next_step).empty());
   for (const auto &[at, v] : rise)
     assert(num(row("FrenzyRise"), Field(at)) == v.f && text(row("FrenzyRise"), Field(at)) == v.s);
+  // Executioner: a hit of EVE's marks its enemy for 0.5 s while its HP is under 30 %. It is the scanner's mark, on the
+  // enemy alone, with no weak point. It never comes on one that a shipped row holds at 90 % less damage or more. It
+  // shares the flag of Challenge's mark, so the two never add up.
+  const Fields &executioner = row("Executioner"), &last_mark = row("ExecutionerMark");
+  assert(num(executioner, chain_type) == 1 && text(executioner, hit_chain).empty() &&
+         text(executioner, target_chain) == "SBOClass_ExecutionerMark" && num(executioner, stat_type) == 0);
+  assert(num(last_mark, check_stat) == 1 && num(last_mark, check_kind) == 2 && num(last_mark, check_value) == 30 &&
+         num(last_mark, stat_type) == 71 && num(last_mark, value) == -20 && near(num(last_mark, life), 0.5f) &&
+         num(last_mark, state1) == 0 && num(last_mark, overlap) == 1 && text(last_mark, filter) == "Self" &&
+         text(last_mark, end1) == mark && text(last_mark, flag) == text(row("DareMark"), flag));
+  assert(list(text(last_mark, check_none)) ==
+         (std::set<std::string>{"M_Common_PhaseChangeReady", "FinalHPDamageReduceRate090_Skill",
+                                "FinalHPDamageReduceRate090_Step", "FinalHPDamageReduceRate090_Infinite",
+                                "FinalHPDamageReduceRate100_Skill", "FinalHPDamageReduceRate100_Step",
+                                "FinalHPDamageReduceRate100_Infinite", "M_Crawler_DamageReduceHP",
+                                "M_Tachy_DamageReduceHP"}));
   // Counter Plate: a cut on EVE that a hit on her ends, 0.1 s later so that this hit still finds it. It has none of the
   // other cuts' flags and cuts nothing before its node.
   const Fields &riposte = row("Riposte"), &riposte_end = row("RiposteEnd");

@@ -190,6 +190,17 @@
 // - FrenzyCast is the cast. FrenzyRise follows it and carries the second clip, which puts the sword back into her right
 //   hand. It holds her for 0.3 s as BurstFinish does.
 //
+// Executioner's rows.
+// - The holder Executioner stands on EVE. Each enemy that she hits gets ExecutionerMark.
+// - ExecutionerMark is the scanner's mark for 0.5 s, without its weak point. The game puts it on an enemy only while
+//   its HP is under a share of its max: ActorStat1 HP (1), ActorStatCheck1 UnderRate (2) and the share in percent, read
+//   by 0x141bd0810. The hit that puts it on does not deal more yet, the next ones do.
+// - It stays off an enemy with one of the shipped rows that hold it at 90 % less damage or more. A mark would let such
+//   an enemy die before its phase changes.
+// - Its flag is DareMark's. Both are Change rows, so a later mark ends an earlier one (0x141ba7560): with an Exoguard
+//   and a Descender on one enemy the last one counts and they never add up. No class has both. A mark works only in the
+//   game that runs the enemy.
+//
 // The looks. fight/classes/looks/shows.lua writes the show of a move into ShowPath (+0x160) of a cast and the show of a
 // glow into ActiveShowPath (+0x250) of an effect (fight/classes/looks/list.lua). Here such a field has the show of the
 // game that stands there until ours is made. rows/list.lua does not check it.
@@ -1027,6 +1038,23 @@ constexpr Patch kClassesPatches[] = {
     {0x160, Kind::name, 0, "Test/T_Eve_Sword_Normal_TestBuff"}, // ShowPath
     // SBOClass_FrenzyRise
     {0x018, Kind::f32, 1.0f, nullptr}, // Duration
+    // Executioner's rows.
+    // SBOClass_ExecutionerMark
+    {0x014, Kind::name, 0, "SBOClass_Marked"}, // Flag
+    {0x06b, Kind::u8, 1, nullptr},             // ConditionActive_ActorStat1
+    {0x06c, Kind::u8, 2, nullptr},             // ConditionActive_ActorStatCheck1
+    {0x070, Kind::i32, 30, nullptr},           // ConditionActive_ActorStatCheckValue1
+    {0x090, Kind::names, 0,
+     "M_Common_PhaseChangeReady|FinalHPDamageReduceRate090_Skill|FinalHPDamageReduceRate090_Step|"
+     "FinalHPDamageReduceRate090_Infinite|FinalHPDamageReduceRate100_Skill|FinalHPDamageReduceRate100_Step|"
+     "FinalHPDamageReduceRate100_Infinite|M_Crawler_DamageReduceHP|"
+     "M_Tachy_DamageReduceHP"},          // ConditionActive_CheckNoneEffectAliasArray
+    {0x174, Kind::f32, -20.0f, nullptr}, // CalculationValue
+    {0x19c, Kind::f32, 0.5f, nullptr},   // LifeTime
+    {0x2c8, Kind::u8, 0, nullptr},       // ActorState1
+    // SBOClass_Executioner
+    {0x418, Kind::names, 0, ""},                         // ConditionChainSelfEffectAliasArray
+    {0x428, Kind::names, 0, "SBOClass_ExecutionerMark"}, // ConditionChainTargetEffectAliasArray
 };
 constexpr Row kClassesRecipe[] = {
     {Table::filter, "SBOClass_Area600", "Item_P_GrenadeArea_Target", 9101901u, 0, 1},
@@ -1236,6 +1264,8 @@ constexpr Row kClassesRecipe[] = {
     {Table::effect, "SBOClass_FrenzyMore", "SBOClass_Frenzy", 9101459u, 462, 1},
     {Table::step, "SBOClass_FrenzyCast", "SBOClass_BurstCast", 9102152u, 463, 2},
     {Table::step, "SBOClass_FrenzyRise", "SBOClass_BurstFinish", 9102156u, 465, 1},
+    {Table::effect, "SBOClass_ExecutionerMark", "SBOClass_Mark", 9101460u, 466, 8},
+    {Table::effect, "SBOClass_Executioner", "SBOClass_OnHit", 9101461u, 474, 2},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

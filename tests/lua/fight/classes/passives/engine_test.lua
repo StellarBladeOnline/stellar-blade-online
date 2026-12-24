@@ -521,6 +521,10 @@ g.steps.chain_reaction={10,0,10,variant=true}; pass(1); e.event('kill'); pass(0)
 assert(sooner[5]:find(' 4.5$'),sooner[5])
 lit={}
 
+-- Executioner: its row stands on EVE beside the kill's holder. A kill shows its light, a boss's 5 % of HP does not
+start('descender',{executioner={0,0,0}}); pass(1,'9101300 9101461'); e.event('boss_share'); assert(#lit==0)
+e.event('kill'); pass(0); assert(#lit==1 and lit[1]=='executioner'); lit={}
+
 -- sbo class events on: the holders of every trigger with no passive that needs them. Not with a friend linked
 start('exoguard'); pass(1); e.events(true); pass(1,'9101300 9101302 9101304'); g.linked=true; pass(1,'9101316')
 g.linked=nil; pass(1,'9101300 9101302 9101304'); e.events(false); pass(1,'9101316')

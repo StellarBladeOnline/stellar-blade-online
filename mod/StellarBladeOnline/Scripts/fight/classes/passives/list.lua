@@ -139,6 +139,8 @@ List.PASSIVES={
         x.p.sooner(x.v.sooner)
         if x.v.burst>0 then x.p.burst(x.v.burst) end
     end},
+    -- Its row on EVE marks the enemies she hits. No trigger tells of a mark, so its light comes with the kill.
+    executioner={hold={9101461},on={'kill'},run=function(x,name) if name=='kill' then x.p.look(x.id) end end},
     -- A boss counts as three enemies. The light comes when the cut reaches its top, once in 10 s.
     surrounded={sum=function(x,s)
         local v,n,bosses=x.v,s.near(x.v.size)

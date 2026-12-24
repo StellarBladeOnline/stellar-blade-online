@@ -182,4 +182,9 @@ return {
     -- sooner: the seconds a kill takes off every active skill. boss: a boss's broken shield counts as a kill.
     chain_reaction={passive=true,more='sooner',numbers={sooner={2},burst={0}},
         nodes={{to={sooner=3}},{last={boss=true}},{to={burst=80}}}},
+    -- deals: percent more damage to an enemy with less than under percent of its HP. The game reads under as a whole
+    -- number.
+    executioner={passive=true,numbers={deals={20,'ExecutionerMark.CalculationValue',factor=-1},
+            under={30,'ExecutionerMark.ConditionActive_ActorStatCheckValue1'}},
+        nodes={{to={deals=25}},{to={under=40}},{to={deals=40}}}},
 }
