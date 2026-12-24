@@ -314,10 +314,12 @@ does=function(x) ran.ago=x.p.ago('surge') end
 e.event('parry'); assert(ran.ago==math.huge); actives.start('surge',24,8); now=now+1.5; e.event('parry')
 assert(ran.ago==1.5)
 -- longer: the seconds left are written into the row's LifeTime, then it is asked. Nothing once the effect ran out
-does=function(x) x.p.longer('surge',2,10,9101062,'SBOClass_Surge') end
+does=function(x) x.p.longer('surge',2,10,9101062,9101062,'SBOClass_Surge') end
 actives.tick(); actives.tick(); local _,runs_on=actives.left('surge'); assert(runs_on==7)
-g.rows[9101062]=true; e.event('parry'); pass(0,'9101062'); assert(value.SBOClass_Surge.LifeTime==9)
+e.event('parry'); pass(0); assert(not value.SBOClass_Surge,'its row is not on her')
+g.rows[9101062]=true; e.tick(); e.event('parry'); pass(0,'9101062'); assert(value.SBOClass_Surge.LifeTime==9)
 value.SBOClass_Surge.LifeTime=0; e.event('parry'); pass(0); assert(value.SBOClass_Surge.LifeTime==0,'10 s in all')
+g.rows={}; e.tick(); g.rows[9101062]=true
 -- Burst given back whole
 does=function(x) x.p.burst(600,true) end
 e.event('parry'); pass(0,'9101308'); assert(value.SBOClass_GiveBurst.CalculationValue==600)
@@ -438,10 +440,16 @@ actives.start('drop_strike',8,0); now=now+1; e.event('kill'); pass(0); assert(#s
 -- one and nothing before the node
 start('descender',{frenzy={10,10,10,10,10,10}}); pass(1,'9101300'); e.event('kill'); pass(0)
 actives.tick(); actives.start('frenzy',17,11); for _=1,4 do now=now+1; actives.tick() end
-e.event('kill'); pass(0,'9101459')
+g.rows[9101458]=true; e.tick(); e.event('kill'); pass(0,'9101459')
 assert(value.SBOClass_FrenzyMore.LifeTime==9,value.SBOClass_FrenzyMore.LifeTime)
 for _=1,5 do e.event('kill') end; pass(0,'9101459 9101459 9101459 9101459')
 local _,last=actives.left('frenzy'); assert(last==16 and value.SBOClass_FrenzyMore.LifeTime==16,last)
+-- the longer one alone on her goes on too. After a death or a map change neither is left while the clock still runs
+g.rows={[9101300]=true,[9101459]=true}; actives.reset(); actives.start('frenzy',17,11); e.tick()
+e.event('kill'); pass(0,'9101459')
+g.rows={[9101300]=true}; e.tick(); e.event('kill'); pass(0)
+_,last=actives.left('frenzy'); assert(last==13,last)
+g.rows[9101458]=true; e.tick()
 g.steps.frenzy[6]=0; actives.reset(); pass(1); actives.start('frenzy',17,11); pass(1); e.event('kill'); pass(0)
 
 -- Counter Plate: a perfect parry fills 10 % of the shield, once a second. A dodge gives nothing before node 2 and does

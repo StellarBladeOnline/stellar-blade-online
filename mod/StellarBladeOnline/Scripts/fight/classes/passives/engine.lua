@@ -92,7 +92,9 @@ function Engine.new(o)
         o.cooldown.start(key,seconds,0)
         return true
     end
-    function powers.longer(id,by,most,row,name)
+    function powers.longer(id,by,most,first,row,name)
+        -- A death or a map change ends the effect. The clock runs on.
+        if not (runs[first] or runs[row]) then return end
         local left=o.longer(id,by,most)
         if not left then return end
         Live.number(Live.row('EffectTable',name),'LifeTime',left)

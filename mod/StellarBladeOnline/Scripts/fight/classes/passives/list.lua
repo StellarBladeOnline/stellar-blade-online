@@ -25,8 +25,9 @@
 --   ask(row)  that row of ours on EVE, by its ID
 --   sooner(seconds, id)  that active, or every one of the class, is ready sooner
 --   ago(id)   the seconds since that active's last start
---   longer(id, by, most, row, name)  its running effect goes on (tools/cooldown.lua's longer): the seconds left become
---             the LifeTime of our EffectTable row name, then row, its ID, is asked. Nothing once it ran out
+--   longer(id, by, most, first, row, name)  its running effect goes on (tools/cooldown.lua's longer): the seconds left
+--             become the LifeTime of our EffectTable row name, then row, its ID, is asked. first: the ID of the row that
+--             the skill starts. Nothing once the effect ran out or while neither row is on EVE
 --   look(id)  the lights of that skill on EVE (looks/list.lua), once at a time
 --   once(key, seconds)  true, then false until so many seconds are over: a clock of its own by that key.
 --             False too while EVE is down or in a cutscene, with no clock started
@@ -73,7 +74,7 @@ List.PASSIVES={
     end},
     -- Frenzy's mastery: a kill makes the running one longer.
     frenzy={on={'kill'},run=function(x)
-        x.p.longer('frenzy',x.v.kill,x.v.most,9101459,'SBOClass_FrenzyMore')
+        x.p.longer('frenzy',x.v.kill,x.v.most,9101458,9101459,'SBOClass_FrenzyMore')
     end},
     -- Its row stops EVE's HP at 5 %, then ends and heals. The heal's start is the trigger wind.
     second_wind={hold={9101002},rest=true,yields=true,fires='wind',on={'wind'},run=function(x) x.p.look(x.id) end},
