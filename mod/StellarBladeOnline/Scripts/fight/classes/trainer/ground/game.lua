@@ -110,7 +110,10 @@ function Game.start(at,p)
     d.at,d.floor,d.new=at,floor,{}
     local ok,why=pcall(function()
         place(d,d.mesh,p)
-        if p.solid then d.mesh:SetCollisionEnabled(BLOCKS) end
+        if p.solid then -- core/actors.lua turns the actor's collision off. Each part has its own switch.
+            d.actor:SetActorEnableCollision(true,false)
+            d.mesh:SetCollisionEnabled(BLOCKS)
+        end
         if p.light then light(d,d.mesh,p.light) end
     end)
     if not ok then

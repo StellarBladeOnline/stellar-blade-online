@@ -65,7 +65,10 @@ function Game.spawn(r,got)
             d.anim=animate(d.mesh,got.idle)
         end
         if r.light then light(d,r.light) end
-        if r.solid then d.mesh:SetCollisionEnabled(SOLID) end
+        if r.solid then -- core/actors.lua turns the actor's collision off. Each part has its own switch.
+            d.actor:SetActorEnableCollision(true,false)
+            d.mesh:SetCollisionEnabled(SOLID)
+        end
     end)
     if not ok then
         Actors.remove(d)

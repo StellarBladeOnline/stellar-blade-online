@@ -33,6 +33,7 @@ Post.PARTS={
     prop(FRAME,'Deco/Crane/005_A',-80,0,-128,0,{scale={X=1.1,Y=1.06,Z=1.28},solid=true}),
     prop(DESK,'Deco/Controller/001_C',0,0,0,-90,{solid=true}),
     light(DESK,0,110,270,30,500,{R=0.45,G=0.7,B=1,A=1}),
+    {light={at={X=-12520,Y=18880,Z=300},cd=70,reach=650,color={R=0.75,G=0.88,B=1,A=1}}}, -- over Nova and the table
     -- the table with what the raid is after
     prop(TABLE,'Deco/Pallet/001_B',0,0,0,0,{scale=1.2,solid=true}),
     prop(TABLE,'AltesLab/Actor/Deco/TestTube/006_B',0,0,64,0,{scale=0.2}),

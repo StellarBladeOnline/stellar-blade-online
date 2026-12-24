@@ -59,7 +59,8 @@ Ground.PROPS={
     bench('toolbox','Deco/Equipment/007_E',190,-30,93,-20),
     bench('desk lamp','AltesLab/Actor/Deco/Lamp/004_B',-10,-70,93,-100),
     bench('reel','Deco/Equipment/002_A',70,5,93),
-    bench('tool chest','Deco/Furniture_003/070_A',-215,20,0,95,{solid=true}),
+    bench('tool chest','Deco/Furniture_003/070_A',-215,20,0,95,{solid=true, -- its light hangs over her
+        light={at={X=107,Y=8,Z=350},cd=450,reach=900,cone=55,color={R=1,G=0.74,B=0.45,A=1}}}),
     bench('stool','Deco/Furniture_003/088_A',40,95,0),
     bench('compressor','Deco/Equipment/035_A',235,-40,0),
     bench('case 1','Deco/Box/014_A',250,60,0,80,{solid=true}),
