@@ -91,6 +91,6 @@ for _,says in ipairs({"return %a+,'([^'\n]*)'","why='([^'\n]*)'}","why or '([^'\
         assert(Page.WHY[reason],reason..': a reason with no words')
     end
 end
-assert(given==10,given..' reasons given')
+assert(given==11,given..' reasons given')
 assert(n==15,n..' reasons')
 print('tiers page_test ok')
