@@ -410,7 +410,7 @@ local rows=M.class_rows
 local lights=require('fight.classes.looks.lights').new({get=require('core.keep').get,log=log,clock=os.clock,
     paused=M.logic_paused,eve=function() return Player.her() end,
     off=function() return M.off or M.off_modules['fight.classes']~=nil or away(status()) end})
-local shows,guarded=nil,false
+local shows,guarded,tachyon=nil,false,nil
 shows=require('fight.classes.looks.shows').new({get=require('core.keep').get,log=log,
     ready=function() return rows~=nil and rows.ready()==true end,written=function()
         if guarded then return end
@@ -420,6 +420,7 @@ shows=require('fight.classes.looks.shows').new({get=require('core.keep').get,log
             if not M.off_modules['fight.classes'] then return end
             lights.stop()
             shows.stop()
+            tachyon.stop()
         end)
     end})
 -- A skill started. The blow of Vital Strike comes after this, so its shield row gets the number of this strike.
@@ -564,6 +565,21 @@ passives=require('fight.classes.passives.engine').new({off=use.off,bought=bought
         M.tell(function(w) return w.classes[word]:format(table.unpack(numbers)) end)
     end})
 passives.power('look',lights.start)
+-- What the Tachyon's Counter Window does at a perfect parry or dodge.
+tachyon=require('fight.classes.tools.tachyon').new({
+    ready=function() return rows~=nil and rows.ready()==true end,
+    values=function(id)
+        local why,class=use.off()
+        local own=not why and class=='tachyon' and bought(id)
+        return own and require('fight.classes.progress.steps').values(id,own) or nil
+    end,
+    runs=function(id) return select(2,cooldown.left(id)) end,longer=cooldown.longer,shown=passives.shown,
+    ask=function(row)
+        local guid,pc=target()
+        if guid then Effect.apply(pc,guid,row) end
+    end,
+    clock=os.clock,log=log})
+passives.power('tachyon',tachyon.event)
 -- SBO's drawn icons on SB's Burst slots of the HUD (burst/hud_icons.lua), for the class skills on the buttons.
 local hud_icons=require('fight.classes.burst.hud_icons').new({id=slots.id,picture=skill_icon,keep=require('core.keep'),
     hook=function(path,cb)
@@ -659,6 +675,7 @@ if M.class_rows then
             passives.stop()
             lights.stop()
             shows.stop()
+            tachyon.stop()
             aria.tick() -- After sbo off main/pass.lua runs no classes.tick: her body goes here.
             ground.tick()
         end
@@ -690,6 +707,7 @@ function M.classes.tick()
     shows.tick((chosen()))
     point(wanted())
     mark()
+    if rows_in then tachyon.tick() end -- After write_steps: its mastery writes a LifeTime of the steps.
     hud_icons.tick()
     watch.tick()
     wheel.tick()
@@ -761,7 +779,10 @@ return require('fight.classes.commands').new({state=M.classes.state,pick=M.class
         tried_steps[id][node]=steps
         return true
     end,
-    band=use.band,fix=use.fix,button=button.line,rest=passives.left,passives=passives.line,
+    band=use.band,fix=use.fix,button=button.line,rest=passives.left,
+    passives=function()
+        return passives.line()..(M.classes.state()=='tachyon' and ', '..tachyon.line() or '')
+    end,
     events=function(on)
         if linked() then return false end
         passives.events(on)

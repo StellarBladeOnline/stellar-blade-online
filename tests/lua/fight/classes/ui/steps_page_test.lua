@@ -194,11 +194,19 @@ says('heal_pulse','10.0.0.0.0.0',1,DOES..'All steps are bought.','Upgrade 1: Coo
 says('heal_pulse','10.10.10.10.3.0',5,
     'Each step makes Heal pulse 1% stronger. The last one: Heal pulse holds two charges. 1600 XP.',
     'Upgrade 5: Charges|3 / 10, 1600 XP')
-says('surge','10.10.10.10.10.0',6,'This node comes with a later version of SBO.','Mastery: Damage|Later')
+says('long_shot','10.10.10.10.10.0',6,'This node comes with a later version of SBO.','Mastery: Damage|Later')
+says('slow_field','10.10.10.0.10.0',6,
+    'Each step makes Slow field 1% stronger. 3000 XP. Its last step comes later.','Mastery: Time|0 / 9, 3000 XP')
+says('counter_window','10.10.0.0.0.0',3,'Counter window makes the perfect window 140 ms longer, not 100 ms. '
+    ..'Now 0.1 s, next step 0.104 s. 1000 XP.','Upgrade 3: Wider window|0 / 10, 1000 XP')
 says('counter_window','10.10.10.0.0.0',4,
-    'Each step makes Counter window 1% stronger. 800 XP. Its last step comes later.','Upgrade 4: Time|0 / 9, 800 XP')
-says('counter_window','10.10.10.9.0.0',6,
-    'Each step makes Counter window 1% stronger. 3000 XP. Its last step comes later.','Mastery: Time|0 / 9, 3000 XP')
+    'Each step makes Counter window 1% stronger. The last one: a perfect dodge takes 1 balance. 800 XP.',
+    'Upgrade 4: On a dodge|0 / 10, 800 XP')
+says('counter_window','10.10.10.10.0.0',5,'Counter window: a perfect parry strikes back for 150% of your attack. '
+    ..'Now 0%, next step 15%. 1600 XP.','Upgrade 5: Strike back|0 / 10, 1600 XP')
+says('counter_window','10.10.10.10.10.0',6,'Each step makes Counter window 1% stronger. '
+    ..'The last one: a perfect parry takes 3 balance, adds 1 s. 3000 XP.',
+    'Mastery: Perfect form|0 / 10, 3000 XP')
 -- what the nodes say: the sentence, then now and next
 for _,c in ipairs({
     {'heal_pulse','10.10.10.0.0.0',4,'Heal pulse heals another 15% of max HP after 5 s. Now 0%, next step 1.5%.'},

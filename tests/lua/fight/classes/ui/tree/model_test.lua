@@ -50,12 +50,12 @@ cols=m.cols()
 assert(cols[1].nodes[1].state=='full' and cols[1].nodes[1].n==10 and cols[1].nodes[1].cap==4)
 assert(cols[1].nodes[2].state=='buy' and cols[1].nodes[3].state=='locked' and cols[1].nodes[3].n==4)
 assert(cols[1].nodes[0].sum==14)
-s.tier=6; s.new(HEAD..'tachyon earned=99999 xp=99999 surge=10.10.10.10.10.0\n'); class='tachyon'
-cols=m.cols(); assert(cols[2].id=='surge' and cols[2].nodes[6].state=='locked' and cols[2].nodes[6].sold==0)
+s.tier=6; s.new(HEAD..'lancer earned=99999 xp=99999 long_shot=10.10.10.10.10.0\n'); class='lancer'
+cols=m.cols(); assert(cols[2].id=='long_shot' and cols[2].nodes[6].state=='locked' and cols[2].nodes[6].sold==0)
 m.point(2,6); local p=m.panel(W)
 assert(p.count==x.later and p.sold==0 and not p.act and not p.price and not p.why and p.text~='',p.count)
 -- only the XP is missing: not the same as locked
-s.tier=2; s.new(HEAD..'tachyon earned=9 xp=9 surge=4.0.0.0.0.0\n'); cols=m.cols()
+s.tier=2; s.new(HEAD..'lancer earned=9 xp=9 long_shot=4.0.0.0.0.0\n'); cols=m.cols()
 assert(cols[2].nodes[2].state=='xp' and cols[2].nodes[1].state=='locked' and cols[2].nodes[6].state=='locked')
 -- a skill that is not in the game yet: itself alone, its line, no button, a refusal
 class='splicer'; s.new(HEAD..'splicer earned=9999 xp=9999\n'); cols=m.cols()

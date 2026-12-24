@@ -155,7 +155,12 @@ List.LOOKS={
     blood_rush={lights={light(0,CLOTH,BODY,RED,1)}},
     -- Tachyon
     counter_window={move={clip=clip('P_Eve_Tachy_Skill_ParrySlash1_Parry'),seconds=1},glow={at=0.15},
-        lights={light(0.2,BOLTS,BLADE,GOLD,1)}},
+        lights={light(0.2,BOLTS,BLADE,GOLD,1)},
+        rows={
+            SBOClass_CounterCast={show='move',fields={
+                ShowPath={'CH_P_EVE_01/Skill/P_Eve_Tachy_Skill_ParrySlash1_Parry'}}},
+            SBOClass_Counter={show='glow',fields={ActiveShowPath={''}}},
+        }},
     surge={move={clip=clip('P_Eve_Sword_Beta_ChargeSlash_Charging'),seconds=1},
         glow={at=0.3,material=fx('Char/PC/Common/ExMode/MI_A_ObjDecal_TachyModeSkill')},
         lights={light(0.3,BOLTS,BODY,GOLD,1.2),light(0.5,CLOTH,BODY,GOLD,1.5)}},

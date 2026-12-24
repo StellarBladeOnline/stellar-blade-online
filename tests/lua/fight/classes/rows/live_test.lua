@@ -57,10 +57,10 @@ n,fields=pass({'heal_pulse',{0,1,0,0,0,0,variant=false}})
 assert(n==1 and fields=='HealPulse.CalculationValue' and rows.HealPulse.CalculationValue==36)
 -- 0.14 is not a number the game's 4 bytes hold: written once, it holds
 n=pass({'counter_window',{10,10,10,0,0,0}})
-assert(n==1 and near(rows.Counter.CalculationValue,0.14) and rows.Counter.LifeTime==11)
+assert(n==3 and near(rows.Counter.CalculationValue,0.14) and rows.Counter.LifeTime==11)
 for _=1,20 do assert(pass({'counter_window',{10,10,10,0,0,0}})==0) end
 -- a Lua reload: what stands in the rows already is read, not written
-l=new(); n,fields=pass({'counter_window',{10,10,10,0,0,0}}); assert(n==1 and fields=='')
+l=new(); n,fields=pass({'counter_window',{10,10,10,0,0,0}}); assert(n==3 and fields=='')
 -- another class, and back with fewer steps; a skill listed twice is one
 pass({'sentry',{0,10,0,0,0,0}},{'sentry',{0,10,0,0,0,0}})
 assert(rows.Sentry.LifeTime==16 and rows.SentryTwo.LifeTime==16 and near(rows.SentryHit.CalculationValue,-0.5))

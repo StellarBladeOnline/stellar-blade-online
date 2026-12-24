@@ -143,6 +143,8 @@ const std::map<std::string, Fields> kShipped = {
     {"Item_Flash_GrenadeAreaEffect2", {{stat_type, 12}, {value, -2}, {life_type, 2}, {life, 0.1f}, {filter, "Self"},
       {children, "M_Hydra_InvisibleOff"}, {aggro, 1}}},
     {"KeepDetectTarget_10s", {{flag, "KeepDetect"}, {life_type, 2}, {life, 10}, {filter, "Self"}, {state1, 44}}},
+    {"P_Eve_SkillTree_JustParry_StaminaDamage", {{check_none, "NoJustParryStaminaDamage_Infinite"}, {stat_type, 12},
+      {calc, 3}, {value, -1}, {life_type, 2}, {filter, "Self"}}},
     // SkillTable. Its two rows have no second upgrade.
     {"P_Eve_Sword_Burst_MeleeCombatBuff1_1", {{tags, "BurstSkill"},
       {first_step, "P_Eve_Sword_Burst_MeleeCombatBuff1_1_Cast1"}, {cool_time, 1}, {cost, 600}, {hurt, 3},
@@ -193,6 +195,14 @@ const std::map<std::string, Fields> kShipped = {
       {target_effects, "[{\"Alias\":\"DisableDeadSkill_Lurker\"}, {\"Alias\":\"SkillDamage_Eve\"}]"},
       {hit_effects, "[{\"Alias\":\"HitStun\", \"Time\":1}]"}}},
     {"P_Eve_Tachy_Normal_Guard1_1_Guard1", {}}, // No effect, no show, no move.
+    // EVE's perfect parry. Its step has the same name.
+    {"SkillResultTable P_Eve_Sword_Normal_Guard2_1_JustParry1", {
+      {self_effects, "[{\"Alias\":\"BlockMove_Step\", \"Time\":0.2}, {\"Alias\":\"P_Eve_ResetCoolTime_Guard\"}, "
+                     "{\"Alias\":\"BetaGauge\", \"CalculationValue\":65}, "
+                     "{\"Alias\":\"P_Eve_SkillTree_JustParry_BetaGauge1\", \"CalculationValue\":5}, "
+                     "{\"Alias\":\"P_Eve_SkillTree_JustParry_BetaGauge2\", \"CalculationValue\":10}, "
+                     "{\"Alias\":\"P_Protector_Survive3_Parry\"}, {\"Alias\":\"P_Protector_Survive3_MK2_Parry\"}]"},
+      {target_effects, "[{\"Alias\":\"P_Eve_SkillTree_JustParry_StaminaDamage\", \"CalculationValue\":-1}]"}}},
     // The hit of EVE's plunge, whose step stands above with the same name.
     {"SkillResultTable P_Eve_Sword_Air_GuardBreakAttack1_1_Hit1", {
       {self_effects, "[{\"Alias\":\"BetaGauge\", \"CalculationValue\":15}, "
@@ -225,7 +235,7 @@ const std::set<std::pair<std::string, uint16_t>> kLive = {
     {"SBOClass_BreakerStun", life}, {"SBOClass_BreakerStunElite", life}, {"SBOClass_SentryTwo", life},
     {"SBOClass_SentryTwo", loop},   {"SBOClass_Revive", loop},         {"SBOClass_ReviveNow", value},
     {"SBOClass_PlateStun", life},   {"SBOClass_PlateStunElite", life}, {"SBOClass_DropStun", life},
-    {"SBOClass_DropStunElite", life}};
+    {"SBOClass_DropStunElite", life}, {"SBOClass_CounterBalance", value}, {"SBOClass_CounterStrike", value}};
 
 std::map<std::string, Fields> build() {
   std::map<std::string, Fields> rows;
@@ -286,7 +296,7 @@ int main() {
   // IDs and names: 11 filters, then the 80 effects of the skills and the node steps in ID order, then the Burst skills'
   // 11 rows, then the only CharacterTable row, then Field dressing's two effects, then Long Shot's drone shot, then the
   // passives' 17 effects, then the rows of the starter classes' skills. Every one unique and every patch of one row.
-  assert(kClassesRows == 213 && !std::strcmp(kClasses.word, "classes"));
+  assert(kClassesRows == 219 && !std::strcmp(kClasses.word, "classes"));
   const struct {
     Table table;
     const char *name;
@@ -353,7 +363,10 @@ int main() {
                {Table::step, "FrenzyCast", 9102152},   {Table::step, "FrenzyRise", 9102156},
                {Table::effect, "ExecutionerMark", 9101460}, {Table::effect, "Executioner", 9101461},
                {Table::effect, "MomentumSpent", 9101462}, {Table::effect, "Momentum", 9101463},
-               {Table::effect, "MomentumNext", 9101464}, {Table::effect, "MomentumTwo", 9101465}};
+               {Table::effect, "MomentumNext", 9101464}, {Table::effect, "MomentumTwo", 9101465},
+               {Table::effect, "AfterStrike", 9101508}, {Table::effect, "CounterBalance", 9101511},
+               {Table::effect, "CounterStrike", 9101512}, {Table::result, "ParryResult", 9102240},
+               {Table::result, "DodgeResult", 9102241}, {Table::step, "CounterCast", 9102160}};
   constexpr size_t kTools = 91; // The rows before them.
   assert(sizeof rest / sizeof rest[0] == kClassesRows - kTools);
   size_t filters = 0, patches = 0;
@@ -426,7 +439,9 @@ int main() {
                {"MomentumTwo", "SBOClass_MomentumTwo"}},
       shows = {{"FieldSetup", "Item/P_Item_Heal_Setup"}, {"FieldArea", "Item/P_Item_Heal_Idle"},
                {"FieldHeal", "Item/P_Item_Heal_Effect"}, {"PurgeHeal", "Item/P_Item_Heal_Effect"},
-               {"ReviveHeal", "Item/P_Item_Heal_Effect"}, {"ReviveNow", "Item/P_Item_Heal_Effect"}};
+               {"ReviveHeal", "Item/P_Item_Heal_Effect"}, {"ReviveNow", "Item/P_Item_Heal_Effect"},
+               {"AfterStrike", "Hit/Result_Hit_Stand_Sword_StrongAttack_NoAnim"},
+               {"CounterStrike", "Hit/Result_Hit_Stand_Sword_StrongAttack_NoAnim"}};
   const std::map<std::string, float> actions = {{"Field", 8}, {"BreakerStun", 1}, {"BreakerStunElite", 1},
                                                 {"PotionBack", 22}, {"SmallBack", 22}, {"TumblerBack", 22},
                                                 {"PlateStun", 1}, {"PlateStunElite", 1},
@@ -859,7 +874,8 @@ int main() {
                {"BraceCast", "CH_P_EVE_01/Skill/P_Eve_Sword_Normal_Guard1", "", 0.6f},
                {"ShockwaveCast", "CH_P_EVE_01/Skill/P_Eve_Sword_Beta_ChargeSlash1"},
                {"RicochetCast", "CH_P_EVE_01/Skill/P_Eve_Sword_Beta_ChargeSlash1_Charge"},
-               {"FrenzyCast", "Test/T_Eve_Sword_Normal_TestBuff", "", 0.7f, "SBOClass_FrenzyRise"}};
+               {"FrenzyCast", "Test/T_Eve_Sword_Normal_TestBuff", "", 0.7f, "SBOClass_FrenzyRise"},
+               {"CounterCast", "CH_P_EVE_01/Skill/P_Eve_Tachy_Skill_ParrySlash1_Parry"}};
   for (const auto &c : casts) {
     assert(std::string(c.show).find("_Burst_") == std::string::npos);
     Fields want = row("BurstCast");
@@ -1070,6 +1086,26 @@ int main() {
   assert(two.size() == both.size());
   for (const auto &[at, v] : both)
     assert(num(two, Field(at)) == v.f && text(two, Field(at)) == v.s);
+  // Counter Window: asked again it replaces the one that runs. Its parry has all that EVE's own gives her and what it
+  // takes from the attacker, then our balance and our strike. Its dodge takes the same balance and gives nothing.
+  assert(num(row("Counter"), overlap) == 1 && num(row("Counter"), life) == 8 && num(row("Counter"), stat_type) == 119);
+  const Fields &parry_result = row("ParryResult"), &dodge_result = row("DodgeResult"),
+               &own_parry = kShipped.at("SkillResultTable P_Eve_Sword_Normal_Guard2_1_JustParry1");
+  const std::string parry_takes = text(own_parry, target_effects);
+  assert(text(parry_result, self_effects) == text(own_parry, self_effects) &&
+         text(parry_result, target_effects) == parry_takes.substr(0, parry_takes.size() - 1) +
+             ", {\"Alias\":\"SBOClass_CounterBalance\"}, {\"Alias\":\"SBOClass_CounterStrike\"}]");
+  assert(text(dodge_result, target_effects) == parry_takes && text(dodge_result, self_effects).empty());
+  // The balance is the game's row again: whole points on the attacker, none from one that loses none to a parry. The
+  // strike comes once in 0.4 s, on the attacker alone. It is 0 before its node.
+  const Fields &counter_balance = row("CounterBalance"), &counter_strike = row("CounterStrike"),
+               &after_strike = row("AfterStrike");
+  assert(num(counter_balance, stat_type) == 12 && num(counter_balance, value) == -1 &&
+         text(counter_balance, check_none) == "NoJustParryStaminaDamage_Infinite" &&
+         num(counter_balance, aggro) == 0 && text(counter_balance, filter) == "Self");
+  for (const Fields *f : {&counter_strike, &after_strike})
+    assert(num(*f, stat_type) == 1 && num(*f, calc) == num(row("SentryHit"), calc) && num(*f, value) == 0 &&
+           num(*f, overlap) == 2 && near(num(*f, life), 0.4f) && num(*f, delay) == 0 && text(*f, filter) == "Self");
   // Counter Plate: a cut on EVE that a hit on her ends, 0.1 s later so that this hit still finds it. It has none of the
   // other cuts' flags and cuts nothing before its node.
   const Fields &riposte = row("Riposte"), &riposte_end = row("RiposteEnd");

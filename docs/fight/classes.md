@@ -540,6 +540,21 @@ for 10 s, 20 % at most. The end of Frenzy takes all of it away.
 - With the mastery each enemy she kills makes it 2 s longer, 20 s in all at most. The attack she gained stays then.
 - It may start again while it runs. That start begins its time anew.
 
+Counter window runs for 8 s. EVE has 0.1 s more for a perfect parry and a perfect dodge. While it runs a perfect parry
+takes 2 balance from the attacker, not 1.
+
+- SB starts a step of its own at a perfect parry or dodge and applies that step's result to the attacker alone.
+  `tools/tachyon.lua` writes `SBOClass_ParryResult` into `SkillResultAlias` of the live step while the skill runs. The
+  shipped name stands there again within 0.25 s of its end, when EVE goes down, on another map, after `sbo off` and
+  after a Lua reload. A name that another mod wrote stays, with one log line.
+- With node 4 a perfect dodge takes 1 balance. SB has six steps for it: with and without a lock-on, each for EVE, for
+  Tachy Mode and for her fusion form. With node 5 a perfect parry strikes the attacker for 150 % of EVE's attack.
+- With the mastery a perfect parry takes 3 balance and the skill runs 1 s longer, 20 s in all at most. Lua writes the
+  time left into `SBOClass_Counter` and asks the row again. Her body glows for a moment then.
+- What the skill adds takes 6 balance in 10 s at most. After that a perfect parry is EVE's own again until those 10 s
+  are over.
+- The parry of Tachy Mode takes no balance in the game. It stays so.
+
 - A button takes the Burst with no enemy near, as EVE's own Burst skills do. Drop strike is the one exception. The wheel
   refuses there.
 - Both ways share one clock a skill. A start from a button adds the button's cooldown. A use from the wheel adds the
@@ -609,6 +624,7 @@ EVE, every 2 s at most and not while she is down or in a cutscene.
 | `fight/classes/tools/cooldown.lua` | the seconds each skill owes, those its effect runs (a running one can go on for longer) and those until it may start again |
 | `fight/classes/tools/use.lua` | a skill used from the wheel or a button: the checks, the tier band, the effect put on EVE, the charges |
 | `fight/classes/tools/over.lua` | how much of the shield the hit of Vital strike fills |
+| `fight/classes/tools/tachyon.lua` | what a perfect parry or dodge does while Counter window runs, the seconds it adds |
 | `fight/classes/tools/harm.lua` | the flags in SB's rows by which Purge and Field medic find what they end |
 | `fight/classes/looks/list.lua` | [the look](#what-a-skill-looks-like) of each active skill of the four starter classes and the light of a passive, data only |
 | `fight/classes/looks/shows.lua` | builds the shows of the class played in memory, writes them into the live rows and puts the game's shows back |
@@ -845,7 +861,7 @@ tenth would reach.
 | Frenzy | 600, 20 s. 8 s, each hit 2 % more attack, 20 % at most | 17 s | 11 s long | 3 % a hit, 30 % at most | a hit heals 1 % | attacks 10 % faster | a kill makes it 2 s longer, 20 s at most |
 | Scanner | 400, 15 s. 10 s, the enemy takes 26 % more damage | 12 s | 14 s long | 35 % more | +1 % time, then a second enemy | 300 Burst | 45 % more (9) |
 | Long shot | 600, 10 s. 700 % attack after 1 s, up to 40 m | 8 s | 900 % attack | after 0.4 s | 60 m | +1 % damage, then two charges | later |
-| Counter window | 300, 15 s. 8 s, the window 0.1 s longer | 13 s | 11 s long | 0.14 s longer | +1 % time (9) | later | +1 % time (9) |
+| Counter window | 300, 15 s. 8 s, the window 0.1 s longer, a perfect parry takes 2 balance | 13 s | 11 s long | 0.14 s longer | +1 % time, then a perfect dodge takes 1 balance | a perfect parry strikes back for 150 % attack | +1 % time, then a perfect parry takes 3 balance and adds 1 s, 20 s at most |
 | Surge | 600, 20 s. 10 s, 15 % more attack, a hit heals 1.5 % | 17 s | 13 s long | 25 % more attack | fills 40 % of the shield | a hit heals 2 % | later |
 | Stasis | 500, 15 s. The times of [its three bands](#the-skills-rows) | 12 s | 100 Beta | bands b and c as long as a and b | +1 % time, then a second enemy | +1 % time, then two charges | later |
 | Shield breaker | 500, 10 s. 35 % of a shield, 20 % of a boss's, in 6 m | 8 s | 45 %, a boss 25 % | stuns 1.5 s, an elite 0.75 s | fills 40 % of the shield | 9 m | later |
@@ -866,7 +882,7 @@ tenth would reach.
 | Momentum | the next hit within 10 s of a perfect parry or dodge 50 % stronger | 65 % | +1 % of that, then the next two hits | 100 % |
 | Blood rush | a kill heals 3 % | 4 % | an elite or a boss heals 6 % more | +1 % of that, then what is over her max HP fills the shield |
 
-All 35 skills sell 1,672 steps for 3,336,200 XP. `steps_test.lua` holds these limits at every step that is sold: no
+All 35 skills sell 1,684 steps for 3,365,000 XP. `steps_test.lua` holds these limits at every step that is sold: no
 button has a cooldown under 3 s. Healing over time and from hits gives 8 % of max HP a second at most. Revive is no such
 heal: it is one heal in six parts, once in 50 s at most. The general damage cuts of one class are 60 % at most together.
 Those of Purge and Revive make 70 %, those of Brace, Challenge and Counter plate 115 %. The engine holds them to 60
@@ -1020,8 +1036,8 @@ player's own screen alone. A light may reach a friend as any effect on her body 
 effects](../online/partner-internals.md)), without our colour. SBO puts no light on a friend's or an Online player's
 body.
 
-The active skills of the Vitalist, the Exoguard and the Descender have `rows` today. The others share
-`SBOClass_BurstCast` and look as before, with no light. Not tried in the game yet.
+The active skills of the Vitalist, the Exoguard and the Descender and the Tachyon's Counter window have `rows` today.
+The others share `SBOClass_BurstCast` and look as before, with no light. The Tachyon's were not tried in the game yet.
 
 ### A new skill
 
@@ -1082,15 +1098,15 @@ then selects it as the game's wheel does.
 
 ## The skills' rows
 
-A skill is one EffectTable row put on EVE. The `classes` batch adds 213 rows through SB's own AddRow, as every batch of
+A skill is one EffectTable row put on EVE. The `classes` batch adds 219 rows through SB's own AddRow, as every batch of
 `native/src/rows/rows.h`. It needs no pak and no Survival Protocol.
 
 | Table | Rows | IDs |
 |---|---|---|
 | TargetFilterTable | 16 | 9101901 to 9101905, 9101911 to 9101916, 9101925 Challenge, 9101926 Guard slam, 9101931 to 9101933 Drop strike |
-| EffectTable | 162 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives, 9101320 and 9101321 Heal pulse, 9101324 to 9101327 Purge, 9101328 to 9101331 Revive, 9101323 Triage, 9101322 and 9101332 to 9101334 Field medic, 9101389 Brace, 9101380 to 9101383 Challenge, 9101384 to 9101388 Guard slam, 9101390 and 9101391 Counter plate, 9101392 to 9101396 Last plate, 9101318 and 9101440 to 9101443 Shockwave, 9101444 to 9101446 Ricochet, 9101447 to 9101453 and 9101466 Drop strike, 9101454 to 9101459 Frenzy, 9101460 and 9101461 Executioner, 9101462 to 9101465 Momentum |
-| SkillResultTable | 5 | 9102201 Vital strike's hit, 9102202 the drone missile's hit, 9102220 Challenge's, 9102221 Guard slam's, 9102250 Drop strike's |
-| SkillActiveStepTable | 20 | 9102101 to 9102104, 9102110 Heal pulse's cast, 9102111 Purge's, 9102112 Revive's, 9102120 Shield boost's, 9102121 Brace's, 9102122 and 9102123 Challenge's, 9102124 and 9102125 Guard slam's, 9102150 Shockwave's, 9102151 Ricochet's, 9102153 to 9102155 Drop strike's, 9102152 and 9102156 Frenzy's |
+| EffectTable | 165 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives, 9101320 and 9101321 Heal pulse, 9101324 to 9101327 Purge, 9101328 to 9101331 Revive, 9101323 Triage, 9101322 and 9101332 to 9101334 Field medic, 9101389 Brace, 9101380 to 9101383 Challenge, 9101384 to 9101388 Guard slam, 9101390 and 9101391 Counter plate, 9101392 to 9101396 Last plate, 9101318 and 9101440 to 9101443 Shockwave, 9101444 to 9101446 Ricochet, 9101447 to 9101453 and 9101466 Drop strike, 9101454 to 9101459 Frenzy, 9101460 and 9101461 Executioner, 9101462 to 9101465 Momentum, 9101508, 9101511 and 9101512 Counter window |
+| SkillResultTable | 7 | 9102201 Vital strike's hit, 9102202 the drone missile's hit, 9102220 Challenge's, 9102221 Guard slam's, 9102250 Drop strike's, 9102240 and 9102241 Counter window's |
+| SkillActiveStepTable | 21 | 9102101 to 9102104, 9102110 Heal pulse's cast, 9102111 Purge's, 9102112 Revive's, 9102120 Shield boost's, 9102121 Brace's, 9102122 and 9102123 Challenge's, 9102124 and 9102125 Guard slam's, 9102150 Shockwave's, 9102151 Ricochet's, 9102153 to 9102155 Drop strike's, 9102152 and 9102156 Frenzy's, 9102160 Counter window's |
 | SkillTable | 8 | 9102001 to 9102005, 9102020 Challenge, 9102021 Guard slam, 9102050 Drop strike |
 | CharacterTable | 1 | 9102301, the Mending field's actor |
 | ProjectileTable | 1 | 9102401, the drone missile |
@@ -1129,7 +1145,7 @@ gives the addresses that show how SB runs them.
 | Shockwave | `SBOClass_Shockwave` | 4.5 x attack to enemies within 6 m. `SBOClass_ShockStun` and `SBOClass_ShockStunElite` stun them, `SBOClass_BossSway` takes 1 balance from a boss |
 | Scanner | `SBOClass_Scan` | 10 s: the nearest enemy within 15 m takes 26 % more damage and shows its weak point |
 | Long shot | `SBOClass_DroneShot` | after 1 s the drone missile `SBOClass_DroneMissile` flies to the nearest enemy within 40 m. Its hit `SBOClass_DroneShotHit` deals 7 x attack. With `sbo class drone off`, `SBOClass_LongShot`: after 1 s that enemy takes 7 x attack |
-| Counter window | `SBOClass_Counter` | 8 s: the perfect dodge and parry window 0.1 s longer |
+| Counter window | `SBOClass_Counter` | 8 s: the perfect dodge and parry window 0.1 s longer. `SBOClass_ParryResult` adds `SBOClass_CounterBalance`, 1 balance, to a perfect parry |
 | Surge | `SBOClass_Surge` | 10 s: attack +15 %, a hit heals 1.5 % of max HP, at most every 0.4 s |
 | Stasis | `SBOClass_StasisA`, `B`, `C` | the nearest enemy within 15 m at a tenth of its speed |
 | Shield breaker | `SBOClass_Breaker` | 35 % of the shield of enemies within 6 m, 20 % of a boss's |
@@ -1138,9 +1154,9 @@ gives the addresses that show how SB runs them.
 
 The rows 9101201 to 9101233 are for the nodes and the Mending field. A shield, a heal or a damage cut that a node adds
 holds 0 until that node has a step. `StrikeShield`, `RicochetHeal`, `RicochetAgainHeal`, `MeteorHit`, `FrenzyHeal`,
-`FieldCover`, `DareFill`, `DareMark`, `SlamBalance` and `PlateBoss` start from another row, so they run before that.
-Their 0 changes nothing. `DareMark` also leaves out the scanner's state `ActiveWeakPointDamage`, which would let hits on
-a weak point deal more.
+`FieldCover`, `DareFill`, `DareMark`, `SlamBalance`, `PlateBoss` and `CounterStrike` start from another row, so they
+run before that. Their 0 changes nothing. `DareMark` also leaves out the scanner's state `ActiveWeakPointDamage`, which would let hits
+on a weak point deal more.
 
 The rows 9101300 to 9101316 are for the [passives](#the-passives): the holders `SBOClass_OnKill`, `OnHit` and `OnHurt`
 with the short markers they start, the tag on an elite that EVE hit, one row each for a heal, a shield, Burst and Beta,
@@ -1209,6 +1225,7 @@ What sets these numbers:
 | `tools/cooldown_test.lua` | the seconds on a fake clock: a pause, a map load, the gap between two tools, the 3 s between two starts, a skill that renews itself, one made ready sooner, one whose effect goes on for longer |
 | `tools/over_test.lua` | the shield that Vital strike fills: with and without the last step, node 3, Blood price, 100 % at most, nothing read |
 | `tools/harm_test.lua` | the flags of Purge written once, repaired, put back, also after a Lua reload; another mod's flag left alone; a row that is not there; when she is down or her skills are blocked, against the native part's list |
+| `tools/tachyon_test.lua` | the results of a perfect parry and dodge ours while Counter window runs on EVE and put back, also by the next Lua load; the 6 balance in 10 s; the second that the mastery adds; another mod's name left alone |
 | `tools/plain_test.lua` | with no step each tool has the row, the time and the cooldown of `classes.lua`, over 40,000 random steps |
 | `tools/use_test.lua` | each refusal, the band's row, the test words, a button's use with two charges, the rows the steps add, the row of every third Shockwave, the Burst that Purge gives back, when its button lets it start through a stun or for nothing and the price then, Revive's rows and its wait, Long shot's drone shot rows on the nearest and the locked enemy |
 | `ui/page_test.lua` | the class page in the SBO menu's tab |

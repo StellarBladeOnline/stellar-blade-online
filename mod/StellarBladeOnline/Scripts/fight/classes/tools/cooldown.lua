@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/classes/tools/cooldown.lua: the seconds of each skill, by its id: those it still owes (each use adds its
 -- cooldown) and those its effect still runs. No skill starts again while its own effect runs: the game refuses a
--- second Unique row and adds up two counter windows. One whose rows replace themselves may (renew), AGAIN seconds
+-- second Unique row. One whose rows replace themselves may (renew), AGAIN seconds
 -- after its last start. A passive may take seconds off what a skill owes (sooner) or let a running effect go on for
 -- longer (longer). The 250 ms pass takes them down while the game is not paused (main/base.lua's logic_paused: a shop
 -- or a dialogue choice, which shows the game's cursor, counts as a pause too). No world clock: a new map starts that

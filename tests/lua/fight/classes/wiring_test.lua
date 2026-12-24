@@ -830,7 +830,7 @@ files['sbo-class-7656-2.txt']='v1 class=lancer\n'
 -- The Burst buttons (burst/) over the fake tables: the class's skills on them, their start, the gauge, EVE's own four
 -- back. The rows line of the native part says that ours are in the tables.
 local BURST='burst=%d/1600 open=%d cool=0.0,0.0,0.0,0.0\n'
-local IN='classes=rows added=213/213 asks=1 spawns=0\n'
+local IN='classes=rows added=219/219 asks=1 spawns=0\n'
 local function points(want) -- The four buttons, - for EVE's own as shipped.
     local out={}
     for i,b in ipairs(Skills.BUTTONS) do
@@ -943,6 +943,31 @@ do
     first=#asks; ct.burst={1}; frame(); assert(#asks==first+1); first=#asks
     ct.burst={3}; frame(); assert(#asks==first+1 and asks[#asks]=='228 SBApplyEffectMe 9101327')
     held('4100001',1600); assert(three.UseEnergyAmount==1000000,'locked after its use')
+end
+-- Counter Window: the result of EVE's perfect parry is ours while it runs. With its mastery a parry asks its row again.
+-- On a bike and after sbo off the shipped name is back
+do
+    local PARRY='P_Eve_Sword_Normal_Guard2_1_JustParry1'
+    for _,s in ipairs({'Sword_Normal','Sword_Lockon','Tachy_Normal','Tachy_Lockon','Fusion_Normal','Fusion_Lockon'}) do
+        rows_of['P_Eve_'..s..'_JustEvade1_1_Cast1']={SkillResultAlias='None'}
+    end
+    rows_of[PARRY]={SkillResultAlias=PARRY}
+    local before=tables.SkillActiveStepTable
+    tables.SkillActiveStepTable=data(rows_of)
+    local function ours(want)
+        quarter(); local has=rows_of[PARRY].SkillResultAlias
+        assert(has==(want and 'SBOClass_ParryResult' or PARRY),has)
+    end
+    buttons('tachyon')
+    files[FILE]=file(0,0,'1.0','-','tachyon earned=9 xp=0 counter_window=0.0.0.0.0.10\n'); begin()
+    status=COOP..READY..IN..BURST:format(1600,1)..'passive=on shield=0/0 rows=9101061 near=- state=-\n'
+    ours(false); ct.burst={1}; frame(); ours(true)
+    assert(select(2,M.run('class')):find(', tachyon: parry ours, dodge own, balance left 6',1,true))
+    num('CounterBalance','CalculationValue',-2)
+    first=#asks; ct.burst={5}; frame(); assert(#asks==first+1 and asks[#asks]=='228 SBApplyEffectMe 9101061')
+    M.riding=function() return true end; ours(false); M.riding=function() return false end; ours(true)
+    M.off=true; ours(false); M.off=false
+    tables.SkillActiveStepTable=before
 end
 -- Slow field is closed: button 3 is EVE's own until it is opened. Second wind has no button
 buttons('splicer'); quarter(); points('Burst1 Burst2 - -')

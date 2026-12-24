@@ -102,7 +102,7 @@ L.ROWS={
     effect('LongShotHit',9101054,{}),
     effect('ScanLock',9101055,{{'ActiveTargetFilterAlias','n','SBOClass_Lock1500'}}),
     effect('LongShotLock',9101056,{{'ActiveTargetFilterAlias','n','SBOClass_Lock4000'}}),
-    effect('Counter',9101061,{{'LifeType','e',2}}),
+    effect('Counter',9101061,{{'Overlap','e',1},{'LifeType','e',2}}),
     effect('Surge',9101062,{{'StatType','e',28},
         {'ConditionChainSelfEffectAliasArray','N','SBOClass_SurgeHeal'}}),
     effect('SurgeHeal',9101063,{{'StatCalculationType','e',12},{'Overlap','e',2},
@@ -391,5 +391,17 @@ L.ROWS={
         {'ActiveTargetEffectAliasArray','N','SBOClass_Momentum'}}),
     effect('MomentumTwo',9101465,{{'Flag','n','SBOClass_MomentumTwo'},{'DispelFlagsArray','N','SBOClass_Momentum'},
         {'ConditionChainSelfEffectAliasArray','N','SBOClass_MomentumNext'}}),
+    -- Counter Window: a strike with the light of a sword's hit, the balance of a parry, its strike, the results of a
+    -- perfect parry and a perfect dodge, its cast.
+    effect('AfterStrike',9101508,{{'CalculationValue','f',0},{'Overlap','e',2},{'LifeTime','f',0.4},
+        {'ActiveShowPath','s','Hit/Result_Hit_Stand_Sword_StrongAttack_NoAnim'}}),
+    effect('CounterBalance',9101511,{}),
+    effect('CounterStrike',9101512,{}),
+    row('SkillResultTable','ParryResult',9102240,{{'ResultTargetCommonEffect','s',
+        '[{"Alias":"P_Eve_SkillTree_JustParry_StaminaDamage", "CalculationValue":-1}, '
+            ..'{"Alias":"SBOClass_CounterBalance"}, {"Alias":"SBOClass_CounterStrike"}]'}}),
+    row('SkillResultTable','DodgeResult',9102241,{{'ResultTargetCommonEffect','s',
+        '[{"Alias":"P_Eve_SkillTree_JustParry_StaminaDamage", "CalculationValue":-1}]'}}),
+    step('CounterCast',9102160,{}),
 }
 return L

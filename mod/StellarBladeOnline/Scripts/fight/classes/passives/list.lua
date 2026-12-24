@@ -31,6 +31,7 @@
 --   look(id)  the lights of that skill on EVE (looks/list.lua), once at a time
 --   once(key, seconds)  true, then false until so many seconds are over: a clock of its own by that key.
 --             False too while EVE is down or in a cutscene, with no clock started
+--   tachyon(id, name)  tools/tachyon.lua's event for that active and that trigger
 -- and what Engine.power adds.
 local List={
     -- The triggers by the number of results sbo_tool_burst gives (native/src/fight/classes/passives/passives.h). 1 to 4
@@ -146,6 +147,8 @@ List.PASSIVES={
         x.p.look(x.id)
         x.p.ask(x.v.two and 9101465 or 9101463)
     end},
+    -- Counter Window (tools/tachyon.lua): what a perfect parry or dodge does while it runs.
+    counter_window={on={'parry','dodge'},run=function(x,name) x.p.tachyon(x.id,name) end},
     -- An elite or a boss sends elite beside kill, so its heal comes on top.
     blood_rush={on={'kill','elite'},run=function(x,name)
         x.p.look(x.id)

@@ -163,10 +163,10 @@ p=start(HEAD..'tachyon earned=500 xp=500\n',1); assert(p.can('tachyon') and not 
 g.tier=nil; assert(not p.can('tachyon')); g.tier=false; assert(not p.can('tachyon'))
 p=start(HEAD..'tachyon earned=499 xp=499\n',6); assert(not p.can('tachyon'))
 p=start(HEAD..'splicer earned=1000 xp=1000\n',nil); assert(p.can('splicer'))
-p=start(HEAD..'tachyon earned=9 xp=99999 counter_window=10.10.10.9.0.9 surge=10.10.10.10.10.0\n',6)
-assert(not p.can('tachyon'))
-p=start(HEAD..'tachyon earned=9 xp=99999 counter_window=10.10.10.9.0.8 surge=10.10.10.10.10.0\n',6)
-assert(p.can('tachyon'))
+p=start(HEAD..'lancer earned=9 xp=99999 scanner=10.10.10.10.10.9 long_shot=10.10.10.10.10.0\n',6)
+assert(not p.can('lancer'))
+p=start(HEAD..'lancer earned=9 xp=99999 scanner=10.10.10.10.10.8 long_shot=10.10.10.10.10.0\n',6)
+assert(p.can('lancer'))
 
 -- XP and the ledger line in one write. A class with none has no line. With no class only the ledger moves.
 p=start(nil,1)

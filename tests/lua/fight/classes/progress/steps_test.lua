@@ -85,7 +85,8 @@ local WANT={
     blood_rush={'nil nil nil 1 heal=3 elite=0','nil nil nil 1 heal=4.36 elite=6 over=true'},
     scanner={'400 15 15 1 time=10 mark=26','300 12 15 1 time=15.26 mark=44'},
     long_shot={'600 10 40 1 hit=7 after=1 reach=40','600 8 60 2 hit=9.81 after=0.4 reach=60'},
-    counter_window={'300 15 nil 1 time=8 longer=0.1','300 13 nil 1 time=12.98 longer=0.14'},
+    counter_window={'300 15 nil 1 time=8 longer=0.1 balance=1 strike=0',
+        '300 13 nil 1 time=12.98 longer=0.14 balance=2 strike=1.5 dodge=true extend=true'},
     surge={'600 20 nil 1 time=10 attack=0.15 heal=1.5 shield=0','600 17 nil 1 time=13 attack=0.25 heal=2 shield=40'},
     stasis={'500 15 15 1 normal=4/3/2 elite=2.5/1.9/1.3 boss=1.5/1.1/0.8 beta=0',
         '500 12 15 2 normal=4.72/4.72/3.54 elite=2.95/2.95/2.242 boss=1.77/1.77/1.298 beta=100'},
@@ -122,7 +123,7 @@ for text,want in pairs({['4.0.0.0.0.0']={'cooldown',10.8},['10.5.0.0.0.0']={'hea
 end
 -- Steps that are not sold give nothing, from a file that has them all the same.
 assert(near(Steps.values('mending_field',list('0.0.0.0.0.10')).heal,2.5+1.25*0.9))
-assert(show(Steps.values('counter_window',list('0.0.0.10.10.0')).time)=='8.72')
+assert(Steps.values('long_shot',list('0.0.0.0.0.10')).hit==7)
 
 -- The live fields: a number times its factor, one value a band, no field twice in all skills.
 local function field(id,bought,row,name)
@@ -268,7 +269,7 @@ for _,id in ipairs(IDS) do
     for _,n in ipairs(Nodes[id].nodes) do if not n.to and n.sold~=0 then fillers=fillers+1 end end
     assert(fillers<=2 and (fillers==0)==(Nodes[id].more==nil),id)
 end
-assert(steps==1672 and sum==3336200,steps..' steps, '..sum..' XP')
+assert(steps==1684 and sum==3365000,steps..' steps, '..sum..' XP')
 -- The less damage of one class's skills together, at their highest. passives/list.lua's CUTS has each of them. Purge and
 -- Revive cut 70 % together, Brace, Challenge and Counter Plate 115 %, 130 % with Iron stance: passives/engine.lua takes
 -- back what is over 60 (its test).
@@ -473,7 +474,7 @@ for _,c in ipairs({
     {'heal_pulse','10.0.0.0.0.0',1,false,0,'full'},
     {'long_shot','10.10.10.10.10.0',6,nil,0,'later'},{'long_shot','0.0.0.0.0.0',6,false,0,'later'},
     {'counter_window','0.0.0.0.0.0',6,1,3000},
-    {'counter_window','10.10.10.9.0.0',4,6,9999,'later'},{'counter_window','10.10.10.9.0.0',5,6,9999,'later'},
+    {'slow_field','10.10.10.0.0.0',4,6,9999,'later'},{'slow_field','10.10.10.0.10.9',6,6,99999,'later'},
     {'second_wind','0.0.0',1,1,300},{'second_wind','2.0.0',1,1,9999,'tier',2},{'second_wind','0.0.0',3,1,3000},
     {'second_wind','10.10.9',4,6,0,'full'},
 }) do
