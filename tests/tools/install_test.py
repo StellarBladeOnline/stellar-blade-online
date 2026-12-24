@@ -465,7 +465,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'world/markers/markers',
                               'world/mapmarks/mapmarks', 'world/mapmarks/places', 'world/mapmarks/skin',
                               'world/residents/cast', 'world/residents/game', 'world/residents/gestures',
-                              'world/residents/load', 'world/residents/salon', 'world/residents/stand',
+                              'world/residents/load', 'world/residents/post', 'world/residents/salon', 'world/residents/stand',
                               'online/notices/board', 'online/notices/card', 'online/notices/commands',
                               'online/notices/engine', 'online/notices/inbox', 'online/notices/notices',
                               'online/notices/ui/banner', 'online/notices/ui/card',

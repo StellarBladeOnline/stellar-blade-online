@@ -16,6 +16,7 @@ local Game={load=Body.load}
 local SOLID,SKINNED='/Script/Engine.StaticMeshComponent','/Script/Engine.SkeletalMeshComponent'
 local SPOT,POINT='/Script/Engine.SpotLightComponent','/Script/Engine.PointLightComponent'
 local KEEP_RELATIVE,ONLY_WHEN_RENDERED,MOVABLE,CANDELAS=0,3,2,1
+local BLOCKS=3 -- ECollisionEnabled::QueryAndPhysics.
 local DOWN={Pitch=-90,Yaw=0,Roll=0}
 local function in_memory(path) return (U.object_at(path,assert(U.controller(),'no controller'))) end
 local function identity()
@@ -34,7 +35,7 @@ local function part(d,class,on,socket)
 end
 local function place(d,c,p)
     local at,yaw=Ground.world(d.at,d.floor,p)
-    c:K2_SetWorldLocationAndRotation(at,{Pitch=0,Yaw=yaw,Roll=0},false,{},true)
+    c:K2_SetWorldLocationAndRotation(at,{Pitch=p.pitch or 0,Yaw=yaw,Roll=p.roll or 0},false,{},true)
     local s=p.scale or 1
     c:SetWorldScale3D({X=s,Y=s,Z=s})
 end
@@ -88,8 +89,9 @@ function Game.add(d,p,got)
     d.new={}
     local ok,why=pcall(function()
         if got.body then return foe(d,p,got) end
-        local c=part(d,SOLID,d.mesh)
-        c:SetStaticMesh(got.mesh)
+        local c=part(d,got.sword and SKINNED or SOLID,d.mesh)
+        if got.sword then c:SetSkeletalMesh(got.sword,true) else c:SetStaticMesh(got.mesh) end
+        if p.solid then c:SetCollisionEnabled(BLOCKS) end
         place(d,c,p)
         if p.light then light(d,c,p.light) end
     end)
@@ -105,7 +107,19 @@ function Game.start(at,p)
     local floor=at.Z+(z or -Aria.DOWN)
     local where,yaw=Ground.world(at,floor,p)
     local d=Actors.spawn(eve:GetWorld(),where,{Pitch=0,Yaw=yaw,Roll=0},{path=p.parts[1].path,static=true})
-    d.at,d.floor=at,floor
+    d.at,d.floor,d.new=at,floor,{}
+    local ok,why=pcall(function()
+        place(d,d.mesh,p)
+        if p.solid then -- core/actors.lua turns the actor's collision off. Each part has its own switch.
+            d.actor:SetActorEnableCollision(true,false)
+            d.mesh:SetCollisionEnabled(BLOCKS)
+        end
+        if p.light then light(d,d.mesh,p.light) end
+    end)
+    if not ok then
+        Actors.remove(d)
+        error(why,0)
+    end
     return d
 end
 function Game.same(d) return Actors.same(d.actor,d.path)~=nil end
