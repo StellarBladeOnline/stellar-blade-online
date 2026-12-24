@@ -275,8 +275,9 @@ through online.entry's `entry_api`).
 - **The result.** The mod keeps the result of the mission she goes home from, for the results page of story.adam. A
   host's comes from the done answer, a member's from the record. The missions newly open and a raised tier show against
   the last record read before the end. When the answer of a first done was lost, the server says that the run counted
-  already (`dup`, or no open run while the record holds the mark). Then the class XP and whether it was a first clear
-  are not known. The result is given once. Another Play, another character, a Start and a join drop it. A game restart
+  already (`dup`). The next record can say it first: the run is closed and the mission has its mark. Then the class XP
+  and whether it was a first clear are not known. A run that another Start replaced did not count: when the mission had
+  its mark before, she goes home without a result. The result is given once. Another Play, another character, a Start and a join drop it. A game restart
   or a Lua reload loses it.
 - **The notice of a done** ("Mission 3 done at Dusk: 800 class XP.", for a member "done with the host") shows when she
   does not go home, or while story.adam cannot show the results page (`M.adam.shows_results()` is not true). The notice

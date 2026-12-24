@@ -14,7 +14,9 @@
 -- the credit, the host's run closed, a restart in the session and her leaving it. The way home: nothing before the
 -- server marked the mission done, nothing for a done it did not mark, asked once after CALM quiet seconds and one
 -- notice, waiting while something holds her, asked again after a try that did not start with a longer wait, ended by
--- another Play and by a new start, a done whose answer was lost, a member only after her credit and her host's word (or
+-- another Play and by a new start, a done whose answer was lost (the record says it, before the done goes again or
+-- after a no_run; not once she gave the run up or started another; a repeat whose run was replaced: home without a
+-- result), a member only after her credit and her host's word (or
 -- his session's end), her own run left alone until she is home. The result kept for the results page: a first clear, one
 -- with 0 XP, a repeat, a dup and a lost answer (no XP, first not known), the missions opened, a raised tier, the credited
 -- members, home only in SBO Xion, a member's from the record; given until seen, dropped at another Play, for another
@@ -610,6 +612,50 @@ do
     r=x.result()
     assert(r.verdict=='dup' and r.run==RUN and r.tier==2 and r.first==nil and r.xp==nil and list(r.opened)=='3')
     arrive(54302) assert(x.result().home==true)
+    -- The done counted and no answer came. The record is due before the done goes again: it has no open run any more.
+    local function late(t,status,v) -- As ends(), the answer 60 s after the post.
+        open(t,true)
+        g.clock=t+64 answer(status,v)
+        return x.result()
+    end
+    for i,lost in ipairs({{0},{502},{429,{error='rate_limited'}}}) do
+        local t=64000+1000*i
+        assert(late(t,lost[1],lost[2])==nil)
+        go(t+66) assert(pending().verb=='GET','the record comes first')
+        answer(200,record({marks=M2,open={1,2,3}}))
+        r=x.result()
+        assert(r and r.run==RUN and r.verdict=='dup' and r.first==nil and r.xp==nil and list(r.opened)=='3',lost[1])
+        arrive(t+100) assert(x.result().home==true and homes(2)==1)
+    end
+    -- The run is open still: the done never reached the server and goes again. Its answer counts as any.
+    assert(late(68000,0)==nil)
+    go(68066) answer(200,record({run=own})) assert(x.result()==nil)
+    go(68094) assert(pending().path=='/v1/me/missions/done')
+    answer(200,record({verdict='ok',mission=2,run_tier=2,xp=800,first=true,marks=M2})) assert(x.result().xp==800)
+    -- too_soon is an answer: the run did not count, so a closed run with a mark is no end of it.
+    assert(late(69000,409,{error='too_soon'})==nil)
+    go(69066) answer(200,record({marks=M2})) go(69068) assert(x.result()==nil)
+    -- Given up, or another Start, before the record is read: that done is not waited for any more.
+    assert(late(70000,0)==nil and x.giveup()==true) answer(200,record({}))
+    go(70130) answer(200,record({marks=M2})) go(70132) assert(x.result()==nil and homes(2)==0)
+    assert(late(71000,0)==nil and x.start(1,2,function() end)==true) answer(201,{run=HRUN,mission=1,tier=2})
+    go(71066) answer(200,record({marks=M2})) go(71068) assert(x.result()==nil and homes(2)==0)
+    -- A repeat: the mark was there before. The run closed after a lost answer: it counted. No open run after no_run, or
+    -- another run in its place: it was replaced and did not count. She goes home without a page.
+    local function repeats(t,status,v,rec)
+        over(t,record({run=own,marks=M2,open={1,2,3}})) way.shows=true
+        g.clock=t+64 answer(status,v)
+        go(t+66) answer(200,record(rec)) go(t+68)
+        assert(homes(2)==1,'she goes home')
+        return x.result()
+    end
+    r=repeats(72000,0,nil,{marks=M2,open={1,2,3}}) assert(r and r.verdict=='dup' and #r.opened==0)
+    assert(repeats(73000,404,{error='no_run'},{marks=M2,open={1,2,3}})==nil)
+    assert(repeats(74000,0,nil,{marks=M2,open={1,2,3},run={run=HRUN,mission=1,tier=2,started_at=1,step=0}})==nil)
+    -- Its run open still beside the old mark: she stays, the done goes again.
+    over(75000,record({run=own,marks=M2})) g.clock=75064 answer(0)
+    go(75066) answer(200,record({run=own,marks=M2})) go(75068) assert(homes(2)==0 and x.result()==nil)
+    go(75094) assert(pending().path=='/v1/me/missions/done')
     -- A done the server did not mark: no result, the notice of an ok stays.
     assert(ends(55000,record({verdict='ok',mission=2,run_tier=2,xp=0}))==nil)
     assert(count(DONE:format(2,W.difficulty[2],0))==1,'she does not go home')
