@@ -238,6 +238,8 @@
 //   an enemy, while she is hidden. SB's show for that jump slows the game, so it is left out.
 // - BlinkCrit adds to EVE's chance of a critical hit (stat 38, read at 0x141bfadac) for as long as the skill runs
 //   (LifeType 0). 0 before node 4. Every blow may crit (bCritical +0x238 of its template).
+// - BlinkCast puts BlinkMark on its enemy at the press (StartTargetEffect). BlinkNext2 looks for its enemy before the
+//   mark of the blow is on it. BlinkVanish copies this.
 // - BlinkResult is the hit of that jump's skill without its 600 Burst, its Beta and its stun. It puts BlinkMark on the
 //   enemy for 1.5 s.
 // - The mastery asks BlinkMark on EVE with the press. BlinkHit then goes on to BlinkNext2 once its blow landed
@@ -1196,6 +1198,7 @@ constexpr Patch kClassesPatches[] = {
      "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockAction_Step\"}, "
      "{\"Alias\":\"AddHitDefense_BNSkill\", \"CalculationValue\":2, \"Time\":0.9}, "
      "{\"Alias\":\"SBOClass_BlinkCrit\"}]"}, // StartSelfEffect
+    {0x120, Kind::string, 0, "[{\"Alias\":\"Check_EveSkill\"}, {\"Alias\":\"SBOClass_BlinkMark\"}]"}, // StartTargetEffect
     {0x240, Kind::u8, 0, nullptr}, // CanCutoff
     // SBOClass_BlinkVanish
     {0x018, Kind::f32, 0.3f, nullptr},              // Duration
@@ -1546,28 +1549,28 @@ constexpr Row kClassesRecipe[] = {
     {Table::filter, "SBOClass_BlinkLone", "SBOClass_One1500", 9101943u, 519, 3},
     {Table::effect, "SBOClass_BlinkMark", "SBOClass_Picked", 9101509u, 522, 1},
     {Table::effect, "SBOClass_BlinkCrit", "AddHitDefense_Skill", 9101510u, 523, 2},
-    {Table::step, "SBOClass_BlinkCast", "P_Eve_Tachy_Normal_DashAttackCombo1_1_Cast1", 9102163u, 525, 3},
-    {Table::step, "SBOClass_BlinkVanish", "SBOClass_BlinkCast", 9102164u, 528, 4},
-    {Table::step, "SBOClass_BlinkBehind", "P_Eve_Sword_Normal_FlashBehindAttack1_1_Cast2", 9102165u, 532, 4},
-    {Table::step, "SBOClass_BlinkHit", "P_Eve_Sword_Normal_FlashBehindAttack1_1_Hit1", 9102166u, 536, 3},
-    {Table::step, "SBOClass_BlinkNext2", "P_Eve_Sword_JustEvade_DashAttack1_1_Cast1", 9102167u, 539, 5},
-    {Table::step, "SBOClass_BlinkHit2", "SBOClass_BlinkHit", 9102168u, 544, 3},
-    {Table::step, "SBOClass_BlinkNext3", "SBOClass_BlinkNext2", 9102169u, 547, 2},
-    {Table::step, "SBOClass_BlinkHit3", "SBOClass_BlinkHit2", 9102170u, 549, 1},
-    {Table::step, "SBOClass_BlinkLone2", "P_Eve_Sword_Normal_LightAttack6_1_Cast1", 9102171u, 550, 5},
-    {Table::step, "SBOClass_BlinkLoneHit2", "SBOClass_BlinkHit2", 9102172u, 555, 5},
-    {Table::step, "SBOClass_BlinkLoneHit3", "SBOClass_BlinkLoneHit2", 9102173u, 560, 2},
-    {Table::result, "SBOClass_BlinkResult", "P_Eve_Sword_Normal_FlashBehindAttack1_1_Hit1", 9102242u, 562, 3},
-    {Table::skill, "SBOClass_BlinkStrike", "P_Eve_Sword_Burst_MeleeCombatBuff1_1", 9102040u, 565, 8},
-    {Table::effect, "SBOClass_Afterimage", "NoDamageNoHitImmuneAbnormal", 9101500u, 573, 12},
-    {Table::effect, "SBOClass_AfterStop", "T_Buff_Dispel", 9101501u, 585, 4},
-    {Table::effect, "SBOClass_AfterTwo", "SBOClass_Afterimage", 9101502u, 589, 3},
-    {Table::effect, "SBOClass_AfterClock", "SBOClass_Picked", 9101503u, 592, 2},
-    {Table::effect, "SBOClass_AfterEnd", "SBOClass_AfterStop", 9101504u, 594, 2},
-    {Table::effect, "SBOClass_AfterStun", "SBOClass_BreakerStun", 9101505u, 596, 2},
-    {Table::effect, "SBOClass_AfterStunElite", "SBOClass_BreakerStunElite", 9101506u, 598, 2},
-    {Table::effect, "SBOClass_AfterShield", "SBOClass_StrikeShield", 9101507u, 600, 1},
-    {Table::step, "SBOClass_AfterCast", "SBOClass_BurstCast", 9102162u, 601, 5},
+    {Table::step, "SBOClass_BlinkCast", "P_Eve_Tachy_Normal_DashAttackCombo1_1_Cast1", 9102163u, 525, 4},
+    {Table::step, "SBOClass_BlinkVanish", "SBOClass_BlinkCast", 9102164u, 529, 4},
+    {Table::step, "SBOClass_BlinkBehind", "P_Eve_Sword_Normal_FlashBehindAttack1_1_Cast2", 9102165u, 533, 4},
+    {Table::step, "SBOClass_BlinkHit", "P_Eve_Sword_Normal_FlashBehindAttack1_1_Hit1", 9102166u, 537, 3},
+    {Table::step, "SBOClass_BlinkNext2", "P_Eve_Sword_JustEvade_DashAttack1_1_Cast1", 9102167u, 540, 5},
+    {Table::step, "SBOClass_BlinkHit2", "SBOClass_BlinkHit", 9102168u, 545, 3},
+    {Table::step, "SBOClass_BlinkNext3", "SBOClass_BlinkNext2", 9102169u, 548, 2},
+    {Table::step, "SBOClass_BlinkHit3", "SBOClass_BlinkHit2", 9102170u, 550, 1},
+    {Table::step, "SBOClass_BlinkLone2", "P_Eve_Sword_Normal_LightAttack6_1_Cast1", 9102171u, 551, 5},
+    {Table::step, "SBOClass_BlinkLoneHit2", "SBOClass_BlinkHit2", 9102172u, 556, 5},
+    {Table::step, "SBOClass_BlinkLoneHit3", "SBOClass_BlinkLoneHit2", 9102173u, 561, 2},
+    {Table::result, "SBOClass_BlinkResult", "P_Eve_Sword_Normal_FlashBehindAttack1_1_Hit1", 9102242u, 563, 3},
+    {Table::skill, "SBOClass_BlinkStrike", "P_Eve_Sword_Burst_MeleeCombatBuff1_1", 9102040u, 566, 8},
+    {Table::effect, "SBOClass_Afterimage", "NoDamageNoHitImmuneAbnormal", 9101500u, 574, 12},
+    {Table::effect, "SBOClass_AfterStop", "T_Buff_Dispel", 9101501u, 586, 4},
+    {Table::effect, "SBOClass_AfterTwo", "SBOClass_Afterimage", 9101502u, 590, 3},
+    {Table::effect, "SBOClass_AfterClock", "SBOClass_Picked", 9101503u, 593, 2},
+    {Table::effect, "SBOClass_AfterEnd", "SBOClass_AfterStop", 9101504u, 595, 2},
+    {Table::effect, "SBOClass_AfterStun", "SBOClass_BreakerStun", 9101505u, 597, 2},
+    {Table::effect, "SBOClass_AfterStunElite", "SBOClass_BreakerStunElite", 9101506u, 599, 2},
+    {Table::effect, "SBOClass_AfterShield", "SBOClass_StrikeShield", 9101507u, 601, 1},
+    {Table::step, "SBOClass_AfterCast", "SBOClass_BurstCast", 9102162u, 602, 5},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

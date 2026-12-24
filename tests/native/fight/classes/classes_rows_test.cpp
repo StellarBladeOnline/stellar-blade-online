@@ -47,7 +47,7 @@ enum Field : uint16_t {
   acquire = 0x17c, upgrade1 = 0x18c, upgrade1_type = 0x194, upgrade1_value = 0x198,
   // SkillActiveStepTable's:
   step_type = 0x14, duration = 0x18, step_rate = 0x20, step_shield_rate = 0x24, next_step = 0x34,
-  no_target_step = 0x9c, next_check = 0xb8, step_result = 0xcc, start_self = 0x110,
+  no_target_step = 0x9c, next_check = 0xb8, step_result = 0xcc, start_self = 0x110, start_other = 0x120,
   self_move = 0x138, step_show = 0x160, step_filter = 0x1b4, look_at = 0x1f9, critical = 0x238,
   cutoff = 0x240, step_end = 0x248,
   // SkillResultTable's:
@@ -1236,6 +1236,10 @@ int main() {
          text(blink_next, easy_without) == text(blink_next, without) &&
          text(blink_lone, with) == "SBOClass_BlinkMark" && text(blink_lone, easy_with) == "SBOClass_BlinkMark" &&
          text(blink_lone, without) == kNoTarget && num(blink_lone, far) == 500);
+  // The first step marks its enemy before the blow. The step after the blow looks for its enemy before the blow's own
+  // mark is on it. With that mark alone it took the same one again, which the blow after it then left out.
+  for (const char *first : {"BlinkCast", "BlinkVanish"})
+    assert(text(row(first), start_other) == "[{\"Alias\":\"Check_EveSkill\"}, {\"Alias\":\"SBOClass_BlinkMark\"}]");
   assert(num(row("BlinkMark"), life) == 1.5f && num(row("BlinkMark"), stat_type) == 0 &&
          text(row("BlinkMark"), filter) == "Self");
   assert(num(row("BlinkCrit"), stat_type) == 38 && num(row("BlinkCrit"), value) == 0 &&

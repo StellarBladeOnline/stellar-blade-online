@@ -431,7 +431,7 @@ L.ROWS={
     effect('BlinkMark',9101509,{{'LifeTime','f',1.5}}),
     effect('BlinkCrit',9101510,{{'StatType','e',38}}),
     step('BlinkCast',9102163,{{'NextStepAlias','n','SBOClass_BlinkHit'},{'StartSelfEffect','s',BLINK_START:format('')},
-        {'CanCutoff','b',0}}),
+        {'StartTargetEffect','s','[{"Alias":"Check_EveSkill"}, {"Alias":"SBOClass_BlinkMark"}]'},{'CanCutoff','b',0}}),
     step('BlinkVanish',9102164,{{'Duration','f',0.3},{'NextStepAlias','n','SBOClass_BlinkBehind'},
         {'StartSelfEffect','s',BLINK_START:format('{"Alias":"DisableLockOnControl_Skill"}, ')},
         {'SelfMoveAliasArray','N',''}}),
