@@ -15,14 +15,15 @@ local WANT={
     mechanist='barrier 500 15, beta_battery 500 20',
     descender='shockwave 500 8, ricochet 500 18, drop_strike 600 10, frenzy 600 20',
     lancer='scanner 400 15, long_shot 600 10',
-    tachyon='counter_window 300 15, surge 600 20',
+    tachyon='counter_window 300 15, surge 600 20, blink_strike 500 8',
     splicer='stasis 500 15, shield_breaker 500 10, slow_field 600 18',
 }
 local seen={}
 for _,c in ipairs(Classes.LIST) do
     local vitalist=c.id=='vitalist'
     local tools,got={vital_strike=vitalist,purge=vitalist,revive=vitalist,
-        drop_strike=c.id=='descender',frenzy=c.id=='descender'},{} -- On no wheel.
+        drop_strike=c.id=='descender',frenzy=c.id=='descender',
+        blink_strike=c.id=='tachyon'},{} -- On no wheel.
     for _,id in ipairs({'challenge','guard_slam'}) do tools[id]=c.id=='exoguard' end
     for _,t in ipairs(c.tools) do tools[t.id]=true end
     for _,id in ipairs(Skills.OF[c.id]) do

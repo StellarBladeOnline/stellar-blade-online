@@ -6,7 +6,8 @@
 -- patch of the header and differs from the row's template, so reading it back proves the patch landed. A field that
 -- progress/skill_nodes.lua names is not here, nor the CalculationValue of a give or a sum row of passives/list.lua:
 -- live.lua writes them into the live row, so a read-back after a Lua reload would differ. Nor are the first step of
--- SBOClass_Burst1 to 4, which burst/slots.lua writes, and the fields of looks/list.lua, which looks/shows.lua writes.
+-- SBOClass_Burst1 to 4 and of SBOClass_BlinkStrike, which burst/slots.lua writes, and the fields of looks/list.lua,
+-- which looks/shows.lua writes.
 -- tests/lua/fight/classes/rows/list_test.lua checks that it says what the header writes. The header says what each row
 -- is for. SPEED is its kStasisSpeed.
 local L={SPEED=0.1}
@@ -48,6 +49,11 @@ local FIELD='{ "CharacterAlias":"SBOClass_Field", "bDamageShareWithOwner":false,
 -- The effects that keep an enemy out of EVE's grenades, then the one that says an enemy is taken already.
 local NOT_PICKED='M_Common_Underground|M_Lurker_UnderGround|Check_NotTargetItem|Check_NotTargetItem_Step|'
     ..'Check_NotTargetItem_Skill|Check_NotTargetItem_Stance|SBOClass_Picked'
+-- The same with the mark of an enemy that Blink Strike struck.
+local NOT_BLINKED=NOT_PICKED:gsub('Picked$','BlinkMark')
+-- What a step of Blink Strike starts on EVE, then what one of them starts besides.
+local BLINK_START='[{"Alias":"UseSkill_Step"}, {"Alias":"BlockAction_Step"}, %s{"Alias":"AddHitDefense_BNSkill", '
+    ..'"CalculationValue":2, "Time":0.9}, {"Alias":"SBOClass_BlinkCrit"}]'
 -- What the cast of Purge starts on EVE: what every Burst cast starts, SB's get-up, then Purge.
 local PURGE_START='[{"Alias":"UseSkill_Step"}, {"Alias":"BlockAction_Step"}, {"Alias":"AddHitDefense_BNSkill", '
     ..'"CalculationValue":2, "Time":0.7}, {"Alias":"Check_LinkIgnore_Step"}, {"Alias":"FastGetup", "Time":0.7}, '
@@ -406,5 +412,48 @@ L.ROWS={
     -- Surge: its attack speed, its cast.
     effect('SurgeSpeed',9101513,{{'Flag','n','SBOClass_SurgeSpeed'}}),
     step('SurgeCast',9102161,{}),
+    -- Blink Strike: its enemy, the next one of the mastery, the one struck already, that mark, the crits, its steps, its
+    -- hit, the skill.
+    filter('BlinkFilter',9101940,{}),
+    filter('BlinkLock',9101941,{}),
+    filter('BlinkNext',9101942,{{'CheckActiveNoneEffectAliasArray','N',NOT_BLINKED},
+        {'CheckActiveNoneEffectAliasArrayWhenEasyMode','N',NOT_BLINKED}}),
+    filter('BlinkLone',9101943,{{'FarDistance','f',500},{'CheckActiveEffectAliasArray','N','SBOClass_BlinkMark'},
+        {'CheckActiveEffectAliasArrayWhenEasyMode','N','SBOClass_BlinkMark'}}),
+    effect('BlinkMark',9101509,{{'LifeTime','f',1.5}}),
+    effect('BlinkCrit',9101510,{{'StatType','e',38}}),
+    step('BlinkCast',9102163,{{'NextStepAlias','n','SBOClass_BlinkHit'},{'StartSelfEffect','s',BLINK_START:format('')},
+        {'CanCutoff','b',0}}),
+    step('BlinkVanish',9102164,{{'Duration','f',0.3},{'NextStepAlias','n','SBOClass_BlinkBehind'},
+        {'StartSelfEffect','s',BLINK_START:format('{"Alias":"DisableLockOnControl_Skill"}, ')},
+        {'SelfMoveAliasArray','N',''}}),
+    step('BlinkBehind',9102165,{{'Duration','f',0.45},{'NextStepAlias','n','SBOClass_BlinkHit'},
+        {'SelfMoveAliasArray','N','P_Eve_Sword_Normal_FlashBehindAttack1_Move2'},{'ShowPath','n','None'}}),
+    step('BlinkHit',9102166,{{'NextStepAlias','n','SBOClass_BurstFinish'},
+        {'NextStepCheckEffectArray','s','[{"Effect":"SBOClass_BlinkMark","NextStepAlias":"SBOClass_BlinkNext2",'
+            ..'"bCheckTarget":0,"bHit":1,"bParry":0,"bJustParry":0}]'},
+        {'SkillResultAlias','n','SBOClass_BlinkResult'}}),
+    step('BlinkNext2',9102167,{{'NextStepAlias','n','SBOClass_BlinkHit2'},
+        {'NextStepAliasWhenNoTarget','n','SBOClass_BlinkLone2'},{'StartSelfEffect','s',BLINK_START:format('')},
+        {'OverrideTargetFilterAlias','n','SBOClass_BlinkNext'},{'ConditionEnd1','s',''}}),
+    step('BlinkHit2',9102168,{{'NextStepAlias','n','SBOClass_BlinkNext3'},{'NextStepCheckEffectArray','s',''},
+        {'OverrideTargetFilterAlias','n','SBOClass_BlinkNext'}}),
+    step('BlinkNext3',9102169,{{'NextStepAlias','n','SBOClass_BlinkHit3'},
+        {'NextStepAliasWhenNoTarget','n','SBOClass_BurstFinish'}}),
+    step('BlinkHit3',9102170,{{'NextStepAlias','n','SBOClass_BurstFinish'}}),
+    step('BlinkLone2',9102171,{{'NextStepAlias','n','SBOClass_BlinkLoneHit2'},
+        {'NextStepAliasWhenNoTarget','n','SBOClass_BurstFinish'},{'StartSelfEffect','s',BLINK_START:format('')},
+        {'OverrideTargetFilterAlias','n','SBOClass_BlinkLone'},{'CanCutoff','b',0}}),
+    step('BlinkLoneHit2',9102172,{{'Duration','f',0.35},{'SkillAttackDamageRate','f',0.5},
+        {'SkillShieldAttackDamageRate','f',0.5},{'NextStepAlias','n','SBOClass_BlinkLoneHit3'},
+        {'OverrideTargetFilterAlias','n','SBOClass_BlinkLone'}}),
+    step('BlinkLoneHit3',9102173,{{'Duration','f',0.1},{'NextStepAlias','n','SBOClass_BurstFinish'}}),
+    row('SkillResultTable','BlinkResult',9102242,{{'ResultSelfCommonEffect','s',''},
+        {'ResultTargetCommonEffect','s','[{"Alias":"SkillDamage_Eve"}, {"Alias":"SkillCancel"}, '
+            ..'{"Alias":"BlockSkill", "Time":0.2}, {"Alias":"SBOClass_BlinkMark"}]'},
+        {'ResultSelfCriticalEffect','s',''}}),
+    row('SkillTable','BlinkStrike',9102040,{{'AchievementTags','N',''},{'bCheckTargetExists','b',1},
+        {'TargetFilterAlias','n','SBOClass_BlinkFilter'},{'LockOnOverrideTargetFilterAlias','n','SBOClass_BlinkLock'},
+        {'AcquisitionSkillAlias','n','None'}}),
 }
 return L

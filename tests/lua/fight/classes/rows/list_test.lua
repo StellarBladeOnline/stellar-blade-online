@@ -79,7 +79,8 @@ for t,name,donor,id,first,count in assert(src:match('constexpr Row kClassesRecip
         local p=patches[tonumber(first)+i]
         used=used+1
         local base=live[name..'.'..p.field]
-            or p.field=='FirstSkillActiveAlias' and name:find('^SBOClass_Burst%d$') and 'SBOClass_BurstCast'
+            or p.field=='FirstSkillActiveAlias' and (name:find('^SBOClass_Burst%d$') and 'SBOClass_BurstCast'
+                or name=='SBOClass_BlinkStrike' and 'SBOClass_BlinkCast')
             or looks[name..'.'..p.field]
         if base then
             written[name..'.'..p.field]=base
@@ -95,7 +96,7 @@ for t,name,donor,id,first,count in assert(src:match('constexpr Row kClassesRecip
     end
     assert(#r[4]==checked,name..': '..#r[4]..' checks, '..checked..' patches to check')
 end
-assert(n==221 and #L.ROWS==n and used==#patches,n..' rows, '..used..' patches')
+assert(n==240 and #L.ROWS==n and used==#patches,n..' rows, '..used..' patches')
 -- Every field of the steps is in a row that exists and starts at its value before any step: the header gives it to the
 -- row or to the one it copies. Every row asked with a skill is an effect.
 local names={}
@@ -121,7 +122,7 @@ for _,skill in pairs(Skills) do
         ask(node.last and node.last.third)
     end
 end
-assert(asked==37,asked..' rows asked')
+assert(asked==38,asked..' rows asked')
 -- The passives' holders and the row that ends them. It names the flag of each: a holder without it would never end.
 ask(Passives.END)
 local FLAGS='|'..by_id[Passives.END][4][1][3]..'|'

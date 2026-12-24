@@ -26,11 +26,13 @@ end
 local commands,skills={},{}
 -- The skills with a row and a first step of their own.
 local FIRST={SBOClass_VitalStrike='SBOClass_VitalCast',SBOClass_Challenge='SBOClass_DareCast',
-    SBOClass_GuardSlam='SBOClass_SlamCast',SBOClass_DropStrike='SBOClass_DropRise'}
+    SBOClass_GuardSlam='SBOClass_SlamCast',SBOClass_DropStrike='SBOClass_DropRise',
+    SBOClass_BlinkStrike='SBOClass_BlinkCast'}
 for _,b in ipairs(Skills.BUTTONS) do
     commands[b.command]=row(b.command,{SkillAlias=name(b.skill),SkillPriorityAlias=name(b.priority)})
 end
-for _,n in ipairs({'Burst1','Burst2','Burst3','Burst4','VitalStrike','Challenge','GuardSlam','DropStrike'}) do
+for _,n in ipairs({'Burst1','Burst2','Burst3','Burst4','VitalStrike','Challenge','GuardSlam','DropStrike',
+        'BlinkStrike'}) do
     n='SBOClass_'..n
     skills[n]=row(n,{CoolTime=1.0,UseEnergyAmount=600.0,bIgnoreBlockSkill=false,
         FirstSkillActiveAlias=name(FIRST[n] or 'SBOClass_BurstCast')})
@@ -142,6 +144,15 @@ assert(cast('Burst1')=='SBOClass_ShockwaveCast' and cast('Burst2')=='SBOClass_Ri
 own={shockwave={cast='SBOClass_NextCast'}}
 assert(pass(Skills.OF.descender)=='SBOClass_Burst1 FirstSkillActiveAlias=SBOClass_NextCast',table.concat(writes,'\n'))
 own={}; pass(Skills.OF.descender); assert(cast('Burst1')=='SBOClass_ShockwaveCast')
+-- Blink Strike: ten steps of its fourth node change its first step alone, nine do not. Without them it is back
+pass(Skills.OF.tachyon)
+assert(names(3)=='SBOClass_BlinkStrike None' and cast('BlinkStrike')=='SBOClass_BlinkCast'
+    and cast('Burst1')=='SBOClass_CounterCast' and cast('Burst2')=='SBOClass_SurgeCast'); shipped(4)
+own={blink_strike={cast=Steps.values('blink_strike',{0,0,0,9,0,0}).cast}}; assert(pass(Skills.OF.tachyon)=='')
+own={blink_strike={cast=Steps.values('blink_strike',{0,0,0,10,0,0}).cast}}
+assert(pass(Skills.OF.tachyon)=='SBOClass_BlinkStrike FirstSkillActiveAlias=SBOClass_BlinkVanish',
+    table.concat(writes,'\n'))
+own={}; assert(pass(Skills.OF.tachyon)=='SBOClass_BlinkStrike FirstSkillActiveAlias=SBOClass_BlinkCast')
 pass(Skills.OF.lancer); assert(cast('Burst1')=='SBOClass_BurstCast')
 pass(Skills.OF.exoguard); assert(cast('Burst1')=='SBOClass_ShieldBoostCast' and cast('Burst2')=='SBOClass_BraceCast')
 assert(names(3)=='SBOClass_Challenge None' and names(4)=='SBOClass_GuardSlam None')

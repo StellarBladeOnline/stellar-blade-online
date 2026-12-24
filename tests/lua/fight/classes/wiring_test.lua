@@ -51,10 +51,10 @@ assert(M.classes~=Loader.STUB and M.classes_page~=Loader.STUB and M.class_tree_p
 assert(M.classes.state()==nil and M.classes_page.title(W)=='Class' and M.class_tree_page.title(W)==nil)
 assert(M.run('class','pick','lancer')==true and M.classes.state()=='lancer')
 assert(files['sbo-class-7656-2.txt']=='v1 class=lancer\n')
--- what the skills show is kept loaded, each path once: the Mending field's 13 and the moves' 3 shows, 16 clips, 4
+-- what the skills show is kept loaded, each path once: the Mending field's 13 and the moves' 5 shows, 16 clips, 4
 -- materials and 8 lights
 local Keep,shows,kinds=require('core.keep'),require('fight.classes.classes').SHOWS,{}
-assert(#shows==44)
+assert(#shows==46)
 for _,p in ipairs(shows) do
     assert(Keep.path_ok(p) and Keep.wanted(p) and not kinds[p],p)
     kinds[p]=true
@@ -62,7 +62,7 @@ for _,p in ipairs(shows) do
         if p:find(kind,1,true) and not p:find('Heal',1,true) then kinds[kind]=(kinds[kind] or 0)+1 end
     end
 end
-assert(kinds['/Animation/']==16 and kinds['/MI_']==4 and kinds['/NS_']==8 and kinds['/Show/']==3)
+assert(kinds['/Animation/']==16 and kinds['/MI_']==4 and kinds['/NS_']==8 and kinds['/Show/']==5)
 assert(not table.concat(printed,'|'):find('paths kept already',1,true),'The keep has room for them')
 -- the page stands on the Modes tab
 local modes
@@ -830,7 +830,7 @@ files['sbo-class-7656-2.txt']='v1 class=lancer\n'
 -- The Burst buttons (burst/) over the fake tables: the class's skills on them, their start, the gauge, EVE's own four
 -- back. The rows line of the native part says that ours are in the tables.
 local BURST='burst=%d/1600 open=%d cool=0.0,0.0,0.0,0.0\n'
-local IN='classes=rows added=221/221 asks=1 spawns=0\n'
+local IN='classes=rows added=240/240 asks=1 spawns=0\n'
 local function points(want) -- The four buttons, - for EVE's own as shipped.
     local out={}
     for i,b in ipairs(Skills.BUTTONS) do

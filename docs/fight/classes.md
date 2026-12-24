@@ -45,7 +45,7 @@ four pairs, then "No class". The chosen one says "Chosen".
 | Defense | Mechanist | Barrier 45 s, Beta battery 60 s |
 | Attack | Descender | Shockwave 30 s, Ricochet 40 s, Drop strike and Frenzy (Burst buttons only), Chain reaction, Executioner, Momentum and Blood rush (passives) |
 | Attack | Lancer | Scanner 35 s, Long shot 35 s |
-| Balanced | Tachyon | Counter window 30 s, Surge 60 s |
+| Balanced | Tachyon | Counter window 30 s, Surge 60 s, Blink strike (Burst buttons only) |
 | Balanced | Beta Splicer | Stasis 45 s, Shield breaker 30 s, Slow field 50 s |
 
 The first two skills of a class are open from the start. The others are closed until the player opens them with XP.
@@ -445,7 +445,7 @@ the game yet.
 | Mechanist | `barrier` 500, 15 s | `beta_battery` 500, 20 s | her own | her own |
 | Descender | `shockwave` 500, 8 s | `ricochet` 500, 18 s | `drop_strike` 600, 10 s, once opened | `frenzy` 600, 20 s, once opened |
 | Lancer | `scanner` 400, 15 s | `long_shot` 600, 10 s | her own | her own |
-| Tachyon | `counter_window` 300, 15 s | `surge` 600, 20 s | her own | her own |
+| Tachyon | `counter_window` 300, 15 s | `surge` 600, 20 s | `blink_strike` 500, 8 s, once opened | her own |
 | Beta Splicer | `stasis` 500, 15 s | `shield_breaker` 500, 10 s | `slow_field` 600, 18 s, once opened | her own |
 
 The table has the numbers before any step. A skill does what the tool of the same name does, with the steps the player
@@ -562,8 +562,20 @@ Surge runs for 10 s. EVE has 15 % more attack and each hit heals her by 1.5 % of
 - With the tenth step each kill and each perfect parry makes both rows 1 s longer, 20 s in all at most. A hit that takes
   5 % of a boss's HP counts as a kill. The shield of node 4 comes once a use.
 
-- A button takes the Burst with no enemy near, as EVE's own Burst skills do. Drop strike is the one exception. The wheel
-  refuses there.
+Blink strike takes EVE to the enemy she is locked on to, or to the nearest one within 15 m. She is gone from 0.3 to
+0.5 s after the press, then stands at the enemy. The blow of 500 % comes 0.75 s after the press. It is not on the wheel.
+
+- With no enemy within 15 m the game refuses the press and takes no Burst. It shows nothing then.
+- With the tenth step of node 4 she lands behind the enemy. `burst/slots.lua` then writes `SBOClass_BlinkVanish` as the
+  skill's first step. Before that step the skill has `SBOClass_BlinkCast`.
+- Node 4 raises the chance of a critical hit for the skill's own blows alone, by 100 points with all ten steps.
+- With the mastery she goes on to a second and a third enemy within the skill's reach, once a blow landed. Each takes
+  the whole 500 %. With no other enemy near she strikes the first one twice more for half each. She strikes three times
+  at most.
+- Nobody can stop her with a light hit from the press on. She takes the damage.
+
+- A button takes the Burst with no enemy near, as EVE's own Burst skills do. Drop strike and Blink strike
+  refuse there. So does the wheel.
 - Both ways share one clock a skill. A start from a button adds the button's cooldown. A use from the wheel adds the
   wheel's. The button refuses and takes no Burst while the skill owes more than its spare charge. The wheel waits until
   the skill owes nothing.
@@ -870,6 +882,7 @@ tenth would reach.
 | Long shot | 600, 10 s. 700 % attack after 1 s, up to 40 m | 8 s | 900 % attack | after 0.4 s | 60 m | +1 % damage, then two charges | later |
 | Counter window | 300, 15 s. 8 s, the window 0.1 s longer, a perfect parry takes 2 balance | 13 s | 11 s long | 0.14 s longer | +1 % time, then a perfect dodge takes 1 balance | a perfect parry strikes back for 150 % attack | +1 % time, then a perfect parry takes 3 balance and adds 1 s, 20 s at most |
 | Surge | 600, 20 s. 10 s, 15 % more attack, a hit heals 1.5 % | 17 s | 13 s long | 25 % more attack | fills 40 % of the shield | a hit heals 2 % | 15 % attack speed, then a kill or a perfect parry adds 1 s, 20 s at most |
+| Blink strike | 500, 8 s. 500 % attack, 15 m | 6 s | 650 % attack | 20 m | a critical hit is 100 points more likely, then she lands behind the enemy | +1 % damage, then two charges | +1 % damage, then three enemies, or a lone one three times |
 | Stasis | 500, 15 s. The times of [its three bands](#the-skills-rows) | 12 s | 100 Beta | bands b and c as long as a and b | +1 % time, then a second enemy | +1 % time, then two charges | later |
 | Shield breaker | 500, 10 s. 35 % of a shield, 20 % of a boss's, in 6 m | 8 s | 45 %, a boss 25 % | stuns 1.5 s, an elite 0.75 s | fills 40 % of the shield | 9 m | later |
 | Slow field | 600, 18 s. 8, 6 or 4 s by band, in 9 m | 15 s | heals 10 % | 8, 8 or 6 s | later | 13.5 m | +1 % time (9) |
@@ -889,7 +902,7 @@ tenth would reach.
 | Momentum | the next hit within 10 s of a perfect parry or dodge 50 % stronger | 65 % | +1 % of that, then the next two hits | 100 % |
 | Blood rush | a kill heals 3 % | 4 % | an elite or a boss heals 6 % more | +1 % of that, then what is over her max HP fills the shield |
 
-All 35 skills sell 1,694 steps for 3,440,000 XP. `steps_test.lua` holds these limits at every step that is sold: no
+All 36 skills sell 1,754 steps for 3,559,000 XP. `steps_test.lua` holds these limits at every step that is sold: no
 button has a cooldown under 3 s. Healing over time and from hits gives 8 % of max HP a second at most. Revive is no such
 heal: it is one heal in six parts, once in 50 s at most. The general damage cuts of one class are 60 % at most together.
 Those of Purge and Revive make 70 %, those of Brace, Challenge and Counter plate 115 %. The engine holds them to 60
@@ -967,6 +980,7 @@ itself or as its variant.
 | Long shot | Snap shot | hits at once, 35 % less damage |
 | Counter window | Narrow window | the window twice as much longer, runs half as long |
 | Surge | Red surge | 50 % more attack, hits heal nothing |
+| Blink strike | Close cut | 40 % more damage, 40 % less reach |
 | Stasis | Cheap freeze | costs 200 less, holds 30 % shorter in every band |
 | Shield breaker | Wide break | 50 % more reach, breaks a third less of a shield and of a boss's |
 | Slow field | Deep field | 25 % less reach, runs 40 % longer in every band |
@@ -1044,8 +1058,8 @@ effects](../online/partner-internals.md)), without our colour. SBO puts no light
 body.
 
 The active skills of the Vitalist, the Exoguard and the Descender and the Tachyon's Counter window and Surge have `rows`
-today. The others share `SBOClass_BurstCast` and look as before, with no light. The Tachyon's were
-not tried in the game yet.
+today. Blink strike has steps of its own with shows of the game. The others share `SBOClass_BurstCast` and look as
+before, with no light. The Tachyon's were not tried in the game yet.
 
 ### A new skill
 
@@ -1106,16 +1120,16 @@ then selects it as the game's wheel does.
 
 ## The skills' rows
 
-A skill is one EffectTable row put on EVE. The `classes` batch adds 221 rows through SB's own AddRow, as every batch of
+A skill is one EffectTable row put on EVE. The `classes` batch adds 240 rows through SB's own AddRow, as every batch of
 `native/src/rows/rows.h`. It needs no pak and no Survival Protocol.
 
 | Table | Rows | IDs |
 |---|---|---|
-| TargetFilterTable | 16 | 9101901 to 9101905, 9101911 to 9101916, 9101925 Challenge, 9101926 Guard slam, 9101931 to 9101933 Drop strike |
-| EffectTable | 166 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives, 9101320 and 9101321 Heal pulse, 9101324 to 9101327 Purge, 9101328 to 9101331 Revive, 9101323 Triage, 9101322 and 9101332 to 9101334 Field medic, 9101389 Brace, 9101380 to 9101383 Challenge, 9101384 to 9101388 Guard slam, 9101390 and 9101391 Counter plate, 9101392 to 9101396 Last plate, 9101318 and 9101440 to 9101443 Shockwave, 9101444 to 9101446 Ricochet, 9101447 to 9101453 and 9101466 Drop strike, 9101454 to 9101459 Frenzy, 9101460 and 9101461 Executioner, 9101462 to 9101465 Momentum, 9101508, 9101511 and 9101512 Counter window, 9101513 Surge |
-| SkillResultTable | 7 | 9102201 Vital strike's hit, 9102202 the drone missile's hit, 9102220 Challenge's, 9102221 Guard slam's, 9102250 Drop strike's, 9102240 and 9102241 Counter window's |
-| SkillActiveStepTable | 22 | 9102101 to 9102104, 9102110 Heal pulse's cast, 9102111 Purge's, 9102112 Revive's, 9102120 Shield boost's, 9102121 Brace's, 9102122 and 9102123 Challenge's, 9102124 and 9102125 Guard slam's, 9102150 Shockwave's, 9102151 Ricochet's, 9102153 to 9102155 Drop strike's, 9102152 and 9102156 Frenzy's, 9102160 Counter window's, 9102161 Surge's |
-| SkillTable | 8 | 9102001 to 9102005, 9102020 Challenge, 9102021 Guard slam, 9102050 Drop strike |
+| TargetFilterTable | 20 | 9101901 to 9101905, 9101911 to 9101916, 9101925 Challenge, 9101926 Guard slam, 9101931 to 9101933 Drop strike, 9101940 to 9101943 Blink strike |
+| EffectTable | 168 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives, 9101320 and 9101321 Heal pulse, 9101324 to 9101327 Purge, 9101328 to 9101331 Revive, 9101323 Triage, 9101322 and 9101332 to 9101334 Field medic, 9101389 Brace, 9101380 to 9101383 Challenge, 9101384 to 9101388 Guard slam, 9101390 and 9101391 Counter plate, 9101392 to 9101396 Last plate, 9101318 and 9101440 to 9101443 Shockwave, 9101444 to 9101446 Ricochet, 9101447 to 9101453 and 9101466 Drop strike, 9101454 to 9101459 Frenzy, 9101460 and 9101461 Executioner, 9101462 to 9101465 Momentum, 9101508, 9101511 and 9101512 Counter window, 9101513 Surge, 9101509 and 9101510 Blink strike |
+| SkillResultTable | 8 | 9102201 Vital strike's hit, 9102202 the drone missile's hit, 9102220 Challenge's, 9102221 Guard slam's, 9102250 Drop strike's, 9102240 and 9102241 Counter window's, 9102242 Blink strike's |
+| SkillActiveStepTable | 33 | 9102101 to 9102104, 9102110 Heal pulse's cast, 9102111 Purge's, 9102112 Revive's, 9102120 Shield boost's, 9102121 Brace's, 9102122 and 9102123 Challenge's, 9102124 and 9102125 Guard slam's, 9102150 Shockwave's, 9102151 Ricochet's, 9102153 to 9102155 Drop strike's, 9102152 and 9102156 Frenzy's, 9102160 Counter window's, 9102161 Surge's, 9102163 to 9102173 Blink strike's |
+| SkillTable | 9 | 9102001 to 9102005, 9102020 Challenge, 9102021 Guard slam, 9102050 Drop strike, 9102040 Blink strike |
 | CharacterTable | 1 | 9102301, the Mending field's actor |
 | ProjectileTable | 1 | 9102401, the drone missile |
 
@@ -1155,6 +1169,7 @@ gives the addresses that show how SB runs them.
 | Long shot | `SBOClass_DroneShot` | after 1 s the drone missile `SBOClass_DroneMissile` flies to the nearest enemy within 40 m. Its hit `SBOClass_DroneShotHit` deals 7 x attack. With `sbo class drone off`, `SBOClass_LongShot`: after 1 s that enemy takes 7 x attack |
 | Counter window | `SBOClass_Counter` | 8 s: the perfect dodge and parry window 0.1 s longer. `SBOClass_ParryResult` adds `SBOClass_CounterBalance`, 1 balance, to a perfect parry |
 | Surge | `SBOClass_Surge` | 10 s: attack +15 %, a hit heals 1.5 % of max HP, at most every 0.4 s |
+| Blink strike | `SBOClass_BlinkStrike` (SkillTable) | takes her to the enemy within 15 m: 5 x attack. `SBOClass_BlinkMark` stands on each enemy she struck for 1.5 s |
 | Stasis | `SBOClass_StasisA`, `B`, `C` | the nearest enemy within 15 m at a tenth of its speed |
 | Shield breaker | `SBOClass_Breaker` | 35 % of the shield of enemies within 6 m, 20 % of a boss's |
 | Slow field | `SBOClass_SlowA`, `B`, `C` | 8, 6 or 4 s: enemies in the field where EVE stood at half speed |

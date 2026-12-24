@@ -259,6 +259,9 @@ g.steps.brace[6]=9; u.ready(); burst('brace','9101023 9101213 9101214')
 g.steps.brace[6]=10; u.ready(); burst('brace','9101023 9101213 9101214 9101389')
 -- Guard Slam and Challenge: the game starts all of them, so no row is asked. Challenge is held while its rows run
 g.steps=nil; u.ready(); burst('drop_strike','9101466')
+-- Blink Strike asks nothing. With all its steps the mark that lets it strike on
+u.ready(); burst('blink_strike','')
+g.steps={blink_strike={0,0,0,0,0,10}}; u.ready(); burst('blink_strike','9101509'); g.steps=nil
 -- Frenzy runs 8 s, more with a kill. Its button lets it start again while it runs
 u.ready(); burst('frenzy','9101458'); assert(select(2,cooldown.left('frenzy'))==8)
 u.ready(); burst('guard_slam',''); button('guard_slam','600 10 0/1 held')

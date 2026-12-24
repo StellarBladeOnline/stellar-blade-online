@@ -224,6 +224,23 @@
 // the mastery asks both again with more time. SurgeCast is its cast. Surge itself has the light of EVE's fusion form
 // until ours is made. BraceAttack copies it with no show.
 //
+// Blink Strike's rows. BlinkStrike is a Burst skill of its own. The game looks for the enemy: the one EVE is locked on
+// to (BlinkLock), else the nearest one (BlinkFilter), within 15 m. With none it refuses the press and takes no Burst
+// (bCheckTargetExists, 0x141ba3600).
+// - BlinkCast is a dash of Tachy Mode. EVE is hidden from 0.3 to 0.5 s of its show. Its move takes her to the enemy in
+//   that time. BlinkHit is the blow, 0.75 s after the press. It ends in BurstFinish.
+// - BlinkVanish and BlinkBehind take the place of BlinkCast with the tenth step of node 4
+//   (fight/classes/burst/slots.lua). The show is the same. The move is SB's own jump to the socket Sc_BackAttack behind
+//   an enemy, while she is hidden. SB's show for that jump slows the game, so it is left out.
+// - BlinkCrit adds to EVE's chance of a critical hit (stat 38, read at 0x141bfadac) for as long as the skill runs
+//   (LifeType 0). 0 before node 4. Every blow may crit (bCritical +0x238 of its template).
+// - BlinkResult is the hit of that jump's skill without its 600 Burst, its Beta and its stun. It puts BlinkMark on the
+//   enemy for 1.5 s.
+// - The mastery asks BlinkMark on EVE with the press. BlinkHit then goes on to BlinkNext2 once its blow landed
+//   (NextStepCheckEffectArray, 0x141bfd160). BlinkNext2 and BlinkNext3 dash to an enemy with no mark within the
+//   skill's reach (BlinkNext, 0x141bfaef0). With none left the skill ends. With no second one BlinkLone2 swings twice
+//   at the one that has the mark (BlinkLone). Those two blows deal half: BlinkLoneHit2, BlinkLoneHit3.
+//
 // The looks. fight/classes/looks/shows.lua writes the show of a move into ShowPath (+0x160) of a cast and the show of a
 // glow into ActiveShowPath (+0x250) of an effect (fight/classes/looks/list.lua). Here such a field has the show of the
 // game that stands there until ours is made. rows/list.lua does not check it.
@@ -242,14 +259,14 @@
 // bytes), SBSkillActiveStepTableProperty (0x146db3c00, 0x390 bytes), SBSkillResultTableProperty (0x146db2530, 0x4b0
 // bytes) and SBCharacterTableProperty (0x146db3ca0, 0x548 bytes). Enum values read there too:
 // - stats (ESBActorStatType): MaxShieldRate 10, Stamina 12, BetaGauge 14, BurstGauge 18, PhysicAttackPowerRate 28,
-//   RangeAttackPowerRate 31, AttackSpeed 36, HitDefenseLevel 37, RangeAttackDamageReductionRate 56,
+//   RangeAttackPowerRate 31, AttackSpeed 36, HitDefenseLevel 37, CriticalPercentage 38, RangeAttackDamageReductionRate 56,
 //   FinalHPDamageReduceRate 71, TimeScale 104, MinimumHP 107, HealAdditiveRate 114, AdditiveJustActionTime 119;
 // - calculation (ESBEffectCalculationType): Static 0, StaminaDamage 3, MaxHPRate 4, StaticPercent 7, StaticPercentRate 8,
 //   HealMaxHPRate 12;
 // - ActorState1 (ESBActorState, its entry at 0x145e27490): None 0, Immortal 27, DisableTimeScale 36,
 //   ActiveWeakPointDamage 64;
 // - Overlap: Change 1 (ends the one that runs), Unique 2 (a second one is refused while the first runs). LifeType:
-//   IndependentTime 2, Infinite 3 (no case of 0x141bc7f10 ends it by time);
+//   SkillDependent 0, IndependentTime 2, Infinite 3 (no case of 0x141bc7f10 ends it by time);
 // - ConditionChainType (ESBEffectConditionChainType): HitTarget 1, HitMe 2, DeadTarget 5, DeadMe 6;
 // - Action1 (ESBEffectAction): SkillCancel 1, SummonActor 8, AreaTimeScale 11, ItemRefill 22;
 // - ExpansionType1 (ESBSkillExpansionType, its entry at 0x145e2d120): JustActionTime 0, as in a row with no upgrade.
@@ -1126,6 +1143,106 @@ constexpr Patch kClassesPatches[] = {
     {0x19c, Kind::f32, 10.0f, nullptr},            // LifeTime
     // SBOClass_SurgeCast
     {0x160, Kind::name, 0, "Test/T_Eve_Sword_Normal_TestBuff"}, // ShowPath
+    // Blink Strike's rows.
+    // SBOClass_BlinkFilter
+    {0x024, Kind::f32, 1500.0f, nullptr}, // FarDistance
+    // SBOClass_BlinkLock
+    {0x024, Kind::f32, 1500.0f, nullptr}, // FarDistance
+    // SBOClass_BlinkNext
+    {0x024, Kind::f32, 1500.0f, nullptr}, // FarDistance
+    {0x078, Kind::names, 0,
+     "M_Common_Underground|M_Lurker_UnderGround|Check_NotTargetItem|Check_NotTargetItem_Step|Check_NotTargetItem_Skill|"
+     "Check_NotTargetItem_Stance|SBOClass_BlinkMark"}, // CheckActiveNoneEffectAliasArray
+    {0x098, Kind::names, 0,
+     "M_Common_Underground|M_Lurker_UnderGround|Check_NotTargetItem|Check_NotTargetItem_Step|Check_NotTargetItem_Skill|"
+     "Check_NotTargetItem_Stance|SBOClass_BlinkMark"}, // CheckActiveNoneEffectAliasArrayWhenEasyMode
+    // SBOClass_BlinkLone
+    {0x024, Kind::f32, 500.0f, nullptr},           // FarDistance
+    {0x068, Kind::names, 0, "SBOClass_BlinkMark"}, // CheckActiveEffectAliasArray
+    {0x088, Kind::names, 0, "SBOClass_BlinkMark"}, // CheckActiveEffectAliasArrayWhenEasyMode
+    // SBOClass_BlinkMark
+    {0x19c, Kind::f32, 1.5f, nullptr}, // LifeTime
+    // SBOClass_BlinkCrit
+    {0x164, Kind::u8, 38, nullptr},    // StatType
+    {0x174, Kind::f32, 0.0f, nullptr}, // CalculationValue
+    // SBOClass_BlinkCast
+    {0x034, Kind::name, 0, "SBOClass_BlinkHit"}, // NextStepAlias
+    {0x110, Kind::string, 0,
+     "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockAction_Step\"}, "
+     "{\"Alias\":\"AddHitDefense_BNSkill\", \"CalculationValue\":2, \"Time\":0.9}, "
+     "{\"Alias\":\"SBOClass_BlinkCrit\"}]"}, // StartSelfEffect
+    {0x240, Kind::u8, 0, nullptr}, // CanCutoff
+    // SBOClass_BlinkVanish
+    {0x018, Kind::f32, 0.3f, nullptr},              // Duration
+    {0x034, Kind::name, 0, "SBOClass_BlinkBehind"}, // NextStepAlias
+    {0x110, Kind::string, 0,
+     "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockAction_Step\"}, "
+     "{\"Alias\":\"DisableLockOnControl_Skill\"}, "
+     "{\"Alias\":\"AddHitDefense_BNSkill\", \"CalculationValue\":2, \"Time\":0.9}, "
+     "{\"Alias\":\"SBOClass_BlinkCrit\"}]"}, // StartSelfEffect
+    {0x138, Kind::names, 0, ""}, // SelfMoveAliasArray
+    // SBOClass_BlinkBehind
+    {0x018, Kind::f32, 0.45f, nullptr},                                     // Duration
+    {0x034, Kind::name, 0, "SBOClass_BlinkHit"},                            // NextStepAlias
+    {0x138, Kind::names, 0, "P_Eve_Sword_Normal_FlashBehindAttack1_Move2"}, // SelfMoveAliasArray
+    {0x160, Kind::name, 0, "None"},                                         // ShowPath
+    // SBOClass_BlinkHit
+    {0x034, Kind::name, 0, "SBOClass_BurstFinish"}, // NextStepAlias
+    {0x0b8, Kind::string, 0,
+     "[{\"Effect\":\"SBOClass_BlinkMark\",\"NextStepAlias\":\"SBOClass_BlinkNext2\",\"bCheckTarget\":0,\"bHit\":1,"
+     "\"bParry\":0,\"bJustParry\":0}]"}, // NextStepCheckEffectArray
+    {0x0cc, Kind::name, 0, "SBOClass_BlinkResult"}, // SkillResultAlias
+    // SBOClass_BlinkNext2
+    {0x034, Kind::name, 0, "SBOClass_BlinkHit2"},  // NextStepAlias
+    {0x09c, Kind::name, 0, "SBOClass_BlinkLone2"}, // NextStepAliasWhenNoTarget
+    {0x110, Kind::string, 0,
+     "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockAction_Step\"}, "
+     "{\"Alias\":\"AddHitDefense_BNSkill\", \"CalculationValue\":2, \"Time\":0.9}, "
+     "{\"Alias\":\"SBOClass_BlinkCrit\"}]"}, // StartSelfEffect
+    {0x1b4, Kind::name, 0, "SBOClass_BlinkNext"}, // OverrideTargetFilterAlias
+    {0x248, Kind::string, 0, ""},                 // ConditionEnd1
+    // SBOClass_BlinkHit2
+    {0x034, Kind::name, 0, "SBOClass_BlinkNext3"}, // NextStepAlias
+    {0x0b8, Kind::string, 0, ""},                  // NextStepCheckEffectArray
+    {0x1b4, Kind::name, 0, "SBOClass_BlinkNext"},  // OverrideTargetFilterAlias
+    // SBOClass_BlinkNext3
+    {0x034, Kind::name, 0, "SBOClass_BlinkHit3"},   // NextStepAlias
+    {0x09c, Kind::name, 0, "SBOClass_BurstFinish"}, // NextStepAliasWhenNoTarget
+    // SBOClass_BlinkHit3
+    {0x034, Kind::name, 0, "SBOClass_BurstFinish"}, // NextStepAlias
+    // SBOClass_BlinkLone2
+    {0x034, Kind::name, 0, "SBOClass_BlinkLoneHit2"}, // NextStepAlias
+    {0x09c, Kind::name, 0, "SBOClass_BurstFinish"},   // NextStepAliasWhenNoTarget
+    {0x110, Kind::string, 0,
+     "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockAction_Step\"}, "
+     "{\"Alias\":\"AddHitDefense_BNSkill\", \"CalculationValue\":2, \"Time\":0.9}, "
+     "{\"Alias\":\"SBOClass_BlinkCrit\"}]"}, // StartSelfEffect
+    {0x1b4, Kind::name, 0, "SBOClass_BlinkLone"}, // OverrideTargetFilterAlias
+    {0x240, Kind::u8, 0, nullptr},                // CanCutoff
+    // SBOClass_BlinkLoneHit2
+    {0x018, Kind::f32, 0.35f, nullptr},               // Duration
+    {0x020, Kind::f32, 0.5f, nullptr},                // SkillAttackDamageRate
+    {0x024, Kind::f32, 0.5f, nullptr},                // SkillShieldAttackDamageRate
+    {0x034, Kind::name, 0, "SBOClass_BlinkLoneHit3"}, // NextStepAlias
+    {0x1b4, Kind::name, 0, "SBOClass_BlinkLone"},     // OverrideTargetFilterAlias
+    // SBOClass_BlinkLoneHit3
+    {0x018, Kind::f32, 0.1f, nullptr},              // Duration
+    {0x034, Kind::name, 0, "SBOClass_BurstFinish"}, // NextStepAlias
+    // SBOClass_BlinkResult
+    {0x018, Kind::string, 0, ""}, // ResultSelfCommonEffect
+    {0x028, Kind::string, 0,
+     "[{\"Alias\":\"SkillDamage_Eve\"}, {\"Alias\":\"SkillCancel\"}, {\"Alias\":\"BlockSkill\", \"Time\":0.2}, "
+     "{\"Alias\":\"SBOClass_BlinkMark\"}]"}, // ResultTargetCommonEffect
+    {0x258, Kind::string, 0, ""}, // ResultSelfCriticalEffect
+    // SBOClass_BlinkStrike
+    {0x058, Kind::names, 0, ""},                    // AchievementTags
+    {0x088, Kind::u8, 1, nullptr},                  // bCheckTargetExists
+    {0x0b4, Kind::name, 0, "SBOClass_BlinkFilter"}, // TargetFilterAlias
+    {0x0bc, Kind::name, 0, "SBOClass_BlinkLock"},   // LockOnOverrideTargetFilterAlias
+    {0x100, Kind::name, 0, "SBOClass_BlinkCast"},   // FirstSkillActiveAlias
+    {0x140, Kind::f32, 5.0f, nullptr},              // AttackDamageRate
+    {0x144, Kind::f32, 5.0f, nullptr},              // ShieldAttackDamageRate
+    {0x17c, Kind::name, 0, "None"},                 // AcquisitionSkillAlias
 };
 constexpr Row kClassesRecipe[] = {
     {Table::filter, "SBOClass_Area600", "Item_P_GrenadeArea_Target", 9101901u, 0, 1},
@@ -1349,6 +1466,25 @@ constexpr Row kClassesRecipe[] = {
     {Table::step, "SBOClass_CounterCast", "SBOClass_BurstCast", 9102160u, 501, 1},
     {Table::effect, "SBOClass_SurgeSpeed", "P_Eve_AttackSpeed", 9101513u, 502, 3},
     {Table::step, "SBOClass_SurgeCast", "SBOClass_BurstCast", 9102161u, 505, 1},
+    {Table::filter, "SBOClass_BlinkFilter", "SBOClass_One1500", 9101940u, 506, 1},
+    {Table::filter, "SBOClass_BlinkLock", "SBOClass_Lock1500", 9101941u, 507, 1},
+    {Table::filter, "SBOClass_BlinkNext", "SBOClass_One1500", 9101942u, 508, 3},
+    {Table::filter, "SBOClass_BlinkLone", "SBOClass_One1500", 9101943u, 511, 3},
+    {Table::effect, "SBOClass_BlinkMark", "SBOClass_Picked", 9101509u, 514, 1},
+    {Table::effect, "SBOClass_BlinkCrit", "AddHitDefense_Skill", 9101510u, 515, 2},
+    {Table::step, "SBOClass_BlinkCast", "P_Eve_Tachy_Normal_DashAttackCombo1_1_Cast1", 9102163u, 517, 3},
+    {Table::step, "SBOClass_BlinkVanish", "SBOClass_BlinkCast", 9102164u, 520, 4},
+    {Table::step, "SBOClass_BlinkBehind", "P_Eve_Sword_Normal_FlashBehindAttack1_1_Cast2", 9102165u, 524, 4},
+    {Table::step, "SBOClass_BlinkHit", "P_Eve_Sword_Normal_FlashBehindAttack1_1_Hit1", 9102166u, 528, 3},
+    {Table::step, "SBOClass_BlinkNext2", "P_Eve_Sword_JustEvade_DashAttack1_1_Cast1", 9102167u, 531, 5},
+    {Table::step, "SBOClass_BlinkHit2", "SBOClass_BlinkHit", 9102168u, 536, 3},
+    {Table::step, "SBOClass_BlinkNext3", "SBOClass_BlinkNext2", 9102169u, 539, 2},
+    {Table::step, "SBOClass_BlinkHit3", "SBOClass_BlinkHit2", 9102170u, 541, 1},
+    {Table::step, "SBOClass_BlinkLone2", "P_Eve_Sword_Normal_LightAttack6_1_Cast1", 9102171u, 542, 5},
+    {Table::step, "SBOClass_BlinkLoneHit2", "SBOClass_BlinkHit2", 9102172u, 547, 5},
+    {Table::step, "SBOClass_BlinkLoneHit3", "SBOClass_BlinkLoneHit2", 9102173u, 552, 2},
+    {Table::result, "SBOClass_BlinkResult", "P_Eve_Sword_Normal_FlashBehindAttack1_1_Hit1", 9102242u, 554, 3},
+    {Table::skill, "SBOClass_BlinkStrike", "P_Eve_Sword_Burst_MeleeCombatBuff1_1", 9102040u, 557, 8},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

@@ -18,18 +18,18 @@ local Skills={BUTTONS={
     mechanist={'barrier','beta_battery'},
     descender={'shockwave','ricochet','drop_strike','frenzy'},
     lancer={'scanner','long_shot'},
-    tachyon={'counter_window','surge'},
+    tachyon={'counter_window','surge','blink_strike'},
     splicer={'stasis','shield_breaker','slow_field'},
 }}
 -- ROW: the SkillTable row of a skill that has one of its own. Every other skill starts the row of its button,
 -- SBOClass_Burst1 to 4. slots.lua writes the skill's first step into that row. CAST names it. A skill that is not there
 -- has SBOClass_BurstCast.
 Skills.ROW={vital_strike='SBOClass_VitalStrike',challenge='SBOClass_Challenge',
-    guard_slam='SBOClass_GuardSlam',drop_strike='SBOClass_DropStrike'}
+    guard_slam='SBOClass_GuardSlam',drop_strike='SBOClass_DropStrike',blink_strike='SBOClass_BlinkStrike'}
 Skills.CAST={heal_pulse='SBOClass_PulseCast',purge='SBOClass_PurgeCast',revive='SBOClass_ReviveCast',
     shield_boost='SBOClass_ShieldBoostCast',brace='SBOClass_BraceCast',shockwave='SBOClass_ShockwaveCast',
     ricochet='SBOClass_RicochetCast',frenzy='SBOClass_FrenzyCast',counter_window='SBOClass_CounterCast',
-    surge='SBOClass_SurgeCast'}
+    surge='SBOClass_SurgeCast',blink_strike='SBOClass_BlinkCast'}
 -- The skills with no button. passives/list.lua says what each does.
 Skills.PASSIVE={vitalist={'second_wind','triage','good_timing','field_medic'},
     exoguard={'counter_plate','stand_together','last_plate','surrounded'},

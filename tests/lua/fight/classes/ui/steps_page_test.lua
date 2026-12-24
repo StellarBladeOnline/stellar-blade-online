@@ -283,6 +283,11 @@ for _,c in ipairs({
     {'counter_window','10.10.0.0.0.0',3,
         'Counter window makes the perfect window 140 ms longer, not 100 ms. Now 0.1 s, next step 0.104 s.'},
     {'surge','10.10.0.0.0.0',3,'Surge raises attack by 25%, not 15%. Now 15%, next step 16%.'},
+    {'blink_strike','10.10.0.0.0.0',3,'Blink strike reaches 20 m, not 15 m. Now 15 m, next step 15.5 m.'},
+    {'blink_strike','10.10.10.0.0.0',4,'Blink strike crits with a chance of 100%. The last one: it lands behind '
+        ..'the enemy. Now 0%, next step 10%.'},
+    {'blink_strike','10.10.10.10.10.0',6,'Each step makes Blink strike 1% stronger. The last one: '
+        ..'strikes three enemies or one three times. 3000 XP.'},
     {'stasis','10.0.0.0.0.0',2,'Stasis also gives 100 Beta. Now 0, next step 10.'},
     {'stasis','10.10.2.0.0.0',3,
         'Stasis lasts up to 1 s longer against enemies of tier 3 and up. Now +0.2 s, next step +0.3 s.'},

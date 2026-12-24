@@ -814,6 +814,11 @@
     "size": 8538,
     "version": "2026.12.22"
   },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/variants/blink_strike.png": {
+    "sha256": "0f16f724f21a3a9df40ecd564d81b756168b4ae4016a8b0b13edf1e7125f27b9",
+    "size": 10393,
+    "version": "2026.12.24"
+  },
   "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/variants/blood_rush.png": {
     "sha256": "a5dce048f20692ef8b05d6a956228b47b8e3ebadda429520e2be90bfa99097d7",
     "size": 11031,

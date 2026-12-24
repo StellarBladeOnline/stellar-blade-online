@@ -38,14 +38,16 @@ enum Field : uint16_t {
   ignore_time = 0x400, aggro = 0x401, dead_type = 0x404, chain_type = 0x414, hit_chain = 0x418, target_chain = 0x428,
   at_place = 0x438, upgrade = 0x48c, upgrade_type = 0x494, upgrade_value = 0x498, shot_filter = 0x54c, shot = 0x554,
   // TargetFilterTable's:
-  target = 0x14, many = 0x15, far = 0x24, without = 0x78, easy_without = 0x98,
+  target = 0x14, many = 0x15, far = 0x24, with = 0x68, without = 0x78, easy_with = 0x88,
+  easy_without = 0x98,
   // SkillTable's:
   tags = 0x58, check_target = 0x88, target_filter = 0xb4, lock_filter = 0xbc,
   first_step = 0x100, cool_time = 0x124, cost = 0x130, hurt = 0x140, shield_hurt = 0x144,
   acquire = 0x17c, upgrade1 = 0x18c, upgrade1_type = 0x194, upgrade1_value = 0x198,
   // SkillActiveStepTable's:
-  step_type = 0x14, duration = 0x18, next_step = 0x34, step_result = 0xcc, start_self = 0x110,
-  self_move = 0x138, step_show = 0x160, step_filter = 0x1b4,
+  step_type = 0x14, duration = 0x18, step_rate = 0x20, step_shield_rate = 0x24, next_step = 0x34,
+  no_target_step = 0x9c, next_check = 0xb8, step_result = 0xcc, start_self = 0x110,
+  self_move = 0x138, step_show = 0x160, step_filter = 0x1b4, critical = 0x238, cutoff = 0x240, step_end = 0x248,
   // SkillResultTable's:
   self_effects = 0x18, target_effects = 0x28, hit_effects = 0x38, critical_self = 0x258, weak_self = 0x298,
   // ProjectileTable's:
@@ -145,6 +147,7 @@ const std::map<std::string, Fields> kShipped = {
     {"KeepDetectTarget_10s", {{flag, "KeepDetect"}, {life_type, 2}, {life, 10}, {filter, "Self"}, {state1, 44}}},
     {"P_Eve_SkillTree_JustParry_StaminaDamage", {{check_none, "NoJustParryStaminaDamage_Infinite"}, {stat_type, 12},
       {calc, 3}, {value, -1}, {life_type, 2}, {filter, "Self"}}},
+    {"AddHitDefense_Skill", {{stat_type, 37}, {value, 1}, {restore, 1}, {overlap, 1}, {filter, "Self"}}},
     // SkillTable. Its two rows have no second upgrade.
     {"P_Eve_Sword_Burst_MeleeCombatBuff1_1", {{tags, "BurstSkill"},
       {first_step, "P_Eve_Sword_Burst_MeleeCombatBuff1_1_Cast1"}, {cool_time, 1}, {cost, 600}, {hurt, 3},
@@ -188,6 +191,31 @@ const std::map<std::string, Fields> kShipped = {
       {step_result, "P_Eve_Sword_Air_GuardBreakAttack1_1_Hit1"},
       {step_filter, "P_Eve_Sword_Air_GuardBreakAttack1_2_HitArea"},
       {start_self, "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockAction_Step\"}]"}}},
+    {"P_Eve_Tachy_Normal_DashAttackCombo1_1_Cast1", {{duration, 0.75f},
+      {step_show, "CH_P_EVE_01/Skill/P_Eve_Tachy_Normal_DashAttackCombo1"},
+      {self_move, "P_Eve_Tachy_Normal_DashAttackCombo1_Move1"}, {cutoff, 1},
+      {next_step, "P_Eve_Tachy_Normal_DashAttackCombo1_1_Hit1"},
+      {start_self, "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockMove_Step\"}]"}}},
+    {"P_Eve_Sword_Normal_FlashBehindAttack1_1_Cast2", {{duration, 0.7f},
+      {step_show, "CH_P_EVE_01/Skill/P_Eve_Sword_Normal_FlashBehindAttack_E"},
+      {self_move, "P_Eve_Sword_Normal_FlashBehindAttack1_Move2|P_Eve_Sword_Normal_FlashBehindAttack1_Move3"},
+      {next_step, "P_Eve_Sword_Normal_FlashBehindAttack1_1_Hit1"},
+      {start_self, "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockAction_Step\"}]"}}},
+    {"P_Eve_Sword_Normal_FlashBehindAttack1_1_Hit1", {{step_type, 1}, {duration, 0.1f}, {step_rate, 1},
+      {step_shield_rate, 1}, {critical, 1}, {next_step, "P_Eve_Sword_Normal_FlashBehindAttack1_1_Finish1"},
+      {step_result, "P_Eve_Sword_Normal_FlashBehindAttack1_1_Hit1"},
+      {start_self, "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockAction_Step\"}]"}}},
+    {"P_Eve_Sword_JustEvade_DashAttack1_1_Cast1", {{duration, 0.42f},
+      {step_show, "CH_P_EVE_01/Skill/P_Eve_Sword_JustEvade_DashAttack1"},
+      {self_move, "P_Eve_Sword_Normal_DashAttack1_Move1"}, {step_end, "{\"IsGround\":1}"},
+      {next_step, "P_Eve_Sword_JustEvade_DashAttack1_1_Hit1"},
+      {start_self, "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockAction_Step\"}]"}}},
+    {"P_Eve_Sword_Normal_LightAttack6_1_Cast1", {{duration, 0.25f},
+      {step_show, "CH_P_EVE_01/Skill/P_Eve_Sword_Normal_LightAttack6"},
+      {self_move, "P_Eve_Sword_Normal_LightAttack6_Move1_RM"}, {cutoff, 1},
+      {next_step, "P_Eve_Sword_Normal_LightAttack6_1_Hit1"},
+      {start_self, "[{\"Alias\":\"UseSkill_Step\"}, {\"Alias\":\"BlockMove_Step\"}, "
+       "{\"Alias\":\"P_Protector_Combo3\"}, {\"Alias\":\"P_Protector_Combo3_MK2\"}]"}}},
     // TargetFilterTable: the area of EVE's Burst finisher.
     {"P_Eve_Sword_Burst_FinishAttack1_1_HitArea", {{target, 1}, {many, 1}, {far, 250}}},
     // SkillResultTable (a step has the same name).
@@ -195,6 +223,12 @@ const std::map<std::string, Fields> kShipped = {
       {target_effects, "[{\"Alias\":\"DisableDeadSkill_Lurker\"}, {\"Alias\":\"SkillDamage_Eve\"}]"},
       {hit_effects, "[{\"Alias\":\"HitStun\", \"Time\":1}]"}}},
     {"P_Eve_Tachy_Normal_Guard1_1_Guard1", {}}, // No effect, no show, no move.
+    // The hit of EVE's strike from behind. Its step stands above with the same name.
+    {"SkillResultTable P_Eve_Sword_Normal_FlashBehindAttack1_1_Hit1", {
+      {self_effects, "[{\"Alias\":\"BurstGauge\", \"CalculationValue\":600}]"},
+      {target_effects, "[{\"Alias\":\"SkillDamage_Eve\"}, {\"Alias\":\"SkillCancel\"}, {\"Alias\":\"Stun\"}, "
+                       "{\"Alias\":\"BlockSkill\", \"Time\":0.2}]"},
+      {critical_self, "[{\"Alias\":\"BetaGauge\", \"CalculationValue\":50}]"}}},
     // EVE's perfect parry. Its step has the same name.
     {"SkillResultTable P_Eve_Sword_Normal_Guard2_1_JustParry1", {
       {self_effects, "[{\"Alias\":\"BlockMove_Step\", \"Time\":0.2}, {\"Alias\":\"P_Eve_ResetCoolTime_Guard\"}, "
@@ -236,7 +270,8 @@ const std::set<std::pair<std::string, uint16_t>> kLive = {
     {"SBOClass_SentryTwo", loop},   {"SBOClass_Revive", loop},         {"SBOClass_ReviveNow", value},
     {"SBOClass_PlateStun", life},   {"SBOClass_PlateStunElite", life}, {"SBOClass_DropStun", life},
     {"SBOClass_DropStunElite", life}, {"SBOClass_CounterBalance", value}, {"SBOClass_CounterStrike", value},
-    {"SBOClass_SurgeSpeed", life}};
+    {"SBOClass_SurgeSpeed", life},       {"SBOClass_BlinkFilter", far},
+    {"SBOClass_BlinkLock", far},        {"SBOClass_BlinkNext", far}};
 
 std::map<std::string, Fields> build() {
   std::map<std::string, Fields> rows;
@@ -297,7 +332,7 @@ int main() {
   // IDs and names: 11 filters, then the 80 effects of the skills and the node steps in ID order, then the Burst skills'
   // 11 rows, then the only CharacterTable row, then Field dressing's two effects, then Long Shot's drone shot, then the
   // passives' 17 effects, then the rows of the starter classes' skills. Every one unique and every patch of one row.
-  assert(kClassesRows == 221 && !std::strcmp(kClasses.word, "classes"));
+  assert(kClassesRows == 240 && !std::strcmp(kClasses.word, "classes"));
   const struct {
     Table table;
     const char *name;
@@ -368,7 +403,17 @@ int main() {
                {Table::effect, "AfterStrike", 9101508}, {Table::effect, "CounterBalance", 9101511},
                {Table::effect, "CounterStrike", 9101512}, {Table::result, "ParryResult", 9102240},
                {Table::result, "DodgeResult", 9102241}, {Table::step, "CounterCast", 9102160},
-               {Table::effect, "SurgeSpeed", 9101513}, {Table::step, "SurgeCast", 9102161}};
+               {Table::effect, "SurgeSpeed", 9101513}, {Table::step, "SurgeCast", 9102161},
+               {Table::filter, "BlinkFilter", 9101940}, {Table::filter, "BlinkLock", 9101941},
+               {Table::filter, "BlinkNext", 9101942},  {Table::filter, "BlinkLone", 9101943},
+               {Table::effect, "BlinkMark", 9101509},  {Table::effect, "BlinkCrit", 9101510},
+               {Table::step, "BlinkCast", 9102163},    {Table::step, "BlinkVanish", 9102164},
+               {Table::step, "BlinkBehind", 9102165},  {Table::step, "BlinkHit", 9102166},
+               {Table::step, "BlinkNext2", 9102167},   {Table::step, "BlinkHit2", 9102168},
+               {Table::step, "BlinkNext3", 9102169},   {Table::step, "BlinkHit3", 9102170},
+               {Table::step, "BlinkLone2", 9102171},   {Table::step, "BlinkLoneHit2", 9102172},
+               {Table::step, "BlinkLoneHit3", 9102173}, {Table::result, "BlinkResult", 9102242},
+               {Table::skill, "BlinkStrike", 9102040}};
   constexpr size_t kTools = 91; // The rows before them.
   assert(sizeof rest / sizeof rest[0] == kClassesRows - kTools);
   size_t filters = 0, patches = 0;
@@ -494,6 +539,8 @@ int main() {
     // row slows the whole world (action 2, TimeScale).
     if (stays.count(bare))
       assert(num(f, life_type) == 3 && num(f, life) == 0 && !own.empty()), stay_flags.insert(own);
+    else if (bare == "BlinkCrit") // It ends with the skill (LifeType SkillDependent).
+      assert(num(f, life_type) == 0 && num(f, life) == 0);
     else
       assert(num(f, life_type) == 2 && num(f, life) >= 0 && num(f, life) <= 120);
     if (const auto action = actions.find(bare); action != actions.end())
@@ -847,7 +894,7 @@ int main() {
     return out;
   };
   for (const char *name : {"Burst1", "Burst2", "Burst3", "Burst4", "VitalStrike", "Challenge", "GuardSlam",
-                           "DropStrike"}) {
+                           "DropStrike", "BlinkStrike"}) {
     const Fields &f = row(name);
     // None of EVE's own: no achievement counts it, she need not have learned it, no upgrade of hers changes it.
     assert(text(f, tags).empty() && text(f, acquire).empty() && text(f, upgrade1).empty() &&
@@ -1090,6 +1137,87 @@ int main() {
   assert(two.size() == both.size());
   for (const auto &[at, v] : both)
     assert(num(two, Field(at)) == v.f && text(two, Field(at)) == v.s);
+  // Blink Strike: the dash or, with node 4, the jump behind the enemy, then the blow. The game looks for the enemy within
+  // 15 m, the locked one first. It starts nothing without one.
+  const Fields &blink = row("BlinkStrike"), &blink_next = row("BlinkNext"), &blink_lone = row("BlinkLone"),
+               &blink_result = row("BlinkResult");
+  assert(num(blink, check_target) == 1 && text(blink, target_filter) == "SBOClass_BlinkFilter" &&
+         text(blink, lock_filter) == "SBOClass_BlinkLock" && num(blink, hurt) == 5 && num(blink, shield_hurt) == 5 &&
+         text(blink, first_step) == "SBOClass_BlinkCast");
+  for (const char *name : {"BlinkFilter", "BlinkLock", "BlinkNext"})
+    assert(num(row(name), target) == (name == std::string("BlinkLock") ? 9 : 1) && num(row(name), many) == 0 &&
+           num(row(name), far) == 1500);
+  // Every way through its steps: on to the next one, to the one without a target, to the one after a blow that landed.
+  // Each ends in the common end after three blows at most. Only the swings at a lone enemy deal half.
+  const std::string to = "\"NextStepAlias\":\"";
+  std::set<std::string> passed;
+  size_t ways = 0, most = 0;
+  const auto walk = [&](const auto &self, const std::string &at, size_t blows, size_t steps, bool last) -> void {
+    assert(steps < 10 && rows.count(at));
+    if (at == "SBOClass_BurstFinish") {
+      ++ways, most = std::max(most, blows);
+      return;
+    }
+    passed.insert(at);
+    const Fields &f = rows.at(at);
+    const bool blow = num(f, step_type) == 1, lone = at.find("Lone") != std::string::npos;
+    const std::string seen = text(f, step_show), hop = at.substr(9);
+    // None of EVE's Burst moves and no show that slows the game.
+    assert(seen.find("_Burst_") == std::string::npos && seen.find("FlashBehind") == std::string::npos &&
+           seen.find("JustParry") == std::string::npos);
+    assert(text(f, step_result) == (blow ? "SBOClass_BlinkResult" : "") && num(f, cutoff) == 0 &&
+           text(f, step_end).empty() && num(f, duration) > 0);
+    if (blow)
+      assert(num(f, step_rate) == (lone ? 0.5f : 1) && num(f, step_shield_rate) == num(f, step_rate) &&
+             num(f, critical) == 1 && seen.empty());
+    else if (hop != "BlinkBehind") // It runs on from the step before.
+      assert((text(f, start_self).find("SBOClass_BlinkCrit") != std::string::npos));
+    // What a hop of the mastery looks for. The steps before take the skill's own target.
+    if (last)
+      assert(text(f, step_filter) == (lone ? "SBOClass_BlinkLone" : "SBOClass_BlinkNext"));
+    else
+      assert(text(f, step_filter).empty() && text(f, no_target_step).empty());
+    const std::string check = text(f, next_check);
+    assert(check.empty() == (hop != "BlinkHit"));
+    if (!check.empty()) {
+      const size_t from = check.find(to) + to.size();
+      assert(check.find("\"Effect\":\"SBOClass_BlinkMark\"") != std::string::npos &&
+             check.find("\"bCheckTarget\":0,\"bHit\":1") != std::string::npos);
+      self(self, check.substr(from, check.find('"', from) - from), blows + 1, steps + 1, true);
+    }
+    if (const std::string none = text(f, no_target_step); !none.empty())
+      self(self, none, blows, steps + 1, true);
+    self(self, text(f, next_step), blows + blow, steps + 1, last);
+  };
+  for (const char *first : {"SBOClass_BlinkCast", "SBOClass_BlinkVanish"}) {
+    ways = most = 0;
+    walk(walk, first, 0, 0, false);
+    assert(ways == 5 && most == 3); // One blow; two or three at others; the lone one, which may die: one or three.
+  }
+  assert(passed.size() == 11);
+  // She is gone from 0.3 to 0.5 s of the show. Both ways the move falls into that time and the blow comes at 0.75 s.
+  assert(near(num(row("BlinkCast"), duration), 0.75f) &&
+         near(num(row("BlinkVanish"), duration) + num(row("BlinkBehind"), duration), 0.75f) &&
+         near(num(row("BlinkVanish"), duration), 0.3f) && text(row("BlinkVanish"), self_move).empty() &&
+         text(row("BlinkVanish"), step_show) == text(row("BlinkCast"), step_show) &&
+         text(row("BlinkCast"), self_move) == "P_Eve_Tachy_Normal_DashAttackCombo1_Move1" &&
+         text(row("BlinkBehind"), self_move) == "P_Eve_Sword_Normal_FlashBehindAttack1_Move2" &&
+         text(row("BlinkBehind"), step_show).empty());
+  // The mark: on each enemy it struck, and on EVE with the mastery. The next one has none, the lone one has it. It
+  // outlasts the 0.75 s to the blow on EVE.
+  assert(list(text(blink_next, without)).count("SBOClass_BlinkMark") == 1 &&
+         list(text(blink_next, without)).size() == list(kNoTarget).size() + 1 &&
+         text(blink_next, easy_without) == text(blink_next, without) &&
+         text(blink_lone, with) == "SBOClass_BlinkMark" && text(blink_lone, easy_with) == "SBOClass_BlinkMark" &&
+         text(blink_lone, without) == kNoTarget && num(blink_lone, far) == 500);
+  assert(num(row("BlinkMark"), life) == 1.5f && num(row("BlinkMark"), stat_type) == 0 &&
+         text(row("BlinkMark"), filter) == "Self");
+  assert(num(row("BlinkCrit"), stat_type) == 38 && num(row("BlinkCrit"), value) == 0 &&
+         num(row("BlinkCrit"), restore) == 1 && num(row("BlinkCrit"), overlap) == 1);
+  // Its hit gives EVE no Burst and no Beta. It stuns nobody.
+  assert(text(blink_result, self_effects).empty() && text(blink_result, critical_self).empty() &&
+         text(blink_result, target_effects).find("\"Stun\"") == std::string::npos &&
+         text(blink_result, target_effects).find("SBOClass_BlinkMark") != std::string::npos);
   // Surge: its attack speed beside it is the game's own row under a flag of ours, 0 before its node. Asked again both
   // replace the ones that run. It has the light of the fusion form.
   const Fields &surge_speed = row("SurgeSpeed");

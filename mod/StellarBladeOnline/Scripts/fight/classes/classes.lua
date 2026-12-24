@@ -48,7 +48,7 @@ function Classes.dresses(id) return Classes.BY[id]~=nil and id~='vitalist' end
 -- loads with EVE stand here too. Read in the game's paks, build 26123051.
 -- First what the Mending field's effects (9101203 and the ones it starts) show: their shows and every asset those name.
 -- Then the moves of the active skills of the Vitalist, the Exoguard, the Descender and the Tachyon: the show and the
--- glow that SBO copies for them, Blink strike's own show, the clips, the glow's materials (blue, red, gold and Surge's
+-- glow that SBO copies for them, Blink strike's own three shows, the clips, the glow's materials (blue, red, gold and Surge's
 -- gold; the green one comes with the glow) and the lights.
 Classes.SHOWS={}
 for folder,list in pairs({
@@ -60,7 +60,8 @@ for folder,list in pairs({
     ['Art/Item/Item_HealGrenade/']={'Item_HealGrenade_Setup','Item_HealGrenade_Anim'},
     ['Art/Show/Test/']={'T_Eve_Sword_Normal_TestBuff'},
     ['Art/Show/CH_P_EVE_01/Basic/']={'P_Eve_GunNikke_Potion'},
-    ['Art/Show/CH_P_EVE_01/Skill/']={'P_Eve_Tachy_Normal_DashAttackCombo1'},
+    ['Art/Show/CH_P_EVE_01/Skill/']={'P_Eve_Tachy_Normal_DashAttackCombo1','P_Eve_Sword_JustEvade_DashAttack1',
+        'P_Eve_Sword_Normal_LightAttack6'},
     -- Heal pulse, Vital strike, Purge (also the end of Frenzy), Revive; Shield boost, Brace, Challenge, Guard slam;
     -- Shockwave, Ricochet, Drop strike, Frenzy; Counter window, Surge, Blink strike. Afterimage's is the next one.
     ['Art/Character/PC/CH_P_EVE_01/Animation/']={'P_Eve_Sword_Normal_Buff1','Eve_Sword_Beta_Absorption',
