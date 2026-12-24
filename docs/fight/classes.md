@@ -583,7 +583,8 @@ Surge runs for 10 s. EVE has 15 % more attack and each hit heals her by 1.5 % of
 Blink strike takes EVE to the enemy she is locked on to, or to the nearest one within 15 m. She is gone from 0.3 to
 0.5 s after the press, then stands at the enemy. The blow of 500 % comes 0.75 s after the press. It is not on the wheel.
 
-- With no enemy within 15 m the game refuses the press and takes no Burst. It shows nothing then.
+- With no enemy within 15 m the game refuses the press and takes no Burst. It shows nothing then. It does the same
+  while EVE is locked on to an enemy that is farther away, even with another one near.
 - With the tenth step of node 4 she lands behind the enemy. `burst/slots.lua` then writes `SBOClass_BlinkVanish` as the
   skill's first step. Before that step the skill has `SBOClass_BlinkCast`.
 - Node 4 raises the chance of a critical hit for the skill's own blows alone, by 100 points with all ten steps.
@@ -1100,7 +1101,7 @@ body.
 
 The active skills of the Vitalist, the Exoguard and the Descender and the Tachyon's Counter window, Surge and Afterimage
 have `rows` today. Blink strike has steps of its own with shows of the game. The others share `SBOClass_BurstCast` and
-look as before, with no light. The Tachyon's were not tried in the game yet.
+look as before, with no light. The Tachyon's four moves and lights were seen in the game on 24 December.
 
 ### A new skill
 

@@ -76,6 +76,7 @@
 //   have no rank. So OnKill puts KillTag on what died, which only a body with a rank takes, dead or not (bPlayOnDead
 //   +0x3f2, setter 0x14264fd50). 0x141ba9960 calls the killer's DeadTarget first and the victim's DeadMe after it, in
 //   one call. KillTag starts Killed on EVE in that second one.
+//   A story boss that ends in its finisher film dies by a row of its own film, with no killer. No kill counts for it.
 // - Killed, Struck, Hurt and KilledElite are markers: they do nothing and live long enough for the reader to see each
 //   one. Two kills in one blow are two markers. Struck and Hurt are Unique for 0.4 s, so hits count once in 0.4 s.
 // - GiveHeal, GiveShield, GiveBurst and GiveBeta are what a trigger gives. Lua writes the amount into the live row
