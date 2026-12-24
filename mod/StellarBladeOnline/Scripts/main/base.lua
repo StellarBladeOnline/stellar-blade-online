@@ -54,9 +54,9 @@ function M.ui_reset(why)
     M.kit.reset()
     if why then log(why) end
 end
--- A notice: into the chat's feed while the UI's root is up, else on the line above EVE (ui/kit/notice.lua), the
--- fallback when the UI is off or failed. en: the same line in English (T.en's words), which that line shows when its
--- font cannot draw the other.
+-- A notice: above SB's gauges (online/session/chat.lua) while the UI's root is up, else on the line above EVE
+-- (ui/kit/notice.lua), the fallback when the UI is off or failed. en: the same line in English (T.en's words), which
+-- that line shows when its font cannot draw the other.
 function M.say(text,en) if not (M.box and M.box.say(text)) then M.notice.say(text,en) end end
 -- The words for the screen (ui/text.lua): the game's language unless ui_language=english; English while unread. The
 -- log keeps English.

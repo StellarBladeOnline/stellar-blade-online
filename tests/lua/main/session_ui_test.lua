@@ -257,7 +257,7 @@ settings_text,in_world,kit_ready='',false,false
 -- panel and SB's popup) last, over the banner.
 settings_text,status_text,link_mode='',plain,'host'
 load_main(true)
-assert(table.concat(kit_order,' ')=='chat feed chat_quick chat_keys card status marker arrow member1 member2 member3 member4 member5 member6 '
+assert(table.concat(kit_order,' ')=='chat feed notice chat_quick chat_keys card status marker arrow member1 member2 member3 member4 member5 member6 '
     ..'scoreattack scoreattack_board scoreattack_result fishing fishing_result photohunt photohunt_result tour_objective '
     ..'tour_mark_aria tour_arrow_aria tour_mark_adam tour_arrow_adam tour_mark_stop tour_arrow_stop '
     ..'code guide '
