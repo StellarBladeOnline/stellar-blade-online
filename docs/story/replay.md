@@ -212,7 +212,8 @@ mission and the quest's ID: `replay save: mission 1, quest 15 held, asks 1`. Wit
 | File | Job |
 |---|---|
 | `story/replay/commands.lua` | `sbo replay eidos7`, asked twice, its refusals |
-| `story/replay/wiring.lua` | The export `M.story_replay`. Its `source()` gives `from`: 0 to 3, `false` for `?`, nil for `-`. `has_start()` and `online()` are a mission's start in Online. `keep()`, `keep_off()`, `resume()` and `saved()` are the mission save's. `held()` says that an ending is held |
+| `story/replay/wiring.lua` | The export `M.story_replay`. Its `source()` gives `from`: 0 to 3, `false` for `?`, nil for `-`. `has_start()` and `online()` are a mission's start in Online. `keep()`, `keep_off()`, `resume()` and `saved()` are the mission save's. `held()` says that an ending is held. `credits()` is the next file's tick |
+| `story/replay/credits.lua` | SB's credits after an ending can be closed (below) |
 | `native/src/story/replay/starts.h` | Where each mission starts: map, camp, place, zones, quest, marks and the finales' object, one row each. The `mission_starts=` line |
 | `native/src/story/replay/replay.h` | The replay save made from a coop save's bytes and a row of that table |
 | `native/src/story/replay/ask.h` | The checks, the read, the write through the coop saves' plant, the mark |
@@ -223,6 +224,10 @@ mission and the quest's ID: `replay save: mission 1, quest 15 held, asks 1`. Wit
 | `native/src/story/replay/ending_guard.h`, `ending_guard_game.inc` | The guard that keeps the game's ending data of the Online save out of every other file ([Safety design](../dev/safety.md#safety-design)) and the hold after an ending (below) |
 
 ## The hold after an ending
+
+SB's credits run for minutes. Its credit widget (`USBCommonCreditWidget`) closes when a button is held for one second. An
+ending turns that off (`bAllowClose`). Once an ending reads done in `missions=`, `credits.lua` allows it again and shows
+SB's hint for it. SB reads the button on the keyboard and the gamepad and goes on as after the last line.
 
 When its ending screen closes, the game calls one function that gives input and HUD back and returns to the title
 (`FUN_141d8a5d0`). On the Online save the DLL runs only the first half of it (`FUN_141d89cb0`). The game then stays on its

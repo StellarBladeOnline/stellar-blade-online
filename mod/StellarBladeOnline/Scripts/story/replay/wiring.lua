@@ -12,6 +12,7 @@
 -- arms the mission save of her open run (keep, keep_off, saved) and loads the host's mission after a join
 -- (online(mission, on)). Adam's Resume calls resume(mission). held() is true while SB's ending screen is over on the
 -- Online save and the native part holds the game there (native/src/story/replay/ending_guard.h): she goes home from it.
+-- credits() lets SB's own close work on the credits after an ending (credits.lua): story.escalation's tick calls it.
 return {
 uses={'online.entry'},
 exports={'story_replay'},
@@ -55,6 +56,11 @@ function M.story_replay.source()
     local from=(state() or ''):match(' from=([0-3?])$')
     return from~='?' and tonumber(from)
 end
+local credits=require('story.replay.credits').new({
+    won=function() return ('\n'..(M.link and M.link.status() or '')):find('\nmissions=%d%d%d%d%d%d%d%d%d%d%d%d%d?%d?2')~=nil end,
+    all=function() return FindAllOf('SBCommonCreditWidget') end,
+    log=function(line) M.print('[SBO][REPLAY] '..line..'\n') end})
+M.story_replay.credits=credits.tick
 function M.story_replay.held()
     return ('\n'..(M.link and M.link.status() or '')):find('\nmission_end=held',1,true)~=nil
 end

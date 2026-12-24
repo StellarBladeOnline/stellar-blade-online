@@ -39,6 +39,19 @@ status='slot=none index=- marker=none saves=coop\n'; assert(M.story_replay.sourc
 -- SB's ending screen over and held by the native part.
 assert(M.story_replay.held()==false) status=status..'mission_end=none\n' assert(M.story_replay.held()==false)
 status='slot=none index=- marker=none saves=coop\nmission_end=held\n' assert(M.story_replay.held()==true)
+-- The credits after an ending can be closed once one of the places 13 to 15 of missions= reads done.
+local credit={IsValid=function() return true end,EventChangeCloseAllow=function(w,on) w.said=on end}
+FindAllOf=function(class) assert(class=='SBCommonCreditWidget') return {credit} end
+for _,m in ipairs({'000000002000111','-','222222222222111'}) do
+    status='slot=online index=0 marker=none saves=main\nmissions='..m..'\n'
+    M.story_replay.credits() assert(not credit.bAllowClose,m)
+end
+for _,m in ipairs({'000000002000211','000000000000121','000000000000112'}) do
+    status='missions=-\n' M.story_replay.credits()
+    credit.bAllowClose,credit.said=false,nil
+    status='slot=online index=0 marker=none saves=main\nmissions='..m..'\n'
+    M.story_replay.credits() assert(credit.bAllowClose==true and credit.said==true,m)
+end
 status='slot=none index=- marker=none saves=coop\n'
 M.run('replay','off'); assert(asked[3]=='replay off')
 M.off=true; assert(twice('1')==false and #asked==3); M.off=false

@@ -163,7 +163,9 @@ end
 function escalation.missions() if not here() then return tier.missions() end end
 function escalation.tick()
     tier.tick()
-    if here() then online.tick() end
+    if not here() then return end
+    replay('credits') -- SB's credits after an ending can be closed.
+    online.tick()
 end
 function escalation.start(i,t,done)
     if not here() then return false,'online' end

@@ -456,6 +456,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'story/escalation/commands', 'story/escalation/missions', 'story/escalation/tier',
                               'story/escalation/ui/page', 'story/escalation/online',
                               'story/replay/commands',
+                              'story/replay/credits',
                               'fight/density/commands', 'fight/density/density', 'fight/density/rules',
                               'fight/density/settle',
                               'story/adam/missions/pick', 'story/adam/talk/talk', 'story/adam/ui/page',
