@@ -854,6 +854,11 @@
     "size": 12854,
     "version": "2026.12.22"
   },
+  "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/variants/last_plate.png": {
+    "sha256": "4bb9784e3fa571a50cba5690f8127d4d97f5a63b8296de207174e284dce9a40e",
+    "size": 17441,
+    "version": "2026.12.23"
+  },
   "sbo/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/fight/classes/variants/long_shot.png": {
     "sha256": "2e4c28efeb864b81515afc585918169f2353125634c4138e78491917ff376b8c",
     "size": 9815,

@@ -49,6 +49,7 @@ local OWN={
     guard_slam={fill={'shield','slam_fills','percent'},balance={'damage','balance'}},
     counter_plate={shield={'shield','fills','percent'},dodge={'shield','dodge_too','percent'},
         half={'less','next_hit','percent'}},
+    last_plate={refill={'shield','plate_fills','percent'}},
     barrier={less={'less','cuts_too','percent'},last={'time','slows'}},
     beta_battery={heal={'healing','heal','percent'}},
     shockwave={again={'damage','again','percent',100}},
@@ -78,6 +79,7 @@ local ARGS={
     cuts_too=function(to,_,v) return to,v('time') end,
     attack_too=function(to,_,v) return to,v('time') end,
     next_hit=function(to) return to,5 end,
+    plate_fills=function(to,_,v) return to,v('again') end,
     slam_fills=function(to,_,v) return to,3*to+v('fourth') end, -- What four enemies give, or three.
 }
 

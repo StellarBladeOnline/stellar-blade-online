@@ -144,15 +144,22 @@
 // 0x141bb5900 with it before it works out the result of that hit (0x141c00f80). RiposteEnd waits 0.1 s, so this hit
 // still finds the cut, then dispels Riposte by its flag. Without a hit Riposte ends after 5 s. 0 before its node.
 //
+// Last Plate's rows. Lua asks PlateBlast when EVE's shield breaks and PlateStunArea with it once node 2 has a step.
+// - PlateBlast gives the enemies within 6 m the two rows by which EVE's Pulse Grenade throws them back (8000054 and
+//   8000085). The grenade's own show is left out: it plays a clip of a grenade on her body.
+// - PlateStun and PlateStunElite are Shield Breaker's stuns with times of their own. No boss is stunned.
+// - PlateBoss takes 1 balance from a boss, as SlamBalance takes it. It does not start on a boss that SlamBalance runs
+//   on, which is for 10 s after Guard Slam hit it. 0 before node 2 has a step, whole only with the tenth.
+//
 // The looks. fight/classes/looks/shows.lua writes the show of a move into ShowPath (+0x160) of a cast and the show of a
 // glow into ActiveShowPath (+0x250) of an effect (fight/classes/looks/list.lua). Here such a field has the show of the
 // game that stands there until ours is made. rows/list.lua does not check it.
 //
 // Every template is a shipped row of build 26123051 or a row added earlier in this batch. What a shipped template
 // holds for its own job is written over: flags, shows, delays, end conditions, end chains, its potion upgrade. The
-// mending field's rows keep the healing grenade's flag and shows, the two BreakerStun rows what HitStun dispels. The
-// comment behind each patch names its field. No row writes bEnableSave (+0x3f1, 0 in every template), so none goes into
-// a save. A stat a row changes for a time comes back at its end (bStatRestore +0x192).
+// mending field's rows keep the healing grenade's flag and shows. The BreakerStun and PlateStun rows keep what HitStun
+// dispels. The comment behind each patch names its field. No row writes bEnableSave (+0x3f1, 0 in every template), so
+// none goes into a save. A stat a row changes for a time comes back at its end (bStatRestore +0x192).
 // IDs 9101001 to 9101299 and 9101901 to 9101949 are free in both tables, 9101300 to 9101399 in EffectTable, 9102001 to
 // 9102299 in the Burst skills' three, 9102301 in CharacterTable, 9102401 in ProjectileTable. An SB update that takes
 // one refuses the batch (Why::id).
@@ -847,6 +854,23 @@ constexpr Patch kClassesPatches[] = {
     {0x020, Kind::names, 0, "SBOClass_Riposte"}, // DispelFlagsArray
     {0x193, Kind::u8, 2, nullptr},               // Overlap
     {0x1a0, Kind::f32, 0.1f, nullptr},           // StartDelayTime
+    // Last Plate's rows.
+    // SBOClass_PlateBlast
+    {0x1b8, Kind::name, 0, "SBOClass_Area600"}, // ActiveTargetFilterAlias
+    {0x1c0, Kind::names, 0,
+     "Item_GrenadeAreaEffect_BlockSkill_ForKnockBack|Item_P_GrenadeAreaKnockBack"}, // ActiveTargetEffectAliasArray
+    // SBOClass_PlateStunArea
+    {0x1b8, Kind::name, 0, "SBOClass_Area600"}, // ActiveTargetFilterAlias
+    {0x1c0, Kind::names, 0,
+     "SBOClass_PlateStun|SBOClass_PlateStunElite|SBOClass_PlateBoss"}, // ActiveTargetEffectAliasArray
+    // SBOClass_PlateStun
+    {0x19c, Kind::f32, 0.1f, nullptr}, // LifeTime
+    // SBOClass_PlateStunElite
+    {0x19c, Kind::f32, 0.1f, nullptr}, // LifeTime
+    // SBOClass_PlateBoss
+    {0x090, Kind::names, 0, "SBOClass_SlamBalance"}, // ConditionActive_CheckNoneEffectAliasArray
+    {0x0e0, Kind::names, 0, "Boss"},                 // ConditionActive_CheckCharacterRankArray
+    {0x19c, Kind::f32, 0.1f, nullptr},               // LifeTime
 };
 constexpr Row kClassesRecipe[] = {
     {Table::filter, "SBOClass_Area600", "Item_P_GrenadeArea_Target", 9101901u, 0, 1},
@@ -1017,6 +1041,11 @@ constexpr Row kClassesRecipe[] = {
     {Table::skill, "SBOClass_GuardSlam", "SBOClass_VitalStrike", 9102021u, 374, 1},
     {Table::effect, "SBOClass_Riposte", "SBOClass_Brace", 9101390u, 375, 6},
     {Table::effect, "SBOClass_RiposteEnd", "T_Buff_Dispel", 9101391u, 381, 3},
+    {Table::effect, "SBOClass_PlateBlast", "SBOClass_Shockwave", 9101392u, 384, 2},
+    {Table::effect, "SBOClass_PlateStunArea", "SBOClass_Shockwave", 9101393u, 386, 2},
+    {Table::effect, "SBOClass_PlateStun", "SBOClass_BreakerStun", 9101394u, 388, 1},
+    {Table::effect, "SBOClass_PlateStunElite", "SBOClass_BreakerStunElite", 9101395u, 389, 1},
+    {Table::effect, "SBOClass_PlateBoss", "SBOClass_SlamBalance", 9101396u, 390, 3},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

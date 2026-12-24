@@ -312,5 +312,14 @@ L.ROWS={
         {'ConditionChainType','e',2},{'ConditionChainSelfEffectAliasArray','N','SBOClass_RiposteEnd'}}),
     effect('RiposteEnd',9101391,{{'DispelFlagsArray','N','SBOClass_Riposte'},{'Overlap','e',2},
         {'StartDelayTime','f',0.1}}),
+    -- Last Plate: the blast, then what its node adds: the stuns and the balance of a boss.
+    effect('PlateBlast',9101392,{{'ActiveTargetFilterAlias','n','SBOClass_Area600'},{'ActiveTargetEffectAliasArray','N',
+        'Item_GrenadeAreaEffect_BlockSkill_ForKnockBack|Item_P_GrenadeAreaKnockBack'}}),
+    effect('PlateStunArea',9101393,{{'ActiveTargetFilterAlias','n','SBOClass_Area600'},{'ActiveTargetEffectAliasArray',
+        'N','SBOClass_PlateStun|SBOClass_PlateStunElite|SBOClass_PlateBoss'}}),
+    effect('PlateStun',9101394,{}),
+    effect('PlateStunElite',9101395,{}),
+    effect('PlateBoss',9101396,{{'ConditionActive_CheckNoneEffectAliasArray','N','SBOClass_SlamBalance'},
+        {'ConditionActive_CheckCharacterRankArray','N','Boss'},{'LifeTime','f',0.1}}),
 }
 return L

@@ -448,6 +448,18 @@ g.steps.stand_together={10,10,10,variant=true}; g.near='-'; pass(0.25,'9101310')
 g.near='30'; pass(1); assert(#lit==2); g.hp=500; pass(0.25,'9101310'); assert(holds('Guard',24) and #lit==3)
 g.hp=501; pass(0.25,'9101310'); assert(holds('Guard',0)); lit={}
 
+-- Last Plate: a blast when the shield breaks, once in 45 s, 35 s with its steps. The stun comes from node 2 on
+start('exoguard',{last_plate={0,0,0}}); g.shield='0/200'; pass(1)
+e.event('broken'); pass(0,'9101392'); assert(#lit==1 and lit[1]=='last_plate' and e.left('last_plate')==45)
+pass(44.75); e.event('broken'); pass(0); pass(0.25); e.event('broken'); pass(0,'9101392'); assert(#lit==2)
+rests.reset(); g.steps.last_plate={10,1,0}; pass(1); e.event('broken'); pass(0,'9101392 9101393')
+assert(e.left('last_plate')==35)
+-- the mastery fills the shield with the blast or without it, once in 90 s
+rests.reset(); g.steps.last_plate={10,0,10}; pass(1); e.event('broken'); pass(0,'9101392 9101307')
+assert(holds('GiveShield',100)); pass(35); e.event('broken'); pass(0,'9101392')
+pass(54.75); e.event('broken'); pass(0,'9101392'); pass(0.25); e.event('broken'); pass(0,'9101307'); assert(#lit==6)
+lit={}
+
 -- sbo class events on: the holders of every trigger with no passive that needs them. Not with a friend linked
 start('exoguard'); pass(1); e.events(true); pass(1,'9101300 9101302 9101304'); g.linked=true; pass(1,'9101316')
 g.linked=nil; pass(1,'9101300 9101302 9101304'); e.events(false); pass(1,'9101316')

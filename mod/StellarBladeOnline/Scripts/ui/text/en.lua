@@ -1115,7 +1115,7 @@ return {
                 triage='Last moment',
                 good_timing='Held breath',
                 field_medic='Strong dose',challenge='Long grudge',guard_slam='Full weight',counter_plate='Parry plate',
-                stand_together='Last line'},
+                stand_together='Last line',last_plate='Heavy plate'},
             does={
                 heal_pulse='Heals %d%% more. Its cooldown is %d s longer.',
                 vital_strike='Hits %d%% harder. It heals nothing.',
@@ -1143,7 +1143,8 @@ return {
                 challenge='Lasts %d%% longer. Its cooldown is %d s longer.',
                 guard_slam='Hits %d%% harder. It fills no shield.',
                 counter_plate='A perfect parry fills %d%% more. A perfect dodge fills nothing.',
-                stand_together='Cuts %d%% more damage. It works only below %d%% of your HP.'},
+                stand_together='Cuts %d%% more damage. It works only below %d%% of your HP.',
+                last_plate='The blast stuns %d%% longer. Its cooldown is %d%% longer.'},
             price='%d grade points',on='On',off='Off',now_on='%s is on.',now_off='%s is off.'},
         why_save='Classes work on a coop save only.',
         why_online='Classes are off in Online.',
@@ -1327,7 +1328,8 @@ return {
             weakens='%s: each enemy takes %d%% more damage from everyone.',
             slam_fills='%s fills %d%% of the shield for each enemy, %d%% at most.',
             balance='%s takes %d balance from each enemy it hits.',fills='%s fills %d%% of the shield, not %d%%.',
-            dodge_too='%s also works on a perfect dodge.',next_hit='%s also cuts the next hit by %d%%, within %d s.'},
+            dodge_too='%s also works on a perfect dodge.',next_hit='%s also cuts the next hit by %d%%, within %d s.',
+            plate_fills='%s also fills %d%% of the shield, every %d s.'},
         page_tools='Tools',page_grenades='Grenades',ready='%s: ready',left='%s: %d s',release='Release: use',
         why_wait='This tool is ready again in %d s.'},
     -- Raid bosses (world/raids/raid.lua): near, the boss is up; paid, its kill paid; refund, the warp's price paid

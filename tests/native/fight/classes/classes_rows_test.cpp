@@ -196,7 +196,8 @@ const std::map<std::string, Fields> kShipped = {
 const std::set<std::pair<std::string, uint16_t>> kLive = {
     {"SBOClass_FieldTarget", far},  {"SBOClass_SlowArea", far},         {"SBOClass_FieldHeal", value},
     {"SBOClass_BreakerStun", life}, {"SBOClass_BreakerStunElite", life}, {"SBOClass_SentryTwo", life},
-    {"SBOClass_SentryTwo", loop},   {"SBOClass_Revive", loop},         {"SBOClass_ReviveNow", value}};
+    {"SBOClass_SentryTwo", loop},   {"SBOClass_Revive", loop},         {"SBOClass_ReviveNow", value},
+    {"SBOClass_PlateStun", life},   {"SBOClass_PlateStunElite", life}};
 
 std::map<std::string, Fields> build() {
   std::map<std::string, Fields> rows;
@@ -254,7 +255,7 @@ int main() {
   // IDs and names: 11 filters, then the 80 effects of the skills and the node steps in ID order, then the Burst skills'
   // 11 rows, then the only CharacterTable row, then Field dressing's two effects, then Long Shot's drone shot, then the
   // passives' 17 effects, then the rows of the starter classes' skills. Every one unique and every patch of one row.
-  assert(kClassesRows == 168 && !std::strcmp(kClasses.word, "classes"));
+  assert(kClassesRows == 173 && !std::strcmp(kClasses.word, "classes"));
   const struct {
     Table table;
     const char *name;
@@ -298,7 +299,10 @@ int main() {
                {Table::effect, "Slam4", 9101387},      {Table::effect, "SlamBalance", 9101388},
                {Table::step, "SlamCast", 9102124},     {Table::step, "SlamBlow", 9102125},
                {Table::result, "SlamHit", 9102221},    {Table::skill, "GuardSlam", 9102021},
-               {Table::effect, "Riposte", 9101390},    {Table::effect, "RiposteEnd", 9101391}};
+               {Table::effect, "Riposte", 9101390},    {Table::effect, "RiposteEnd", 9101391},
+               {Table::effect, "PlateBlast", 9101392}, {Table::effect, "PlateStunArea", 9101393},
+               {Table::effect, "PlateStun", 9101394},  {Table::effect, "PlateStunElite", 9101395},
+               {Table::effect, "PlateBoss", 9101396}};
   constexpr size_t kTools = 91; // The rows before them.
   assert(sizeof rest / sizeof rest[0] == kClassesRows - kTools);
   size_t filters = 0, patches = 0;
@@ -325,7 +329,9 @@ int main() {
   assert(filters == 11 && patches == sizeof kClassesPatches / sizeof kClassesPatches[0]);
 
   // The rows a row may start and the filters it may name: ours, or these shipped ones.
-  const std::set<std::string> effects_ok = {"HitStun"}, filters_ok = {"Self"};
+  const std::set<std::string> effects_ok = {"HitStun", "Item_GrenadeAreaEffect_BlockSkill_ForKnockBack",
+                                            "Item_P_GrenadeAreaKnockBack"},
+                              filters_ok = {"Self"};
   // Those that wait, those that end early, EVE's damage reduction by Flag (the rows of one Flag never run together).
   const std::map<std::string, float> waits = {
       {"ShieldFill", 0.1f}, {"LongShot", 1}, {"LongShotLock", 1}, {"DroneShot", 1}, {"DroneShotLock", 1},
@@ -347,7 +353,8 @@ int main() {
                            "SBOClass_HarmStun"},
                  {"Cleanse", "SBOClass_HarmEnergy|SBOClass_HarmShield|SBOClass_HarmBroken|SBOClass_HarmHunch|"
                              "SBOClass_HarmStun"},
-                 {"RiposteEnd", "SBOClass_Riposte"}},
+                 {"RiposteEnd", "SBOClass_Riposte"}, {"PlateStun", "BlockIntgerForAction"},
+                 {"PlateStunElite", "BlockIntgerForAction"}},
       flags = {{"FieldCover", "SBOClass_FieldCover"}, {"Field", "Summon"}, {"SecondWind", "SBOClass_Passive"},
                {"OnKill", "SBOClass_Passive"}, {"OnHit", "SBOClass_Passive"}, {"OnHurt", "SBOClass_Passive"},
                {"Guard", "SBOClass_Guard"}, {"Power", "SBOClass_Power"}, {"PowerGun", "SBOClass_PowerGun"},
@@ -360,7 +367,8 @@ int main() {
                {"FieldHeal", "Item/P_Item_Heal_Effect"}, {"PurgeHeal", "Item/P_Item_Heal_Effect"},
                {"ReviveHeal", "Item/P_Item_Heal_Effect"}, {"ReviveNow", "Item/P_Item_Heal_Effect"}};
   const std::map<std::string, float> actions = {{"Field", 8}, {"BreakerStun", 1}, {"BreakerStunElite", 1},
-                                                {"PotionBack", 22}, {"SmallBack", 22}, {"TumblerBack", 22}};
+                                                {"PotionBack", 22}, {"SmallBack", 22}, {"TumblerBack", 22},
+                                                {"PlateStun", 1}, {"PlateStunElite", 1}};
   // The passives' rows that stay on EVE without an end (LifeType Infinite), all others end by themselves.
   const std::set<std::string> stays = {"SecondWind", "OnKill", "OnHit",    "OnHurt",
                                        "Guard",      "Power",  "PowerGun", "Speed",
@@ -890,6 +898,19 @@ int main() {
          text(riposte, target_chain).empty() && text(riposte_end, dispel) == text(riposte, flag));
   assert(num(riposte_end, stat_type) == 0 && num(riposte_end, overlap) == 2 && num(riposte_end, delay) > 0 &&
          text(riposte_end, filter) == "Self");
+  // Last Plate: the blast of EVE's Pulse Grenade on the enemies within 6 m, with no show. A row beside it stuns them, a
+  // boss never: it loses 1 balance at most, none while Guard Slam's row runs on it. Nothing before its node.
+  const Fields &plate = row("PlateBlast"), &plate_stun = row("PlateStunArea"), &plate_boss = row("PlateBoss");
+  for (const Fields *f : {&plate, &plate_stun})
+    assert(text(*f, filter) == "SBOClass_Area600" && text(*f, show).empty() && num(*f, stat_type) == 0 &&
+           num(*f, life) > 0);
+  assert(text(plate, children) == "Item_GrenadeAreaEffect_BlockSkill_ForKnockBack|Item_P_GrenadeAreaKnockBack" &&
+         text(plate_stun, children) == "SBOClass_PlateStun|SBOClass_PlateStunElite|SBOClass_PlateBoss");
+  assert(text(row("PlateStun"), ranks) == "Animal|Normal1|Normal2|Normal3" &&
+         text(row("PlateStunElite"), ranks) == "Elite" && text(plate_boss, ranks) == "Boss");
+  assert(num(row("PlateStun"), state1) == 1 && num(row("PlateStunElite"), state1) == 1);
+  assert(num(plate_boss, stat_type) == 12 && num(plate_boss, calc) == 0 && num(plate_boss, value) == 0 &&
+         near(num(plate_boss, life), 0.1f) && text(plate_boss, check_none) == "SBOClass_SlamBalance");
   // Field dressing: a loop on EVE of three heals of 10 % in 3 s. SB ends a life before it counts the loop of that tick
   // (0x141bc5780), so the life must outlast the third heal, late frames included. A fourth never comes.
   const Fields &dressing = row("Dressing"), &drip = row("DressingHeal");

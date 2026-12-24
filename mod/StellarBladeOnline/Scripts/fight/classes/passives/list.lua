@@ -107,5 +107,15 @@ List.PASSIVES={
         end
         return {guard=x.v.less}
     end},
+    -- The blast and the shield it fills have a clock each.
+    last_plate={on={'broken'},run=function(x)
+        local v=x.v
+        if x.p.once(x.id,v.cooldown) then
+            x.p.look(x.id)
+            x.p.ask(9101392)
+            if x.b[2]>0 then x.p.ask(9101393) end
+        end
+        if v.refill>0 and x.p.once('last_plate_refill',v.again) then x.p.shield(v.refill) end
+    end},
 }
 return List

@@ -126,7 +126,9 @@ local LIGHT={second_wind='0 NS_A_ClothChange FX_CenterofMass 1.5 Color=0.15,1.6,
     good_timing='0.25 NS_A_LightningForce FX_WeaponFX_Begin 0.5 Color=0.5,1.2,0.9',
     field_medic='0 NS_A_LightningForce_radial RootSocket 1 Color=0.5,1.2,0.9 UseCustomColor=true',
     counter_plate='0.25 NS_A_LightningForce FX_CenterofMass 0.5 Color=0.64,1.66,3',
-    stand_together='0 NS_A_CRW_RingDefault_2 RootSocket 1 Color=0.64,1.66,3'}
+    stand_together='0 NS_A_CRW_RingDefault_2 RootSocket 1 Color=0.64,1.66,3',
+    last_plate='0 NS_A_LightningForce_radial RootSocket 1.2 '
+        ..'Color=0.64,1.66,3 Brightness=3 StartRadius=300 UseCustomColor=true'}
 for _,class in ipairs(STARTERS) do
     for _,id in ipairs(Skills.PASSIVE[class] or {}) do
         assert(List.LOOKS[id] and show(List.LOOKS[id])==LIGHT[id],id)

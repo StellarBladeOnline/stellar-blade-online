@@ -154,4 +154,9 @@ return {
     -- below: the percent of her max HP up to which it works.
     stand_together={passive=true,numbers={less={8},below={100}},
         nodes={{to={less=10}},{to={less=12}},{to={less=16}}}},
+    -- boss: the balance a boss loses. again: the seconds between two times that it fills the shield.
+    last_plate={passive=true,cooldown=45,
+        numbers={stun={0.1,'PlateStun.LifeTime'},elite={0.1,'PlateStunElite.LifeTime'},
+            boss={0,'PlateBoss.CalculationValue',factor=-1},refill={0},again={90}},
+        nodes={{to={cooldown=35}},{to={stun=1.5,elite=0.75,boss=1}},{to={refill=100}}}},
 }
