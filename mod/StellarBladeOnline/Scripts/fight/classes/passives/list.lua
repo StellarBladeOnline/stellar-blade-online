@@ -53,7 +53,8 @@ local List={
     MOST=60, -- Percent less damage at most from every skill of the class together.
     -- The actives' rows that cut damage or heal while they run: {the skill, its number}. seconds: one heal in so many.
     CUTS={[9101023]={'brace','less'},[9101143]={'barrier','less'},[9101207]={'mending_field','cover'},
-        [9101324]={'purge','less'},[9101331]={'revive','cover'},[9101381]={'challenge','less'}},
+        [9101324]={'purge','less'},[9101331]={'revive','cover'},[9101381]={'challenge','less'},
+        [9101390]={'counter_plate','half'}},
     HEALS={[9101062]={'surge','heal',seconds=0.4},[9101041]={'ricochet','heal',seconds=0.4}},
 }
 -- What each potion heals in all, in percent of max HP, and the row that puts one back.
@@ -87,6 +88,14 @@ List.PASSIVES={
             x.n=(x.n or 0)+1
             if x.n%v.count==0 then x.p.ask(dose[2]) end
         end
+    end},
+    -- Once a second by a clock of its own. A dodge that gives nothing yet must not start it.
+    counter_plate={on={'parry','dodge'},run=function(x,name)
+        local v=x.v
+        if name=='dodge' and v.dodge==0 or not x.p.once(x.id,1) then return end
+        x.p.look(x.id)
+        x.p.shield(v.shield*(name=='dodge' and v.dodge/100 or 1))
+        if v.half>0 then x.p.ask(9101390) end
     end},
 }
 return List

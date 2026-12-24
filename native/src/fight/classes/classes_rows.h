@@ -138,6 +138,12 @@
 //   (0x141c78870, called by 0x141ba9960). It copies the row of EVE's flash grenade with its group StaminaDamage, so who
 //   is immune to that loses none. 0 before its node.
 //
+// Counter Plate's rows. Lua fills the shield with GiveShield and asks Riposte with the mastery alone. Riposte cuts the
+// next hit EVE takes. It has a flag of its own, so it runs beside Brace and DareGuard: passives/engine.lua holds all of
+// them to 60 %. ConditionChainType HitMe (+0x414, 2) starts RiposteEnd when a hit reaches her: 0x141bfd160 calls
+// 0x141bb5900 with it before it works out the result of that hit (0x141c00f80). RiposteEnd waits 0.1 s, so this hit
+// still finds the cut, then dispels Riposte by its flag. Without a hit Riposte ends after 5 s. 0 before its node.
+//
 // The looks. fight/classes/looks/shows.lua writes the show of a move into ShowPath (+0x160) of a cast and the show of a
 // glow into ActiveShowPath (+0x250) of an effect (fight/classes/looks/list.lua). Here such a field has the show of the
 // game that stands there until ours is made. rows/list.lua does not check it.
@@ -829,6 +835,18 @@ constexpr Patch kClassesPatches[] = {
      "{\"Alias\":\"KnockDownForward\", \"startDelayTime\":0.05}]"}, // HitLevelResultTargetCommonEffect
     // SBOClass_GuardSlam
     {0x100, Kind::name, 0, "SBOClass_SlamCast"}, // FirstSkillActiveAlias
+    // Counter Plate's rows.
+    // SBOClass_Riposte
+    {0x014, Kind::name, 0, "SBOClass_Riposte"},     // Flag
+    {0x174, Kind::f32, 0.0f, nullptr},              // CalculationValue
+    {0x193, Kind::u8, 1, nullptr},                  // Overlap
+    {0x19c, Kind::f32, 5.0f, nullptr},              // LifeTime
+    {0x414, Kind::u8, 2, nullptr},                  // ConditionChainType
+    {0x418, Kind::names, 0, "SBOClass_RiposteEnd"}, // ConditionChainSelfEffectAliasArray
+    // SBOClass_RiposteEnd
+    {0x020, Kind::names, 0, "SBOClass_Riposte"}, // DispelFlagsArray
+    {0x193, Kind::u8, 2, nullptr},               // Overlap
+    {0x1a0, Kind::f32, 0.1f, nullptr},           // StartDelayTime
 };
 constexpr Row kClassesRecipe[] = {
     {Table::filter, "SBOClass_Area600", "Item_P_GrenadeArea_Target", 9101901u, 0, 1},
@@ -997,6 +1015,8 @@ constexpr Row kClassesRecipe[] = {
     {Table::step, "SBOClass_SlamBlow", "SBOClass_VitalBlow", 9102125u, 369, 2},
     {Table::result, "SBOClass_SlamHit", "SBOClass_VitalHit", 9102221u, 371, 3},
     {Table::skill, "SBOClass_GuardSlam", "SBOClass_VitalStrike", 9102021u, 374, 1},
+    {Table::effect, "SBOClass_Riposte", "SBOClass_Brace", 9101390u, 375, 6},
+    {Table::effect, "SBOClass_RiposteEnd", "T_Buff_Dispel", 9101391u, 381, 3},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

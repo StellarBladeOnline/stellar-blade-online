@@ -105,6 +105,7 @@ List.LOOKS={
                 SelfMoveAliasArray={{'P_Eve_Sword_Normal_StrongAttack1_Move1_RM'},{}}}},
             SBOClass_Slam1={show='glow',fields={ActiveShowPath={''},bKeepPlayedShowWhenDeactive={false,true}}},
         }},
+    counter_plate={lights={light(0.25,BOLTS,BODY,BLUE,0.5)}}, -- After SB's own flash of a perfect parry.
     -- Descender
     shockwave={move={clip=clip('Proto_Sword_Chargeattack_01_end'),seconds=1.4},glow={at=0.2},
         lights={light(0.38,RADIAL,FEET,RED,1.5,WIDE),light(0.38,BOLTS,BODY,RED,0.8)}},

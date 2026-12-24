@@ -147,4 +147,8 @@ return {
     -- count says comes back.
     field_medic={passive=true,more='extra',numbers={extra={20},count={2}},
         nodes={{to={extra=30}},{last={clear=true}},{last={free=true}}}},
+    -- dodge: the share of a parry's shield that a dodge gives.
+    counter_plate={passive=true,
+        numbers={shield={10},dodge={0},half={0,'Riposte.CalculationValue'}},
+        nodes={{to={shield=14}},{to={dodge=100}},{to={half=50}}}},
 }

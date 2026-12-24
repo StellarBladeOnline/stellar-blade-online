@@ -307,5 +307,10 @@ L.ROWS={
             ..'{"Alias":"KnockDownBackward", "startDelayTime":0.05}, '
             ..'{"Alias":"KnockDownForward", "startDelayTime":0.05}]'}}),
     row('SkillTable','GuardSlam',9102021,{{'FirstSkillActiveAlias','n','SBOClass_SlamCast'}}),
+    -- Counter Plate: less damage from the next hit, then what ends that after the hit.
+    effect('Riposte',9101390,{{'Flag','n','SBOClass_Riposte'},{'Overlap','e',1},{'LifeTime','f',5},
+        {'ConditionChainType','e',2},{'ConditionChainSelfEffectAliasArray','N','SBOClass_RiposteEnd'}}),
+    effect('RiposteEnd',9101391,{{'DispelFlagsArray','N','SBOClass_Riposte'},{'Overlap','e',2},
+        {'StartDelayTime','f',0.1}}),
 }
 return L

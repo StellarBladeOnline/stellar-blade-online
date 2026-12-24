@@ -254,7 +254,7 @@ int main() {
   // IDs and names: 11 filters, then the 80 effects of the skills and the node steps in ID order, then the Burst skills'
   // 11 rows, then the only CharacterTable row, then Field dressing's two effects, then Long Shot's drone shot, then the
   // passives' 17 effects, then the rows of the starter classes' skills. Every one unique and every patch of one row.
-  assert(kClassesRows == 166 && !std::strcmp(kClasses.word, "classes"));
+  assert(kClassesRows == 168 && !std::strcmp(kClasses.word, "classes"));
   const struct {
     Table table;
     const char *name;
@@ -297,7 +297,8 @@ int main() {
                {Table::effect, "Slam2", 9101385},      {Table::effect, "Slam3", 9101386},
                {Table::effect, "Slam4", 9101387},      {Table::effect, "SlamBalance", 9101388},
                {Table::step, "SlamCast", 9102124},     {Table::step, "SlamBlow", 9102125},
-               {Table::result, "SlamHit", 9102221},    {Table::skill, "GuardSlam", 9102021}};
+               {Table::result, "SlamHit", 9102221},    {Table::skill, "GuardSlam", 9102021},
+               {Table::effect, "Riposte", 9101390},    {Table::effect, "RiposteEnd", 9101391}};
   constexpr size_t kTools = 91; // The rows before them.
   assert(sizeof rest / sizeof rest[0] == kClassesRows - kTools);
   size_t filters = 0, patches = 0;
@@ -333,7 +334,7 @@ int main() {
       {"BarrierShield", 0.1f}, {"BatteryShield", 0.1f}, {"SurgeShield", 0.1f}, {"BreakerShield", 0.1f},
       {"Slam1", 0.1f}, {"Slam2", 0.1f}, {"Slam3", 0.1f}, {"Slam4", 0.1f},
       {"ScanNext", 0.1f}, {"StasisNextA", 0.1f}, {"StasisNextB", 0.1f}, {"StasisNextC", 0.1f},
-      {"ShockAgain", 2}, {"ShieldAgain", 8}};
+      {"ShockAgain", 2}, {"ShieldAgain", 8}, {"RiposteEnd", 0.1f}};
   const std::set<std::string> early = {"SecondWind", "Mark", "DareMark", "Barrier"};
   // What a few of the node steps' rows keep of their template's job: the field's actor sets up, heals and dies, the
   // stun ends an enemy's skill.
@@ -345,7 +346,8 @@ int main() {
                  {"Purge", "SBOClass_HarmEnergy|SBOClass_HarmShield|SBOClass_HarmBroken|SBOClass_HarmHunch|"
                            "SBOClass_HarmStun"},
                  {"Cleanse", "SBOClass_HarmEnergy|SBOClass_HarmShield|SBOClass_HarmBroken|SBOClass_HarmHunch|"
-                             "SBOClass_HarmStun"}},
+                             "SBOClass_HarmStun"},
+                 {"RiposteEnd", "SBOClass_Riposte"}},
       flags = {{"FieldCover", "SBOClass_FieldCover"}, {"Field", "Summon"}, {"SecondWind", "SBOClass_Passive"},
                {"OnKill", "SBOClass_Passive"}, {"OnHit", "SBOClass_Passive"}, {"OnHurt", "SBOClass_Passive"},
                {"Guard", "SBOClass_Guard"}, {"Power", "SBOClass_Power"}, {"PowerGun", "SBOClass_PowerGun"},
@@ -353,7 +355,7 @@ int main() {
                {"PurgeGuard", "SBOClass_PurgeGuard"}, {"BraceSteady", "SBOClass_BraceSteady"},
                {"ReviveCover", "SBOClass_ReviveCover"},
                {"Dare", "SBOClass_Dare"}, {"DareGuard", "SBOClass_DareGuard"}, {"DareMark", "SBOClass_Marked"},
-               {"HealUp", "SBOClass_HealUp"}},
+               {"HealUp", "SBOClass_HealUp"}, {"Riposte", "SBOClass_Riposte"}},
       shows = {{"FieldSetup", "Item/P_Item_Heal_Setup"}, {"FieldArea", "Item/P_Item_Heal_Idle"},
                {"FieldHeal", "Item/P_Item_Heal_Effect"}, {"PurgeHeal", "Item/P_Item_Heal_Effect"},
                {"ReviveHeal", "Item/P_Item_Heal_Effect"}, {"ReviveNow", "Item/P_Item_Heal_Effect"}};
@@ -879,6 +881,15 @@ int main() {
   const Fields &balance = row("SlamBalance");
   assert(num(balance, stat_type) == 12 && num(balance, calc) == 0 && num(balance, value) == 0 &&
          num(balance, life) == 10 && text(balance, children).empty() && text(balance, filter) == "Self");
+  // Counter Plate: a cut on EVE that a hit on her ends, 0.1 s later so that this hit still finds it. It has none of the
+  // other cuts' flags and cuts nothing before its node.
+  const Fields &riposte = row("Riposte"), &riposte_end = row("RiposteEnd");
+  assert(num(riposte, stat_type) == 71 && num(riposte, calc) == 7 && num(riposte, value) == 0 &&
+         num(riposte, life) == 5 && num(riposte, overlap) == 1 && text(riposte, filter) == "Self");
+  assert(num(riposte, chain_type) == 2 && text(riposte, hit_chain) == "SBOClass_RiposteEnd" &&
+         text(riposte, target_chain).empty() && text(riposte_end, dispel) == text(riposte, flag));
+  assert(num(riposte_end, stat_type) == 0 && num(riposte_end, overlap) == 2 && num(riposte_end, delay) > 0 &&
+         text(riposte_end, filter) == "Self");
   // Field dressing: a loop on EVE of three heals of 10 % in 3 s. SB ends a life before it counts the loop of that tick
   // (0x141bc5780), so the life must outlast the third heal, late frames included. A fourth never comes.
   const Fields &dressing = row("Dressing"), &drip = row("DressingHeal");

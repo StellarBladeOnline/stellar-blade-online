@@ -269,6 +269,10 @@ for _,c in ipairs({
     {'good_timing','0.0.0',1,'Good timing heals 4% of max HP, not 3%. Now 3%, next step 3.1%.'},
     {'good_timing','10.0.0',2,'Good timing heals 5% of max HP, not 4%. Now 4%, next step 4.1%.'},
     {'good_timing','10.10.0',3,'Good timing also makes Heal pulse ready 2 s sooner. Now 0 s, next step 0.2 s.'},
+    {'counter_plate','0.0.0',1,'Counter plate fills 14% of the shield, not 10%. Now 10%, next step 10.4%.'},
+    {'counter_plate','10.0.0',2,'Counter plate also works on a perfect dodge. Now 0%, next step 10%.'},
+    {'counter_plate','10.10.0',3,
+        'Counter plate also cuts the next hit by 50%, within 5 s. Now 0%, next step 5%. 3000 XP.'},
     {'field_medic','0.0.0',1,'Field medic: potions heal 30% more, not 20%. Now 20%, next step 21%.'},
     {'field_medic','10.0.0',2,'Each step makes Field medic 1% stronger. '
         ..'The last one: potions also end skill and shield blocks. 600 XP.'},

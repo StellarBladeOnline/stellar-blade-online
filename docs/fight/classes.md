@@ -41,7 +41,7 @@ four pairs, then "No class". The chosen one says "Chosen".
 |---|---|---|
 | Healing | Vitalist | Heal pulse 45 s, Vital strike, Purge and Revive (Burst buttons only), Second wind (a passive, 240 s), Triage, Good timing and Field medic (passives) |
 | Healing | Overseer | Mending field 60 s, Sentry 45 s |
-| Defense | Exoguard | Shield boost 45 s, Brace 40 s, Challenge and Guard slam (Burst buttons only) |
+| Defense | Exoguard | Shield boost 45 s, Brace 40 s, Challenge and Guard slam (Burst buttons only), Counter plate (a passive) |
 | Defense | Mechanist | Barrier 45 s, Beta battery 60 s |
 | Attack | Descender | Shockwave 30 s, Ricochet 40 s |
 | Attack | Lancer | Scanner 35 s, Long shot 35 s |
@@ -300,8 +300,8 @@ and after `sbo off`. Field dressing does not start then.
 
 ## The passives
 
-`fight/classes/passives/` runs the passive skills of the class being played. No button starts them. The
-Vitalist's are the ones built so far. They were not tried in the game this way yet.
+`fight/classes/passives/` runs the passive skills of the class being played. No button starts them. Those of
+the Vitalist and Counter plate of the Exoguard are the ones built so far. They were not tried in the game this way yet.
 
 Second wind stands on EVE from the moment it is opened. A hit that would take her below 5 % of her max HP stops there.
 The row then ends and heals 45 %. A notice says so and names the seconds until it is ready again: 240 with no step. The
@@ -324,6 +324,11 @@ tumbler. SB's upgrade that makes a potion heal 10 points more is not counted in 
 potion end what [Purge](#the-burst-buttons) ends, but no knockdown. The tenth step of the mastery makes every second
 potion free: a row of the kind she used puts one back into her bag, at most to what she can carry. The count starts at 0
 after a Lua reload.
+
+Counter plate fills 10 % of EVE's shield at a perfect parry, once a second. From the first step of node 2 on a perfect
+dodge does it too: a tenth of what a parry gives for each step. With the mastery it also puts `SBOClass_Riposte` on her:
+up to 50 % less damage for 5 s. A hit that reaches her starts `SBOClass_RiposteEnd`, which ends it 0.1 s later. So it
+cuts one hit and what lands with it. It counts in the 60 % below.
 
 - The passives run where the tools run (see [A tool used](#a-tool-used)). Anywhere else, with another class and after
   `sbo off` their rows are taken off EVE.
@@ -369,7 +374,7 @@ The limits of the class design, for all passives of a class together:
 |---|---|
 | 8 % of max HP a second. What Surge and Ricochet heal in that second counts. 40 % may wait its turn. Where her own rows make heals stronger, less is asked by that much | `give.lua` |
 | 400 Burst in 10 s. The rest is lost. A Burst cost that a skill gives back whole is not cut. It counts in the 400 | `give.lua` |
-| 60 % less damage taken. What Brace, Barrier, the Mending field, Purge, Revive and Challenge cut counts, also with no passive | `engine.lua` |
+| 60 % less damage taken. What Brace, Barrier, the Mending field, Purge, Revive, Challenge and Counter plate cut counts, also with no passive | `engine.lua` |
 | no active skill again within 3 s of its last start | `tools/cooldown.lua` |
 
 Second wind and Field dressing heal past the first one: each is a row of its own.
@@ -780,11 +785,13 @@ tenth would reach.
 | Triage | heals 30 % stronger under 35 % HP | 40 % stronger | under 50 % HP | 50 % less damage for 3 s after such a heal |
 | Good timing | a perfect parry or dodge heals 3 % | 4 % | 5 % | Heal pulse ready 2 s sooner too |
 | Field medic | potions heal 20 % more | 30 % more | +1 % of that, then a potion ends blocks on skills and shield | +1 % of that, then every second potion is free |
+| Counter plate | a perfect parry fills 10 % of the shield | 14 % | a perfect dodge does it too | 50 % less damage from the next hit, within 5 s |
 
-All 25 skills sell 1,310 steps for 2,402,200 XP. `steps_test.lua` holds these limits at every step that is sold: no
+All 26 skills sell 1,340 steps for 2,486,200 XP. `steps_test.lua` holds these limits at every step that is sold: no
 button has a cooldown under 3 s. Healing over time and from hits gives 8 % of max HP a second at most. Revive is no such
 heal: it is one heal in six parts, once in 50 s at most. The general damage cuts of one class are 60 % at most together.
-Those of Purge and Revive make 70 %, those of Brace and Challenge 65 %. The engine holds them to 60 while both run.
+Those of Purge and Revive make 70 %, those of Brace, Challenge and Counter plate 115 %. The engine holds them to 60
+while they run together.
 
 ### The progress file
 
@@ -840,6 +847,7 @@ itself or as its variant.
 | Brace | Iron stance | cuts 50 % more damage, 60 % at most, runs half as long |
 | Challenge | Long grudge | runs 50 % longer, the button's cooldown 4 s longer |
 | Guard slam | Full weight | 40 % more damage, fills no shield |
+| Counter plate | Parry plate | a parry fills twice as much, a dodge nothing |
 | Barrier | Long wall | runs 60 % longer, costs 200 more |
 | Beta battery | Trickle cell | half the Beta, half the button's cooldown, half the cost |
 | Shockwave | Focused wave | 50 % more damage, its second hit too, 40 % less reach |
@@ -986,13 +994,13 @@ then selects it as the game's wheel does.
 
 ## The skills' rows
 
-A skill is one EffectTable row put on EVE. The `classes` batch adds 166 rows through SB's own AddRow, as every batch of
+A skill is one EffectTable row put on EVE. The `classes` batch adds 168 rows through SB's own AddRow, as every batch of
 `native/src/rows/rows.h`. It needs no pak and no Survival Protocol.
 
 | Table | Rows | IDs |
 |---|---|---|
 | TargetFilterTable | 13 | 9101901 to 9101905, 9101911 to 9101916, 9101925 Challenge, 9101926 Guard slam |
-| EffectTable | 127 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives, 9101320 and 9101321 Heal pulse, 9101324 to 9101327 Purge, 9101328 to 9101331 Revive, 9101323 Triage, 9101322 and 9101332 to 9101334 Field medic, 9101389 Brace, 9101380 to 9101383 Challenge, 9101384 to 9101388 Guard slam |
+| EffectTable | 129 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives, 9101320 and 9101321 Heal pulse, 9101324 to 9101327 Purge, 9101328 to 9101331 Revive, 9101323 Triage, 9101322 and 9101332 to 9101334 Field medic, 9101389 Brace, 9101380 to 9101383 Challenge, 9101384 to 9101388 Guard slam, 9101390 and 9101391 Counter plate |
 | SkillResultTable | 4 | 9102201 Vital strike's hit, 9102202 the drone missile's hit, 9102220 Challenge's, 9102221 Guard slam's |
 | SkillActiveStepTable | 13 | 9102101 to 9102104, 9102110 Heal pulse's cast, 9102111 Purge's, 9102112 Revive's, 9102120 Shield boost's, 9102121 Brace's, 9102122 and 9102123 Challenge's, 9102124 and 9102125 Guard slam's |
 | SkillTable | 7 | 9102001 to 9102005, 9102020 Challenge, 9102021 Guard slam |
@@ -1094,7 +1102,7 @@ What sets these numbers:
 | `burst/skills_test.lua` | the skill of each button with its Burst and cooldown |
 | `burst/slots_test.lua` | the live rows written, repaired and put back, the cast of each skill in the row it shares, the 3 s of a skill with two charges and of one that a passive makes ready sooner, a start through a stun, a price of 0 |
 | `burst/watch_test.lua` | the poll, a start, the gauge, a trigger of the passives, the poll for them with no button ours |
-| `passives/engine_test.lua` | made-up passives and Second wind: a row asked, put back and ended, each case in which nothing is asked, the triggers, the clocks, the sums and their limit, also with no passive, the end after `sbo off`. An entry of an active skill and each thing an entry can do. Triage: its share, a heal that finds her under it. Good timing: once a second, Heal pulse sooner with its mastery alone. Field medic: the heal of each potion, what the tenth steps add. Field dressing: the 30 %, the 180 s over a change of the class, a pause, each case in which it does not start |
+| `passives/engine_test.lua` | made-up passives and Second wind: a row asked, put back and ended, each case in which nothing is asked, the triggers, the clocks, the sums and their limit, also with no passive, the end after `sbo off`. An entry of an active skill and each thing an entry can do. Triage: its share, a heal that finds her under it. Good timing: once a second, Heal pulse sooner with its mastery alone. Field medic: the heal of each potion, what the tenth steps add. Counter plate: once a second, a dodge with its node alone, the cut with its mastery. Field dressing: the 30 %, the 180 s over a change of the class, a pause, each case in which it does not start |
 | `passives/give_test.lua` | 8 % HP a second with the rest later, less where heals are stronger, 400 Burst in 10 s, a cost given back whole, HP over the full bar to the shield, 0.25 s between two asks |
 | `progress/steps_test.lua` | each skill with no step and with all, a made-up node whose tenth step brings more, the drone shot's wait, the limits, the prices and their sum, each reason a step is refused. Each variant: the numbers it changes after the steps, the limits at every sold step with it, the numbers of its words, its price |
 | `progress/store_test.lua` | the file and every wrong line, a file of the first format, a damaged and a held one, a purchase, the XP limits, the catch-up bonus, a variant's word, its purchase once with grade points, a switch and each refusal |

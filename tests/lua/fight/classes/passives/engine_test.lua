@@ -350,19 +350,20 @@ start('vitalist',{purge={0,0,0,10,0,0},revive={0,0,0,10,0,0}}); g.rows={[9101324
 pass(0.25,'9101310'); assert(holds('Guard',-10)); pass(3)
 g.rows[9101324]=nil; pass(0.25,'9101310'); assert(holds('Guard',0))
 
--- So do Brace and Challenge with 65 %, though the Exoguard has no passive yet
+-- So do Brace and Challenge with 65 %, though no passive of the Exoguard is open
 start('exoguard',{brace={0,0,10,0,0,0},challenge={0,0,0,0,10,0}}); g.rows={[9101023]=true,[9101381]=true}
 pass(0.25,'9101310'); assert(holds('Guard',-5)); pass(3)
 g.rows[9101023]=nil; pass(0.25,'9101310'); assert(holds('Guard',0))
 
 -- the sum heal makes the 8 % of what the passives give smaller
+local passives=Skills.PASSIVE.exoguard
 Skills.PASSIVE.exoguard={'t_heal'}
 Nodes.t_heal={passive=true,cooldown=60,numbers={},nodes={{},{},{}}}
 List.PASSIVES.t_heal={on={'potion'},run=function(x) x.p.heal(8) end,sum=function() return {heal=60} end}
 start('exoguard',{t_heal={0,0,0}}); pass(0.25,'9101323'); assert(holds('HealUp',0.6))
 assert(e.line():find('guard 0, heal 60, power 0, speed 0, ',1,true),e.line())
 e.event('potion'); pass(0,'9101306'); assert(holds('GiveHeal',5))
-Skills.PASSIVE.exoguard,List.PASSIVES.t_heal=nil,nil
+Skills.PASSIVE.exoguard,List.PASSIVES.t_heal=passives,nil
 
 -- Triage: heals 30 % stronger under 35 % HP, 40 % under 50 % with its steps
 lit={}; start('vitalist',{triage={0,0,0}}); pass(1); g.hp=350; pass(1)
@@ -418,6 +419,24 @@ for _,c in ipairs({{'potion',40*0.354},{'tumbler',60*0.354},{'potion',40*0.5664,
     end
     assert(#asks==0 and math.abs(sum-c[2])<1e-6,c[1]..': '..sum..' %, not '..c[2])
 end
+
+-- Counter Plate: a perfect parry fills 10 % of the shield, once a second. A dodge gives nothing before node 2 and does
+-- not start that second either
+start('exoguard',{counter_plate={0,0,0}}); g.shield='0/200'; pass(1); lit={}
+e.event('dodge'); assert(#lit==0); e.event('parry'); pass(0,'9101307')
+assert(holds('GiveShield',10) and #lit==1 and lit[1]=='counter_plate')
+pass(0.5); e.event('parry'); pass(0.5); e.event('parry'); pass(0,'9101307'); assert(#lit==2)
+-- with one step of node 2 a dodge gives a tenth of a parry, with all of them the same 14 %. Both share the second
+g.steps.counter_plate={0,1,0}; pass(1); e.event('dodge'); pass(0,'9101307'); assert(holds('GiveShield',1))
+g.steps.counter_plate={10,10,0}; pass(1); e.event('dodge'); pass(0,'9101307'); assert(holds('GiveShield',14))
+e.event('parry'); pass(0.5); assert(#lit==4)
+-- the mastery cuts the next hit: its row is asked, then counts in the 60 % with Brace
+g.steps.counter_plate={10,10,10}; pass(1); e.event('parry'); pass(0,'9101390 9101307'); pass(3)
+g.steps.brace={0,0,0,0,0,0}; g.rows[9101023]=true; pass(0.25,'9101310'); assert(holds('Guard',-25)); pass(3)
+g.rows[9101390]=nil; pass(0.25,'9101310'); assert(holds('Guard',0)); g.rows[9101023]=nil; pass(1)
+-- Parry plate: 28 % at a parry, a dodge gives nothing
+g.steps.counter_plate={10,10,0,variant=true}; e.tick(); e.event('dodge'); pass(1); e.event('parry')
+pass(0,'9101307'); assert(holds('GiveShield',28)); lit={}
 
 -- sbo class events on: the holders of every trigger with no passive that needs them. Not with a friend linked
 start('exoguard'); pass(1); e.events(true); pass(1,'9101300 9101302 9101304'); g.linked=true; pass(1,'9101316')
