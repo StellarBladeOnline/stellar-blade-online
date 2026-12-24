@@ -1106,7 +1106,7 @@ return {
                 first_online={{{'aria','Så det er dig, Lily sendte. Lad mig gætte. Hun kaldte mig sur.'},
                     {'eve','Jeg er EVE. Lily sagde, du kunne hjælpe.'},
                     {'aria','Lieutenant Aria, Starfall Squad. Jeg træner dem, der agter at overleve.'},
-                    {'aria','Adam venter med dine missioner. Han sender ingen ud uden en disciplin. Vælg en.'}}},
+                    {'aria','Adam venter med dine missioner. Han sender ingen ud uden en disciplin. Vælg en, du kan altid komme tilbage.'}}},
                 handoff={{{'aria','Godt. Gå nu til Adam. Han venter.'}}},
                 none_solo={{{'aria','Tilbage igen og stadig ingen disciplin. Beslut dig. Naytiba venter ikke på dig.'}}},
                 common_solo={{{'aria','Stadig hel. Godt. Hvad har du brug for?'}},
@@ -1304,6 +1304,10 @@ return {
             'Tilbage til Ødemarken for at finde den sidste del, EVE mangler.',
             'Slutningen på EVEs minder. Det kan ende på tre måder.',
         }},
+    -- Adam's results page (story/adam/ui/results/): en.lua's comment says what each text is.
+    results={title='Minde gennemført',played='Spillet som',opened='Nyt minde åbent',
+        opened_many='Nye minder åbne: %d',raised='Nyt niveau åbent',first='Første gennemførelse',again='Gentagelse',
+        no_xp='Ingen klasse-XP',no_xp_limit='XP-grænsen er nået',no_xp_again='Kun XP første gang',next='Fortsæt'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: missioner',talk='Tal med Adam',none='Missioner er ikke tilgængelige endnu',
@@ -1313,22 +1317,23 @@ return {
         is_done='Klaret',is_open='Ikke klaret',locked='Låst',locked_why='Klar først mission %d.',
         picked='Mission %d valgt. Vælg Start.',start='Start',no_pick='Vælg først en mission.',
         no_class='Vælg først en disciplin hos Lieutenant Aria.',
-        server={asked='SBO-serveren bliver bedt om at starte mission %d.',wait='Et andet kald til SBO-serveren kører. Prøv igen om et øjeblik.',started='Mission %d startet på %s. Eidos 7 indlæses.',no_load='Mission %d startet på %s. Eidos 7 blev ikke indlæst. Prøv igen.',
+        server={asked='SBO-serveren bliver bedt om at starte mission %d.',wait='Et andet kald til SBO-serveren kører. Prøv igen om et øjeblik.',started='Mission %d startet på %s. Den indlæses.',no_load='Mission %d startet på %s. Den blev ikke indlæst. Prøv igen.',
             done='Mission %d klaret på %s: %d klasse-XP.',refused='SBO-serveren afviste det: %s',
             words={no_answer='intet svar.',bad_request='kaldet var ugyldigt.',character_unknown='denne figur er ukendt.',character_deleted='denne figur er slettet.',banned='denne konto er udelukket.',no_class='vælg først en klasse hos løjtnant Aria.',locked='denne mission er låst.',
                 tier='dette niveau er ikke åbent for dig.',too_soon='missionen sluttede for tidligt.',no_run='intet åbent løb.',
                 rate_limited='for mange kald. Prøv igen om et øjeblik.'}},
-        no_instance='Missioner kan ikke startes endnu. Serveren har ingen missionsinstanser endnu.',
+        no_instance='Denne mission kan ikke startes endnu.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='Fortsæt',giveup='Giv op',join='Deltag hos værten',run_value='Mission %d, %s',
         mid={invited='Værten spiller mission %d på %s. Åbn Adams side for at deltage.',
-            joined='Du deltager i værtens mission %d på %s. Eidos 7 indlæses.',
-            no_load='Du deltager i værtens mission %d på %s. Eidos 7 blev ikke indlæst. Prøv igen.',
+            joined='Du deltager i værtens mission %d på %s. Den indlæses.',
+            no_load='Du deltager i værtens mission %d på %s. Den blev ikke indlæst. Prøv igen.',
             credited='Mission %d klaret med værten på %s: %d klasse-XP.',
             ended='Værtens mission %d er slut. Den tæller ikke for dig.',
             left='Du forlod værtens session. Mission %d tæller ikke for dig.',
+            home='Mission %d er slut. Du kommer tilbage til SBO Xion om et øjeblik.',
             given_up='Mission %d opgivet. Start den igen på Adams side.',
             giveup_asked='SBO-serveren bliver bedt om at afslutte mission %d.',join_asked='Beder SBO-serveren om adgang til mission %d.',
             resumed='Mission %d på %s fortsætter fra dit seneste gem.',

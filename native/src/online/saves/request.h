@@ -8,8 +8,10 @@
 // (pick.h). "saves online off" drops a write not done yet and asks the pick's release. The template that came back is
 // kept for the game run: "saves online play <zone>" (on the Online map, the save name already on Onln) reads
 // sbo-online.txt again, writes it into the kept template over the shell and asks the game thread for SB's reload of it,
-// only while the client stands in that zone (play.h). No second shortcut load runs in game. "saves online back <zone>"
-// (Back on the Online map's list) asks the game thread for SB's return to the title, under the same zone guard.
+// only while the client stands in that zone (play.h). "saves online hub <zone> <number>" is the same from a mission's
+// zone. A reload its guard would refuse writes nothing (check()): the file would stand there with no load of it. No
+// second shortcut load runs in game. "saves online back <zone>" (Back on the Online map's list) asks the game thread
+// for SB's return to the title, under the same zone guard.
 // pass(), each worker pass: at the title (not_title() empty) with the name on Onln, no shell write wanted and no
 // connect under way, the name goes back to the one it held before the switch, the pick is released and SB's slot list
 // is read again (play.h's list). That covers Back, SB's Quit to Title, sbo off on the map and a flow that stopped.
@@ -24,8 +26,8 @@
 // Lua's world=1), account() (the Steam account is known), saves() (the save name), busy() (a coop saves pass under
 // way), read(text) (sbo-online.txt, false when missing), ask_load(file) (the shortcut load's ask line), put(shell)
 // (shell.h's put on the account's folder), swap() (the switch to Onln: empty or why not), hold(on) (the pick's line),
-// reload(zone) and leave(zone) (play.h's asks: their lines), swap_back(coop) (the name back: empty or why not) and
-// list() (play.h's list ask: its line).
+// check(zone) (play.h's guard now: empty or its word), reload(zone) and leave(zone) (play.h's asks: their lines),
+// swap_back(coop) (the name back: empty or why not) and list() (play.h's list ask: its line).
 #pragma once
 
 #include <string>
@@ -151,6 +153,9 @@ public:
     std::string shell;
     if (why.empty())
       why = write(template_, data, shell, done);
+    if (why.empty())
+      if (const std::string bad = g.check(zone); !bad.empty())
+        why = "SB's reload would be refused " + bad + ", nothing was written";
     if (why.empty())
       why = g.put(shell);
     if (!why.empty())

@@ -452,7 +452,7 @@ tournament's corner board, result panel and notices, the photo hunt's card, resu
 Doro race's panel, banners, results and notices use
 the game's text language, any of the 23 that the game ships. So do the status line (under the menu and on F6), the
 ghost's notices and the notices of a join Steam refused
-(`Could not join: ...`). `ui_language=english` keeps them all in English. Without it, a player who joined or left shows in the feed in the game's own words
+(`Could not join: ...`). `ui_language=english` keeps them all in English. Without it, a player who joined or left shows in the game's own words
 (`<name> has joined the game.`, `<name> has left the game.`). The other notices of the Steam link (your join code, for
 example) and `UE4SS.log` stay in English. So do the error messages from the sbo commands, shown in the menu or the code
 box.
@@ -621,6 +621,8 @@ keeps working. Other scripts than the Latin one need the keyboard and the input 
   the line you typed stays in the box: press Enter again.
 - While the box is closed, the feed shows the lines of the last 8 s, at most 6 rows. While it is open, the feed shows
   the last 12 rows. The feed hides while the SBO menu is open. Its Online tab shows the newest notice instead.
+- Notices show above your health bars while the box is closed (see [Notices](#notices)). While it is open, they are in
+  the feed.
 - A sound plays when a line from your friend arrives (unless `ui_sounds=off`).
 - In the PvP lobby, your lines go to every player of your match lobby who has finished connecting. With nobody
   connected, they stay on your screen only, and the first one adds a grey notice:
@@ -1122,9 +1124,11 @@ to the game's 7 tabs. Screens already open keep their tabs until they close. The
 
 ## Notices
 
-Each session event shows in the feed at the top left of the screen, in grey with the time, for 8 s (see
-[Session chat](#session-chat)). `UE4SS.log` gets each one once as `[SBO] link: notice=<n> <text>`. On the
-title screen they show in the feed too, once the on-screen UI has loaded.
+Each session event shows in small text at the bottom left of the screen, above your health bars, for 5 to 8 s: the
+longer the notice, the longer it stays. At most 4 rows show, the newest at the bottom, and the same notice said twice
+shows once. Open the chat box to read the older ones with their time (see [Session chat](#session-chat)). `UE4SS.log`
+gets each one once as `[SBO] link: notice=<n> <text>`. The title screen shows them under its menu, once the on-screen
+UI has loaded.
 
 While the on-screen UI is not up (in the first seconds after a load or a map change, during your own photo mode, or
 after an engine error), a notice shows instead as a line of text about 30 cm above your EVE, turned to the camera, for
@@ -1151,10 +1155,10 @@ a Steam name or a chat line shows as `?`.
 | A player who is not your Steam friend asks to join | `A player who is not your Steam friend is asking to join.` |
 | A Steam friend asks to join while you host with `friends_ask=on` | `<name> is asking to join.` |
 | A session list search (Find a session, `sbo list`) refused or failed | `A search is already running.`, `Wait 5 s between two searches.`, `Leave this game first.`, `Could not search: Steam refused.` or `Could not search: Steam failed. Try again.` |
-| Your answer | `<name> was let in.` (in the feed as the game's `<name> has joined the game.`), `<name> was not let in.`, `<name> was not let in: no answer within 60 s.` or `<name> was removed and blocked.` |
+| Your answer | `<name> was let in.` (on screen as the game's `<name> has joined the game.`), `<name> was not let in.`, `<name> was not let in: no answer within 60 s.` or `<name> was removed and blocked.` |
 | Your [block list](playing-with-a-friend.md#block-list) | `A player on your block list tried to join and was refused.`, `<name> is on your block list and was removed.` (a match lobby that came to you), `Left the match: a player on your block list is in it. Searching again.` (quick match), `Player blocked.`, `Player unblocked.`, `That player is not on your block list.`, `Block list emptied.`, `Could not save the block list: it holds until the game closes.` or `Could not read the whole block list: changes to it are not saved until the game restarts.` |
 | Could not join | `Could not join: <reason>` for each answer Steam documents (listed in [Troubleshooting](troubleshooting.md#my-friend-cannot-join)), or `Could not join: Steam response <n>.` for any other |
-| A friend joined, left, came back | `<name> joined.`, `<name> left.`, `<name> is back.` In the feed, the first two show in the game's own words: `<name> has joined the game.` and `<name> has left the game.` |
+| A friend joined, left, came back | `<name> joined.`, `<name> left.`, `<name> is back.` On screen, the first two show in the game's own words: `<name> has joined the game.` and `<name> has left the game.` |
 | Connection lost | `<name>: connection lost.` |
 | Version mismatch | `Version mismatch: that game runs protocol ..., build ...; yours runs ...` (on joining) or `Version mismatch with <name>: ...` |
 | Refused link | `<name> refused the link: <reason>` |

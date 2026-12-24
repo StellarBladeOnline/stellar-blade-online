@@ -1096,7 +1096,7 @@ return {
                 first_online={{{'aria','Så det är du som Lily skickade. Låt mig gissa. Hon kallade mig sur.'},
                     {'eve','Jag är EVE. Lily sa att du kunde hjälpa.'},
                     {'aria','Lieutenant Aria, Starfall Squad. Jag tränar dem som tänker överleva.'},
-                    {'aria','Adam väntar med dina uppdrag. Han skickar inte ut någon utan en disciplin. Välj en.'}}},
+                    {'aria','Adam väntar med dina uppdrag. Han skickar inte ut någon utan en disciplin. Välj en, du kan alltid komma tillbaka.'}}},
                 handoff={{{'aria','Bra. Gå till Adam nu. Han väntar.'}}},
                 none_solo={{{'aria','Tillbaka igen, och fortfarande ingen disciplin. Bestäm dig. Naytiba väntar inte på dig.'}}},
                 common_solo={{{'aria','Fortfarande hel. Bra. Vad behöver du?'}},
@@ -1297,6 +1297,10 @@ return {
             'Tillbaka till Ödemarken för att hitta den sista delen EVE behöver.',
             'Slutet på EVEs minnen. Det kan sluta på tre sätt.',
         }},
+    -- Adam's results page (story/adam/ui/results/): en.lua's comment says what each text is.
+    results={title='Minne avklarat',played='Spelade som',opened='Nytt minne öppet',
+        opened_many='Nya minnen öppna: %d',raised='Ny nivå öppen',first='Första gången',again='Repris',
+        no_xp='Ingen klass-XP',no_xp_limit='XP-gränsen är nådd',no_xp_again='XP bara första gången',next='Fortsätt'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: uppdrag',talk='Prata med Adam',none='Uppdrag är inte tillgängliga än',
@@ -1306,22 +1310,23 @@ return {
         is_done='Klart',is_open='Ej klart',locked='Låst',locked_why='Klara uppdrag %d först.',
         picked='Uppdrag %d valt. Välj Starta.',start='Starta',no_pick='Välj ett uppdrag först.',
         no_class='Välj en disciplin hos Lieutenant Aria först.',
-        server={asked='SBO-servern ombeds starta uppdrag %d.',wait='Ett annat anrop till SBO-servern pågår. Försök igen om en stund.',started='Uppdrag %d startat på %s. Eidos 7 laddas.',no_load='Uppdrag %d startat på %s. Eidos 7 laddades inte. Försök igen.',
+        server={asked='SBO-servern ombeds starta uppdrag %d.',wait='Ett annat anrop till SBO-servern pågår. Försök igen om en stund.',started='Uppdrag %d startat på %s. Det laddas.',no_load='Uppdrag %d startat på %s. Det laddades inte. Försök igen.',
             done='Uppdrag %d klart på %s: %d klass-XP.',refused='SBO-servern nekade: %s',
             words={no_answer='inget svar.',bad_request='anropet var ogiltigt.',character_unknown='den här karaktären är okänd.',character_deleted='den här karaktären har raderats.',banned='det här kontot är avstängt.',no_class='välj en klass hos löjtnant Aria först.',locked='det här uppdraget är låst.',
                 tier='den här nivån är inte öppen för dig.',too_soon='uppdraget slutade för tidigt.',no_run='ingen öppen runda.',
                 rate_limited='för många anrop. Försök igen om en stund.'}},
-        no_instance='Uppdrag kan inte startas än. Servern har inga uppdragsinstanser än.',
+        no_instance='Det här uppdraget kan inte startas än.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='Fortsätt',giveup='Ge upp',join='Gå med hos värden',run_value='Uppdrag %d, %s',
         mid={invited='Värden spelar uppdrag %d på %s. Öppna Adams sida för att gå med.',
-            joined='Du har gått med i värdens uppdrag %d på %s. Eidos 7 laddas.',
-            no_load='Du har gått med i värdens uppdrag %d på %s. Eidos 7 laddades inte. Försök igen.',
+            joined='Du har gått med i värdens uppdrag %d på %s. Det laddas.',
+            no_load='Du har gått med i värdens uppdrag %d på %s. Det laddades inte. Försök igen.',
             credited='Uppdrag %d klart med värden på %s: %d klass-XP.',
             ended='Värdens uppdrag %d är slut. Det räknas inte för dig.',
             left='Du lämnade värdens session. Uppdrag %d räknas inte för dig.',
+            home='Uppdrag %d är över. Du kommer tillbaka till SBO Xion om ett ögonblick.',
             given_up='Du gav upp uppdrag %d. Starta det igen på Adams sida.',
             giveup_asked='SBO-servern ombeds avsluta uppdrag %d.',join_asked='Ber SBO-servern om att få gå med i uppdrag %d.',
             resumed='Uppdrag %d på %s fortsätter från din senaste sparfil.',

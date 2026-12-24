@@ -7,6 +7,7 @@
 -- off the game thread. One that is late or missing on this PC is said once and asked for again after SOON ticks, then
 -- each RETRY. The others stand without it. The actors' paths stay in the store, so the next Lua load removes what this
 -- one left.
+-- A prop with parts (post.lua) gets one more of them a pass once it stands. A late part goes to the end of its line.
 local Cast=require('world.residents.cast')
 -- NEAR, FAR: cm within which one is made, past which it goes (story/adam/body/stand.lua's, as SOON and RETRY: 250 ms
 -- ticks). HELLO, AWAY: cm within which one greets EVE, past which it greets her again.
@@ -14,7 +15,7 @@ local Stand={NEAR=15000,FAR=16000,SOON=8,RETRY=120,HELLO=400,AWAY=1200}
 
 -- o: me() (core/where.lua's), online() true on the Online save, off() true after sbo off, talking(key) true while that
 -- one's talk is open, game (game.lua's, or a fake: load(path, clip) an object, false while it loads or nil,
--- spawn(r, got) a body, same(d), remove(d), sweep(path, mesh)), gestures(d) (gestures.lua's for a body with an idle),
+-- spawn(r, got) a body, add(d, p, got) one more part on it, same(d), remove(d), sweep(path, mesh)), gestures(d) (gestures.lua's for a body with an idle),
 -- store (core/link.lua's), log(m).
 function Stand.new(o)
     local self={}
@@ -72,6 +73,40 @@ function Stand.new(o)
         end
         s.gestures.tick()
     end
+    -- One more of its parts, if any is left. A late one is asked for again after SOON ticks, then each RETRY.
+    local function dress(r,s)
+        if s.wait then
+            s.wait=s.wait>1 and s.wait-1 or nil
+            return
+        end
+        if not s.left then
+            s.left,s.late={},{}
+            for i,p in ipairs(r.parts) do s.left[i]=p end
+        end
+        local p=s.left[1]
+        if not p then return end
+        local got,why={},nil
+        for _,k in ipairs({'mesh','clip','look'}) do
+            if p[k] then
+                got[k]=o.game.load(p[k],not (p.skinned and k=='mesh'))
+                if got[k]==false then return end
+                if got[k]==nil then why=p[k]:match('[^.]+$')..' is not loaded yet or missing on this PC' end
+            end
+        end
+        if not why then
+            local ok,e=pcall(o.game.add,s.d,p,got)
+            why=not ok and e or nil
+        end
+        table.remove(s.left,1)
+        if not why then
+            if not s.left[1] then o.log(r.key..' is complete') end
+            return
+        end
+        if not s.late[p] then o.log(r.key..' lacks a part: '..tostring(why)) end
+        s.wait=s.late[p] and Stand.RETRY or Stand.SOON
+        s.late[p]=true
+        s.left[#s.left+1]=p
+    end
     local function far(at,r)
         local dx,dy,dz=at.X-r.at.X,at.Y-r.at.Y,at.Z-r.at.Z-Cast.FOOT
         return math.sqrt(dx*dx+dy*dy+dz*dz)
@@ -96,7 +131,9 @@ function Stand.new(o)
             if not cm or cm>Stand.FAR then
                 if s then gone(r) end
                 late[r.key]=nil
-            elseif s then live(r,s,cm)
+            elseif s then
+                live(r,s,cm)
+                if r.parts then dress(r,s) end
             elseif cm<=Stand.NEAR and not made then made=build(r) end
         end
     end

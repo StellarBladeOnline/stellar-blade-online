@@ -36,6 +36,11 @@
 // asks for it (the link's photo line) or sbo freeze runs, sbo_tick holds a pause tag of ours in SB's set through SB's
 // own pause-tag function, under its own SEH latch, and releases it on every way out, sbo off included.
 //
+// A pack ponytail in a photo mode pose (online/photo/pose_hair.h): SB lays cloth points it stored for EVE's own
+// ponytail on whatever mesh is worn there. While the counts differ, sbo_tick holds SB's own bDisableClothSimulation
+// bit on the player's ponytail, so it is drawn skinned. A detour on SB's pose pick and a hook on the component class's
+// SetSkeletalMesh slot run the same step in SB's own frame. All of it goes back at sbo off.
+//
 // SB's HUD under the SBO lobby's screens: while Lua asks (hud hide on), sbo_tick puts our key "SBOLobby" into the
 // HUD's set of hiding keys through SB's own keyed request, under its own SEH latch, and takes it out at hud hide off
 // and at sbo off.
@@ -389,6 +394,7 @@
 #include "ui/pad.h"
 #include "ui/pause_tab.h"
 #include "online/photo/photo_freeze.h"
+#include "online/photo/pose_hair.h"
 #include "online/lobby/preset.h"
 #include "online/group/region_tabs.h"
 #include "game/sbo.h"
@@ -455,6 +461,7 @@
 #include "world/mapmarks/mapmarks.h"
 #include "story/escalation/ending.h"
 #include "story/escalation/missions.h"
+#include "story/escalation/route.h"
 #include "online/modes/photohunt/photohunt.h"
 #include "online/presence/discord.h"
 #include "closet/keys.h"
@@ -600,6 +607,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "glue/tick/fight_worker_shared.inc"
 #include "online/saves/pick_worker.inc" // After fight_worker_shared.inc: its fault_where.
 #include "story/escalation/ending_game.inc" // Likewise.
+#include "story/escalation/route_game.inc"  // Likewise.
 #include "story/replay/replay_worker.inc"    // Likewise. Also after replay_game.inc.
 // After theater_game.inc, freeze_game_shared.inc, anim_game_shared.inc and fight_worker_shared.inc: the theater's
 // last read, the controller reach, anim_live's way and swap_slot.
@@ -607,6 +615,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "online/mmo/bodies/notify_game.inc" // After fight_worker_shared.inc: its swap_slot and slot_value.
 #include "online/mmo/travel/declare_game.inc" // After fight_worker_shared.inc: its fault_where.
 #include "glue/tick/setting_guard_game.inc" // After rows_game.inc, worker.inc, fight_worker_shared.inc.
+#include "online/photo/pose_hair_game.inc" // After setting_guard_game.inc: its byte write and trampoline.
 // After acts_game.inc, notify_game.inc, pose_game_shared.inc and worker.inc: acts_name, the gate, clock_us and read_file.
 #include "online/mmo/bodies/bodies_game.inc"
 #include "fight/enemies/fight_worker.inc"
@@ -646,6 +655,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "world/objects/world_worker.inc"
 #include "story/together/story_worker.inc" // After world_worker_shared.inc: its hex, its outbox and slot verdict.
 #include "online/photo/freeze_worker.inc"
+#include "online/photo/pose_hair_worker.inc" // After pose_hair_game.inc and fight_worker_shared.inc.
 #include "eve/debug_worker.inc"
 #include "eve/anim_worker.inc"
 #include "vehicles/bike/bike_worker.inc"
@@ -1091,6 +1101,10 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // The photo pause's own latch, after sbo off too: its tag is released then, and nothing more is called.
   if (game_pinned && !freeze_faulted)
     guarded_freeze();
+  // A pack ponytail in a photo mode pose, its own latch: a look each frame. After sbo off or its fault only until SB's
+  // bit and both hooks are back.
+  if (game_pinned && (pose_hair_patched || (!blocked && !pose_hair_faulted && !pose_hair_refused)))
+    pose_hair_tick();
   // SB's HUD under the SBO lobby's screens, its own latch: a call only on a change, after sbo off too, to show it.
   if (game_pinned && !hud_faulted)
     hud_tick();
@@ -1178,6 +1192,10 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // The story missions' states, their own latch: a read each second in game, none after sbo off or its fault.
   if (game_pinned && !missions_faulted && !blocked)
     missions_tick();
+  // The end of SB's endless route search, its own latch: its call turned to our hook, turned back after sbo off or its
+  // first fault (story/escalation/route_game.inc).
+  if (game_pinned)
+    route_tick();
   // The Xion guard's texts, their own latch: each frame, after sbo off too, to write his Korean sources back.
   if (game_pinned && !guard_faulted)
     guard_text_tick();

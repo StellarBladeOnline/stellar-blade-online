@@ -1246,7 +1246,7 @@ return {
                 first_online={{{'aria',"So you're the one Lily sent. Let me guess. She called me grumpy."},
                     {'eve',"I'm EVE. Lily said you could help."},
                     {'aria',"Lieutenant Aria, Starfall Squad. I train the ones who mean to stay alive."},
-                    {'aria',"Adam's waiting with your missions. He won't send anyone out without a discipline. Pick one."}}},
+                    {'aria',"Adam's waiting with your missions. He won't send anyone out without a discipline. Pick one, you can always come back."}}},
                 handoff={{{'aria',"Good. Now go see Adam. He's waiting."}}},
                 none_solo={{{'aria',"Back again, and still no discipline. Decide. The Naytiba won't wait for you."}}},
                 common_solo={{{'aria','Still in one piece. Good. What do you need?'}},
@@ -1456,6 +1456,13 @@ return {
             'The top of Spire 4, high above the Earth. Demogorgon holds its core.',
             'Back to the Wasteland, for the last piece EVE needs.',
             'The end of EVE\'s memories. There are three ways it can end.'}},
+    -- Adam's results page of a finished mission (story/adam/ui/results/). opened_many: how many missions it opened.
+    -- raised: over the new tier's name. first and again: beside the class XP, or in its place with a reason under them
+    -- when it is 0 (no_xp_limit after a first clear, no_xp_again after a repeat). no_xp: the same, neither known. It
+    -- is the reason too after a first clear without a class.
+    results={title='Memory complete',played='Played as',opened='New memory open',
+        opened_many='New memories open: %d',raised='New tier open',first='First clear',again='Repeat',
+        no_xp='No class XP',no_xp_limit='XP limit reached',no_xp_again='XP for first clears only',next='Continue'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: missions',talk='Talk to Adam',none='Missions are not available yet',
@@ -1466,24 +1473,25 @@ return {
         picked='Mission %d picked. Select Start.',start='Start',no_pick='Pick a mission first.',
         no_class='See Lieutenant Aria for a discipline first.',
         -- server: the Start row's call (story.escalation's start): asked (the mission), wait, started (the
-        -- mission, the tier's name; Eidos 7 loads), no_load (the same; Eidos 7's start in Online was refused), done (the
+        -- mission, the tier's name; it loads), no_load (the same; its start in Online was refused), done (the
         -- mission, the tier's name, the class XP), refused (one of words).
-        server={asked='Asking the SBO server to start mission %d.',wait='Another call to the SBO server runs. Try again in a moment.',started='Mission %d started at %s. Eidos 7 is loading.',no_load='Mission %d started at %s. Eidos 7 did not load. Try again.',
+        server={asked='Asking the SBO server to start mission %d.',wait='Another call to the SBO server runs. Try again in a moment.',started='Mission %d started at %s. It is loading.',no_load='Mission %d started at %s. It did not load. Try again.',
             done='Mission %d done at %s: %d class XP.',refused='The SBO server refused it: %s',
             words={no_answer='no answer.',bad_request='the call was not valid.',character_unknown='this character is not known.',character_deleted='this character was deleted.',banned='this account is banned.',no_class='pick a class at Lieutenant Aria first.',locked='this mission is locked.',
                 tier='this tier is not open for you.',too_soon='the mission ended too soon.',no_run='no open run.',
                 rate_limited='too many calls. Try again in a moment.'}},
-        no_instance='Missions cannot start yet. Mission instances are not on the server yet.',
+        no_instance='This mission cannot start yet.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='Resume',giveup='Give up',join='Join the host',run_value='Mission %d, %s',
         mid={invited='The host plays mission %d at %s. Join it on Adam\'s page.',
-            joined='You joined the host\'s mission %d at %s. Eidos 7 is loading.',
-            no_load='You joined the host\'s mission %d at %s. Eidos 7 did not load. Try again.',
+            joined='You joined the host\'s mission %d at %s. It is loading.',
+            no_load='You joined the host\'s mission %d at %s. It did not load. Try again.',
             credited='Mission %d done with the host at %s: %d class XP.',
             ended='The host\'s mission %d ended. It gave you no credit.',
             left='You left the host\'s session. Mission %d gives you no credit.',
+            home='Mission %d is over. You go back to SBO Xion in a moment.',
             given_up='Mission %d given up. Start it again on Adam\'s page.',
             giveup_asked='Asking the SBO server to end mission %d.',join_asked='Asking the SBO server to join mission %d.',
             resumed='Mission %d at %s goes on from your last save in it.',

@@ -4,7 +4,10 @@
 -- story/escalation/wiring.lua through main.lua (fixture.lua): its exports set, sbo difficulty a word and sbo escalation
 -- none. Then one save: tier 1 with no file, the reads of the New Game+ count (with EVE in the world only), of ending=
 -- and of missions=, its file, a v1 file, tier 1 with world tiers off, a write that stopped beside it, a replay save, a
--- new game with an old file kept, Online, the player's own save and sbo off. The notices name each tier.
+-- new game with an old file kept, Online, the player's own save and sbo off. The notices name each tier. The way home:
+-- what holds her where she is (never quiet on a coop save, in a Survival Protocol run, in a scene, a load, a menu, a
+-- fight, photo mode or while she is down), online.entry's entry_home and the mode line between host and members. The
+-- result of a mission: given in Online only until it was seen; story.adam's shows_results() asked.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')
 local M
@@ -16,8 +19,20 @@ Loader.run=function(state,list)
     if not there then list[#list+1]='story.escalation' end
     return run(state,list)
 end
+local Online=require('story.escalation.online')
+local new,given=Online.new,nil
+Online.new=function(o) given=o return new(o) end
 load_main(true)
 assert(not M.off_modules['story.escalation'],tostring(M.off_modules['story.escalation']))
+-- The mission's number reaches story.replay: the mission save's arm and the load after a join.
+do
+    local got={}
+    local had=M.story_replay
+    M.story_replay={online=function(i,on) got[1]=i on(true) return true end,
+        keep=function(...) got[2]=table.concat({...},' ') return true end}
+    assert(given.load(11,function(ok) got[3]=ok end)==true and got[3]==true and given.keep('c','r',4,11)==true and got[1]==11 and got[2]=='c r 4 11',got[2])
+    M.story_replay=had
+end
 assert(type(M.commands.difficulty)=='function' and M.commands.escalation==nil)
 local status,online='slot=main index=0 marker=none saves=main\n',false
 local files,mine,code={},nil,nil
@@ -148,11 +163,85 @@ do
     assert(E.tier()==3 and E.top()==3 and E.state()=='open' and E.done_at(5,2)==true and E.done_at(5,3)==false)
     assert(E.open(2)==true and E.open(3)==false and E.missions()==nil and E.framing()==false)
     assert(E.start(1,3,function() end)==true and calls[2].path=='/v1/me/missions/start')
+    -- The result of a mission: the record's here, nothing off Online.
+    local entry_home=M.entry_home
+    M.entry_home={plays=function() return 1 end}
+    calls[2].done(201,{run='00000000000000aa',mission=1,tier=3})
+    for _,r in ipairs({'1','2'}) do
+        status='missions='..r..NONE:sub(2)..'\n' clock=clock+3 E.tick()
+        local c=calls[#calls]
+        if c.path:find('character=',1,true) then
+            c.done(200,{tier=3,marks={ALL,ALL,NONE,NONE,NONE,NONE},open={1,2},framing=false,
+                run={run='00000000000000aa',mission=1,tier=3,step=0}})
+        end
+    end
+    assert(calls[#calls].path=='/v1/me/missions/done',calls[#calls].path)
+    calls[#calls].done(200,{verdict='ok',tier=3,run_tier=3,xp=1200,first=true,open={1,2},framing=false,
+        marks={ALL,ALL,'1'..NONE:sub(2),NONE,NONE,NONE}})
+    assert(E.result().run=='00000000000000aa' and E.result().xp==1200)
+    online=false assert(E.result()==nil) online=true
+    assert(E.result()) E.result_seen('00000000000000aa') assert(E.result()==nil)
+    M.entry_home,status=entry_home,COOP
     online=false
     assert(E.tier()==4 and E.framing()==nil and select(2,E.start(1,1,function() end))=='online')
     M.entry_api=entry_api
 end
 assert(E.tier()==4 and M.escalation_page.title({escalation={title='E'}})=='E')
+-- The way home: what holds her.
+do
+    local kept={M.sp_party,M.sp_world,M.kit,M.hud_shown,M.open_screen,status}
+    local Player=require('core.player')
+    local her,engaged=Player.her,Player.engaged
+    local now
+    Player.her=function() return {IsAttachedToLevelSequenceWithoutPlayable=function() return now.held end} end
+    Player.engaged=function(_,r) assert(r==3000) return now.fight end
+    M.sp_party={in_run=function() return now.run end}
+    M.sp_world={busy=function() return now.trip end}
+    M.kit={paused=function() return now.paused end,menu_held=function() return now.menu end}
+    M.open_screen=function() return now.screen end
+    local ONLINE='slot=online index=0 marker=none saves=online\n'
+    local function quiet(t)
+        now=t
+        M.hud_shown=not t.photo
+        status=(t.slot or ONLINE)..'engine='..(t.engine or 'on fight=waiting warp=idle me=1 bike_life=1 theater=none')..'\n'
+        return given.quiet()
+    end
+    assert(quiet({})==true)
+    assert(quiet({engine='on warp=idle theater=fault'})==true,'an unread theater holds nobody for ever')
+    for name,t in pairs({coop={slot='slot=coop index=2 marker=none saves=coop\n'},
+        own={slot='slot=main index=0 marker=none saves=main\n'},run={run=true},trip={trip='a trip is on'},
+        warp={engine='on warp=busy theater=none'},unread={engine='off'},photo={photo=true},
+        down={engine='on warp=idle bike_life=2 theater=none'},scene={engine='on warp=idle theater=MV_Outro'},
+        unnamed={engine='on warp=idle theater=-'},held={held=true},paused={paused=true},menu={menu=true},
+        screen={screen={}},fight={fight=true}}) do
+        local ok,why=quiet(t)
+        assert(ok==false and type(why)=='string',name)
+    end
+    M.off=true assert(quiet({})==false) M.off=false
+    Player.her=function() error('no EVE') end
+    assert(quiet({})==false)
+    Player.her,Player.engaged=her,engaged
+    M.sp_party,M.sp_world,M.kit,M.hud_shown,M.open_screen,status=table.unpack(kept,1,6)
+    -- online.entry's entry_home, nil while that module is off. The host's word goes to the session and comes from it.
+    local entry_home=M.entry_home
+    M.entry_home={}
+    assert(given.home()==M.entry_home)
+    M.off_modules['online.entry']='off' assert(given.home()==nil) M.off_modules['online.entry']=nil
+    M.entry_home=entry_home
+    -- story.adam's answer whether his results page can show: none while that module is off or has none.
+    local adam=M.adam
+    M.adam=require('main.loader').STUB assert(not given.shows())
+    M.adam={} assert(not given.shows())
+    M.adam={shows_results=function() return true end} assert(given.shows()==true)
+    M.adam=adam
+    local line,take=M.link.mode_line,M.link.take_mode
+    local sent
+    M.link.mode_line=function(...) sent=table.concat({...},' ') return true end
+    M.link.take_mode=function(word) return {{from='1',text=word}} end
+    assert(given.send('00000000000000aa')==true and sent=='missionhome 00000000000000aa')
+    assert(given.heard()[1].text=='missionhome')
+    M.link.mode_line,M.link.take_mode=line,take
+end
 M.off=true; assert(E.tier()==nil and E.missions()==nil); M.off=false
 -- a write that stopped after the remove: the whole text beside it counts; a torn one is no file
 files['sbo-escalation-7656-3.txt.tmp']=line(2,ALL,NONE)

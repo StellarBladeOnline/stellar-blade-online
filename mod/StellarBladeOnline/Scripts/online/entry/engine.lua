@@ -69,11 +69,15 @@ function E.continue()
 end
 -- online.entry's copy of world/maps/sboxion/engine.lua's zone_index: an FName's index, or nil when this game run has
 -- not made the name yet (a row name exists once its row is in). Play asks the native reload with Zone_SBO_Online's.
+-- Then the FName's number: 1 more than the last _<digits> of the text, which SB keeps out of the name (0x142953420: at
+-- most 10 digits, no leading 0). 0 without one. Zone_WLA_10 and Zone_WLA_20 share an index.
 function E.zone_index(alias)
     local n=U.value_of(FName(alias,EFindName.FNAME_Find))
     local index=n:GetComparisonIndex()
     if not index or index==0 or U.text(n):lower()~=alias:lower() then return nil end
-    return index
+    local digits=alias:match('^.+_(%d+)$')
+    if not digits or #digits>10 or #digits>1 and digits:sub(1,1)=='0' then return index,0 end
+    return index,math.tointeger(tonumber(digits))+1
 end
 -- EVE (the pawn): hidden and held still (on), or shown (off). Engine calls only: AActor::SetActorHiddenInGame, then the
 -- pawn's CharacterMovement's DisableMovement (MOVE_None: no gravity, no input). Shown on the Online map (here) she keeps

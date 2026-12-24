@@ -1109,7 +1109,7 @@ return {
                 first_online={{{'aria','Значит, тебя прислала Lily. Дай угадаю. Она назвала меня ворчуньей.'},
                     {'eve','Я EVE. Lily сказала, что ты можешь помочь.'},
                     {'aria','Lieutenant Aria, Starfall Squad. Я тренирую тех, кто собирается выжить.'},
-                    {'aria','Adam ждёт тебя с заданиями. Без дисциплины он никого не отправит. Выбери одну.'}}},
+                    {'aria','Adam ждёт тебя с заданиями. Без дисциплины он никого не отправит. Выбери одну, ты всегда можешь вернуться.'}}},
                 handoff={{{'aria','Хорошо. Теперь иди к Adam. Он ждёт.'}}},
                 none_solo={{{'aria','Снова здесь, и всё ещё без дисциплины. Решай. Нейтибы ждать не будут.'}}},
                 common_solo={{{'aria','Всё ещё на ногах. Хорошо. Что тебе нужно?'}},
@@ -1305,6 +1305,10 @@ return {
             'Снова в Пустошь, за последней деталью, которая нужна EVE.',
             'Конец воспоминаний EVE. Возможны три финала.',
         }},
+    -- Adam's results page (story/adam/ui/results/): en.lua's comment says what each text is.
+    results={title='Воспоминание пройдено',played='Ваш класс',opened='Открыто новое воспоминание',
+        opened_many='Открыто новых воспоминаний: %d',raised='Открыт новый уровень',first='Первое прохождение',again='Повтор',
+        no_xp='Без опыта класса',no_xp_limit='Лимит опыта набран',no_xp_again='Только за первый раз',next='Продолжить'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam: задания',talk='Поговорить с Adam',none='Задания пока недоступны',
@@ -1314,22 +1318,23 @@ return {
         is_done='Выполнено',is_open='Не выполнено',locked='Закрыто',locked_why='Сначала выполните задание %d.',
         picked='Задание %d выбрано. Выберите «Начать».',start='Начать',no_pick='Сначала выберите задание.',
         no_class='Сначала получите дисциплину у лейтенанта Aria.',
-        server={asked='Сервер SBO просят начать миссию %d.',wait='Идёт другой запрос к серверу SBO. Попробуйте чуть позже.',started='Миссия %d начата на уровне %s. Загружается Eidos 7.',no_load='Миссия %d начата на уровне %s. Eidos 7 не загрузился. Попробуйте ещё раз.',
+        server={asked='Сервер SBO просят начать миссию %d.',wait='Идёт другой запрос к серверу SBO. Попробуйте чуть позже.',started='Миссия %d начата на уровне %s. Идёт загрузка.',no_load='Миссия %d начата на уровне %s. Загрузить не удалось. Попробуйте ещё раз.',
             done='Миссия %d пройдена на уровне %s: %d опыта класса.',refused='Сервер SBO отказал: %s',
             words={no_answer='нет ответа.',bad_request='запрос недействителен.',character_unknown='этот персонаж неизвестен.',character_deleted='этот персонаж удалён.',banned='эта учётная запись заблокирована.',no_class='сначала выберите класс у лейтенанта Арии.',locked='эта миссия закрыта.',
                 tier='этот уровень для вас не открыт.',too_soon='миссия закончилась слишком рано.',no_run='нет открытого забега.',
                 rate_limited='слишком много запросов. Попробуйте чуть позже.'}},
-        no_instance='Начать задание пока нельзя. На сервере ещё нет инстансов заданий.',
+        no_instance='Начать это задание пока нельзя.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='Продолжить',giveup='Сдаться',join='Присоединиться к хосту',run_value='Задание %d, %s',
         mid={invited='Хост проходит задание %d на уровне %s. Присоединяйтесь на странице Adam.',
-            joined='Вы присоединились к хосту: задание %d, уровень %s. Загружается Eidos 7.',
-            no_load='Вы присоединились к хосту: задание %d, уровень %s. Eidos 7 не загрузился. Попробуйте ещё раз.',
+            joined='Вы присоединились к хосту: задание %d, уровень %s. Идёт загрузка.',
+            no_load='Вы присоединились к хосту: задание %d, уровень %s. Загрузить не удалось. Попробуйте ещё раз.',
             credited='Задание %d выполнено с хостом на уровне %s: %d опыта класса.',
             ended='Задание %d у хоста завершилось. Вам оно не засчитано.',
             left='Вы покинули сессию хоста. Задание %d вам не засчитано.',
+            home='Задание %d окончено. Скоро вы вернетесь в SBO Xion.',
             given_up='Задание %d прервано. Начните его снова на странице Adam.',
             giveup_asked='Запрос к серверу SBO: прервать задание %d.',join_asked='Запрос к серверу SBO: присоединиться к заданию %d.',
             resumed='Задание %d на уровне %s продолжается с вашего последнего сохранения.',

@@ -3,13 +3,13 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // unit() is story.replay's copy of story.quests' walk of the quest unit (story/quests/own.h's look).
 //
-// When the replay save asks the game for the main quest of Eidos 7. The save has no quests (replay.h), so the game
-// puts none back at the load. The game thread acquires Quest_Epic_02 once these hold: EVE stands in the area on coop
-// slot 5 with the replay's mark beside the save, or on the Online save written as Eidos 7's start (ask.h's
-// OnlineStart), no scene plays, nothing pauses the world, the quest unit holds neither
-// this quest nor the story's first. It uses the acquire by ID that a quest zone event makes (FUN_141c5e170): the ID's
-// row name, then the unit's acquire, which refuses an ID already held. A finished quest stays in the unit, so it counts
-// as held.
+// When the replay save asks the game for its mission's main quest (starts.h). The save has no quests (replay.h), so the
+// game puts none back at the load. The game thread acquires the row's quest once these hold: EVE stands in one of the
+// row's zones on coop slot 5 with the replay's mark beside the save, or on the Online save written as a mission's start
+// (ask.h's OnlineStart), no scene plays, nothing pauses the world, the quest unit holds neither this quest nor the
+// story's first. A row without zones is never asked for: its mission's own zone gives the quest, which then reads held.
+// It uses the acquire by ID that a quest zone event makes (FUN_141c5e170): the ID's row name, then the unit's acquire,
+// which refuses an ID already held. A finished quest stays in the unit, so it counts as held.
 //
 // One ask for each stay in the world: a load or the title ends the stay. The game clears the unit at a load and fills
 // it from the save (FUN_141c5c400), so a death before the first save needs a second ask.
@@ -24,10 +24,10 @@
 
 #include "game/memory.h"        // plausible(), get(), kImageBase
 #include "game/quests/engine.h" // the globals and the unit's offsets
+#include "story/replay/starts.h"
 
 namespace sbo::replay {
 
-constexpr uint32_t kQuest = 15;                                          // Quest_Epic_02's ID in QuestTable.
 constexpr uint32_t kFirst = 14; // Quest_Epic_01's, the story's first: a replay save never holds it.
 constexpr uint64_t kUnitOf = 0x141c5fad0, kAcquireById = 0x141c5e170;    // The local player's unit; the acquire.
 constexpr uint64_t kSettleMs = 1000; // How long all conditions must hold first: a scene may start after the load.
@@ -41,8 +41,8 @@ struct Unit {
   uint32_t owner = 0;
 };
 // Game: read(address, out, n), thread() and unit(manager), FUN_141c5fad0, which makes the world and the manager when
-// they are missing. So both are read first.
-template <class Game> Unit unit(Game &g, uint64_t base) {
+// they are missing. So both are read first. wanted: a row's quest, the one Unit::held speaks of.
+template <class Game> Unit unit(Game &g, uint64_t base, uint32_t wanted) {
   const auto get = [&g](uint64_t at, auto &out) { return g.read(at, &out, sizeof out); };
   const auto global = [base](uint64_t address) { return base + (address - quest::kImageBase); };
   Unit r;
@@ -76,19 +76,20 @@ template <class Game> Unit unit(Game &g, uint64_t base) {
     int32_t key = 0;
     if (!get(data + quest::kElement * uint64_t(s), key))
       return r;
-    found |= key == int32_t(kQuest);
+    found |= key == int32_t(wanted);
     first |= key == int32_t(kFirst);
   }
   r.held = found ? Held::held : Held::none, r.first = first, r.manager = manager, r.owner = owner;
   return r;
 }
 
-// Whether a zone is one of Eidos 7's (Zone_DED10 to Zone_DED40).
-inline bool in_area(std::string_view zone) { return zone.rfind("Zone_DED", 0) == 0; }
+// Whether the start's quest may be asked for in a zone.
+inline bool in_area(const Start &start, std::string_view zone) { return start.zone && zone.rfind(start.zone, 0) == 0; }
 
-// What a pass sees. save: the worker says a replay save is loaded. session: one is open. playing: the client is in
-// game and plays. first: the save holds Quest_Epic_01, so it is another save with the mark left beside it: a new game
-// in slot 5, or a save put there by hand.
+// What a pass sees. save: the worker says a replay save or a mission's start on the Online save is loaded. session: one
+// is open beside a replay save (never set on the Online save). playing: the client is in game and plays. first: the
+// save holds Quest_Epic_01, so it is another save with the mark left beside it: a new game in slot 5, or a save put
+// there by hand.
 struct Now {
   bool save = false, playing = false, area = false, scene = false, paused = false;
   Held held = Held::unread;

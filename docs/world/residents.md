@@ -20,17 +20,23 @@ hands while her talk box is open. They have no voice.
 Nova uses the game's masked scavenger. Her look has not been decided for good. `world/residents/cast.lua` holds the one
 line that names it.
 
+The raid post is the raid captain's command post: a console in two parts, a table with a hologram of the Behemoth, old
+monitors, radio sets, cases and posters. A yellow steel frame spans it and
+[Lieutenant Aria's training ground](../fight/classes.md#lieutenant-arias-training-ground) beside it. The console, the table, the
+terminal, one crate and the frame's legs block EVE. She walks through the small parts.
+
 The hair salon needs EVE in the world with no menu open. When the game refuses, a notice says so. The changes made there
 are the game's own.
 
 ## How it works
 
 `world/residents/cast.lua` lists each one with its mesh, its clips, its place and its light. The meshes and clips are the
-game's own files on the player's PC. The mod ships none of them.
+game's own files on the player's PC. The mod ships none of them. `world/residents/post.lua` lists
+the parts of the raid post. They go on the console's actor, one every 250 ms once it stands.
 
 `world/residents/stand.lua` makes a body once EVE is within 150 m of it in SBO Xion, one every 250 ms at most. The body
-goes when she is 160 m away, leaves the map or turns SBO off. It is a plain actor with no collision, no character, no AI
-and no table row. So it cannot fight, die or reach a save. The paths of the actors are kept in `sbo-residents.txt`. The
+goes when she is 160 m away, leaves the map or turns SBO off. It is a plain actor with no character, no AI and no
+table row. The bodies have no collision. So it cannot fight, die or reach a save. The paths of the actors are kept in `sbo-residents.txt`. The
 next Lua load removes what the one before left.
 
 A mesh or clip loads off the game thread (`load.lua`). One that is missing on the PC gives one log line. The others

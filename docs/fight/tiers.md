@@ -237,11 +237,13 @@ GUID and never runs them while a logic task runs. It lists the addresses in the 
 `tc=<tier>.<boss>.<hex address>;...`. `fight/tiers/paint.lua` is a copy of SP's tint code. It finds those addresses
 among the SBCharacter actors of EVE's world, at most one scan a second. It paints at most 4 actors a pass. Before the
 first paint it saves each slot's material. A class with a body tint (8 classes, SP's list) gets its `Base Color Tint`
-at 3 times the colour. Every class gets `EmissiveColor` set to the colour and `EmissivePower` 20. A slot
-with no glow mask of its own has SB's placeholder texture `DefaultTexture_RGB` as its `Emissive`, which shows the
-words "RED Channel" when it glows. Such a slot gets no glow and `Base Color Tint` at 3 times the colour. On
-a body with such a slot, each slot with a mask of its own gets that body tint beside its glow. SP used 1.8
-and 4, with no glow power on a body tint class: too faint to see a tier enemy in daylight (Schizo, 2026-12-09).
+at `1 + (colour - 1) * 0.35` in each channel. Every class gets `EmissiveColor` set to the colour and
+`EmissivePower` 8. A slot with no glow mask of its own has SB's placeholder texture `DefaultTexture_RGB` as its
+`Emissive`, which shows the words "RED Channel" when it glows. Such a slot gets no glow and that `Base Color Tint`. On
+a body with such a slot, each slot with a mask of its own gets that body tint beside its glow. A body whose slots all
+lack a mask glows nowhere (`CH_M_NA_14`). It gets 5 times the colour as `Base Color Tint`. Schizo picked the first two
+values in a comparison in the game (2026-12-22). A tint of 3 times the colour with `EmissivePower` 20 was too strong. SP's 1.8
+times with 4 was too faint in daylight (Schizo, 2026-12-09).
 SB turns each slot into a dynamic material instance on the first call.
 
 ## Speed and size

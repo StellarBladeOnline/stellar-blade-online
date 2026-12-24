@@ -21,11 +21,14 @@
 -- online.entry's entry_api): tier(), state(), open(i), done_at(i,t), ever_done(i) and top() answer from it there;
 -- missions() stays nil (the server grants mission XP). start(i, t, done) asks the server to start mission i at tier t
 -- (Adam's Start row); framing() and mark_framing() keep Adam's framing line heard. An SBO server without these routes
--- leaves them nil in Online, as before.
+-- leaves them nil in Online, as before. Once the server marked the mission in play done, she is brought back to SBO
+-- Xion (online.entry's entry_home), while quiet() finds nothing that holds her. The host tells his members with a mode
+-- line. result() and result_seen(run) give the result of that mission for a results page. The notice of the done is not
+-- said while story.adam's shows_results() answers true: his page shows it.
 -- In a replay save (story.replay, read through M.story_replay.source()) the key is that of the save it came from. One
 -- that names no save counts for nobody: no key.
 return {
-uses={'world.raids','online.entry','online.modes.sp','story.replay','fight.tiers'},
+uses={'world.raids','online.entry','online.modes.sp','story.replay','fight.tiers','story.adam'},
 exports={'escalation','escalation_page'},
 new=function(M)
 local log=function(m) M.print('[SBO][ESC] '..tostring(m)..'\n') end
@@ -89,7 +92,7 @@ local tier=Tier.new({
     end,
     clock=os.clock,log=log,
 })
--- The Online save's mission record, with mid-mission play: story.replay's mission save and Eidos 7's start. Also the
+-- The Online save's mission record, with mid-mission play: story.replay's mission save and missions' starts. Also the
 -- Coop session (core/link.lua: the host's members past the handshake, or the host's SteamID on a member).
 local story_replay=require('main.loader').get(M,'story.replay','story_replay')
 local function replay(k,...)
@@ -106,14 +109,43 @@ local function session()
     for _,m in ipairs(link.members() or {}) do if m.linked and not m.lost then ids[#ids+1]=m.id end end
     return {host=true,members=ids}
 end
+local view=require('main.loader').view
+local sp_party,sp_world=view(M,'sp_party'),view(M,'sp_world')
+-- Whether nothing holds her where she is, for the way home: true, or false and what does. A scene and EVE down are
+-- fight.classes' copy of main/ui.lua's cutscene read. M.hud_shown: a world is loaded and neither photo mode is on.
+local Player=require('core.player')
+local NEAR=3000 -- cm: an engaged enemy that near is a fight (the SBO menu's, main/ui.lua).
+local function quiet()
+    if M.off==true or not (M.slot_line() or ''):find('^slot=online ') then
+        return false,'the Online save is not in play'
+    end
+    if sp_party.in_run()==true or sp_world.busy() then return false,'Survival Protocol runs' end
+    local engine=status():match('\nengine=([^\r\n]*)') or ''
+    if M.hud_shown~=true or not engine:find(' warp=idle',1,true) then return false,'a load or photo mode' end
+    if engine:match(' bike_life=[2-5]%f[%D]') then return false,'EVE is down' end
+    local theater=engine:match(' theater=(%S+)') -- '-' plays too: its name was not read.
+    if theater and theater~='none' and theater~='fault' then return false,'a scene plays' end
+    if M.kit.paused(true) or M.kit.menu_held(true) or M.open_screen() then return false,'a menu is open' end
+    local read,why=pcall(function()
+        local her=Player.her()
+        return her:IsAttachedToLevelSequenceWithoutPlayable()==true and 'a scene holds EVE'
+            or Player.engaged(her,NEAR) and 'a fight'
+    end)
+    if not read then return false,'EVE was not read' end
+    return not why,why or nil
+end
+local WORD=require('story.escalation.online').WORD
 local online=require('story.escalation.online').new({api=require('main.loader').get(M,'online.entry','entry_api'),
     missions=function() return status():match(PLACES) end,
     tell=M.tell,log=log,clock=os.clock,
     saved=function() local r=story_replay() return r and r.saved and r.saved() or nil end,
-    keep=function(c,run,step) return replay('keep',c,run,step) end,
+    keep=function(c,run,step,mission) return replay('keep',c,run,step,mission) end,
     keep_off=function() return replay('keep_off') end,
-    load=function() return replay('online') end,
-    session=session})
+    load=function(mission,on) return replay('online',mission,on) end,
+    session=session,quiet=quiet,shows=function() local f=M.adam.shows_results return f and f() end,
+    home=require('main.loader').get(M,'online.entry','entry_home'),
+    send=function(run) return M.link.mode_line(WORD,run) end,
+    heard=function() return M.link and M.link.take_mode(WORD) end})
 local function here() return M.off~=true and M.online()==true end
 local escalation={}
 for _,k in ipairs({'tier','state','open','done_at','ever_done','top'}) do
@@ -130,9 +162,10 @@ function escalation.start(i,t,done)
 end
 function escalation.framing() if here() then return online.framing() end end
 -- Mid-mission play, in Online only: her open run, whether its mission save resumes, the host's invite, the host's run
--- she plays, give up and join (each true once asked, or false and why).
-for _,k in ipairs({'run','resumable','invite','member'}) do
-    escalation[k]=function() if here() then return online[k]() end end
+-- she plays, the result of the mission she came home from and its seen, give up and join (each true once asked, or
+-- false and why).
+for _,k in ipairs({'run','resumable','invite','member','result','result_seen'}) do
+    escalation[k]=function(...) if here() then return online[k](...) end end
 end
 for _,k in ipairs({'giveup','join'}) do
     escalation[k]=function(done)

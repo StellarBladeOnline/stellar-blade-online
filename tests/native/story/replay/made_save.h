@@ -102,6 +102,9 @@ const std::string kSnapOn =
     tag("bEnableSnapShot", "BoolProperty", std::string(1, '\1'), "") + name_prop("SnapShotZoneAlias", "Zone_WLA_40");
 const std::string kOldStrings = strings("E03", "WLA_40_EnvS_024");
 // All of it: a save in the middle of the story.
-const std::string kSource = wrap(gvas(kStart + kSnapOn + kOldActors + kQuests + kZones + kOldItems + kSkills + kFlags +
-                                      kOldStrings + kSteps + kSnapshot));
+std::string story(const std::string &held_items, const std::string &skills) {
+  return wrap(gvas(kStart + kSnapOn + kOldActors + kQuests + kZones + held_items + skills + kFlags + kOldStrings +
+                   kSteps + kSnapshot));
+}
+const std::string kSource = story(kOldItems, kSkills);
 } // namespace

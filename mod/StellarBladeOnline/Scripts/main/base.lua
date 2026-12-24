@@ -54,9 +54,9 @@ function M.ui_reset(why)
     M.kit.reset()
     if why then log(why) end
 end
--- A notice: into the chat's feed while the UI's root is up, else on the line above EVE (ui/kit/notice.lua), the
--- fallback when the UI is off or failed. en: the same line in English (T.en's words), which that line shows when its
--- font cannot draw the other.
+-- A notice: above SB's gauges (online/session/chat.lua) while the UI's root is up, else on the line above EVE
+-- (ui/kit/notice.lua), the fallback when the UI is off or failed. en: the same line in English (T.en's words), which
+-- that line shows when its font cannot draw the other.
 function M.say(text,en) if not (M.box and M.box.say(text)) then M.notice.say(text,en) end end
 -- The words for the screen (ui/text.lua): the game's language unless ui_language=english; English while unread. The
 -- log keeps English.
@@ -107,7 +107,9 @@ end
 -- names. The ghost, the Steam link and every other command are never locked to it. online true lets the Online save
 -- in too (slot=online: StellarBladeOnln, written again from the SBO server at each connection), for SBO Xion where the
 -- title's Online flow warps: the player's own saves (slot=main) stay out.
-function M.slot_line() return ('\n'..(M.link and M.link.status() or '')):match('\n(slot=[^\r\n]*)') end
+-- Asked several times a frame: the text is searched as it is. A copy with a newline before it made 3 MB of garbage a
+-- second (23 December 2026).
+function M.slot_line() local t=M.link and M.link.status() or '' return t:match('^slot=[^\r\n]*') or t:match('\n(slot=[^\r\n]*)') end
 function M.sbo_slot(what,online)
     local line=M.slot_line()
     if line and (line:find('^slot=coop ') or online and line:find('^slot=online ')) then return true end

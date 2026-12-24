@@ -4,9 +4,9 @@
 // The place, map and camp edits are story.replay's copy of online.saves' (steps 4 to 6 of online/saves/shell.h's
 // write), made as edits of byte ranges.
 //
-// The replay save: a copy of the player's own coop save with its story state left out and EVE at the start of Eidos 7,
-// so the area plays as on a first run. build() takes the save's bytes and gives the new save's bytes or one refusal.
-// It reads and writes no file and never changes its input.
+// The replay save: a copy of the player's own coop save with its story state left out and EVE at a mission's start
+// (starts.h), so the area plays as on a first run. build() takes the row and the save's bytes and gives the new save's
+// bytes or one refusal. It reads and writes no file and never changes its input.
 //
 // Left out, each a top-level property of the save object (USBSaveGame): the zones (DataMap_SBEnv), the quests
 // (DataMap_SBQuest) and the step records (GamePlayProgressRecordData). bEnableSnapShot and SnapShotZoneAlias go too:
@@ -14,12 +14,16 @@
 // from +0x90 (SnapShotZoneAlias).
 // Two key items go from DataMap_SBItem's Inventory and ItemOtaineSet, since conditions of the area's zones test them.
 // The achievement list with the story flags (SBAchievement) is replaced by one that holds only the tutorials as done
-// that wait for a skill already learned (kTutorialsDone), and added when the save has none. Eidos 7's start on the
+// that wait for a skill already learned (kTutorialsDone), and added when the save has none. A mission's start on the
 // Online save adds the hair salon's menu button (kOnlineOpen).
 //
-// Set: DataMap_FString's MapName and CampAlias, and five fields of DataMap_SBActor's PlayerActor. 0x141cf03d0 puts EVE
-// where that struct's ActorLocation (+0x10) and ActorRotation (+0x1c) say and gives her its CampEnvSpawnAlias (+0xc8),
-// CampInteractActorLocation (+0xd0) and CampInteractActorRotation (+0xdc).
+// Added for a row with modes (starts.h): their marks to that list (kModeMarks), their skills to
+// DataMap_SBAcquisitionSkill (kModeSkills) and, for the rifle, its bullets to the Inventory (bullets()). A row with
+// written gets a DataMap_SBQuest with that quest alone (running()). A row's mark goes to the achievement list as done.
+//
+// Set from the row: DataMap_FString's MapName and CampAlias, and five fields of DataMap_SBActor's PlayerActor.
+// 0x141cf03d0 puts EVE where that struct's ActorLocation (+0x10) and ActorRotation (+0x1c) say and gives her its
+// CampEnvSpawnAlias (+0xc8), CampInteractActorLocation (+0xd0) and CampInteractActorRotation (+0xdc).
 //
 // All addresses and offsets: Ghidra, build 26123051, 2026-12-14. No Windows types.
 #pragma once
@@ -35,15 +39,12 @@
 
 #include "game/shortcut_load.h" // Tag, tag(), text(), get32(), body(), element_items(), holds(), same_name(), wrap()
 #include "game/twins.h"         // fstring(), game_save()
+#include "story/replay/starts.h"
 
 namespace sbo::replay {
 
 using shortcut::Tag;
 
-// Eidos 7's start. The camp and the place are those a first-run save holds there: CampEnvSpawnAlias DED10_EnvS_158,
-// and the location and yaw kept for DED10_Camp_00, the landing spot.
-constexpr char kMap[] = "F02", kCamp[] = "DED10_EnvS_158";
-constexpr float kPlace[3] = {44642.76171875f, -88091.546875f, 15031.5390625f}, kYaw = 78.22325897216797f;
 constexpr const char *kLeftOut[] = {"DataMap_SBEnv", "DataMap_SBQuest", "GamePlayProgressRecordData",
                                     "bEnableSnapShot", "SnapShotZoneAlias"};
 // The skill menu's tutorials, done. SB's UITutorialTable has three chains, UT_SkillUnlock_JustEvade_0, _Blink_0 and
@@ -77,20 +78,59 @@ constexpr const char *kTutorialsDone[] = {"Ach_UT_SkillUnlock_JustEvade_Complete
 // quest, which stays open. Read in AchievementTable, WB_Equip_MainTab and SB-Win64-Shipping.exe of build 26123051,
 // 2026-12-18.
 constexpr const char *kOnlineOpen[] = {"Ach_LV_Quest_Sub_031_Complete_Maintain", "Ach_Equip_OpenFinishHair"};
-// SBAchievement with kTutorialsDone and nothing else (then kOnlineOpen when online), each entry as the game writes a
-// completed one (a released-game save read with tools/save_read.py): the struct SBSaveGameData_Achievement, whose
-// AchievementList is an array of SBSaveGameData_AchievementObject {AchievementAlias, ProgressValue 1, bCompleted true,
-// bRecievedReward false}.
-inline std::string tutorials_done(bool online = false) {
-  auto tag = [](const char *name, const char *type, const std::string &extra, const std::string &value) {
-    return twins::fstring(name) + twins::fstring(type) + shortcut::i32(int32_t(value.size())) + shortcut::i32(0) +
-           extra + '\0' + value;
-  };
+// What a row's modes add. The marks are AchievementTable's OpenMode_TPS (3001), OpenMode_Burst (3000) and
+// OpenMode_Tachy (3002). The skills are the CompleteAcquisitionSkillArray of each row. An entry written as done was
+// not seen to give its skills, so both are written. With OpenMode_TPS the zones drop bullets and the camps sell them
+// (ConditionTable TPSMode_Opened). With OpenMode_Burst SB's repair of a loaded save opens a door in ME_03
+// (0x1421e8e20). It looks only at zones the save lists, so it does nothing here. The double jump gets its skill alone:
+// its mark Ach_SkillUnlock_DoubleJump (3007) has the guide window Guide_DoubleJumpSkill_Unlock. No zone reads that
+// mark. None of the marks moves another achievement or a trophy. Read in the exported AchievementTable,
+// AcquisitionSkillTable and ConditionTable, 2026-12-22.
+struct Lent {
+  unsigned mode;
+  const char *name;
+};
+constexpr Lent kModeMarks[] = {{kRifle, "OpenMode_TPS"}, {kBurst, "OpenMode_Burst"}, {kTachy, "OpenMode_Tachy"}};
+constexpr Lent kModeSkills[] = {{kRifle, "P_Eve_ModeOpen_TPS"},
+                                {kBurst, "P_Eve_ModeOpen_Burst"},
+                                {kTachy, "P_Eve_ModeOpen_Tachy"},
+                                {kTachy, "TachyMode1"},
+                                {kTachy, "TachyMode_LightAttack1"},
+                                {kTachy, "TachyMode_StrongAttack1"},
+                                {kTachy, "TachyMode_DashAttack1"},
+                                {kTachy, "TachyMode_Air_LightAttack1"},
+                                {kTachy, "TachyMode_Air_StrongAttack1"},
+                                {kTachy, "TachyMode_ChainStab1"},
+                                {kTachy, "TachyMode_ScrewAttack1"},
+                                {kTachy, "TachyMode_Guard1"},
+                                {kTachy, "TachyMode_Evade1"},
+                                {kDoubleJump, "DoubleJump1"}};
+// The rifle's bullets (ItemTable 30) and how many a start gives: the most a new character carries, CharacterTable
+// Player's StackBullet1, which the row names for both its amount and its charge.
+constexpr char kBullets[] = "Bullet_Normal";
+constexpr int32_t kBulletCount = 30;
+
+// A property as a save holds it: name, type, the value's size, index 0, the type's own words, no GUID, the value.
+inline std::string property(const char *name, const char *type, const std::string &extra, const std::string &value) {
+  return twins::fstring(name) + twins::fstring(type) + shortcut::i32(int32_t(value.size())) + shortcut::i32(0) + extra +
+         '\0' + value;
+}
+// SBAchievement with kTutorialsDone and nothing else (then kOnlineOpen when online, then the marks of the start's
+// modes and its mark), each entry as the game writes a completed one (a released-game save read with
+// tools/save_read.py): the struct SBSaveGameData_Achievement, whose AchievementList is an array of
+// SBSaveGameData_AchievementObject {AchievementAlias, ProgressValue 1, bCompleted true, bRecievedReward false}.
+inline std::string tutorials_done(bool online = false, const Start *start = nullptr) {
+  const auto &tag = property;
   const std::string guid(16, '\0'), none = twins::fstring("None");
   std::string list;
   std::vector<const char *> aliases(std::begin(kTutorialsDone), std::end(kTutorialsDone));
   if (online)
     aliases.insert(aliases.end(), std::begin(kOnlineOpen), std::end(kOnlineOpen));
+  for (const Lent &m : kModeMarks)
+    if (start && start->modes & m.mode)
+      aliases.push_back(m.name);
+  if (start && start->mark)
+    aliases.push_back(start->mark);
   for (const char *alias : aliases)
     list += tag("AchievementAlias", "NameProperty", "", twins::fstring(alias)) +
             tag("ProgressValue", "UInt32Property", "", shortcut::i32(1)) +
@@ -102,6 +142,69 @@ inline std::string tutorials_done(bool online = false) {
   return tag("SBAchievement", "StructProperty", twins::fstring("SBSaveGameData_Achievement") + guid,
              tag("AchievementList", "ArrayProperty", twins::fstring("StructProperty"), array) + none);
 }
+// DataMap_SBQuest with one running quest, as the game saves one: every step in its order, those before the row's done,
+// that one running, the later ones without tasks. The names and values are those of a released-game save (read with
+// tools/save_read.py): Quest_Epic_08 at M01 with M02 still to come, Quest_Sub_029 with M01 done and M02 running. The
+// load 0x141c5c400 takes the quest and follows it when TrackingQuestAliases names it. 0x141c58ca0 makes exactly the
+// steps listed and goes on at the first with the state 1 (TaskGroup_Progress). 0x141c6aaa0 makes exactly the tasks
+// listed. Neither complains about a missing one, so the quest would hang then.
+// shortcut: PathIndex and PathNodeIndex are 0, the path's start. When the marker leads her back in the game, write the
+// node near her place.
+inline std::string running(const Written &quest) {
+  const std::string none = twins::fstring("None"), guid(16, '\0'), empty = shortcut::i32(0) + shortcut::i32(0),
+                    names = twins::fstring("NameProperty"), numbers = twins::fstring("IntProperty"),
+                    structs = twins::fstring("StructProperty");
+  auto name = [](const char *field, const std::string &v) {
+    return property(field, "NameProperty", "", twins::fstring(v));
+  };
+  auto number = [](const char *field, int32_t v) { return property(field, "IntProperty", "", shortcut::i32(v)); };
+  auto state = [](const char *field, const char *of, const char *v) {
+    return property(field, "ByteProperty", twins::fstring(of), twins::fstring(v));
+  };
+  auto list = [&](const char *field, const char *of, int32_t count, const std::string &all) {
+    return property(field, "ArrayProperty", structs,
+                    shortcut::i32(count) + property(field, "StructProperty", twins::fstring(of) + guid, all));
+  };
+  std::string steps;
+  for (int n = 1; n <= quest.steps; ++n) {
+    const bool done = n < quest.now, open = n <= quest.now;
+    const std::string step = std::string(quest.name) + (n < 10 ? "_M0" : "_M") + std::to_string(n),
+                      alias = step + "_T01";
+    const std::string task =
+        name("TaskAlias", alias) + number("CurrentValue", done) +
+        state("TaskState", "ESBQuestTaskState", done ? "ESBQuestTaskState_Complete" : "ESBQuestTaskState_Progress") +
+        number("CompleteOrder", -1) + property("CustomIntMap", "MapProperty", names + numbers, empty) +
+        property("CustomFloatMap", "MapProperty", names + twins::fstring("FloatProperty"), empty) +
+        property("ChildTaskAliasList", "ArrayProperty", names, shortcut::i32(0)) + none;
+    steps += name("TaskGroupAlias", step) +
+             state("TaskGroupState", "ESBQuestTaskGroupState",
+                   done   ? "TaskGroup_Complete"
+                   : open ? "TaskGroup_Progress"
+                          : "TaskGroup_None") +
+             property("TaskValueMap", "MapProperty", numbers + numbers, empty) +
+             list("TaskInfoList", "SBSaveGameData_QuestTaskInfo", open,
+                  open ? list("TaskList", "SBSaveGameData_QuestTask", 1, task) + none : "") +
+             property("AllChildTaskList", "MapProperty", names + structs,
+                      shortcut::i32(0) + shortcut::i32(open) + (open ? twins::fstring(alias) + task : "")) +
+             number("PathIndex", 0) + number("PathNodeIndex", 0) + none;
+  }
+  // When it last changed, in ticks of 100 ns since year 1: 2026-12-22. It only sorts the journal.
+  constexpr int64_t kTicks = 639334944000000000;
+  const std::string entry = name("QuestAlias", quest.name) + number("QuestState", 1) +
+                            list("QuestTaskGroupList", "SBSaveGameData_QuestTaskGroup", quest.steps, steps) +
+                            number("PathIndex", 0) + number("PathNodeIndex", 0) +
+                            property("LastUpdateTimestamp", "Int64Property", "",
+                                     std::string(reinterpret_cast<const char *>(&kTicks), sizeof kTicks)) +
+                            none;
+  return property(
+      "DataMap_SBQuest", "MapProperty", names + structs,
+      shortcut::i32(0) + shortcut::i32(1) + twins::fstring("Quest") +
+          list("ProgressQuestList", "SBSaveGameData_QuestObject", 1, entry) +
+          list("CompleteQuestList", "SBSaveGameData_QuestObject", 0, "") +
+          list("FailedQuestList", "SBSaveGameData_QuestObject", 0, "") +
+          property("TrackingQuestAliases", "ArrayProperty", names, shortcut::i32(1) + twins::fstring(quest.name)) +
+          none);
+}
 constexpr const char *kKeyItems[] = {"EQ_DED_Item_CraneAccessKey", "EQ_Item_IED"};
 // The New Game+ snapshot, a copy of an earlier playthrough's inventory and zones: the one property that may still name
 // a key item. The load copies it aside (0x141cd98a0: save +0x6a0 to client +0x1c8). The body of 0x141cf52e0, which puts
@@ -112,6 +215,7 @@ constexpr char kSnapshot[] = "NewGamePlusBaseData";
 struct Refusal {
   const char *word, *text;
 };
+inline constexpr Refusal kNoStart{"start", "the mission has no start yet"};
 inline constexpr Refusal kHeader{"header",
                                  "it is not a save of the game (no EVAS header, version 1, with a GVAS body)"};
 inline constexpr Refusal kChecksum{"checksum", "its checksum is wrong, so the file is damaged"};
@@ -121,6 +225,7 @@ inline constexpr Refusal kTwice{"twice", "it holds a property twice that a save 
 inline constexpr Refusal kNoMap{"map", "it has no DataMap_FString with a MapName and a CampAlias"};
 inline constexpr Refusal kNoPlayer{"player", "it has no PlayerActor with a place and a camp"};
 inline constexpr Refusal kNoItems{"items", "it has no DataMap_SBItem with an inventory that parses"};
+inline constexpr Refusal kNoSkills{"skills", "it has no DataMap_SBAcquisitionSkill with a skill list that parses"};
 inline constexpr Refusal kNamed{"named", "it still names a key item of the area outside the inventory"};
 inline constexpr Refusal kResult{"result", "the replay save does not read back as it should"};
 
@@ -185,7 +290,7 @@ template <class Each> bool entries(const std::string &b, const Tag &map, Each &&
 }
 
 // DataMap_FString: MapName and CampAlias.
-inline bool edit_map(const std::string &b, const Tag &map, Edits &edits) {
+inline bool edit_map(const Start &start, const std::string &b, const Tag &map, Edits &edits) {
   const size_t first = edits.size();
   int32_t count = 0;
   if (map.type != "MapProperty" || map.value_type != "StrProperty" || !head(b, map, count))
@@ -200,17 +305,18 @@ inline bool edit_map(const std::string &b, const Tag &map, Edits &edits) {
     if (!shortcut::text(b, at, map.end, nullptr))
       return false;
     if (key == "MapName")
-      ++names, edits.push_back({value, at, twins::fstring(kMap)});
+      ++names, edits.push_back({value, at, twins::fstring(start.map)});
     else if (key == "CampAlias")
-      ++camps, edits.push_back({value, at, twins::fstring(kCamp)});
+      ++camps, edits.push_back({value, at, twins::fstring(start.camp)});
   }
   resize(b, edits, first, map.size_at);
   return at == map.end && names == 1 && camps == 1;
 }
 // DataMap_SBActor: PlayerActor's place and camp.
-inline bool edit_player(const std::string &b, const Tag &map, Edits &edits) {
+inline bool edit_player(const Start &start, const std::string &b, const Tag &map, Edits &edits) {
   const size_t first = edits.size();
-  const std::string place = vec(kPlace[0], kPlace[1], kPlace[2]), turn = vec(0, kYaw, 0); // Pitch, yaw, roll.
+  const std::string place = vec(start.place[0], start.place[1], start.place[2]);
+  const std::string turn = vec(0, start.yaw, 0); // Pitch, yaw, roll.
   constexpr const char *kFields[] = {"ActorLocation", "CampInteractActorLocation", "ActorRotation",
                                      "CampInteractActorRotation", "CampEnvSpawnAlias"};
   int seen[5] = {};
@@ -225,7 +331,7 @@ inline bool edit_player(const std::string &b, const Tag &map, Edits &edits) {
             if (t.type != "NameProperty")
               return false;
             const size_t from = edits.size();
-            edits.push_back({t.value, t.end, twins::fstring(kCamp)});
+            edits.push_back({t.value, t.end, twins::fstring(start.camp)});
             resize(b, edits, from, t.size_at);
           } else {
             if (t.inner != (i < 2 ? "Vector" : "Rotator") || t.end - t.value != 12)
@@ -239,8 +345,43 @@ inline bool edit_player(const std::string &b, const Tag &map, Edits &edits) {
   resize(b, edits, first, map.size_at);
   return std::all_of(seen, seen + 5, [](int n) { return n == 1; });
 }
-// DataMap_SBItem: the key items out of every Inventory and ItemOtaineSet.
-inline bool edit_items(const std::string &b, const Tag &map, Edits &edits, Done &done) {
+// An inventory element with the rifle's bullets. It is written whole, not copied from another one: SB leaves a field of
+// value 0 out of a save, so the other one may lack ItemChargeCount. ItemCount is what she holds, ItemChargeCount what
+// the rifle can shoot. Both are 30 in a mission save after a rest at a camp. The two Guids only have to be the
+// element's own.
+inline std::string bullets() {
+  const std::string none = twins::fstring("None"), guid = twins::fstring("Guid") + std::string(16, '\0');
+  auto number = [](const char *name, int32_t n) { return property(name, "UInt32Property", "", shortcut::i32(n)); };
+  return property("ItemAlias", "NameProperty", "", none) + property("ItemCount", "IntProperty", "", shortcut::i32(0)) +
+         property("ItemInstance", "StructProperty", twins::fstring("SBItemInstance") + std::string(16, '\0'),
+                  property("SavedGuid", "StructProperty", guid, "sbo rifle saved.") +
+                      property("PocketGuid", "StructProperty", guid, "sbo rifle pocket") +
+                      property("ItemAlias", "NameProperty", "", twins::fstring(kBullets)) + number("StatLevel", 1) +
+                      number("ItemCount", kBulletCount) + number("ItemChargeCount", kBulletCount) +
+                      property("Equiped", "BoolProperty", std::string(1, '\0'), "") + none) +
+         none;
+}
+// What the rifle can shoot of an inventory element that parses: its ItemChargeCount, 0 without the field, -1 when the
+// element is not the rifle's bullets.
+inline int32_t charge_of(const std::string &b, size_t at, size_t end) {
+  int32_t charge = 0;
+  bool mine = false;
+  for (Tag t; shortcut::tag(b, at, end, t) && t.name != "None";) {
+    size_t in = t.value;
+    for (Tag i; t.name == "ItemInstance" && shortcut::tag(b, in, t.end, i) && i.name != "None";) {
+      std::string item;
+      size_t v = i.value;
+      if (i.name == "ItemAlias" && shortcut::text(b, v, i.end, &item))
+        mine = shortcut::same_name(item, kBullets);
+      else if (i.name == "ItemChargeCount")
+        shortcut::get32(b, i.value, i.end, charge);
+    }
+  }
+  return mine ? charge : -1;
+}
+// DataMap_SBItem: the key items out of every Inventory and ItemOtaineSet. rifle: the rifle's bullets in the Inventory,
+// in place of hers when they are fewer.
+inline bool edit_items(const std::string &b, const Tag &map, Edits &edits, Done &done, bool rifle) {
   const size_t first = edits.size();
   int inventories = 0;
   if (!entries(b, map, [&](const std::string &, const Tag &t) {
@@ -255,6 +396,7 @@ inline bool edit_items(const std::string &b, const Tag &map, Edits &edits, Done 
           ++inventories;
           at = list.value;
           left = count;
+          bool loaded = !rifle;
           for (int32_t i = 0; i < count; ++i) {
             const size_t next = shortcut::list_end(b, at, t.end);
             if (!next)
@@ -267,11 +409,18 @@ inline bool edit_items(const std::string &b, const Tag &map, Edits &edits, Done 
               done.items.push_back(*hit);
               edits.push_back({at, next, {}});
               --left;
+            } else if (const int32_t charge = rifle ? charge_of(b, at, next) : -1; charge >= kBulletCount) {
+              loaded = true;
+            } else if (charge >= 0) {
+              edits.push_back({at, next, {}});
+              --left;
             }
             at = next;
           }
           if (at != t.end)
             return false;
+          if (!loaded)
+            edits.push_back({at, at, bullets()}), ++left;
           resize(b, edits, from, list.size_at);
           edits.push_back({t.value, t.value + 4, shortcut::i32(left)});
         } else if (t.name == "ItemOtaineSet" && t.type == "SetProperty" && t.inner == "NameProperty") {
@@ -304,9 +453,57 @@ inline bool edit_items(const std::string &b, const Tag &map, Edits &edits, Done 
   return inventories > 0;
 }
 
-// The edits that make a GVAS body a replay's, in order, or the refusal. A replay's own body gives edits that change
-// nothing, which proven() uses. online: Eidos 7's start on the Online save (tutorials_done(true)).
-inline const Refusal *plan(const std::string &b, Edits &edits, Done &done, bool online = false) {
+// DataMap_SBAcquisitionSkill: the skills of the start's modes that she has not learned, at the end of her list.
+inline bool edit_skills(const Start &start, const std::string &b, const Tag &map, Edits &edits) {
+  const size_t first = edits.size();
+  int lists = 0;
+  if (!entries(b, map, [&](const std::string &, const Tag &t) {
+        if (t.name != "AcquisitionSkillList")
+          return true;
+        int32_t count = 0;
+        Tag list; // The elements' own tag, as an Inventory's.
+        size_t at = t.value + 4;
+        if (t.type != "ArrayProperty" || t.inner != "StructProperty" || !shortcut::get32(b, t.value, t.end, count) ||
+            count < 0 || !shortcut::tag(b, at, t.end, list) || list.type != "StructProperty" || list.end != t.end)
+          return false;
+        ++lists;
+        at = list.value;
+        std::vector<std::string> learned;
+        for (int32_t i = 0; i < count; ++i) {
+          for (Tag alias; alias.name != "None";) {
+            if (!shortcut::tag(b, at, t.end, alias))
+              return false;
+            size_t v = alias.value;
+            if (alias.name == "AcquisitionSkillAlias" && !shortcut::text(b, v, alias.end, &learned.emplace_back()))
+              return false;
+          }
+        }
+        if (at != t.end)
+          return false;
+        std::string added;
+        for (const Lent &s : kModeSkills) {
+          const auto same = [&](const std::string &have) { return shortcut::same_name(have, s.name); };
+          if (!(start.modes & s.mode) || std::any_of(learned.begin(), learned.end(), same))
+            continue;
+          ++count;
+          added +=
+              property("AcquisitionSkillAlias", "NameProperty", "", twins::fstring(s.name)) + twins::fstring("None");
+        }
+        const size_t from = edits.size();
+        edits.push_back({at, at, added});
+        resize(b, edits, from, list.size_at);
+        edits.push_back({t.value, t.value + 4, shortcut::i32(count)});
+        resize(b, edits, from, t.size_at);
+        return true;
+      }))
+    return false;
+  resize(b, edits, first, map.size_at);
+  return lists == 1;
+}
+
+// The edits that make a GVAS body a replay's at that start, in order, or the refusal. A replay's own body gives edits
+// that change nothing, which proven() uses. online: the start on the Online save (tutorials_done(true)).
+inline const Refusal *plan(const Start &start, const std::string &b, Edits &edits, Done &done, bool online = false) {
   edits.clear();
   done = Done();
   shortcut::Body parts;
@@ -314,39 +511,48 @@ inline const Refusal *plan(const std::string &b, Edits &edits, Done &done, bool 
     return &kTags;
   if (parts.cls != shortcut::kClass)
     return &kClass;
-  const Tag *map = nullptr, *player = nullptr, *items = nullptr, *flags = nullptr;
+  const Tag *map = nullptr, *player = nullptr, *items = nullptr, *flags = nullptr, *skills = nullptr, *quests = nullptr;
   for (const Tag &t : parts.tags) {
-    if (std::any_of(std::begin(kLeftOut), std::end(kLeftOut), [&](const char *n) { return t.name == n; })) {
+    const bool ours = start.written.name && t.name == "DataMap_SBQuest";
+    if (!ours && std::any_of(std::begin(kLeftOut), std::end(kLeftOut), [&](const char *n) { return t.name == n; })) {
       done.left_out.emplace_back(t.name, t.end - t.start);
       edits.push_back({t.start, t.end, {}});
     }
-    const Tag **slot = t.name == "DataMap_FString"   ? &map
-                       : t.name == "DataMap_SBActor" ? &player
-                       : t.name == "DataMap_SBItem"  ? &items
-                       : t.name == "SBAchievement"   ? &flags
-                                                     : nullptr;
+    const Tag **slot = t.name == "DataMap_FString"              ? &map
+                       : t.name == "DataMap_SBActor"            ? &player
+                       : t.name == "DataMap_SBItem"             ? &items
+                       : t.name == "DataMap_SBAcquisitionSkill" ? &skills
+                       : t.name == "SBAchievement"              ? &flags
+                       : t.name == "DataMap_SBQuest"            ? &quests
+                                                                : nullptr;
     if (slot && *slot)
       return &kTwice;
     if (slot)
       *slot = &t;
   }
-  // The achievement list: the tutorials' alone, in place of the save's own, or before the closing None when it has
-  // none.
-  // A list that already is the tutorials' stays, so a replay save plans no change.
-  const std::string tutorials = tutorials_done(online);
-  if (!flags)
-    edits.push_back({parts.tags.back().start, parts.tags.back().start, tutorials});
-  else if (b.compare(flags->start, flags->end - flags->start, tutorials)) {
-    done.left_out.emplace_back(flags->name, flags->end - flags->start);
-    edits.push_back({flags->start, flags->end, tutorials});
-  }
-  if (!map || !edit_map(b, *map, edits))
+  // A property of the start's own, in place of the save's, or before the closing None when it has none. One that
+  // already is the start's stays, so a replay save plans no change.
+  const auto own = [&](const Tag *t, const std::string &made) {
+    if (!t)
+      edits.push_back({parts.tags.back().start, parts.tags.back().start, made});
+    else if (b.compare(t->start, t->end - t->start, made)) {
+      done.left_out.emplace_back(t->name, t->end - t->start);
+      edits.push_back({t->start, t->end, made});
+    }
+  };
+  own(flags, tutorials_done(online, &start));
+  if (start.written.name)
+    own(quests, running(start.written));
+  if (!map || !edit_map(start, b, *map, edits))
     return &kNoMap;
-  if (!player || !edit_player(b, *player, edits))
+  if (!player || !edit_player(start, b, *player, edits))
     return &kNoPlayer;
-  if (!items || !edit_items(b, *items, edits, done))
+  if (!items || !edit_items(b, *items, edits, done, start.modes & kRifle))
     return &kNoItems;
-  std::sort(edits.begin(), edits.end(), [](const Edit &a, const Edit &c) { return a.at < c.at; });
+  if (start.modes && (!skills || !edit_skills(start, b, *skills, edits)))
+    return &kNoSkills;
+  // Stable: two properties put before the closing None keep their order.
+  std::stable_sort(edits.begin(), edits.end(), [](const Edit &a, const Edit &c) { return a.at < c.at; });
   return nullptr;
 }
 inline std::string splice(const std::string &b, const Edits &edits) {
@@ -361,7 +567,8 @@ inline std::string splice(const std::string &b, const Edits &edits) {
 }
 // Whether made is b with these edits and nothing else: every byte between two edits is b's. Then made is parsed from
 // its start and planned again: it must need no change, so nothing left out is there and every field is set.
-inline bool proven(const std::string &b, const Edits &edits, const std::string &made, bool online = false) {
+inline bool proven(const Start &start, const std::string &b, const Edits &edits, const std::string &made,
+                   bool online = false) {
   size_t from = 0, at = 0;
   for (const Edit &e : edits) {
     const size_t same = e.at - from;
@@ -374,7 +581,7 @@ inline bool proven(const std::string &b, const Edits &edits, const std::string &
     return false;
   Edits again;
   Done none;
-  if (plan(made, again, none, online))
+  if (plan(start, made, again, none, online))
     return false;
   return std::none_of(again.begin(), again.end(),
                       [&](const Edit &e) { return made.compare(e.at, e.end - e.at, e.bytes) != 0; });
@@ -391,21 +598,25 @@ inline bool names_key_item(const std::string &b) {
   return false;
 }
 
-// save: the bytes of a coop save as the game wrote them. Null with out the replay save, wrapped as the game wraps its
-// own, or the refusal with out empty. done is what was left out. online: Eidos 7's start on the Online save.
-inline const Refusal *build(const std::string &save, std::string &out, Done &done, bool online = false) {
+// start: the mission's row, null when it has none. save: the bytes of a coop save as the game wrote them. Null with out
+// the replay save, wrapped as the game wraps its own, or the refusal with out empty. done is what was left out.
+// online: the start on the Online save.
+inline const Refusal *build(const Start *start, const std::string &save, std::string &out, Done &done,
+                            bool online = false) {
   out.clear();
   done = Done();
+  if (!start)
+    return &kNoStart;
   if (save.size() < 16 || save.compare(0, 4, "EVAS") || save[4] != 1 || save.compare(8, 4, "GVAS"))
     return &kHeader;
   if (!twins::game_save(save))
     return &kChecksum;
   const std::string b = save.substr(8, save.size() - 12);
   Edits edits;
-  if (const Refusal *why = plan(b, edits, done, online))
+  if (const Refusal *why = plan(*start, b, edits, done, online))
     return why;
   const std::string made = splice(b, edits);
-  if (!proven(b, edits, made, online))
+  if (!proven(*start, b, edits, made, online))
     return &kResult;
   if (names_key_item(made))
     return &kNamed;

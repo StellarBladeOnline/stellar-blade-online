@@ -920,7 +920,7 @@ return {
                 first_online={{{'aria','原來Lily派來的就是你。讓我猜猜，她說我脾氣差。'},
                     {'eve','我是EVE。Lily說你能幫忙。'},
                     {'aria','Lieutenant Aria，Starfall Squad。我訓練那些打算活下去的人。'},
-                    {'aria','Adam帶著你的任務在等你。沒有專長，他誰也不派出去。選一門。'}}},
+                    {'aria','Adam帶著你的任務在等你。沒有專長，他誰也不派出去。選一門，隨時可以回來。'}}},
                 handoff={{{'aria','很好。現在去找Adam。他在等你。'}}},
                 none_solo={{{'aria','又來了，還是沒有專長。快決定。Naytiba不會等你。'}}},
                 common_solo={{{'aria','還完好無損。很好。需要什麼？'}},
@@ -1083,6 +1083,10 @@ return {
             '重返荒原，尋找EVE所需的最後一塊拼圖。',
             'EVE記憶的終點。結局有三種可能。',
         }},
+    -- Adam's results page (story/adam/ui/results/): en.lua's comment says what each text is.
+    results={title='記憶完成',played='所用職業',opened='新記憶已開放',
+        opened_many='新記憶已開放：%d',raised='新層級已開放',first='首次完成',again='重複完成',
+        no_xp='無職業經驗',no_xp_limit='經驗已達上限',no_xp_again='僅首次完成獲得經驗',next='繼續'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam：任務',talk='和Adam交談',none='任務尚未開放',
@@ -1092,22 +1096,23 @@ return {
         is_done='已完成',is_open='未完成',locked='已鎖定',locked_why='請先完成任務%d。',
         picked='已選擇任務%d。請選取「開始」。',start='開始',no_pick='請先選擇一個任務。',
         no_class='請先找Lieutenant Aria選擇專長。',
-        server={asked='正在請求 SBO 伺服器開始任務 %d。',wait='另一個對 SBO 伺服器的請求正在進行。請稍後再試。',started='任務 %d 已在%s開始。正在載入 Eidos 7。',no_load='任務 %d 已在%s開始。Eidos 7 未能載入。請重試。',
+        server={asked='正在請求 SBO 伺服器開始任務 %d。',wait='另一個對 SBO 伺服器的請求正在進行。請稍後再試。',started='任務 %d 已在%s開始。正在載入。',no_load='任務 %d 已在%s開始。未能載入。請重試。',
             done='任務 %d 已在%s完成：%d 職業經驗。',refused='SBO 伺服器拒絕了：%s',
             words={no_answer='沒有回覆。',bad_request='請求無效。',character_unknown='未知的角色。',character_deleted='該角色已被刪除。',banned='該帳號已被停權。',no_class='請先在艾莉亞中尉處選擇職業。',locked='該任務已鎖定。',
                 tier='該難度尚未對你開放。',too_soon='任務結束得太早。',no_run='沒有進行中的挑戰。',
                 rate_limited='請求過多。請稍後再試。'}},
-        no_instance='任務暫時無法開始。伺服器上還沒有任務副本。',
+        no_instance='此任務暫時無法開始。',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='繼續',giveup='放棄',join='加入房主',run_value='任務%d，%s',
         mid={invited='房主正在進行任務%d（%s）。可在Adam的頁面加入。',
-            joined='你已加入房主的任務%d（%s）。正在載入Eidos 7。',
-            no_load='你已加入房主的任務%d（%s）。Eidos 7未能載入。請重試。',
+            joined='你已加入房主的任務%d（%s）。正在載入。',
+            no_load='你已加入房主的任務%d（%s）。未能載入。請重試。',
             credited='已與房主一起完成任務%d（%s）：%d職業經驗。',
             ended='房主的任務%d已結束，不計入你的完成紀錄。',
             left='你已離開房主的房間。任務%d不計入你的完成紀錄。',
+            home='任務%d已結束。你即將返回SBO Xion。',
             given_up='已放棄任務%d。可在Adam的頁面重新開始。',
             giveup_asked='正在請求SBO伺服器結束任務%d。',join_asked='正在請求SBO伺服器加入任務%d。',
             resumed='任務%d（%s）將從該任務內的最後一個存檔繼續。',

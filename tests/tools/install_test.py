@@ -214,6 +214,10 @@ with tempfile.TemporaryDirectory() as tmp:
                # The emblems of Adam's missions screen (story/adam/ui/missions/art.lua's EMBLEMS).
                *(f'Scripts/story/adam/ui/missions/emblems/{name}.png'
                  for name in ('dawn', 'dusk', 'eclipse', 'abyss', 'void', 'extinction', 'squad')),
+               # The classes' emblems of Adam's results page (its copy of fight/classes/emblems).
+               *(f'Scripts/story/adam/ui/results/emblems/{name}.png'
+                 for name in ('descender', 'exoguard', 'lancer', 'mechanist', 'overseer', 'splicer', 'tachyon',
+                              'vitalist')),
                # Stellar Closet's glyphs (tools/closet_icons/render.py's PNGs).
                *(f'Scripts/closet/ui/icons/{name}.png'
                  for name in ('band', 'belt', 'body', 'bottoms', 'bra', 'bracelet', 'camera_free', 'camera_region',
@@ -426,7 +430,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/entry/title/engine', 'online/entry/title/stage', 'online/entry/ui/screen',
                               'online/entry/look/engine', 'online/entry/look/look',
                               'online/tour/body', 'online/tour/chain', 'online/tour/commands', 'online/tour/lily', 'online/tour/load',
-                              'online/tour/quests', 'online/tour/ui/page',
+                              'online/tour/light', 'online/tour/quests', 'online/tour/ui/page',
                               'online/tour/objective/objective', 'online/tour/ui/objective_hud', 'online/tour/ui/marker',
                               'online/tour/intro/intro', 'online/tour/intro/pan', 'online/tour/ui/intro_box',
                               'online/tour/stops/stops', 'online/tour/voice/voice', 'online/tour/voice/lengths',
@@ -459,6 +463,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'fight/density/settle',
                               'story/adam/missions/pick', 'story/adam/talk/talk', 'story/adam/ui/page',
                               'story/adam/ui/missions/art', 'story/adam/ui/missions/model', 'story/adam/ui/missions/view',
+                              'story/adam/ui/results/model', 'story/adam/ui/results/view',
                               'story/adam/squad/ready', 'story/adam/ui/talk_box', 'story/adam/spot',
                               'story/adam/probe', 'story/adam/commands', 'story/adam/body/stand', 'story/adam/body/game', 'story/adam/body/holo',
                               'story/adam/body/load', 'story/adam/body/gestures', 'story/adam/talk/mouth',
@@ -468,7 +473,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'world/markers/markers',
                               'world/mapmarks/mapmarks', 'world/mapmarks/places', 'world/mapmarks/skin',
                               'world/residents/cast', 'world/residents/game', 'world/residents/gestures',
-                              'world/residents/load', 'world/residents/salon', 'world/residents/stand',
+                              'world/residents/load', 'world/residents/post', 'world/residents/salon', 'world/residents/stand',
                               'online/notices/board', 'online/notices/card', 'online/notices/commands',
                               'online/notices/engine', 'online/notices/inbox', 'online/notices/notices',
                               'online/notices/ui/banner', 'online/notices/ui/card',

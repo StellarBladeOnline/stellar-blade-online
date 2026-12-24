@@ -228,8 +228,8 @@ none. Each outcome shows when it differs from the last one shown. A public reque
 banned, the server does not answer, the proof expired or the server refused the files or the version shows that notice
 again.
 
-The first two notices wait while a screen of the [Online entry](entry.md) or its loading screen is up. The feed would
-draw them over the character cards. Once the entry's screens are gone, the notice of the state at that time shows. The
+The first two notices wait while a screen of the [Online entry](entry.md) or its loading screen is up. They would
+show beside the character list. Once the entry's screens are gone, the notice of the state at that time shows. The
 other notices show at once.
 
 ## How it works

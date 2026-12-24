@@ -8,17 +8,25 @@
 -- and pick; the mouse clicks). The game is not paused: Coop and Online never wait on it. The input comes back BACK s
 -- after the talk closed, at once before it opens the party finder (an SBO screen does not open while another one holds
 -- the input). It closes in a fight, in a cutscene or with EVE down, when its view goes and on stop() (sbo off).
+-- Its key hints are SB's hint parts at SB's place, bottom right (ui/kit/parts.lua), as in Aria's talk: the glyphs of
+-- the device used last.
 local THEME=require('ui.kit.kit').THEME
+local Parts=require('ui.kit.parts')
 local Box={GROUP='nova_talk',BACK=0.15,ROWS=2,
-    LINE_Y=1880,WHO_Y=1820,LIST_X=1770,LIST_Y=1640,ROW_W=900,ROW_STEP=80}
+    LINE_Y=1880,WHO_Y=1820,LIST_X=1770,LIST_Y=1640,ROW_W=900,ROW_STEP=80,
+    HINT_LAST=3300,HINT_Y=1990,HINT_STEP=370} -- The last hint stands at HINT_LAST.
 -- o: kit, talk (talk/talk.lua's), words() (ui/text's table), log(line), now() in s, fighting(), away().
 function Box.new(o)
     local kit,talk=o.kit,o.talk
     local now,log=o.now or os.clock,o.log or function() end
     local self={}
     local held,back_at=false,nil
+    local P,hint_parts=Parts.new(kit,log,'nova talk'),{} -- SB's key hints, by slot.
+    kit.warm_part(Parts.ASSET.hint)
+    local function drop_hints() for i,rec in pairs(hint_parts) do kit.drop(rec) hint_parts[i]=nil end end
     kit.add(Box.GROUP,{x=0,y=0,w=3840,h=2160,hit=true,fixed=true},function(b)
         local v={rows={}}
+        b.image(-1920,1500,7680,660,'shade_bottom') -- SB's subtitle shade: the line reads over a bright picture.
         v.who=b.text(1920,Box.WHO_Y,'','name',THEME.teal,{X=0.5,Y=0})
         v.line=b.text(1920,Box.LINE_Y,'','body',THEME.white,{X=0.5,Y=0},{wrap=2400,shadow={2,2,0,0,0,0.8}})
         for i=1,Box.ROWS do v.rows[i]=b.row(Box.LIST_X,Box.LIST_Y+(i-1)*Box.ROW_STEP,Box.ROW_W,0) end
@@ -33,10 +41,15 @@ function Box.new(o)
             local t=s.rows and s.rows[i]
             v.rows[i].set(t or '','',t and (i==s.focus and 'focus' or 'normal') or 'normal')
         end
+        -- Select (the next line or the focused row) and Back always, Move only with the rows.
+        local h=o.words().hint
+        local function hint(back,...) return Parts.hint(Box.HINT_LAST-back*Box.HINT_STEP,Box.HINT_Y,...) end
+        P.sync(hint_parts,Box.GROUP,{s.rows and hint(2,h.move,'UI_DPad_Up','UI_DPad_Down') or false,
+            hint(1,h.select,'Positive'),hint(0,h.back,'Negative')},3)
     end
     local shown=false
     talk.on_leave(function()
-        if shown then shown=false; kit.show(Box.GROUP,false) end
+        if shown then shown=false; kit.show(Box.GROUP,false); drop_hints() end
         back_at=nil
         if held then kit.input(false,Box.GROUP) end
         held=false
@@ -54,6 +67,7 @@ function Box.new(o)
         elseif not on and shown then
             shown=false
             kit.show(Box.GROUP,false)
+            drop_hints()
             back_at=now()+Box.BACK
         end
         if shown then draw() end

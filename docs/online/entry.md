@@ -76,6 +76,21 @@ another window. The kit then takes it again within 0.5 s, so the flow stays open
    the shell in its own Xion. Once EVE stands there the flow asks SBO Xion's enter warp (`sbo xion city`), then
    `realm on` once EVE stands in SBO Xion. SB's loading screen with "Loading SBO Xion..." stays up through both loads.
 
+The way home from a mission takes the same road (`entry_home`, asked by story.escalation, see
+[Mid-mission play in Online](../story/escalation.md#mid-mission-play-in-online)). `sbo-online.txt` still holds the state
+of the last Play. So the flow reads `GET /v1/me/online` of the played character again and writes the file from it. It
+selects nothing and sends nothing of the mission to the server. Then it asks `saves online hub <index> <number>` with
+the FName of the zone EVE stands in, behind SB's loading screen, and goes on as after a Play. Most of SB's zone names
+end in a number (`Zone_WLA_10`), which SB keeps apart from the name's index. SB's reload shows the title's map for some
+seconds. Until that shows, the flow waits 10 s. Without it the screen goes, she
+plays on where she is and story.escalation asks again later. The native guard refuses the reload while a cutscene plays.
+The same guard runs before the save is written, so a refused trip leaves the Online save as it is. `sbo off` ends a trip
+SB has not started yet. After `sbo on` story.escalation asks again.
+The log lines start with `entry: flow: home:`. Not tested in the game yet.
+
+The export's `fresh(on)` does the first half alone: it reads the state and writes the file. story.replay asks it before
+[a mission's start](../story/replay.md#a-missions-start-in-online), which is made from the same file.
+
 A reload SB never starts in 60 s (its guard refused it: sbo-link.log has the `online play` line), a missing
 `Zone_SBO_Online` name or a refused word shows the failed message on the map with Try again.
 
@@ -179,7 +194,9 @@ piece of those four slots that her Online inventory lacks gets an item line of c
 the server took it at `PUT` as an official SB cosmetic open to every account or as an owned one. The answer's `open`
 lists the ItemTable rows of every official SB cosmetic, open to every account in Online. Each one her Online inventory
 lacks gets an item line of count 1 as well, so SB's equipment menu lists every open cosmetic. When the server's
-slots name no suit, the shell keeps the template's suit (`BS_Green_Suit` on B07 1) if her items hold it. At each
+answer names no Tumbler (`Recovery_HP_Potion`), the shell gives her one of 6, all 6 charged. SB refills it at a camp and after a
+death only when she holds it, so without it a memory mission has no heal. When the server's slots name no suit, the
+shell keeps the template's suit (`BS_Green_Suit` on B07 1) if her items hold it. At each
 Online entry it sends her whole outfit once: all four slots, also the pieces the server already holds, so nobody shows
 an empty outfit. `UE4SS.log` then says `entry: equip: her whole outfit goes to the SBO server`. After that it sends a
 piece only when it differs from the server's. It sends one call every 2 s at most, only in Online with a played
@@ -277,6 +294,7 @@ in `sbo-link.log` as `entry api <n>: <verb> <path>: http <status>`, never its bo
 | `entry: flow: open`, `entry: flow: closed` | The flow opens or closes |
 | `entry: flow: screen <screen> [(<message>)] [note <note>]` | Each screen the flow shows |
 | `entry: flow: call <n>: <verb> <path>`, `entry: flow: answer <n>: http <status>` | Each server call and its answer |
+| `entry: flow: home: ...` | The way home from a mission: the file written, the reload seen, or why it did not start |
 | `entry: flow: play slot <n> (<model>)` and the load's steps | Play: the select, `sbo-online.txt`, `saves online play`, the reload, the warp, `realm on` |
 | `entry: flow: load stopped: <why>` | A load step failed: the title shows the message |
 | `entry: flow: the Online map pak ...`, `onlinemap rows: ...`, `entry: flow: EVE stands on the Online map: the list shows` | The load to the Online map after the connect |

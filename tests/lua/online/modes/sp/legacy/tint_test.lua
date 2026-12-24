@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- online/modes/sp/legacy/main.lua's rlTintNew: world tiers' colours on every slot (body tint x 3, glow power 20), no
--- glow on a placeholder slot. reset() gives a pooled body its materials back. The test switches each
--- turn one old write off. main.lua runs only in game, so this test loads RL_TINT and rlTintNew from the source. Fake
--- meshes, materials and instances stand in for the game's.
+-- online/modes/sp/legacy/main.lua's rlTintNew: world tiers' colours on every slot (body tint at
+-- 1+(colour-1)*0.35, glow power 8), no glow on a placeholder slot. reset() gives a pooled body its materials back. The
+-- test switches each turn one old write off. main.lua runs only in game, so this test loads RL_TINT and
+-- rlTintNew from the source. Fake meshes, materials and instances stand in for the game's.
 local src=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','r'))
 local s=src:read('a')
 src:close()
@@ -83,8 +83,8 @@ local function make(f)
 end
 local function near(v,r,g,b) return math.abs(v.R-r)<1e-9 and math.abs(v.G-g)<1e-9 and math.abs(v.B-b)<1e-9 end
 
--- A body-tint class: the colour x 3 as body tint and the glow at power 20. A slot with no glow mask of its own (the
--- placeholder texture of words): the body tint x 3 and no glow.
+-- A body-tint class: 1+(colour-1)*0.35 as body tint and the glow at power 8. A slot with no glow mask of its own (the
+-- placeholder texture of words): the body tint and no glow.
 do
     local skin=material('M_Skin',{['Base Color Tint']=WHITE})
     skin.mask='T_Own_Mask'
@@ -94,8 +94,8 @@ do
     local t,logs=make({})
     t.apply(c,'CH_BODY',RED)
     local a,b=c.Mesh.slots[1].values,c.Mesh.slots[2].values
-    assert(near(a['Base Color Tint'],3,0.15,0.15) and near(a.EmissiveColor,1,0.05,0.05) and a.EmissivePower==20)
-    assert(near(b['Base Color Tint'],3,0.15,0.15) and near(b.EmissiveColor,0,0,0) and b.EmissivePower==0)
+    assert(near(a['Base Color Tint'],1,0.6675,0.6675) and near(a.EmissiveColor,1,0.05,0.05) and a.EmissivePower==8)
+    assert(near(b['Base Color Tint'],1,0.6675,0.6675) and near(b.EmissiveColor,0,0,0) and b.EmissivePower==0)
     assert(#logs==1 and logs[1]=='TINT CH_BODY: base tint and glow, placeholder slots tinted: 1',logs[1])
     t.reset(c)
     assert(c.Mesh.slots[1]==skin and c.Mesh.slots[2]==marks,'materials back after reset')
@@ -103,7 +103,7 @@ do
     assert(#logs==1,'one line a class')
 end
 
--- A glow class: the glow at power 20, no body tint but on its placeholder slots.
+-- A glow class: the glow at power 8, no body tint but on its placeholder slots.
 do
     local body,none,marks=material('M_Body'),material('M_None'),material('M_Marks')
     body.mask,marks.mask='T_Own_Mask','DefaultTexture_RGB'
@@ -112,14 +112,25 @@ do
     t.apply(c,'CH_GLOW',RED)
     for i=1,2 do
         local v=c.Mesh.slots[i].values
-        assert(near(v.EmissiveColor,1,0.05,0.05) and v.EmissivePower==20)
+        assert(near(v.EmissiveColor,1,0.05,0.05) and v.EmissivePower==8)
     end
     -- beside a placeholder slot the slot with its own mask gets the body tint too; one with no mask does not
-    assert(near(c.Mesh.slots[1].values['Base Color Tint'],3,0.15,0.15),'the masked slot')
+    assert(near(c.Mesh.slots[1].values['Base Color Tint'],1,0.6675,0.6675),'the masked slot')
     assert(c.Mesh.slots[2].values['Base Color Tint']==nil,'the slot with no mask')
     local v=c.Mesh.slots[3].values
-    assert(near(v['Base Color Tint'],3,0.15,0.15) and v.EmissivePower==0)
+    assert(near(v['Base Color Tint'],1,0.6675,0.6675) and v.EmissivePower==0)
     assert(logs[1]=='TINT CH_GLOW: glow, placeholder slots tinted: 1',logs[1])
+end
+
+-- A body with placeholder slots alone glows nowhere: 5 times the colour as body tint.
+do
+    local none,marks=material('M_None'),material('M_Marks')
+    marks.mask='DefaultTexture_RGB'
+    local c=enemy({none,marks},{})
+    local t=make({})
+    t.apply(c,'CH_BARE',RED)
+    assert(near(c.Mesh.slots[2].values['Base Color Tint'],5,0.25,0.25),'5 times the colour')
+    assert(c.Mesh.slots[1].values['Base Color Tint']==nil)
 end
 
 -- A game instance already on the slot: reset writes the values from before back onto it.
@@ -128,7 +139,8 @@ do
     local c=enemy({mid},{'Body'})
     local t=make({})
     t.apply(c,'CH_BODY',RED)
-    assert(c.Mesh.slots[1]==mid and mid.values['Base Color Tint'].G<0.3 and mid.values.EmissivePower==nil,
+    assert(c.Mesh.slots[1]==mid and near(mid.values['Base Color Tint'],1,0.6675,0.6675)
+        and mid.values.EmissivePower==nil,
         'the existing instance is coloured, its glow power left alone')
     t.reset(c)
     assert(mid.values['Base Color Tint'].G==1,'its value from before is back')

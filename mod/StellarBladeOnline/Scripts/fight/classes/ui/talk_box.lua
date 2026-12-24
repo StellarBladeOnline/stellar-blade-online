@@ -31,6 +31,7 @@ function Box.new(o)
     end
     kit.add(Box.GROUP,{x=0,y=0,w=3840,h=2160,hit=true,fixed=true},function(b)
         local v={rows={}}
+        b.image(-1920,1500,7680,660,'shade_bottom') -- SB's subtitle shade: the line reads over a bright picture.
         v.who=b.text(1920,Box.WHO_Y,'','name',THEME.teal,{X=0.5,Y=0})
         v.line=b.text(1920,Box.LINE_Y,'','body',THEME.white,{X=0.5,Y=0},{wrap=2400,shadow={2,2,0,0,0,0.8}})
         for i=1,Box.ROWS do v.rows[i]=b.row(Box.LIST_X,Box.LIST_Y+(i-1)*Box.ROW_STEP,Box.ROW_W,0) end

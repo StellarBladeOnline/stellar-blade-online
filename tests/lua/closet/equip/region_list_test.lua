@@ -1977,38 +1977,51 @@ return run('region_list', {
     -- Stars: an entry's first walk costs (2 to 4 ms in game, 3 ms a walk here): a tick stops at RegionList.BUDGET after
     -- one entry; the next ticks read on (no rest) until every drawn entry hid its stars. No icon here: no regen, the
     -- first set of drawn entries still hides its stars.
+    -- (Test-all, 22 Dec: 2 entries walked in one tick, 12 of 12 runs with lua5.4 started by its full path): the walk's
+    -- pace (List.clock) ran on os.clock. A collector pause stopped the first walk; its end the next tick moved no time
+    -- here and the next entry walked in the same tick. The walk's pace reads the test's clock.
     the_star_walks_spread_over_ticks = function()
         F.reset()
         require('closet.debug').on = false
         local p = F.page({})
         local now = 0
-        local r = make(p, {clock = function() return now end, icon = function() return nil end})
-        local many = {}
-        for i = 1, 5 do many[i] = {id = 'custom:' .. i, text = 'Row ' .. i, fit = 'f' .. i} end
-        r.open('custom', many)
-        local lv = ours(p).ListView_Inven
-        local grades, shown = {}, {}
-        for i = 1, 5 do
-            local grade = F.panel('Image_Grade')
-            grade.Brush = {ResourceObject = F.obj('grade_3')}
-            local root = F.panel('Overlay')
-            root:AddChild(grade)
-            local count = root.GetChildrenCount
-            function root:GetChildrenCount() now = now + 0.003; return count(self) end -- A walk's cost.
-            grades[i] = grade
-            shown[i] = F.obj('Entry', {item = lv.items[i], IsHovered = function() return false end,
-                WidgetTree = F.obj('WidgetTree', {RootWidget = root})})
-        end
-        function lv:GetDisplayedEntryWidgets() return shown end
-        local function hidden() local n = 0 for _, g in ipairs(grades) do if g.vis == 2 then n = n + 1 end end return n end
-        local most, before, ticks = 0, 0, 0
-        while hidden() < 5 and ticks < 40 do
-            now = now + 0.05; r.tick(true); ticks = ticks + 1
-            most = math.max(most, hidden() - before)
-            before = hidden()
-        end
-        eq(hidden(), 5, 'every entry in the end (' .. ticks .. ' ticks)')
-        ok(most <= 1, most .. ' entries walked in one tick')
+        local clock = List.clock
+        List.clock = function() return now end
+        local good, why = pcall(function()
+            local r = make(p, {clock = function() return now end, icon = function() return nil end})
+            local many = {}
+            for i = 1, 5 do many[i] = {id = 'custom:' .. i, text = 'Row ' .. i, fit = 'f' .. i} end
+            r.open('custom', many)
+            local lv = ours(p).ListView_Inven
+            local grades, shown = {}, {}
+            for i = 1, 5 do
+                local grade = F.panel('Image_Grade')
+                grade.Brush = {ResourceObject = F.obj('grade_3')}
+                local root = F.panel('Overlay')
+                root:AddChild(grade)
+                local count = root.GetChildrenCount
+                function root:GetChildrenCount() now = now + 0.003; return count(self) end -- A walk's cost.
+                grades[i] = grade
+                shown[i] = F.obj('Entry', {item = lv.items[i], IsHovered = function() return false end,
+                    WidgetTree = F.obj('WidgetTree', {RootWidget = root})})
+            end
+            function lv:GetDisplayedEntryWidgets() return shown end
+            local function hidden()
+                local n = 0
+                for _, g in ipairs(grades) do if g.vis == 2 then n = n + 1 end end
+                return n
+            end
+            local most, before, ticks = 0, 0, 0
+            while hidden() < 5 and ticks < 40 do
+                now = now + 0.05; r.tick(true); ticks = ticks + 1
+                most = math.max(most, hidden() - before)
+                before = hidden()
+            end
+            eq(hidden(), 5, 'every entry in the end (' .. ticks .. ' ticks)')
+            ok(most <= 1, most .. ' entries walked in one tick')
+        end)
+        List.clock = clock
+        if not good then error(why, 0) end
     end,
     -- Game test of ae81f67d8 (SB's stars on our rows for 0.3 to 0.6 s after an open): a tick that reads icons hides no
     -- stars. star_step does in the frames between two ticks, under a budget of its own.

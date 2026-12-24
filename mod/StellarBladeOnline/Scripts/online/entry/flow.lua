@@ -41,6 +41,12 @@
 --    was sent before the select). The flow's screen closes. Once EVE stands on another map after the reload: SBO
 --    Xion's enter warp (world.maps.sboxion), then once EVE stands in SBO Xion realm on (online.mmo). A reload SB did
 --    not start in RELOAD_WAIT passes shows the message on the map. Every step logs one "entry: flow:" line.
+-- 6. Home from a mission (home(), story.escalation's through the entry_home export): the played character's state read
+--    again from the server, sbo-online.txt written from it, then "saves online hub <the zone EVE stands in>" and
+--    Play's steps from there. The file still holds the state of the last Play, so it is always written new (fresh()).
+--    No select and no closet look: the character is the one she plays. SB's reload shows the title's map for some
+--    seconds. That tells it from a load SB starts by itself. story.replay asks fresh() alone before a mission's start,
+--    which is made from the same file.
 -- Bans (online/entry/ban.lua): a 403 banned answer to a call of the flow, or no answer while a ban is known (the status
 -- text's auth= line says banned: the sign-in refused for a ban, so the native part holds no token; or the flow holds
 -- one), shows the banned pane with the ban's card in place of the message: the flow loads nothing. On the Online map it
@@ -69,6 +75,8 @@ Flow.XION_RETRY,Flow.XION_TRIES=12,5
 -- 250 ms passes after Continue for EVE to stand on the Online map once a world shows elsewhere; after Play's reload
 -- ask for EVE to stand on another map.
 Flow.MAP_WAIT,Flow.RELOAD_WAIT=240,240
+-- 250 ms passes after home()'s ask for the title's map to show. It showed 1 to 1.5 s after each Play (2026-12-20, 21).
+Flow.HOME_START=40
 -- 250 ms passes for the map's stage to answer on; after Back for the title to show.
 Flow.STUDIO_WAIT,Flow.TITLE_BACK=80,240
 Flow.SLOTS=3
@@ -101,14 +109,16 @@ end
 -- status() -> the status text or nil, write(name, text) -> ok, why, request(line) -> ok, why, wear(id) -> true,
 -- false and why, or nil (the characters module off), saves() -> the slot line's saves word or nil, continue() -> ok,
 -- why, world() -> a save is loaded, map() -> EVE's map or nil, xion (the SBO Xion map path), enter_xion() -> ok, why,
--- realm_on() -> ok, why, zone_index(alias) -> an FName's index or nil, title() -> the title screen shows, stage() ->
+-- realm_on() -> ok, why, zone_index(alias) -> an FName's index and number or nil,
+-- title() -> the title screen shows, stage() ->
 -- the title stage (M.entry_title: its loading) or nil, played(id) (the closet's look store told the played slot's id
 -- once selected), keep(id, look) -> true, false and why, or nil (closet_wear_look: the server's look of that slot kept
 -- and worn by the closet), look(look) -> true, false and why, or nil (closet_studio_look: the map's stage dressed in a
 -- slot's look, nil: SB's look back), travel(what) -> online.mmo's realm_travel (each map load
 -- declared to the SBO relay first, realm wire 5; nil for none), creator() -> characters' character_title (open,
 -- close, enter, leave, state, hold) or nil, pawn(on, here) -> ok, why (EVE hidden and held still, or shown: free only off the Online
--- map, here false), moving() -> EVE's movement mode is not MOVE_None,
+-- map, here false), moving() -> EVE's movement mode is not MOVE_None, area() -> the name of the zone EVE stands in or
+-- nil (home()),
 -- words() -> ui/text's entry words, now() -> Unix s (os.time by default), studio() -> the Online map
 -- (online/entry/map/map.lua's gate, rows, tick and stop) or nil.
 function Flow.new(o)
@@ -128,6 +138,7 @@ function Flow.new(o)
     local played=nil -- The character id the server selected at the last Play (played()).
     local played_equip=nil -- The server's equipped map (slot -> item) of that Play's GET /v1/me/online (equipped()).
     local played_look=nil -- {look=} of that Play's slot as the server gave it (look()), a new table each Play.
+    local plays,char=0,nil -- The Plays whose load was asked (plays()). The slot's character of the last one (home()).
     local black=false -- SB's loading screen is up with our lines.
     local played=nil -- The id of the slot's character whose load was asked last (played()).
     local trip=nil -- The load to the Online map after the connect's list: {step='rows'|'shell'|'map'|'studio', passes=,
@@ -481,7 +492,7 @@ function Flow.new(o)
                 local asked,aerr=o.request('saves online play '..zone)
                 if not asked then return stop_load('saves online play refused: '..tostring(aerr)) end
                 log('entry: flow: saves online play asked: SB reloads the Online save (its steps go to sbo-link.log)')
-                played=c.id
+                played,plays,char=c.id,plays+1,c
                 load={step='reload',char=c,passes=0,idle=0}
                 self.shut()
             end)
@@ -514,6 +525,60 @@ function Flow.new(o)
     -- intro by it (one intro a character slot). shortcut: memory only, a Lua reload forgets it until the next Play.
     function self.played() return played end
     function self.loading() return load~=nil or trip~=nil end
+    -- The Plays whose load was asked in this Lua load: story.escalation sees by it that another Play took her home.
+    function self.plays() return plays end
+    -- The played character's state read again from the server and sbo-online.txt written from it: true once asked, or
+    -- false and why. The file holds the state of the last Play until then: what she changed since, her outfit too,
+    -- would come back old with the next load made from it. on(true, the count of entries left out) once written, or
+    -- on(false, why). still, when given: true, or false and why, asked right before the file is written, since the
+    -- server's answer takes time.
+    function self.fresh(on,still)
+        if not char then return false,'no Play in this Lua load' end
+        if screen~='closed' or load or trip then return false,'the Online flow is busy' end
+        if api.busy() then return false,'another call runs' end
+        local n=plays
+        return api.call('GET','/v1/me/online?character='..char.id,nil,function(st,state)
+            if st~=200 or type(state)~='table' then
+                return on(false,'the SBO server gave no state (http '..tostring(st)..')')
+            end
+            local calm,busy=true,nil
+            if still then calm,busy=still() end
+            if screen~='closed' or load or trip or n~=plays then calm,busy=false,'the Online flow is busy' end
+            if not calm then return on(false,'not now: '..tostring(busy)) end
+            local text,skipped=Shell.text(state)
+            local wrote,werr=o.write(Flow.ONLINE_FILE,text)
+            if not wrote then return on(false,Flow.ONLINE_FILE..' not written: '..tostring(werr)) end
+            on(true,skipped)
+        end)
+    end
+    -- One try to bring EVE home from a mission (6 at the top): true once asked, or false and why. still() as fresh()'s.
+    -- on(true) once SB reloads the Online save, on(false, why) when it did not come to that: the caller may ask again.
+    -- No message screen then: she plays on where she is.
+    function self.home(still,on)
+        local c=char
+        local area,zone,number
+        local function no(why)
+            log('entry: flow: home: '..why)
+            on(false,why)
+        end
+        return self.fresh(function(written,skipped)
+            if not written then return no(skipped) end
+            load_declared()
+            local asked,aerr=o.request(('saves online hub %d %d'):format(zone,number))
+            if not asked then return no('saves online hub refused: '..tostring(aerr)) end
+            log('entry: flow: home: '..Flow.ONLINE_FILE..' written ('..skipped
+                ..' entries left out); saves online hub asked from '..area)
+            up(words().loading:format('SBO Xion'),c.name)
+            load={step='reload',char=c,passes=0,idle=0,home=on}
+        end,function()
+            local calm,busy=still()
+            if not calm then return false,busy end
+            area=o.area and o.area()
+            if area then zone,number=o.zone_index(area) end
+            if not zone then return false,'the zone EVE stands in was not read' end
+            return true
+        end)
+    end
     -- Accept on the title's Online entry: the flow, unless it is open or a load runs.
     function self.open()
         if screen~='closed' or load or trip then
@@ -716,7 +781,20 @@ function Flow.new(o)
             end
         elseif load.step=='reload' then
             local map=o.map()
-            if o.world()==true and not o.title() and map and map~=Map.MAP then
+            local home=load.home
+            if home then
+                if o.title() then
+                    log('entry: flow: home: SB reloads the Online save')
+                    load.home=nil
+                    home(true)
+                elseif load.passes>=Flow.HOME_START then
+                    log('entry: flow: home: SB started no reload in '..(Flow.HOME_START//4)
+                        ..' s (sbo-link.log says why)')
+                    load=nil
+                    down()
+                    home(false,'SB started no reload')
+                end
+            elseif o.world()==true and not o.title() and map and map~=Map.MAP then
                 log('entry: flow: SB reloaded the Online save: EVE stands on '..map)
                 load.step,load.passes,load.idle='world',0,0
             elseif load.passes>=Flow.RELOAD_WAIT then
@@ -761,12 +839,15 @@ function Flow.new(o)
         end
     end
     -- sbo off: nothing more. On the Online map EVE is shown with her movement still off. The stage is left. She stays.
+    -- A way home under way is answered, else story.escalation would wait for it after sbo on.
     function self.stop()
         local here=on_map()
         self.shut()
+        local home=load and load.home
         load,trip=nil,nil
         down()
         if here then pawn(false) end
+        if home then home(false,'sbo off') end
     end
     return self
 end

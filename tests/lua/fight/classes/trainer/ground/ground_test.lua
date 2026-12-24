@@ -65,7 +65,7 @@ f.missing=nil; passes(Ground.RETRY+2); assert(#f.made==N,'the late prop came')
 fake(); f.raise='foe'; passes(N+100); assert(#f.made==N-1 and #f.logs==1 and f.logs[1]=='aria: no foe: no look')
 f.raise=nil; passes(Ground.RETRY+2); assert(#f.made==N)
 -- no root, no props
-fake(); f.missing='002_B'; passes(N+3); assert(f.alive==0 and #f.logs==1)
+fake(); f.missing='023_A'; passes(N+3); assert(f.alive==0 and #f.logs==1)
 -- what the last Lua load left goes once
 fake(); f.kept='Actor old'; f.at=nil; passes(2)
 assert(f.swept=='Actor old '..Ground.PROPS[1].parts[1].path)
@@ -82,6 +82,14 @@ for _,x in ipairs(Ground.PROPS) do
     for _,q in ipairs(x.parts) do assert(q.path:match('^/Game/.+/([^/.]+)%.([^/.]+)$'),q.path) end
 end
 assert(by.foe.ahead==by.plate.ahead and by.foe.right==by.plate.right and by.foe.up>0)
+-- the bench: her work place is behind her and to one side, never on her; what blocks EVE stands on the floor
+local blocks=0
+for _,x in ipairs(Ground.PROPS) do
+    assert(math.sqrt(x.ahead^2+x.right^2)>90,x.key..' stands on her')
+    if x.solid then blocks=blocks+1; assert(x.up<10,x.key) end
+end
+assert(blocks==3 and by.bench==Ground.PROPS[1] and by.bench.solid and by['sword 1'].pitch==88 and by['sword 1'].parts[1].key=='sword')
+assert(not by['sword 1'].parts[1].asset,'a skinned mesh waits for its Skeleton')
 -- the foe's slots, whatever case the engine gives the name in; another mod's material has none
 local t=Ground.textures('MI_M_NA_17_Body')
 assert(t.BaseColor=='/Game/Art/Character/Monster/CH_M_NA_17/Textures/CH_M_NA_17_Body_A.CH_M_NA_17_Body_A')

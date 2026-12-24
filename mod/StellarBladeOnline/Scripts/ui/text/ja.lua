@@ -1003,7 +1003,7 @@ return {
                 first_online={{{'aria','Lilyが寄越したのはあなたね。当ててみましょうか。私のこと、気難しいって言ってたでしょう。'},
                     {'eve','EVEです。Lilyがあなたなら力になってくれるって。'},
                     {'aria','Lieutenant Aria、Starfall Squad所属。生き残るつもりの者を鍛えている。'},
-                    {'aria','Adamが任務を用意して待っている。専攻のない者は誰も出さない。一つ選びなさい。'}}},
+                    {'aria','Adamが任務を用意して待っている。専攻のない者は誰も出さない。一つ選びなさい。いつでも戻ってこられる。'}}},
                 handoff={{{'aria','よし。Adamのところへ行きなさい。待っているわ。'}}},
                 none_solo={{{'aria','また来たのね、まだ専攻なしで。決めなさい。ネイティバは待ってくれない。'}}},
                 common_solo={{{'aria','まだ無事ね。よし。何が必要？'}},
@@ -1172,6 +1172,10 @@ return {
             '再び荒野へ。EVEに必要な最後のピースを手に入れろ。',
             'EVEの記憶の終わり。その結末は3通りある。',
         }},
+    -- Adam's results page (story/adam/ui/results/): en.lua's comment says what each text is.
+    results={title='記憶を完了',played='使用クラス',opened='新しい記憶が解放',
+        opened_many='新しい記憶が解放: %d',raised='新しいティアが解放',first='初回達成',again='再挑戦',
+        no_xp='クラス経験値なし',no_xp_limit='経験値の上限に到達',no_xp_again='経験値は初回達成のみ',next='続ける'},
     -- Adam's missions page (story/adam/ui/page.lua). tier: the tier's name (difficulty above), then its number.
     -- tier_high: the highest tier's name. locked_why and picked: a mission's number.
     page={title='Adam：ミッション',talk='Adamと話す',none='ミッションはまだ利用できません',
@@ -1181,22 +1185,23 @@ return {
         is_done='達成',is_open='未達成',locked='ロック中',locked_why='先にミッション%dを達成してください。',
         picked='ミッション%dを選びました。「開始」を選んでください。',start='開始',no_pick='先にミッションを選んでください。',
         no_class='先にLieutenant Ariaのところで専攻を選んでください。',
-        server={asked='SBOサーバーにミッション%dの開始を依頼しています。',wait='SBOサーバーへの別の通信が実行中です。少し待ってからもう一度試してください。',started='ミッション%dを%sで開始しました。Eidos 7を読み込んでいます。',no_load='ミッション%dを%sで開始しました。Eidos 7を読み込めませんでした。もう一度お試しください。',
+        server={asked='SBOサーバーにミッション%dの開始を依頼しています。',wait='SBOサーバーへの別の通信が実行中です。少し待ってからもう一度試してください。',started='ミッション%dを%sで開始しました。読み込んでいます。',no_load='ミッション%dを%sで開始しました。読み込めませんでした。もう一度お試しください。',
             done='ミッション%dを%sで完了：クラスXP %d。',refused='SBOサーバーが拒否しました：%s',
             words={no_answer='応答なし。',bad_request='要求が無効です。',character_unknown='このキャラクターは存在しません。',character_deleted='このキャラクターは削除されました。',banned='このアカウントは利用停止中です。',no_class='先にアリア中尉のところでクラスを選んでください。',locked='このミッションはロックされています。',
                 tier='この難易度はまだ開いていません。',too_soon='ミッションの終了が早すぎます。',no_run='進行中の挑戦がありません。',
                 rate_limited='通信が多すぎます。少し待ってからもう一度試してください。'}},
-        no_instance='ミッションはまだ開始できません。ミッション用のインスタンスがまだサーバーにありません。',
+        no_instance='このミッションはまだ開始できません。',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
-        -- class XP. ended, left, given_up, resumed and restarted: the mission (restarted and resumed: then the tier).
+        -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
         resume='再開',giveup='リタイア',join='ホストに合流',run_value='ミッション%d、%s',
         mid={invited='ホストがミッション%d（%s）をプレイ中です。Adamのページから合流できます。',
-            joined='ホストのミッション%d（%s）に合流しました。Eidos 7を読み込んでいます。',
-            no_load='ホストのミッション%d（%s）に合流しました。Eidos 7を読み込めませんでした。もう一度お試しください。',
+            joined='ホストのミッション%d（%s）に合流しました。読み込んでいます。',
+            no_load='ホストのミッション%d（%s）に合流しました。読み込めませんでした。もう一度お試しください。',
             credited='ホストとミッション%d（%s）を達成：クラス経験値%d。',
             ended='ホストのミッション%dが終了しました。あなたの達成には数えません。',
             left='ホストのセッションから退出しました。ミッション%dは達成に数えません。',
+            home='ミッション%dは終了しました。まもなくSBO Xionに戻ります。',
             given_up='ミッション%dをリタイアしました。Adamのページからもう一度開始できます。',
             giveup_asked='SBOサーバーにミッション%dの終了を依頼しています。',join_asked='SBOサーバーにミッション%dへの合流を依頼しています。',
             resumed='ミッション%d（%s）を、ミッション内の最後のセーブから再開します。',
