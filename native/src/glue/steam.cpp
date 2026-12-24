@@ -1937,6 +1937,7 @@ bool step() {
     sbo::pose::tiers_pass();
     sbo::pose::scaling_pass();
     sbo::pose::tool_pass();
+    sbo::pose::route_pass();
     sbo::pose::photohunt_pass();
     sbo::pose::loading_pass();
     sbo::pose::sky_pass();

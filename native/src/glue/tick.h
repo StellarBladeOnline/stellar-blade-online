@@ -496,6 +496,9 @@ void scaling_pass();
 // Every pass: logs the class wheel's detour as it goes in and out, its refusal and its fault once
 // (fight/classes/wheel_worker.inc).
 void tool_pass();
+// Every pass: logs the first cut of SB's endless route search, its refusal and its fault once
+// (story/escalation/route_game.inc).
+void route_pass();
 // Every pass: logs the photo hunt's fault once (online/modes/photohunt/photohunt_worker.inc).
 void photohunt_pass();
 // The pause menu's Online tab (ui/pause_tab_game.inc, ui/pause_tab.h), worker thread. Lua's pausetab on or off

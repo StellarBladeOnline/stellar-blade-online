@@ -181,6 +181,19 @@ logged once.
 The game clears the quests while a save loads and then puts them back. So fifteen zeros do not prove that no mission was
 started. After a load the line may still show the last save's answer for a second.
 
+## The way out of Xion
+
+SB's quest marker looks for the way between zones with a depth-first search over WorldTransitionTable (`FUN_141c64ce0`).
+A camp zone that pushes nothing new is never marked as seen. After mission 8 the game takes EVE to Xion. The mission
+saves have no open gate out of it: `WT_E_Xion_to_WLA` waits for `Quest_Epic_03`. The search then goes from Xion to the
+Wasteland camp and back for ever. The game hangs in a black load.
+
+`native/src/story/escalation/route.h` ends such a search. A hook on one call of its loop (`0x141c65232`) gives an entry
+past 64 steps a place where no gate or camp starts. It does the same to every entry after 4096 rounds. The table has 22
+gates and camps, so a search that ends by itself stays far below both. A route to the goal that SB still has on its
+stack is found as before. The hook goes in at the first frame of the game and out after `sbo off` or a fault. The log
+says `quest marker: SB's route search had no end; cut at 64 steps` once a run. This is not tested in the game yet.
+
 ## The file
 
 `sbo-escalation-<SteamID>-<coop index>.txt` beside the mod's other files, one line:
@@ -297,7 +310,10 @@ host plus one guest share enemies and story in a Coop session. Nothing of this i
 | `native/src/story/escalation/ending_game.inc` | The way to EVE's set once a second on the game thread, the status line `ending=` |
 | `native/src/story/escalation/missions.h` | The 15 missions from the quest unit and the achievements, the line's text |
 | `native/src/story/escalation/missions_game.inc` | That read once a second on the game thread, the status line `missions=` |
+| `native/src/story/escalation/route.h` | The limits of SB's route search, the bytes of its call |
+| `native/src/story/escalation/route_game.inc` | The hook on that call, its log lines |
 
 `tests/lua/story/escalation/`: `tier_test`, `missions_test`, `online_test`, `ui/page_test`, `commands_test`, `wiring_test`
 and `off_test`.
 `tests/native/story/escalation/ending_test.cpp` and `missions_test.cpp` run the two reads over a fake memory image.
+`route_test.cpp` runs a model of SB's route search with and without the limits.
