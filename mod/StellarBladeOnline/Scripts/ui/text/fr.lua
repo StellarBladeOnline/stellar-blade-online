@@ -1266,7 +1266,7 @@ return {
             each_fills='%s remplit %d %% du bouclier par ennemi.',
             weakens='%s : chaque ennemi subit %d %% de dégâts en plus, de tous.',
             slam_fills='%s remplit %d %% du bouclier par ennemi, %d %% au plus.',
-            balance="%s retire %d d'équilibre à chaque ennemi touché.",
+            balance="-3 d'équilibre par cible.",
             fills='%s remplit %d %% du bouclier, pas %d %%.',dodge_too='%s agit aussi sur une esquive parfaite.',
             next_hit='%s réduit aussi le prochain coup de %d %%, dans les %d s.',
             plate_fills='%s remplit aussi %d %% du bouclier, toutes les %d s.',

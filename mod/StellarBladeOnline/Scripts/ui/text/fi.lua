@@ -1243,7 +1243,7 @@ return {
             unmoved='mikään ei horjuta tai kaada sinua.',each_fills='%s täyttää %d %% kilvestä vihollista kohden.',
             weakens='%s: jokainen vihollinen ottaa %d %% enemmän vahinkoa kaikilta.',
             slam_fills='%s täyttää %d %% kilvestä vihollista kohden, enintään %d %%.',
-            balance='%s vie %d tasapainoa jokaiselta viholliselta, johon se osuu.',
+            balance='vie 3 tasapainoa joka viholliselta.',
             fills='%s täyttää %d %% kilvestä, ei %d %%.',dodge_too='%s toimii myös täydellisestä väistöstä.',
             next_hit='%s vähentää myös seuraavaa osumaa %d %%, %d s:n sisällä.',
             plate_fills='%s täyttää myös %d %% kilvestä, %d s:n välein.',

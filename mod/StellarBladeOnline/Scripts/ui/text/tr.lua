@@ -839,7 +839,7 @@ return {
             executioner='Cellat',momentum='İvme',blood_rush='Kan hırsı',piercing_beam='Delici ışın',
             disengage='Geri çekilme',far_sight='Keskin göz',bounty='Kelle ödülü',steady_hands='Titremeyen el',
             reload='Yeni şarjör',blink_strike='Şimşek hamle',afterimage='Ardıl görüntü',rhythm='Ritim',
-            quick_hands='Çevik eller',flow='Akış',even_keel='Denge',splice='Beta bağı',weak_code='Zayıf kod',
+            quick_hands='Çevik eller',flow='Akış',even_keel='Soğukkanlılık',splice='Beta bağı',weak_code='Zayıf kod',
             beta_blood='Beta kanı',siphon='Kalkan hırsızı',contagion='Salgın'},
         notes={
             vitalist='Hemen, bir darbeyle ya da zamanla iyileştirir. Arınma sersemlemeyi kaldırır.',
@@ -1240,7 +1240,7 @@ return {
             each_fills='%s her düşman için kalkanın %%%d kadarını doldurur.',
             weakens='%s: her düşman herkesten %%%d daha çok hasar alır.',
             slam_fills='%s her düşman için kalkanın %%%d kadarını doldurur, en çok %%%d.',
-            balance='%s vurduğu her düşmandan %d denge alır.',fills='%s kalkanın %%%d kadarını doldurur, %%%d değil.',
+            balance='her düşmandan 3 denge alır.',fills='%s kalkanın %%%d kadarını doldurur, %%%d değil.',
             dodge_too='%s kusursuz kaçınmada da çalışır.',next_hit='%s sonraki darbeyi de %%%d azaltır, %d sn içinde.',
             plate_fills='%s ayrıca kalkanın %%%d kadarını doldurur, %d sn arayla.',
             each_cuts='%s yakındaki her düşman için hasarı %%%d azaltır, en çok %%%d.',

@@ -268,7 +268,7 @@ for _,c in ipairs({
     {'guard_slam','10.10.0.0.0.0',3,
         'Guard slam fills 20% of the shield for each enemy, 60% at most. Now 15%, next step 15.5%.'},
     {'guard_slam','10.10.10.10.10.0',6,
-        'Guard slam deals 850% of your attack, not 750%. The last one: Guard slam takes 3 balance from each enemy it hits. '
+        'Guard slam deals 850% of your attack, not 750%. The last one: it takes 3 balance from each enemy. '
             ..'Now 750%, next step 760%. 3000 XP.'},
     {'barrier','10.10.0.0.0.0',3,'Barrier also cuts all damage by 15% for 14 s. Now 0%, next step 1.5%.'},
     {'barrier','10.10.10.10.0.0',5,

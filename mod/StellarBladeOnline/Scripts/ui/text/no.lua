@@ -830,7 +830,7 @@ return {
             drop_strike='Stupslag',frenzy='Raseri',chain_reaction='Kjedereaksjon',executioner='Nådestøt',
             momentum='Momentum',blood_rush='Blodrus',piercing_beam='Borestråle',disengage='Tilbakesprang',
             far_sight='Falkeblikk',bounty='Dusør',steady_hands='Stødig hånd',reload='Omlading',blink_strike='Lynslag',
-            afterimage='Etterbilde',rhythm='Rytme',quick_hands='Raske hender',flow='Flyt',even_keel='Likevekt',
+            afterimage='Etterbilde',rhythm='Rytme',quick_hands='Raske hender',flow='Flyt',even_keel='Kaldt hode',
             splice='Spleising',weak_code='Svak kode',beta_blood='Beta-blod',siphon='Skjoldtyv',contagion='Smitte'},
         notes={
             vitalist='Helbreder straks, med et tungt slag eller gradvis. Renselse fjerner lammelse.',
@@ -1224,7 +1224,7 @@ return {
             unmoved='ingenting rokker eller velter deg.',each_fills='%s fyller %d %% av skjoldet for hver fiende.',
             weakens='%s: hver fiende tar %d %% mer skade fra alle.',
             slam_fills='%s fyller %d %% av skjoldet for hver fiende, høyst %d %%.',
-            balance='%s tar %d balanse fra hver fiende den treffer.',fills='%s fyller %d %% av skjoldet, ikke %d %%.',
+            balance='den tar 3 balanse fra hver fiende.',fills='%s fyller %d %% av skjoldet, ikke %d %%.',
             dodge_too='%s virker også ved en perfekt unnvikelse.',
             next_hit='%s minsker også det neste treffet med %d %%, innen %d s.',
             plate_fills='%s fyller også %d %% av skjoldet, hvert %d. sekund.',

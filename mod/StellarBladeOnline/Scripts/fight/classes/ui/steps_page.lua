@@ -101,7 +101,6 @@ local ARGS={
     tiers=function(to,from) return to-from,3 end, -- The tier from which a node of three values by tier band gives more.
     later_heal=function(to) return to,5 end,
     refill=function() return 8 end,
-    balance=function() return Nodes.guard_slam.nodes[6].last.balance end,
     again=function() return 2 end,
     slows=function() return 30 end,
     breaks=function(to,_,v) return to,v('boss') end,

@@ -842,7 +842,7 @@ return {
             momentum='Vaart',blood_rush='Bloedroes',piercing_beam='Borende straal',disengage='Terugsprong',
             far_sight='Arendsoog',bounty='Premiejacht',steady_hands='Vaste hand',reload='Herladen',
             blink_strike='Flitsslag',afterimage='Nabeeld',rhythm='Ritme',quick_hands='Vlugge handen',flow='Flow',
-            even_keel='Evenwicht',splice='Koppeling',weak_code='Zwakke code',beta_blood='Beta-bloed',
+            even_keel='Koel hoofd',splice='Koppeling',weak_code='Zwakke code',beta_blood='Beta-bloed',
             siphon='Schilddief',contagion='Besmetting'},
         notes={
             vitalist='Geneest meteen, met een klap of geleidelijk. Zuivering heft verdoving op.',
@@ -1246,7 +1246,7 @@ return {
             each_fills='%s vult %d %% van het schild per vijand.',
             weakens='%s: elke vijand krijgt %d %% meer schade van iedereen.',
             slam_fills='%s vult %d %% van het schild per vijand, hoogstens %d %%.',
-            balance='%s neemt %d balans van elke geraakte vijand.',fills='%s vult %d %% van het schild, niet %d %%.',
+            balance='neemt 3 balans van elke vijand.',fills='%s vult %d %% van het schild, niet %d %%.',
             dodge_too='%s werkt ook bij perfect ontwijken.',
             next_hit='%s verlaagt ook de volgende klap met %d %%, binnen %d s.',
             plate_fills='%s vult ook %d %% van het schild, elke %d s.',

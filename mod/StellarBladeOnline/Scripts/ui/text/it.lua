@@ -1266,7 +1266,7 @@ return {
             each_fills='%s riempie il %d %% dello scudo per ogni nemico.',
             weakens='%s: ogni nemico subisce il %d %% di danni in più da tutti.',
             slam_fills='%s riempie il %d %% dello scudo per ogni nemico, al massimo il %d %%.',
-            balance='%s toglie %d di equilibrio a ogni nemico colpito.',
+            balance='-3 di equilibrio a nemico.',
             fills='%s riempie il %d %% dello scudo, non il %d %%.',
             dodge_too='%s agisce anche con una schivata perfetta.',
             next_hit='%s riduce anche il prossimo colpo del %d %%, entro %d s.',

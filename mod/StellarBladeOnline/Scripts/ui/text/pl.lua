@@ -1234,7 +1234,7 @@ return {
             each_fills='%s napełnia %d%% tarczy za każdego wroga.',
             weakens='%s: każdy wróg otrzymuje %d%% więcej obrażeń od wszystkich.',
             slam_fills='%s napełnia %d%% tarczy za każdego wroga, najwyżej %d%%.',
-            balance='%s zabiera %d równowagi każdemu trafionemu wrogowi.',fills='%s napełnia %d%% tarczy, nie %d%%.',
+            balance='-3 równowagi na wroga.',fills='%s napełnia %d%% tarczy, nie %d%%.',
             dodge_too='%s działa też przy idealnym uniku.',
             next_hit='%s zmniejsza też następny cios o %d%%, w ciągu %d s.',
             plate_fills='%s napełnia też %d%% tarczy, co %d s.',

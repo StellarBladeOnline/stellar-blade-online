@@ -820,7 +820,7 @@ return {
             momentum='Momentum',blood_rush='Blodrus',piercing_beam='Borrstråle',disengage='Bakåthopp',
             far_sight='Falkblick',bounty='Skottpengar',steady_hands='Stadig hand',reload='Omladdning',
             blink_strike='Blixthugg',afterimage='Efterbild',rhythm='Rytm',quick_hands='Snabba händer',flow='Flyt',
-            even_keel='Jämvikt',splice='Splitsning',weak_code='Svag kod',beta_blood='Betablod',siphon='Sköldtjuv',
+            even_keel='Kallt huvud',splice='Splitsning',weak_code='Svag kod',beta_blood='Betablod',siphon='Sköldtjuv',
             contagion='Smitta'},
         notes={
             vitalist='Läker direkt, med ett slag eller gradvis. Rening häver bedövning.',
@@ -1219,7 +1219,7 @@ return {
             unmoved='inget rubbar eller fäller dig.',each_fills='%s fyller %d %% av skölden för varje fiende.',
             weakens='%s: varje fiende tar %d %% mer skada från alla.',
             slam_fills='%s fyller %d %% av skölden för varje fiende, högst %d %%.',
-            balance='%s tar %d balans från varje fiende den träffar.',fills='%s fyller %d %% av skölden, inte %d %%.',
+            balance='den tar 3 balans från varje fiende.',fills='%s fyller %d %% av skölden, inte %d %%.',
             dodge_too='%s verkar också vid en perfekt undvikning.',
             next_hit='%s minskar också nästa träff med %d %%, inom %d s.',
             plate_fills='%s fyller också %d %% av skölden, var %d:e sekund.',

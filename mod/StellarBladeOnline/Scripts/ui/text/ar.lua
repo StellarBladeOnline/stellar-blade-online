@@ -804,7 +804,7 @@ return {
             chain_reaction='تفاعل متسلسل',executioner='جلاد',momentum='زخم',blood_rush='نشوة الدم',
             piercing_beam='شعاع خارق',disengage='انسحاب',far_sight='نظر ثاقب',bounty='مكافأة',steady_hands='يد ثابتة',
             reload='إعادة تلقيم',blink_strike='انقضاض خاطف',afterimage='طيف',rhythm='إيقاع',quick_hands='يد خفيفة',
-            flow='انسياب',even_keel='توازن',splice='وصلة بيتا',weak_code='شفرة ضعيفة',beta_blood='دم بيتا',
+            flow='انسياب',even_keel='رباطة جأش',splice='وصلة بيتا',weak_code='شفرة ضعيفة',beta_blood='دم بيتا',
             siphon='امتصاص الدرع',contagion='عدوى'},
         notes={
             vitalist='شفاء فوري أو بضربة ثقيلة أو خلال ثوانٍ. تطهير يزيل الصعق.',
@@ -1174,7 +1174,7 @@ return {
             free='كل جرعة ثانية مجانية.',unmoved='لا شيء يزعزعك أو يسقطك.',each_fills='%s: ملء %d%% من الدرع لكل عدو.',
             weakens='%s: يتلقى كل عدو ضررًا أكبر بنسبة %d%% من الجميع.',
             slam_fills='%s: ملء %d%% من الدرع لكل عدو، و%d%% كحد أقصى.',
-            balance='%s: إنقاص توازن كل عدو تصيبه بمقدار %d.',fills='%s: ملء %d%% من الدرع بدلًا من %d%%.',
+            balance='ينقص 3 من توازن كل عدو.',fills='%s: ملء %d%% من الدرع بدلًا من %d%%.',
             dodge_too='%s: يعمل عند التفادي المثالي أيضًا.',
             next_hit='%s: تقليل ضرر الضربة التالية %d%% أيضًا خلال %d ث.',
             plate_fills='%s: ملء %d%% من الدرع أيضًا كل %d ث.',

@@ -1368,7 +1368,7 @@ return {
             each_fills='%s fills %d%% of the shield for each enemy.',
             weakens='%s: each enemy takes %d%% more damage from everyone.',
             slam_fills='%s fills %d%% of the shield for each enemy, %d%% at most.',
-            balance='%s takes %d balance from each enemy it hits.',fills='%s fills %d%% of the shield, not %d%%.',
+            balance='it takes 3 balance from each enemy.',fills='%s fills %d%% of the shield, not %d%%.',
             dodge_too='%s also works on a perfect dodge.',next_hit='%s also cuts the next hit by %d%%, within %d s.',
             plate_fills='%s also fills %d%% of the shield, every %d s.',
             each_cuts='%s cuts damage by %d%% for each enemy close to you, %d%% at most.',

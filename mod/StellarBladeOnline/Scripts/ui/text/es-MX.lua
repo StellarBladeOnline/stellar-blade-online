@@ -1260,7 +1260,7 @@ return {
             each_fills='%s llena un %d%% del escudo por cada enemigo.',
             weakens='%s: cada enemigo recibe un %d%% más de daño de todos.',
             slam_fills='%s llena un %d%% del escudo por cada enemigo, hasta un %d%%.',
-            balance='%s quita %d de equilibrio a cada enemigo que golpea.',
+            balance='-3 de equilibrio por enemigo.',
             fills='%s llena un %d%% del escudo, no un %d%%.',dodge_too='%s también funciona con una esquiva perfecta.',
             next_hit='%s también reduce un %d%% el próximo golpe, en un plazo de %d s.',
             plate_fills='%s también llena un %d%% del escudo, cada %d s.',
