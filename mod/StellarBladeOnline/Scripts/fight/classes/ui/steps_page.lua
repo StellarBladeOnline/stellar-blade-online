@@ -56,6 +56,8 @@ local OWN={
     shockwave={again={'damage','again','percent',100},last={'damage','third'}},
     ricochet={heal={'healing','melee','percent'},last={'targets','twice'}},
     drop_strike={extra={'damage','elites','percent',100},last={'cost','refund'}},
+    frenzy={stack={'damage','stacks','percent',100},heal={'healing','melee','percent'},
+        speed={'damage','faster','percent'},kill={'time','each_kill','seconds'}},
     scanner={last={'targets','second'}},
     surge={heal={'healing','melee','percent'}},
     stasis={beta={'beta','beta'},normal={'time','tiers','seconds'},last={'targets','second'}},
@@ -67,7 +69,7 @@ local WORDS={
     second_wind={[3]='sooner'},good_timing={[2]='more'},
     shield_boost={[4]='refill',[6]='drip'},guard_slam={[6]='balance'},counter_plate={[2]='dodge'},
     stand_together={[2]='sturdier',[3]='phalanx'},shockwave={[4]='aftershock',[6]='cataclysm'},
-    drop_strike={[4]='breaker',[6]='meteor'},
+    drop_strike={[4]='breaker',[6]='meteor'},frenzy={[5]='faster',[6]='berserker'},
 }
 -- What a sentence takes after the skill's name, where that is not the number after the node and the one before it.
 -- v(name) is another number of the skill after the node. The delays and the slow stand in the rows (rows/list.lua).
@@ -83,6 +85,8 @@ local ARGS={
     attack_too=function(to,_,v) return to,v('time') end,
     next_hit=function(to) return to,5 end,
     plate_fills=function(to,_,v) return to,v('again') end,
+    stacks=function(to) return to,10*to end, -- Ten stacks at most.
+    each_kill=function(to,_,v) return to,v('most') end,
     each_cuts=function(to,_,v) return to,v('most') end,
     each_hits=function(to,_,v) return v('most'),to,v('hits') end,
     slam_fills=function(to,_,v) return to,3*to+v('fourth') end, -- What four enemies give, or three.

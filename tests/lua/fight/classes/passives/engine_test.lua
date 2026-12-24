@@ -434,6 +434,16 @@ actives.start('drop_strike',8,0); now=now+2; e.event('kill'); pass(0); assert(#s
 g.steps.drop_strike={10,10,10,10,10,9}; actives.reset(); pass(1); assert(e.soon('drop_strike')==false)
 actives.start('drop_strike',8,0); now=now+1; e.event('kill'); pass(0); assert(#sooner==1)
 
+-- Frenzy's mastery: a kill asks its second row for the seconds left and 2 more, 20 s in all. Nothing without a running
+-- one and nothing before the node
+start('descender',{frenzy={10,10,10,10,10,10}}); pass(1,'9101300'); e.event('kill'); pass(0)
+actives.tick(); actives.start('frenzy',17,11); for _=1,4 do now=now+1; actives.tick() end
+e.event('kill'); pass(0,'9101459')
+assert(value.SBOClass_FrenzyMore.LifeTime==9,value.SBOClass_FrenzyMore.LifeTime)
+for _=1,5 do e.event('kill') end; pass(0,'9101459 9101459 9101459 9101459')
+local _,last=actives.left('frenzy'); assert(last==16 and value.SBOClass_FrenzyMore.LifeTime==16,last)
+g.steps.frenzy[6]=0; actives.reset(); pass(1); actives.start('frenzy',17,11); pass(1); e.event('kill'); pass(0)
+
 -- Counter Plate: a perfect parry fills 10 % of the shield, once a second. A dodge gives nothing before node 2 and does
 -- not start that second either
 start('exoguard',{counter_plate={0,0,0}}); g.shield='0/200'; pass(1); lit={}

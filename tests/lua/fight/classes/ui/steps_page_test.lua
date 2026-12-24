@@ -239,6 +239,10 @@ for _,c in ipairs({
         .."Now 30%, next step 31.5%."},
     {'drop_strike','10.10.10.10.10.0',6,'Drop strike hits elites and bosses for another 500%. The last one: a kill '
         ..'refunds Burst and cooldown. Now 0%, next step 50%. 3000 XP.'},
+    {'frenzy','10.10.0.0.0.0',3,'Frenzy: each hit adds 3% attack, 30% at most. Now 2%, next step 2.1%.'},
+    {'frenzy','10.10.10.10.0.0',5,'Frenzy also makes your attacks 10% faster. Now 0%, next step 1%.'},
+    {'frenzy','10.10.10.10.10.0',6,
+        'Frenzy lasts 2 s longer for each kill, 20 s at most. Now 0 s, next step 0.2 s. 3000 XP.'},
     {'guard_slam','10.10.0.0.0.0',3,
         'Guard slam fills 20% of the shield for each enemy, 60% at most. Now 15%, next step 15.5%.'},
     {'guard_slam','10.10.10.10.10.0',6,

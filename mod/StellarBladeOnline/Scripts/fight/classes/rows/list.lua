@@ -360,5 +360,18 @@ L.ROWS={
         {'ResultSelfCriticalEffect','s',''}}),
     row('SkillTable','DropStrike',9102050,{{'bCheckTargetExists','b',1},{'TargetFilterAlias','n','SBOClass_DropNear'},
         {'LockOnOverrideTargetFilterAlias','n','SBOClass_DropLock'},{'FirstSkillActiveAlias','n','SBOClass_DropRise'}}),
+    -- Frenzy: a stack, its heal, what a hit starts, the end of the stacks, the skill, the same after a kill, its cast
+    -- and the step for the second clip.
+    effect('FrenzyStack',9101454,{{'Flag','n','SBOClass_FrenzyStack'},{'OverlapCount','i',10},{'LifeType','e',2},
+        {'LifeTime','f',10}}),
+    effect('FrenzyHeal',9101455,{}),
+    effect('FrenzyHit',9101456,{{'Overlap','e',2},{'LifeTime','f',0.4},
+        {'ActiveTargetEffectAliasArray','N','SBOClass_FrenzyStack|SBOClass_FrenzyHeal'}}),
+    effect('FrenzyEnd',9101457,{{'DispelFlagsArray','N','SBOClass_FrenzyStack'}}),
+    effect('Frenzy',9101458,{{'Flag','n','SBOClass_Frenzy'},{'ChainEffectAliasArray','N','SBOClass_FrenzyEnd'},
+        {'ConditionChainType','e',1},{'ConditionChainSelfEffectAliasArray','N','SBOClass_FrenzyHit'}}),
+    effect('FrenzyMore',9101459,{{'ActiveShowPath','s',''}}),
+    step('FrenzyCast',9102152,{{'NextStepAlias','n','SBOClass_FrenzyRise'}}),
+    step('FrenzyRise',9102156,{{'Duration','f',1}}),
 }
 return L

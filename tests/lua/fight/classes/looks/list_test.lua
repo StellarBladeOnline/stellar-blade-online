@@ -201,6 +201,11 @@ assert(mine['SBOClass_PulseCast.ShowPath']=='heal_pulse' and mine['SBOClass_Heal
 for _,row in ipairs({'SBOClass_Shockwave','SBOClass_Cataclysm'}) do
     assert(List.LOOKS.shockwave.rows[row].fields.StartDelayTime[2]==List.LOOKS.shockwave.lights[1].at,row)
 end
+-- Frenzy: the second clip is the show of the second step, which starts when that clip is due
+local frenzy=List.LOOKS.frenzy
+assert(held('SBOClass_FrenzyCast','NextStepAlias')=='SBOClass_FrenzyRise'
+    and frenzy.rows.SBOClass_FrenzyRise.show=='after'
+    and frenzy.rows.SBOClass_FrenzyCast.fields.Duration[2]==frenzy.after.at)
 -- Drop Strike: no later step cuts the clip, and its lights come with the blow
 local drop=List.LOOKS.drop_strike
 for _,row in ipairs({'SBOClass_DropDive','SBOClass_DropBlow'}) do

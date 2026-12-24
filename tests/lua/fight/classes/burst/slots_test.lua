@@ -137,7 +137,8 @@ s.tick({})
 assert(pass(Skills.OF.descender):find([[SBOClass_Burst1 FirstSkillActiveAlias=SBOClass_ShockwaveCast
 P_Eve_Sword_Burst_SpinAttack1_1 SkillAlias=SBOClass_Burst1]],1,true),table.concat(writes,'\n'))
 assert(cast('Burst1')=='SBOClass_ShockwaveCast' and cast('Burst2')=='SBOClass_RicochetCast'
-    and names(3)=='SBOClass_DropStrike None' and cast('DropStrike')=='SBOClass_DropRise')
+    and names(3)=='SBOClass_DropStrike None' and cast('DropStrike')=='SBOClass_DropRise'
+    and names(4)=='SBOClass_Burst4 None' and cast('Burst4')=='SBOClass_FrenzyCast')
 own={shockwave={cast='SBOClass_NextCast'}}
 assert(pass(Skills.OF.descender)=='SBOClass_Burst1 FirstSkillActiveAlias=SBOClass_NextCast',table.concat(writes,'\n'))
 own={}; pass(Skills.OF.descender); assert(cast('Burst1')=='SBOClass_ShockwaveCast')

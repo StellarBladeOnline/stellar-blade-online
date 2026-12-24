@@ -34,6 +34,7 @@ return {
     shockwave={{{'hit','again'},times=1.5},{'reach',times=0.6}},               -- Focused wave
     ricochet={{'hit',times=1.6},{'time',times=0.5}},                           -- Short fuse
     drop_strike={{{'rate','extra'},times=1.4},{'cooldown',plus=4}},            -- Heavy fall
+    frenzy={{'stack',times=1.5},{'heal',times=0}},                             -- Cold fury
     scanner={{'mark',plus=10,most=45},{'time',times=0.5}},                     -- Bright mark: 45 at most (docs)
     long_shot={{'after',times=0},{'hit',times=0.65}},                          -- Snap shot
     counter_window={{'longer',times=2},{'time',times=0.5}},                    -- Narrow window

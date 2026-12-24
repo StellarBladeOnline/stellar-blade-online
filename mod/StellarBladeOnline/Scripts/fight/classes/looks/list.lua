@@ -139,10 +139,17 @@ List.LOOKS={
                 ShowPath={'CH_P_EVE_01/Skill/P_Eve_Sword_Air_GuardBreakAttack1_E','None'}}},
             SBOClass_DropGlow={show='glow',fields={ActiveShowPath={''}}},
         }},
-    -- The second clip puts the sword back into her right hand.
+    -- The second clip puts the sword back into her right hand. It is the show of the step after the cast.
     frenzy={move={clip=clip('P_Eve_Sword_StanceBurst_S'),seconds=0.8},
         after={at=0.75,clip=clip('P_Eve_Sword_StanceBurst_E'),seconds=1},glow={at=0.2},
-        lights={light(0.25,BOLTS,BODY,RED,1.5),light(0.75,CLOTH,BODY,RED,1.5)}},
+        lights={light(0.25,BOLTS,BODY,RED,1.5),light(0.75,CLOTH,BODY,RED,1.5)},
+        rows={
+            SBOClass_FrenzyCast={show='move',fields={ShowPath={'Test/T_Eve_Sword_Normal_TestBuff'},
+                Duration={0.7,0.75}}},
+            SBOClass_FrenzyRise={show='after',fields={ShowPath={'None'}}},
+            SBOClass_Frenzy={show='glow',fields={
+                ActiveShowPath={'CH_P_EVE_01/Skill/P_Eve_Sword_Burst_MeleeCombatBuffAtk_FX'}}},
+        }},
     -- Tachyon
     counter_window={move={clip=clip('P_Eve_Tachy_Skill_ParrySlash1_Parry'),seconds=1},glow={at=0.15},
         lights={light(0.2,BOLTS,BLADE,GOLD,1)}},

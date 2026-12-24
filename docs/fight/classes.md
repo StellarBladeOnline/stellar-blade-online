@@ -43,7 +43,7 @@ four pairs, then "No class". The chosen one says "Chosen".
 | Healing | Overseer | Mending field 60 s, Sentry 45 s |
 | Defense | Exoguard | Shield boost 45 s, Brace 40 s, Challenge and Guard slam (Burst buttons only), Counter plate, Stand together, Last plate and Surrounded (passives) |
 | Defense | Mechanist | Barrier 45 s, Beta battery 60 s |
-| Attack | Descender | Shockwave 30 s, Ricochet 40 s, Drop strike (Burst button only) |
+| Attack | Descender | Shockwave 30 s, Ricochet 40 s, Drop strike and Frenzy (Burst buttons only) |
 | Attack | Lancer | Scanner 35 s, Long shot 35 s |
 | Balanced | Tachyon | Counter window 30 s, Surge 60 s |
 | Balanced | Beta Splicer | Stasis 45 s, Shield breaker 30 s, Slow field 50 s |
@@ -390,7 +390,7 @@ The limits of the class design, for all passives of a class together:
 
 | Limit | Where |
 |---|---|
-| 8 % of max HP a second. What Surge and Ricochet heal in that second counts. 40 % may wait its turn. Where her own rows make heals stronger, less is asked by that much | `give.lua` |
+| 8 % of max HP a second. What Surge, Ricochet and Frenzy heal in that second counts. 40 % may wait its turn. Where her own rows make heals stronger, less is asked by that much | `give.lua` |
 | 400 Burst in 10 s. The rest is lost. A Burst cost that a skill gives back whole is not cut. It counts in the 400 | `give.lua` |
 | 60 % less damage taken. What Brace, Barrier, the Mending field, Purge, Revive, Challenge and Counter plate cut counts, also with no passive | `engine.lua` |
 | no active skill again within 3 s of its last start | `tools/cooldown.lua` |
@@ -422,7 +422,7 @@ the game yet.
 | Overseer | `mending_field` 600, 15 s | `sentry` 500, 12 s | her own | her own |
 | Exoguard | `shield_boost` 500, 18 s | `brace` 400, 15 s | `challenge` 300, 12 s, once opened | `guard_slam` 600, 10 s, once opened |
 | Mechanist | `barrier` 500, 15 s | `beta_battery` 500, 20 s | her own | her own |
-| Descender | `shockwave` 500, 8 s | `ricochet` 500, 18 s | `drop_strike` 600, 10 s, once opened | her own |
+| Descender | `shockwave` 500, 8 s | `ricochet` 500, 18 s | `drop_strike` 600, 10 s, once opened | `frenzy` 600, 20 s, once opened |
 | Lancer | `scanner` 400, 15 s | `long_shot` 600, 10 s | her own | her own |
 | Tachyon | `counter_window` 300, 15 s | `surge` 600, 20 s | her own | her own |
 | Beta Splicer | `stasis` 500, 15 s | `shield_breaker` 500, 10 s | `slow_field` 600, 18 s, once opened | her own |
@@ -511,6 +511,13 @@ one within 10 m. It is not on the wheel. The blow comes 0.8 s after the press an
 - With node 3 it stuns. A boss loses 1 balance instead. Shockwave and it share a wait of 5 s for that.
 - With the mastery an elite or a boss takes another 500 %. An enemy killed within 1.5 s of the press gives back the
   Burst and makes the skill ready, once a use. The 3 s of `Cooldown.AGAIN` still run.
+
+Frenzy runs for 8 s. It is not on the wheel. Each hit of EVE's, at most one every 0.4 s, raises her attack by 2 %
+for 10 s, 20 % at most. The end of Frenzy takes all of it away.
+
+- With node 4 such a hit heals 1 % of max HP, 2.5 % a second at most.
+- With the mastery each enemy she kills makes it 2 s longer, 20 s in all at most. The attack she gained stays then.
+- It may start again while it runs. That start begins its time anew.
 
 - A button takes the Burst with no enemy near, as EVE's own Burst skills do. Drop strike is the one exception. The wheel
   refuses there.
@@ -814,6 +821,7 @@ tenth would reach.
 | Shockwave | 500, 8 s. 450 % attack in 6 m, stuns 1.5 s, an elite 0.75 s, takes 1 balance from a boss | 6 s | 600 % attack | 9 m | strikes again after 2 s, 600 % attack | +1 % damage, then two charges | +1 % damage, then every third one hits twice and takes 2 balance |
 | Ricochet | 500, 18 s. 10 s, 35 % attack in 6 m | 15 s | 14 s long | 50 % attack | 9 m | a hit heals 0.5 % | +1 % damage, then every hit jumps twice |
 | Drop strike | 600, 10 s. 800 % attack within 3 m, breaks 30 % of a shield, 15 % of a boss's | 8 s | 1,000 % attack | stuns 1.5 s, an elite 0.75 s, takes 1 balance from a boss | 45 % of a shield, 22.5 % of a boss's | 450 Burst | 500 % more attack on an elite or a boss, then a kill gives back its Burst and it is ready again |
+| Frenzy | 600, 20 s. 8 s, each hit 2 % more attack, 20 % at most | 17 s | 11 s long | 3 % a hit, 30 % at most | a hit heals 1 % | attacks 10 % faster | a kill makes it 2 s longer, 20 s at most |
 | Scanner | 400, 15 s. 10 s, the enemy takes 26 % more damage | 12 s | 14 s long | 35 % more | +1 % time, then a second enemy | 300 Burst | 45 % more (9) |
 | Long shot | 600, 10 s. 700 % attack after 1 s, up to 40 m | 8 s | 900 % attack | after 0.4 s | 60 m | +1 % damage, then two charges | later |
 | Counter window | 300, 15 s. 8 s, the window 0.1 s longer | 13 s | 11 s long | 0.14 s longer | +1 % time (9) | later | +1 % time (9) |
@@ -833,7 +841,7 @@ tenth would reach.
 | Last plate | 45 s. A blast within 6 m when the shield breaks | 35 s | stuns 1.5 s, an elite 0.75 s, takes 1 balance from a boss | fills the whole shield, every 90 s |
 | Surrounded | 5 % less damage for each enemy within 8 m, 20 % at most | 6 %, 24 % at most | 10 m | 30 % at most, 3 % more damage for each enemy, 15 % at most |
 
-All 30 skills sell 1,492 steps for 2,881,200 XP. `steps_test.lua` holds these limits at every step that is sold: no
+All 31 skills sell 1,552 steps for 3,000,200 XP. `steps_test.lua` holds these limits at every step that is sold: no
 button has a cooldown under 3 s. Healing over time and from hits gives 8 % of max HP a second at most. Revive is no such
 heal: it is one heal in six parts, once in 50 s at most. The general damage cuts of one class are 60 % at most together.
 Those of Purge and Revive make 70 %, those of Brace, Challenge and Counter plate 115 %. The engine holds them to 60
@@ -902,6 +910,7 @@ itself or as its variant.
 | Shockwave | Focused wave | 50 % more damage, its second hit too, 40 % less reach |
 | Ricochet | Short fuse | 60 % more damage, runs half as long |
 | Drop strike | Heavy fall | 40 % more damage, its button's cooldown 4 s longer |
+| Frenzy | Cold fury | 50 % more attack a hit, its hits heal nothing |
 | Scanner | Bright mark | the mark 10 points stronger, 45 at most, runs half as long |
 | Long shot | Snap shot | hits at once, 35 % less damage |
 | Counter window | Narrow window | the window twice as much longer, runs half as long |
@@ -1044,15 +1053,15 @@ then selects it as the game's wheel does.
 
 ## The skills' rows
 
-A skill is one EffectTable row put on EVE. The `classes` batch adds 199 rows through SB's own AddRow, as every batch of
+A skill is one EffectTable row put on EVE. The `classes` batch adds 207 rows through SB's own AddRow, as every batch of
 `native/src/rows/rows.h`. It needs no pak and no Survival Protocol.
 
 | Table | Rows | IDs |
 |---|---|---|
 | TargetFilterTable | 16 | 9101901 to 9101905, 9101911 to 9101916, 9101925 Challenge, 9101926 Guard slam, 9101931 to 9101933 Drop strike |
-| EffectTable | 150 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives, 9101320 and 9101321 Heal pulse, 9101324 to 9101327 Purge, 9101328 to 9101331 Revive, 9101323 Triage, 9101322 and 9101332 to 9101334 Field medic, 9101389 Brace, 9101380 to 9101383 Challenge, 9101384 to 9101388 Guard slam, 9101390 and 9101391 Counter plate, 9101392 to 9101396 Last plate, 9101318 and 9101440 to 9101443 Shockwave, 9101444 to 9101446 Ricochet, 9101447 to 9101453 and 9101466 Drop strike |
+| EffectTable | 156 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives, 9101320 and 9101321 Heal pulse, 9101324 to 9101327 Purge, 9101328 to 9101331 Revive, 9101323 Triage, 9101322 and 9101332 to 9101334 Field medic, 9101389 Brace, 9101380 to 9101383 Challenge, 9101384 to 9101388 Guard slam, 9101390 and 9101391 Counter plate, 9101392 to 9101396 Last plate, 9101318 and 9101440 to 9101443 Shockwave, 9101444 to 9101446 Ricochet, 9101447 to 9101453 and 9101466 Drop strike, 9101454 to 9101459 Frenzy |
 | SkillResultTable | 5 | 9102201 Vital strike's hit, 9102202 the drone missile's hit, 9102220 Challenge's, 9102221 Guard slam's, 9102250 Drop strike's |
-| SkillActiveStepTable | 18 | 9102101 to 9102104, 9102110 Heal pulse's cast, 9102111 Purge's, 9102112 Revive's, 9102120 Shield boost's, 9102121 Brace's, 9102122 and 9102123 Challenge's, 9102124 and 9102125 Guard slam's, 9102150 Shockwave's, 9102151 Ricochet's, 9102153 to 9102155 Drop strike's |
+| SkillActiveStepTable | 20 | 9102101 to 9102104, 9102110 Heal pulse's cast, 9102111 Purge's, 9102112 Revive's, 9102120 Shield boost's, 9102121 Brace's, 9102122 and 9102123 Challenge's, 9102124 and 9102125 Guard slam's, 9102150 Shockwave's, 9102151 Ricochet's, 9102153 to 9102155 Drop strike's, 9102152 and 9102156 Frenzy's |
 | SkillTable | 8 | 9102001 to 9102005, 9102020 Challenge, 9102021 Guard slam, 9102050 Drop strike |
 | CharacterTable | 1 | 9102301, the Mending field's actor |
 | ProjectileTable | 1 | 9102401, the drone missile |
@@ -1087,6 +1096,7 @@ gives the addresses that show how SB runs them.
 | Barrier | `SBOClass_Barrier` | 10 s: 30 % less damage from most shots (a few enemy shots have no range flag) |
 | Ricochet | `SBOClass_Ricochet` | 10 s: a hit of EVE's deals 0.35 x her attack to enemies within 6 m, at most every 0.4 s |
 | Drop strike | `SBOClass_DropStrike` (SkillTable) | 8 x attack to enemies within 3 m. `SBOClass_DropBreak` takes 30 % of their shield first, `SBOClass_DropBreakBoss` 15 % of a boss's |
+| Frenzy | `SBOClass_Frenzy` | 8 s: a hit of EVE's starts `SBOClass_FrenzyHit` on her, at most every 0.4 s. It adds a `SBOClass_FrenzyStack` of 2 % attack, ten at most. `SBOClass_FrenzyEnd` takes them away at its end |
 | Shockwave | `SBOClass_Shockwave` | 4.5 x attack to enemies within 6 m. `SBOClass_ShockStun` and `SBOClass_ShockStunElite` stun them, `SBOClass_BossSway` takes 1 balance from a boss |
 | Scanner | `SBOClass_Scan` | 10 s: the nearest enemy within 15 m takes 26 % more damage and shows its weak point |
 | Long shot | `SBOClass_DroneShot` | after 1 s the drone missile `SBOClass_DroneMissile` flies to the nearest enemy within 40 m. Its hit `SBOClass_DroneShotHit` deals 7 x attack. With `sbo class drone off`, `SBOClass_LongShot`: after 1 s that enemy takes 7 x attack |
@@ -1098,10 +1108,10 @@ gives the addresses that show how SB runs them.
 | Field dressing | `SBOClass_Dressing` | `SBOClass_DressingHeal` gives 10 % of max HP after 1, 2 and 3 s |
 
 The rows 9101201 to 9101233 are for the nodes and the Mending field. A shield, a heal or a damage cut that a node adds
-holds 0 until that node has a step. `StrikeShield`, `RicochetHeal`, `RicochetAgainHeal`, `MeteorHit`, `FieldCover`,
-`DareFill`, `DareMark`, `SlamBalance` and `PlateBoss` start from another row, so they run before that. Their 0 changes
-nothing. `DareMark` also leaves out the scanner's state `ActiveWeakPointDamage`, which would let hits on a weak point
-deal more.
+holds 0 until that node has a step. `StrikeShield`, `RicochetHeal`, `RicochetAgainHeal`, `MeteorHit`, `FrenzyHeal`,
+`FieldCover`, `DareFill`, `DareMark`, `SlamBalance` and `PlateBoss` start from another row, so they run before that.
+Their 0 changes nothing. `DareMark` also leaves out the scanner's state `ActiveWeakPointDamage`, which would let hits on
+a weak point deal more.
 
 The rows 9101300 to 9101316 are for the [passives](#the-passives): the holders `SBOClass_OnKill`, `OnHit` and `OnHurt`
 with the short markers they start, the tag on an elite that EVE hit, one row each for a heal, a shield, Burst and Beta,
@@ -1118,6 +1128,7 @@ mastery has all ten steps. For 5 s EVE has the state of SB's own `Immortal`, wit
 `SBOClass_Cataclysm` comes with every third Shockwave once its mastery has all ten steps, `SBOClass_RicochetStorm` with
 every Ricochet once its own has them. `SBOClass_DropStunning` comes with Drop strike from the first step of node 3 on,
 `SBOClass_DropMeteor` from the first step of its mastery on. For 1.2 s the hit of the blow starts what they name.
+`SBOClass_FrenzyMore` takes the place of Frenzy at a kill once its mastery has a step. Lua writes the time left into it.
 
 What sets these numbers:
 
@@ -1158,7 +1169,7 @@ What sets these numbers:
 | `burst/skills_test.lua` | the skill of each button with its Burst and cooldown |
 | `burst/slots_test.lua` | the live rows written, repaired and put back, the cast of each skill in the row it shares, the 3 s of a skill with two charges and of one that a passive makes ready sooner, a start through a stun, a price of 0 |
 | `burst/watch_test.lua` | the poll, a start, the gauge, a trigger of the passives, the poll for them with no button ours |
-| `passives/engine_test.lua` | made-up passives and Second wind: a row asked, put back and ended, each case in which nothing is asked, the triggers, the clocks, the sums and their limit, also with no passive, the end after `sbo off`. An entry of an active skill and each thing an entry can do. Triage: its share, a heal that finds her under it. Good timing: once a second, Heal pulse sooner with its mastery alone. Field medic: the heal of each potion, what the tenth steps add. Counter plate: once a second, a dodge with its node alone, the cut with its mastery. Stand together: its cut, its light once a fight, its variant at half of her HP. Last plate: one blast in 45 s, the stun with its node alone, the shield on its own clock. Drop strike's mastery: a kill in time, one too late, a second one. Surrounded: a boss as three, its most, its reach, the 60 % with the other cuts. Field dressing: the 30 %, the 180 s over a change of the class, a pause, each case in which it does not start |
+| `passives/engine_test.lua` | made-up passives and Second wind: a row asked, put back and ended, each case in which nothing is asked, the triggers, the clocks, the sums and their limit, also with no passive, the end after `sbo off`. An entry of an active skill and each thing an entry can do. Triage: its share, a heal that finds her under it. Good timing: once a second, Heal pulse sooner with its mastery alone. Field medic: the heal of each potion, what the tenth steps add. Counter plate: once a second, a dodge with its node alone, the cut with its mastery. Stand together: its cut, its light once a fight, its variant at half of her HP. Last plate: one blast in 45 s, the stun with its node alone, the shield on its own clock. Drop strike's mastery: a kill in time, one too late, a second one. Frenzy's mastery: the time left and its most, none without a running Frenzy. Surrounded: a boss as three, its most, its reach, the 60 % with the other cuts. Field dressing: the 30 %, the 180 s over a change of the class, a pause, each case in which it does not start |
 | `passives/give_test.lua` | 8 % HP a second with the rest later, less where heals are stronger, 400 Burst in 10 s, a cost given back whole, HP over the full bar to the shield, 0.25 s between two asks |
 | `progress/steps_test.lua` | each skill with no step and with all, a made-up node whose tenth step brings more, the drone shot's wait, the limits, the prices and their sum, each reason a step is refused. Each variant: the numbers it changes after the steps, the limits at every sold step with it, the numbers of its words, its price |
 | `progress/store_test.lua` | the file and every wrong line, a file of the first format, a damaged and a held one, a purchase, the XP limits, the catch-up bonus, a variant's word, its purchase once with grade points, a switch and each refusal |

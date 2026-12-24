@@ -31,7 +31,7 @@ namespace {
 enum Field : uint16_t {
   flag = 0x14, dispel = 0x20, check_effects = 0x80, check_none = 0x90, ranks = 0xe0,
   stat_type = 0x164, calc = 0x170, value = 0x174, restore = 0x192,
-  overlap = 0x193, life_type = 0x198, life = 0x19c, delay = 0x1a0, loop = 0x1a4, filter = 0x1b8,
+  overlap = 0x193, overlap_count = 0x194, life_type = 0x198, life = 0x19c, delay = 0x1a0, loop = 0x1a4, filter = 0x1b8,
   children = 0x1c0, loop_filter = 0x1e4, loop_children = 0x1f0, keep_show = 0x24a, show = 0x250, chain = 0x290,
   state1 = 0x2c8, action1 = 0x2fc, action_value1 = 0x300, immune = 0x380, end1 = 0x3a0, save = 0x3f1,
   ignore_time = 0x400, aggro = 0x401, dead_type = 0x404, chain_type = 0x414, hit_chain = 0x418, target_chain = 0x428,
@@ -285,7 +285,7 @@ int main() {
   // IDs and names: 11 filters, then the 80 effects of the skills and the node steps in ID order, then the Burst skills'
   // 11 rows, then the only CharacterTable row, then Field dressing's two effects, then Long Shot's drone shot, then the
   // passives' 17 effects, then the rows of the starter classes' skills. Every one unique and every patch of one row.
-  assert(kClassesRows == 199 && !std::strcmp(kClasses.word, "classes"));
+  assert(kClassesRows == 207 && !std::strcmp(kClasses.word, "classes"));
   const struct {
     Table table;
     const char *name;
@@ -345,7 +345,11 @@ int main() {
                {Table::effect, "MeteorHit", 9101452},  {Table::effect, "DropMeteor", 9101453},
                {Table::effect, "DropGlow", 9101466},   {Table::step, "DropRise", 9102153},
                {Table::step, "DropDive", 9102154},     {Table::step, "DropBlow", 9102155},
-               {Table::result, "DropHit", 9102250},    {Table::skill, "DropStrike", 9102050}};
+               {Table::result, "DropHit", 9102250},    {Table::skill, "DropStrike", 9102050},
+               {Table::effect, "FrenzyStack", 9101454}, {Table::effect, "FrenzyHeal", 9101455},
+               {Table::effect, "FrenzyHit", 9101456},  {Table::effect, "FrenzyEnd", 9101457},
+               {Table::effect, "Frenzy", 9101458},     {Table::effect, "FrenzyMore", 9101459},
+               {Table::step, "FrenzyCast", 9102152},   {Table::step, "FrenzyRise", 9102156}};
   constexpr size_t kTools = 91; // The rows before them.
   assert(sizeof rest / sizeof rest[0] == kClassesRows - kTools);
   size_t filters = 0, patches = 0;
@@ -388,7 +392,9 @@ int main() {
   // What a few of the node steps' rows keep of their template's job: the field's actor sets up, heals and dies, the
   // stun ends an enemy's skill.
   const std::map<std::string, std::string> chains = {{"FieldSetup", "SBOClass_FieldArea"},
-                                                     {"FieldArea", "Item_Heal_Grenade_Suicide"}},
+                                                     {"FieldArea", "Item_Heal_Grenade_Suicide"},
+                                                     {"Frenzy", "SBOClass_FrenzyEnd"},
+                                                     {"FrenzyMore", "SBOClass_FrenzyEnd"}},
       dispels = {{"BreakerStun", "BlockIntgerForAction"}, {"BreakerStunElite", "BlockIntgerForAction"},
                  {"PassiveEnd", "SBOClass_Passive|SBOClass_Guard|SBOClass_Power|SBOClass_PowerGun|SBOClass_Speed|"
                                 "SBOClass_HealUp"},
@@ -399,7 +405,7 @@ int main() {
                  {"RiposteEnd", "SBOClass_Riposte"}, {"PlateStun", "BlockIntgerForAction"},
                  {"PlateStunElite", "BlockIntgerForAction"}, {"ShockStun", "BlockIntgerForAction"},
                  {"ShockStunElite", "BlockIntgerForAction"}, {"DropStun", "BlockIntgerForAction"},
-                 {"DropStunElite", "BlockIntgerForAction"}},
+                 {"DropStunElite", "BlockIntgerForAction"}, {"FrenzyEnd", "SBOClass_FrenzyStack"}},
       flags = {{"FieldCover", "SBOClass_FieldCover"}, {"Field", "Summon"}, {"SecondWind", "SBOClass_Passive"},
                {"OnKill", "SBOClass_Passive"}, {"OnHit", "SBOClass_Passive"}, {"OnHurt", "SBOClass_Passive"},
                {"Guard", "SBOClass_Guard"}, {"Power", "SBOClass_Power"}, {"PowerGun", "SBOClass_PowerGun"},
@@ -407,7 +413,9 @@ int main() {
                {"PurgeGuard", "SBOClass_PurgeGuard"}, {"BraceSteady", "SBOClass_BraceSteady"},
                {"ReviveCover", "SBOClass_ReviveCover"},
                {"Dare", "SBOClass_Dare"}, {"DareGuard", "SBOClass_DareGuard"}, {"DareMark", "SBOClass_Marked"},
-               {"HealUp", "SBOClass_HealUp"}, {"Riposte", "SBOClass_Riposte"}},
+               {"HealUp", "SBOClass_HealUp"}, {"Riposte", "SBOClass_Riposte"},
+               {"FrenzyStack", "SBOClass_FrenzyStack"}, {"Frenzy", "SBOClass_Frenzy"},
+               {"FrenzyMore", "SBOClass_Frenzy"}},
       shows = {{"FieldSetup", "Item/P_Item_Heal_Setup"}, {"FieldArea", "Item/P_Item_Heal_Idle"},
                {"FieldHeal", "Item/P_Item_Heal_Effect"}, {"PurgeHeal", "Item/P_Item_Heal_Effect"},
                {"ReviveHeal", "Item/P_Item_Heal_Effect"}, {"ReviveNow", "Item/P_Item_Heal_Effect"}};
@@ -833,6 +841,7 @@ int main() {
   const struct {
     const char *name, *show, *more = "";
     float seconds = 0.7f;
+    const char *next = "SBOClass_BurstFinish";
   } casts[] = {{"PulseCast", "Test/T_Eve_Sword_Normal_TestBuff"},
                {"PurgeCast", "CH_P_EVE_01/Basic/P_EVE_SWORD_USE_Buff",
                 ", {\"Alias\":\"FastGetup\", \"Time\":0.7}, {\"Alias\":\"P_Eve_FastGetup_Dispel\"}, "
@@ -841,12 +850,14 @@ int main() {
                {"ShieldBoostCast", "Test/T_Eve_Sword_Normal_TestBuff"},
                {"BraceCast", "CH_P_EVE_01/Skill/P_Eve_Sword_Normal_Guard1", "", 0.6f},
                {"ShockwaveCast", "CH_P_EVE_01/Skill/P_Eve_Sword_Beta_ChargeSlash1"},
-               {"RicochetCast", "CH_P_EVE_01/Skill/P_Eve_Sword_Beta_ChargeSlash1_Charge"}};
+               {"RicochetCast", "CH_P_EVE_01/Skill/P_Eve_Sword_Beta_ChargeSlash1_Charge"},
+               {"FrenzyCast", "Test/T_Eve_Sword_Normal_TestBuff", "", 0.7f, "SBOClass_FrenzyRise"}};
   for (const auto &c : casts) {
     assert(std::string(c.show).find("_Burst_") == std::string::npos);
     Fields want = row("BurstCast");
     want[step_show] = c.show;
     want[duration] = Value(c.seconds);
+    want[next_step] = c.next;
     std::string start = text(want, start_self);
     assert(!start.empty() && start.back() == ']');
     want[start_self] = start.insert(start.size() - 1, c.more).c_str();
@@ -989,6 +1000,35 @@ int main() {
          num(extra, calc) == num(row("ShockwaveHit"), calc) && num(extra, stat_type) == 1);
   assert(text(row("DropGlow"), show).empty() && text(row("DropGlow"), children).empty() &&
          num(row("DropGlow"), stat_type) == 0 && num(row("DropGlow"), chain_type) == 0);
+  // Frenzy: while it runs a hit of EVE's gives one stack and one heal, once in 0.4 s. A stack raises her attack for
+  // 10 s. The eleventh ends the oldest: only a row with Overlap None counts its OverlapCount. The natural end of
+  // Frenzy ends them all.
+  // The row for a kill is the same without the show and takes its place by the one flag.
+  const Fields &frenzy = row("Frenzy"), &frenzy_hit = row("FrenzyHit"), &frenzy_stack = row("FrenzyStack");
+  assert(num(frenzy, chain_type) == 1 && text(frenzy, hit_chain) == "SBOClass_FrenzyHit" &&
+         text(frenzy, target_chain).empty() && num(frenzy, stat_type) == 36 && num(frenzy, calc) == 8 &&
+         num(frenzy, value) == 0 && num(frenzy, life) == 8 && num(frenzy, overlap) == 1 &&
+         text(frenzy, filter) == "Self" && text(frenzy, chain) == "SBOClass_FrenzyEnd");
+  assert(num(frenzy_hit, overlap) == 2 && near(num(frenzy_hit, life), 0.4f) && num(frenzy_hit, stat_type) == 0 &&
+         text(frenzy_hit, children) == "SBOClass_FrenzyStack|SBOClass_FrenzyHeal" &&
+         text(frenzy_hit, filter) == "Self");
+  assert(num(frenzy_stack, stat_type) == 28 && num(frenzy_stack, calc) == 0 && near(num(frenzy_stack, value), 0.02f) &&
+         num(frenzy_stack, overlap) == 0 && num(frenzy_stack, overlap_count) == 10 && num(frenzy_stack, life) == 10 &&
+         text(frenzy_stack, filter) == "Self");
+  assert(text(row("FrenzyEnd"), dispel) == text(frenzy_stack, flag) && num(row("FrenzyEnd"), stat_type) == 0);
+  assert(num(row("FrenzyHeal"), stat_type) == 1 && num(row("FrenzyHeal"), value) == 0 &&
+         num(row("FrenzyHeal"), overlap) == 2 && text(row("FrenzyHeal"), show).empty());
+  Fields longer = frenzy;
+  longer[show] = "";
+  assert(row("FrenzyMore").size() == longer.size());
+  for (const auto &[at, v] : longer)
+    assert(num(row("FrenzyMore"), Field(at)) == v.f && text(row("FrenzyMore"), Field(at)) == v.s);
+  // Its second step holds her as a slot skill's end does and has no show of the game's.
+  Fields rise = row("BurstFinish");
+  rise[duration] = Value(1.0f);
+  assert(row("FrenzyRise").size() == rise.size() && text(rise, step_show).empty() && text(rise, next_step).empty());
+  for (const auto &[at, v] : rise)
+    assert(num(row("FrenzyRise"), Field(at)) == v.f && text(row("FrenzyRise"), Field(at)) == v.s);
   // Counter Plate: a cut on EVE that a hit on her ends, 0.1 s later so that this hit still finds it. It has none of the
   // other cuts' flags and cuts nothing before its node.
   const Fields &riposte = row("Riposte"), &riposte_end = row("RiposteEnd");

@@ -179,6 +179,17 @@
 //   after it. While they run her hit starts the stuns with BossSway, or MeteorHit on an elite and a boss.
 // - DropGlow does nothing. It carries the glow of the look.
 //
+// Frenzy's rows. Lua asks Frenzy with the press.
+// - Each hit of EVE's starts FrenzyHit on her, once in 0.4 s. It starts FrenzyStack and FrenzyHeal.
+// - FrenzyStack raises her attack for 10 s. Ten run at once at most: its Overlap is None, so 0x141bc6af0 counts them
+//   and ends the oldest where OverlapCount (+0x194) is reached.
+// - FrenzyEnd ends all stacks. ChainEffectAliasArray starts it when Frenzy's time is over (0x141bcb980).
+// - FrenzyMore is Frenzy again for the time that a kill makes longer. Lua writes that time into it. Both are Change
+//   rows with one flag, so it takes the place of Frenzy. A row that ends that way starts no end chain (0x141ba7560
+//   calls 0x141bcb980 with 0), so the stacks stay. It has no show: the glow comes with the press alone.
+// - FrenzyCast is the cast. FrenzyRise follows it and carries the second clip, which puts the sword back into her right
+//   hand. It holds her for 0.3 s as BurstFinish does.
+//
 // The looks. fight/classes/looks/shows.lua writes the show of a move into ShowPath (+0x160) of a cast and the show of a
 // glow into ActiveShowPath (+0x250) of an effect (fight/classes/looks/list.lua). Here such a field has the show of the
 // game that stands there until ours is made. rows/list.lua does not check it.
@@ -986,6 +997,36 @@ constexpr Patch kClassesPatches[] = {
     {0x100, Kind::name, 0, "SBOClass_DropRise"},  // FirstSkillActiveAlias
     {0x140, Kind::f32, 8.0f, nullptr},            // AttackDamageRate
     {0x144, Kind::f32, 8.0f, nullptr},            // ShieldAttackDamageRate
+    // Frenzy's rows.
+    // SBOClass_FrenzyStack
+    {0x014, Kind::name, 0, "SBOClass_FrenzyStack"}, // Flag
+    {0x174, Kind::f32, 0.02f, nullptr},             // CalculationValue
+    {0x194, Kind::i32, 10, nullptr},                // OverlapCount
+    {0x198, Kind::u8, 2, nullptr},                  // LifeType
+    {0x19c, Kind::f32, 10.0f, nullptr},             // LifeTime
+    // SBOClass_FrenzyHeal
+    {0x174, Kind::f32, 0.0f, nullptr}, // CalculationValue
+    // SBOClass_FrenzyHit
+    {0x193, Kind::u8, 2, nullptr},                                       // Overlap
+    {0x19c, Kind::f32, 0.4f, nullptr},                                   // LifeTime
+    {0x1c0, Kind::names, 0, "SBOClass_FrenzyStack|SBOClass_FrenzyHeal"}, // ActiveTargetEffectAliasArray
+    // SBOClass_FrenzyEnd
+    {0x020, Kind::names, 0, "SBOClass_FrenzyStack"}, // DispelFlagsArray
+    // SBOClass_Frenzy
+    {0x014, Kind::name, 0, "SBOClass_Frenzy"}, // Flag
+    {0x174, Kind::f32, 0.0f, nullptr},         // CalculationValue
+    {0x19c, Kind::f32, 8.0f, nullptr},         // LifeTime
+    {0x250, Kind::string, 0, "CH_P_EVE_01/Skill/P_Eve_Sword_Burst_MeleeCombatBuffAtk_FX"}, // ActiveShowPath
+    {0x290, Kind::names, 0, "SBOClass_FrenzyEnd"}, // ChainEffectAliasArray
+    {0x414, Kind::u8, 1, nullptr},                 // ConditionChainType
+    {0x418, Kind::names, 0, "SBOClass_FrenzyHit"}, // ConditionChainSelfEffectAliasArray
+    // SBOClass_FrenzyMore
+    {0x250, Kind::string, 0, ""}, // ActiveShowPath
+    // SBOClass_FrenzyCast
+    {0x034, Kind::name, 0, "SBOClass_FrenzyRise"},              // NextStepAlias
+    {0x160, Kind::name, 0, "Test/T_Eve_Sword_Normal_TestBuff"}, // ShowPath
+    // SBOClass_FrenzyRise
+    {0x018, Kind::f32, 1.0f, nullptr}, // Duration
 };
 constexpr Row kClassesRecipe[] = {
     {Table::filter, "SBOClass_Area600", "Item_P_GrenadeArea_Target", 9101901u, 0, 1},
@@ -1187,6 +1228,14 @@ constexpr Row kClassesRecipe[] = {
     {Table::step, "SBOClass_DropBlow", "P_Eve_Sword_Air_GuardBreakAttack1_1_Hit1", 9102155u, 432, 4},
     {Table::result, "SBOClass_DropHit", "P_Eve_Sword_Air_GuardBreakAttack1_1_Hit1", 9102250u, 436, 3},
     {Table::skill, "SBOClass_DropStrike", "SBOClass_VitalStrike", 9102050u, 439, 6},
+    {Table::effect, "SBOClass_FrenzyStack", "StoryEffect_IncreaseDamage1", 9101454u, 445, 5},
+    {Table::effect, "SBOClass_FrenzyHeal", "SBOClass_SurgeHeal", 9101455u, 450, 1},
+    {Table::effect, "SBOClass_FrenzyHit", "SBOClass_Picked", 9101456u, 451, 3},
+    {Table::effect, "SBOClass_FrenzyEnd", "T_Buff_Dispel", 9101457u, 454, 1},
+    {Table::effect, "SBOClass_Frenzy", "P_Eve_AttackSpeed", 9101458u, 455, 7},
+    {Table::effect, "SBOClass_FrenzyMore", "SBOClass_Frenzy", 9101459u, 462, 1},
+    {Table::step, "SBOClass_FrenzyCast", "SBOClass_BurstCast", 9102152u, 463, 2},
+    {Table::step, "SBOClass_FrenzyRise", "SBOClass_BurstFinish", 9102156u, 465, 1},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

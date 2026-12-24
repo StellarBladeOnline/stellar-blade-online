@@ -36,7 +36,7 @@ assert(#patches==written and written>0,#patches..' patches read of '..written)
 
 local TABLES={filter='TargetFilterTable',effect='EffectTable',result='SkillResultTable',step='SkillActiveStepTable',
     skill='SkillTable',character='CharacterTable',projectile='ProjectileTable'}
-local KINDS={f='f32',e='u8',b='u8',n='name',s='string',N='names'}
+local KINDS={f='f32',e='u8',b='u8',n='name',s='string',N='names',i='i32'}
 -- The fields Lua writes for the steps bought, with their value before any: 'SBOClass_Row.Field'.
 local Steps,Skills=require('fight.classes.progress.steps'),require('fight.classes.progress.skill_nodes')
 local live={}
@@ -95,7 +95,7 @@ for t,name,donor,id,first,count in assert(src:match('constexpr Row kClassesRecip
     end
     assert(#r[4]==checked,name..': '..#r[4]..' checks, '..checked..' patches to check')
 end
-assert(n==199 and #L.ROWS==n and used==#patches,n..' rows, '..used..' patches')
+assert(n==207 and #L.ROWS==n and used==#patches,n..' rows, '..used..' patches')
 -- Every field of the steps is in a row that exists and starts at its value before any step: the header gives it to the
 -- row or to the one it copies. Every row asked with a skill is an effect.
 local names={}
@@ -121,7 +121,7 @@ for _,skill in pairs(Skills) do
         ask(node.last and node.last.third)
     end
 end
-assert(asked==35,asked..' rows asked')
+assert(asked==36,asked..' rows asked')
 -- The passives' holders and the row that ends them. It names the flag of each: a holder without it would never end.
 ask(Passives.END)
 local FLAGS='|'..by_id[Passives.END][4][1][3]..'|'

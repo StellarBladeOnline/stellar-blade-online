@@ -107,6 +107,12 @@ return {
             extra={0,'MeteorHit.CalculationValue',factor=-1}},
         nodes={{to={cooldown=8}},{to={rate=10}},{to={stun=1.5,elite=0.75},also=9101451},{to={breaks=45,boss=22.5}},
             {to={cost=450}},{to={extra=5},also=9101453,last={meteor=true}}}},
+    -- most: the seconds that kills can make it last in all.
+    frenzy={row=9101458,cost=600,cooldown=20,active='time',renew=true,
+        numbers={time={8,'Frenzy.LifeTime'},stack={0.02,'FrenzyStack.CalculationValue'},
+            heal={0,'FrenzyHeal.CalculationValue'},
+            speed={0,'Frenzy.CalculationValue','FrenzyMore.CalculationValue'},kill={0},most={20}},
+        nodes={{to={cooldown=17}},{to={time=11}},{to={stack=0.03}},{to={heal=1}},{to={speed=10}},{to={kill=2}}}},
     scanner={cost=400,cooldown=15,more='time',active='time',renew=true,
         numbers={time={10,'Mark.LifeTime'},mark={26,'Mark.CalculationValue',factor=-1}},
         nodes={{to={cooldown=12}},{to={time=14}},{to={mark=35}},{last={also=9101222}},{to={cost=300}},

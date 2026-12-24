@@ -16,7 +16,7 @@ local Skills={BUTTONS={
     overseer={'mending_field','sentry'},
     exoguard={'shield_boost','brace','challenge','guard_slam'},
     mechanist={'barrier','beta_battery'},
-    descender={'shockwave','ricochet','drop_strike'},
+    descender={'shockwave','ricochet','drop_strike','frenzy'},
     lancer={'scanner','long_shot'},
     tachyon={'counter_window','surge'},
     splicer={'stasis','shield_breaker','slow_field'},
@@ -28,7 +28,7 @@ Skills.ROW={vital_strike='SBOClass_VitalStrike',challenge='SBOClass_Challenge',
     guard_slam='SBOClass_GuardSlam',drop_strike='SBOClass_DropStrike'}
 Skills.CAST={heal_pulse='SBOClass_PulseCast',purge='SBOClass_PurgeCast',revive='SBOClass_ReviveCast',
     shield_boost='SBOClass_ShieldBoostCast',brace='SBOClass_BraceCast',shockwave='SBOClass_ShockwaveCast',
-    ricochet='SBOClass_RicochetCast'}
+    ricochet='SBOClass_RicochetCast',frenzy='SBOClass_FrenzyCast'}
 -- The skills with no button. passives/list.lua says what each does.
 Skills.PASSIVE={vitalist={'second_wind','triage','good_timing','field_medic'},
     exoguard={'counter_plate','stand_together','last_plate','surrounded'}}

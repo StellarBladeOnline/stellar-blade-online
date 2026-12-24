@@ -48,7 +48,7 @@ for _,c in ipairs(Classes.LIST) do
         IDS[#IDS+1]=id
     end
 end
-assert(next(left)==nil and #IDS==30)
+assert(next(left)==nil and #IDS==31)
 
 -- No step, then every sold step: cost, cooldown, reach, charges, then the skill's numbers.
 local WANT={
@@ -77,6 +77,8 @@ local WANT={
     ricochet={'500 18 nil 1 time=10 hit=0.35 size=6 heal=0','500 15 nil 1 time=14 hit=0.545 size=9 heal=0.5'},
     drop_strike={'600 10 nil 1 rate=8 breaks=30 boss=15 stun=0.1 elite=0.1 extra=0',
         '450 8 nil 1 rate=10 breaks=45 boss=22.5 stun=1.5 elite=0.75 extra=5'},
+    frenzy={'600 20 nil 1 time=8 stack=0.02 heal=0 speed=0 kill=0 most=20',
+        '600 17 nil 1 time=11 stack=0.03 heal=1 speed=10 kill=2 most=20'},
     scanner={'400 15 15 1 time=10 mark=26','300 12 15 1 time=15.26 mark=44'},
     long_shot={'600 10 40 1 hit=7 after=1 reach=40','600 8 60 2 hit=9.81 after=0.4 reach=60'},
     counter_window={'300 15 nil 1 time=8 longer=0.1','300 13 nil 1 time=12.98 longer=0.14'},
@@ -175,6 +177,8 @@ t=tool('guard_slam')
 assert(t.id=='guard_slam' and t.row==nil and t.active==0 and t.near==nil and t.charges==1)
 t=tool('drop_strike')
 assert(t.id=='drop_strike' and t.row==9101466 and t.active==0 and t.near==nil and t.charges==1)
+t=tool('frenzy')
+assert(t.id=='frenzy' and t.row==9101458 and t.active==8 and t.near==nil and t.charges==1 and t.renew==true)
 t=tool('revive')
 assert(t.id=='revive' and t.row==9101328 and t.active==0 and t.charges==1)
 for _,c in ipairs({{'heal_pulse','10.10.0.0.0.0',''},{'heal_pulse','10.10.1.0.0.0','9101201'},
@@ -200,7 +204,7 @@ assert(show(tool('stasis','10.10.10.0.0.0').active)=='4/4/3')
 assert(tool('second_wind','10.5.0').cooldown==210 and tool('heal_pulse','10.10.10.10.10.9').cooldown==45)
 local renew={}
 for _,id in ipairs(IDS) do if Steps.tool(id).renew then renew[#renew+1]=id end end
-assert(table.concat(renew,' ')=='sentry shield_boost barrier scanner stasis',table.concat(renew,' '))
+assert(table.concat(renew,' ')=='sentry shield_boost barrier frenzy scanner stasis',table.concat(renew,' '))
 
 -- What the last of a node holds comes with its tenth step, beside a number that the node raises too: a mark, a text, a
 -- number, a row of every third start, a second charge. Its also is a row to ask and no value. A skill that is no tool
@@ -238,7 +242,7 @@ for _,id in ipairs(IDS) do
         local after,v=all(with)
         assert(before~=after,('%s node %d step %d gives nothing'):format(id,n,s))
         assert((v.cooldown or 3)>=3,id) -- A passive may have none.
-        for row,by in pairs({FieldHeal=2,SurgeHeal=1/0.4,RicochetHeal=1/0.4}) do
+        for row,by in pairs({FieldHeal=2,SurgeHeal=1/0.4,RicochetHeal=1/0.4,FrenzyHeal=1/0.4}) do
             assert((field(id,with,row,'CalculationValue') or 0)*by<=8,id..' '..row)
         end
         -- With the mastery each hit heals for both jumps.
@@ -253,7 +257,7 @@ for _,id in ipairs(IDS) do
     for _,n in ipairs(Nodes[id].nodes) do if not n.to and n.sold~=0 then fillers=fillers+1 end end
     assert(fillers<=2 and (fillers==0)==(Nodes[id].more==nil),id)
 end
-assert(steps==1492 and sum==2881200,steps..' steps, '..sum..' XP')
+assert(steps==1552 and sum==3000200,steps..' steps, '..sum..' XP')
 -- The less damage of one class's skills together, at their highest. passives/list.lua's CUTS has each of them. Purge and
 -- Revive cut 70 % together, Brace, Challenge and Counter Plate 115 %, 130 % with Iron stance: passives/engine.lua takes
 -- back what is over 60 (its test).
@@ -303,7 +307,7 @@ for _,id in ipairs(IDS) do
         b[n],b.variant=s,true
         local v=Steps.values(id,b)
         assert((v.cooldown or 3)>=3 and (v.cost or 0)>=0,id)
-        for row,by in pairs({FieldHeal=2,SurgeHeal=1/0.4,RicochetHeal=1/0.4}) do
+        for row,by in pairs({FieldHeal=2,SurgeHeal=1/0.4,RicochetHeal=1/0.4,FrenzyHeal=1/0.4}) do
             assert((field(id,b,row,'CalculationValue') or 0)*by<=8,id..' '..row)
         end
         -- The mark ends on a boss held at 90 % only up to 45 (classes_rows.h, its ConditionEnd1 at 0.445).
@@ -357,6 +361,8 @@ for _,c in ipairs({
     {'ricochet','10.10.10.0.0.0','hit',0.8},{'ricochet','10.10.0.0.0.0','time',7},
     {'drop_strike','10.10.0.0.0.0','rate',14},{'drop_strike','10.0.0.0.0.10','extra',7},
     {'drop_strike','10.0.0.0.0.0','cooldown',12},{'drop_strike','0.0.0.10.0.0','breaks',45},
+    {'frenzy','0.0.0.0.0.0','stack',0.03},{'frenzy','10.10.10.10.0.0','stack',0.045},
+    {'frenzy','10.10.10.10.0.0','heal',0},
     {'scanner','10.10.10.0.0.0','mark',45},{'scanner','10.10.10.0.0.9','mark',45},{'scanner','10.0.0.0.0.0','mark',36},
     {'scanner','0.0.0.0.0.0','time',5},
     {'long_shot','0.0.0.0.0.0','after',0},{'long_shot','10.10.0.0.0.0','hit',5.85},
@@ -395,7 +401,7 @@ Variants.beta_battery,Variants.second_wind=trickle,last
 for id,want in pairs({heal_pulse='60 8',vital_strike='40',purge='3 50',revive='300 40',
         triage='50 30',good_timing='40',field_medic='60 1',brace='50 60 50',challenge='50 4',guard_slam='40',
         counter_plate='100',stand_together='50 50',last_plate='100 50',surrounded='50 50',
-        sentry='100 100 100',drop_strike='40 4',
+        sentry='100 100 100',drop_strike='40 4',frenzy='50',
         beta_battery='50 50 50',shield_breaker='50 33',stasis='200 30',scanner='10 45 50',long_shot='35',
         barrier='60 200',slow_field='25 40'}) do
     assert(table.concat(Steps.says(id),' ')==want,id..': '..table.concat(Steps.says(id),' '))

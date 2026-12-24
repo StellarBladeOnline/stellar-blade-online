@@ -57,7 +57,8 @@ local List={
         [9101324]={'purge','less'},[9101331]={'revive','cover'},[9101381]={'challenge','less'},
         [9101390]={'counter_plate','half'}},
     HEALS={[9101062]={'surge','heal',seconds=0.4},[9101041]={'ricochet','heal',seconds=0.4},
-        [9101444]={'ricochet','heal',seconds=0.4}},
+        [9101444]={'ricochet','heal',seconds=0.4},[9101458]={'frenzy','heal',seconds=0.4},
+        [9101459]={'frenzy','heal',seconds=0.4}},
 }
 -- What each potion heals in all, in percent of max HP, and the row that puts one back.
 local DOSE={potion={40,9101332},sip={40,9101333},tumbler={60,9101334}}
@@ -69,6 +70,10 @@ List.PASSIVES={
             x.p.burst(x.v.cost,true)
             x.p.sooner(x.v.cooldown,'drop_strike')
         end
+    end},
+    -- Frenzy's mastery: a kill makes the running one longer.
+    frenzy={on={'kill'},run=function(x)
+        x.p.longer('frenzy',x.v.kill,x.v.most,9101459,'SBOClass_FrenzyMore')
     end},
     -- Its row stops EVE's HP at 5 %, then ends and heals. The heal's start is the trigger wind.
     second_wind={hold={9101002},rest=true,yields=true,fires='wind',on={'wind'},run=function(x) x.p.look(x.id) end},
