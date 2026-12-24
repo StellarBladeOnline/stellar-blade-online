@@ -109,8 +109,8 @@ function View.new(o)
         v.root_focus=round(Layout.ROOT_X,ROOT_FOCUS,'hover')
         local root={frame=round(Layout.ROOT_X,RING,'centre'),
             icon={img=b.image(Layout.ROOT_X-ROOT_ICON/2,y-ROOT_ICON/2,ROOT_ICON,ROOT_ICON,nil,THEME.clear)},
-            name=b.text(Layout.ROOT_X,y+116,'','item',THEME.text,centre),
-            label=b.text(Layout.ROOT_X,y+160,'','head',THEME.grey,centre),zone=b.zone(0,0,2*Layout.ROOT_X,Layout.HEIGHT)}
+            name=b.text(Layout.ROOT_X,y+108,'','item',THEME.text,centre),
+            label=b.text(Layout.ROOT_X,y+166,'','head',THEME.grey,centre),zone=b.zone(0,0,2*Layout.ROOT_X,Layout.HEIGHT)}
         v.rows[0]=root
         for r=1,Layout.VARIANT do
             local n,x=v.rows[r],Layout.x(r)

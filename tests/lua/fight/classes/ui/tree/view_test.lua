@@ -46,6 +46,8 @@ end
 F.frames({screen},Shell.OPEN+0.05); assert(F.alpha.class_tree==1 and F.alpha.class_tree_lane4==1)
 assert(v.title.s==x.title and v.name.s=='Vitalist' and v.xp.s=='20000 / 25000' and v.xp_bar.lit==60 and v.foot.s==ch.tiers)
 assert(v.tiers[2].icon.img.tex=='tiers/dusk' and v.tiers[2].cap.s=='4 / 10' and v.tier_line.x==160+430)
+-- The count under a skill's name stands clear of it and above the line between two lanes.
+assert(lanes[1].rows[0].label.y-lanes[1].rows[0].name.y>=56 and lanes[1].rows[0].label.y+40<=357)
 assert(lanes[1].rows[0].name.s==t.tools.heal_pulse and lanes[1].rows[0].label.s=='0 / 60')
 assert(v.pages[1].name.s==ch.active and v.pages[2].name.s==ch.passive and v.pages[1].line.c.A==1 and v.pages[2].line.c.A<1)
 local Skills=require('fight.classes.burst.skills')
