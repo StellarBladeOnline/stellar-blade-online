@@ -49,6 +49,7 @@ function Engine.new(o)
     local summed=false -- Whether the sums are written: an open entry adds to them or an open active cuts damage.
     -- The native status as last read: the word of its passive= line, our rows on EVE, her HP and shield, the enemies.
     local state,runs,hp,max,shield,top,near=nil,{},nil,nil,0,0,{}
+    local staged=nil -- When List.STAGE last ran on EVE.
     local harms={} -- By ID: the game's rows on EVE that the native part names (kStates in passives.h).
     local missing,asked,totals={},{},{} -- By row: passes without it, when it was asked. By sum: what was asked.
     local ended,holding=nil,false -- When END was asked; whether a holder ran at the last look.
@@ -145,9 +146,11 @@ function Engine.new(o)
     -- The rows that may run now: true to be asked, false for one that is left alone, as it rests or is a sum.
     local function wanted()
         local want={}
+        if harms[List.STAGE] then staged=o.clock() end
+        local stage=staged~=nil and o.clock()-staged<List.AFTER
         for _,x in ipairs(open) do
             local p=List.PASSIVES[x.id]
-            for _,row in ipairs(p.hold or {}) do want[row]=not p.rest or o.cooldown.owed(x.id)==0 end
+            for _,row in ipairs(not (p.yields and stage) and p.hold or {}) do want[row]=not p.rest or o.cooldown.owed(x.id)==0 end
             for _,name in ipairs(p.on or {}) do
                 if List.NEEDS[name] then want[List.NEEDS[name]]=true end
             end

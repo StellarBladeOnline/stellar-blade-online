@@ -87,6 +87,8 @@ pass(6); assert(logs[#logs]:find('no controller',1,true)); local n=#logs; pass(4
 g.fault=nil; pass(2.25,'9101002')
 -- one status that misses it once asks nothing
 g.rows={}; pass(0.25); g.rows={[HOLD]=true}; pass(3)
+-- the Demogorgon's stage kills EVE when its time is over: her row is ended at once and comes back 20 s after the stage
+g.harms='10001'; pass(0.25,'9101316'); pass(30); g.harms='-'; pass(19.5); pass(1,'9101002')
 -- a pause, photo mode; with no list of her rows
 g.rows,g.paused={},true; pass(5); g.paused=nil; pass(0.5,'9101002')
 for _,line in ipairs({'-','off','unread'}) do

@@ -88,6 +88,7 @@ constexpr int32_t kStates[] = {
     5901089, // M_Mann_FinishAttack_DownFaceUp_E
     4100001, // BlockEnergySkill
     2006001, // LinkState_PC
+    10001,   // P_Eve_Stance_GunGorgon: the rail gun stage against the Demogorgon, 90 s
 };
 inline bool state_row(int32_t id) { return std::find(std::begin(kStates), std::end(kStates), id) != std::end(kStates); }
 

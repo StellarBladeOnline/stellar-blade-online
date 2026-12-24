@@ -307,6 +307,10 @@ Second wind stands on EVE from the moment it is opened. A hit that would take he
 The row then ends and heals 45 %. A notice says so and names the seconds until it is ready again: 240 with no step. The
 row comes back by itself once they are over.
 
+It is off EVE during the rail gun stage against the Demogorgon and for 20 s after it. When the 90 s of that stage are
+over a scene kills her and her Revive starts the stage again. Second wind once saved her from it: she floated in space
+and the mission could not go on.
+
 Triage makes every heal that EVE gets 30 % stronger while she is under 35 % of her max HP: those of the class and the
 potions. It is the sum `heal`, the row `SBOClass_HealUp`. It follows her HP by up to 0.5 s, so a heal in that gap is
 not stronger. HP under the share in one pass and higher in the next are a heal that reached her. With the mastery she

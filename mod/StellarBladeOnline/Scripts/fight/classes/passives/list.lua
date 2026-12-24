@@ -15,6 +15,7 @@
 --             them are bosses, s.now: the clock
 --   hold      rows of its own that stay on EVE
 --   rest      its hold runs only while its clock owes nothing
+--   yields    its hold is off EVE where the story has to be able to kill her (STAGE)
 --   fires     the trigger that starts its clock with x.v.cooldown and shows its notice: ui/text/'s classes word of
 --             that name
 --   soon      true, or an active's id: sooner is for every active of the class or for that one (tools/use.lua's soon).
@@ -39,6 +40,10 @@ local List={
     GROUP={parry='just',dodge='just',boss_share='kill',sip='potion',tumbler='potion'},
     -- The row that has to be on EVE for a trigger. The native part sees the others by itself.
     NEEDS={kill=9101300,hit=9101302,elite=9101302,hurt=9101304},
+    -- P_Eve_Stance_GunGorgon: the rail gun stage against the Demogorgon, 90 s. When its time is over a scene of SB's
+    -- kills EVE, and her Revive starts the stage again. Saved from that she floats in space with no way on. The scene
+    -- comes after the row ended, so what yields stays away for AFTER seconds more.
+    STAGE=10001,AFTER=20,
     END=9101316, -- Ends every row of hold, NEEDS and SUMS by its flag.
     -- What give.lua gives, by kind: its row. Its CalculationValue is written before it is asked.
     GIVES={heal=9101306,shield=9101307,burst=9101308,beta=9101309},
@@ -55,7 +60,7 @@ local List={
 local DOSE={potion={40,9101332},sip={40,9101333},tumbler={60,9101334}}
 List.PASSIVES={
     -- Its row stops EVE's HP at 5 %, then ends and heals. The heal's start is the trigger wind.
-    second_wind={hold={9101002},rest=true,fires='wind',on={'wind'},run=function(x) x.p.look(x.id) end},
+    second_wind={hold={9101002},rest=true,yields=true,fires='wind',on={'wind'},run=function(x) x.p.look(x.id) end},
     -- HP that were too low in one pass and higher in the next are a heal that reached her. The cut for 3 s starts anew
     -- with each. The light comes with the first.
     triage={sum=function(x,s)
