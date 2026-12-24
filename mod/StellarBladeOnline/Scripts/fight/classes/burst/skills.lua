@@ -26,7 +26,7 @@ local Skills={BUTTONS={
 -- has SBOClass_BurstCast.
 Skills.ROW={vital_strike='SBOClass_VitalStrike'}
 Skills.CAST={heal_pulse='SBOClass_PulseCast',purge='SBOClass_PurgeCast',revive='SBOClass_ReviveCast',
-    shield_boost='SBOClass_ShieldBoostCast'}
+    shield_boost='SBOClass_ShieldBoostCast',brace='SBOClass_BraceCast'}
 -- The skills with no button. passives/list.lua says what each does.
 Skills.PASSIVE={vitalist={'second_wind','triage','good_timing','field_medic'}}
 -- Every skill of a class: those of the buttons, then the passives.

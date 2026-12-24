@@ -44,7 +44,7 @@ local OWN={
     mending_field={heal={'healing','heals_second','percent',2}}, -- It heals every 0.5 s.
     sentry={last={'damage','two'}},
     shield_boost={again={'shield','refill','percent'}},
-    brace={attack={'damage','attack_too','percent',100}},
+    brace={attack={'damage','attack_too','percent',100},last={'less','unmoved'}},
     barrier={less={'less','cuts_too','percent'},last={'time','slows'}},
     beta_battery={heal={'healing','heal','percent'}},
     shockwave={again={'damage','again','percent',100}},

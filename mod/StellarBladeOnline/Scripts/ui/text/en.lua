@@ -1315,7 +1315,8 @@ return {
             after_heal='%s: such a heal also cuts the damage you take by %d%% for 3 s.',
             pulse_sooner='%s also makes Heal pulse ready %s s sooner.',
             potions='%s: potions heal %s%% more, not %s%%.',
-            clears='potions also end skill and shield blocks.',free='every second potion is free.'},
+            clears='potions also end skill and shield blocks.',free='every second potion is free.',
+            unmoved='nothing staggers you or knocks you down.'},
         page_tools='Tools',page_grenades='Grenades',ready='%s: ready',left='%s: %d s',release='Release: use',
         why_wait='This tool is ready again in %d s.'},
     -- Raid bosses (world/raids/raid.lua): near, the boss is up; paid, its kill paid; refund, the warp's price paid

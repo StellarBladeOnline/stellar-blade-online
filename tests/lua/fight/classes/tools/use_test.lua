@@ -239,6 +239,9 @@ button('heal_pulse','500 12 1/2 held'); wait(3); button('heal_pulse','500 12 1/2
 -- Brace has a charge left and stays held while it runs: a second one would add up
 g.id='exoguard'; g.steps={brace={10,10,10,10,10}}; u.ready(); burst('brace','9101023 9101213')
 wait(11); button('brace','400 13 1/2 held'); wait(1); button('brace','400 13 1/2')
+-- the steady stand of its mastery comes with the tenth step alone
+g.steps.brace[6]=9; u.ready(); burst('brace','9101023 9101213 9101214')
+g.steps.brace[6]=10; u.ready(); burst('brace','9101023 9101213 9101214 9101389')
 -- one that renews itself starts again while it runs, once its cooldown is over
 g.id='overseer'; g.steps={sentry={10,10}}; u.ready(); burst('sentry','9101011'); wait(10)
 button('sentry','500 10 1/1'); assert(select(2,cooldown.left('sentry'))==6 and u.cooling()==6)

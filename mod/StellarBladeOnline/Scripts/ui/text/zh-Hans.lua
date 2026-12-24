@@ -970,7 +970,7 @@ return {
             stronger='%s使你的治疗增强%d%%，原为%d%%。',under='%s在生命低于%d%%时生效，原为%d%%。',
             after_heal='%s：这样的治疗还会使你受到的伤害减少%d%%，持续3秒。',
             pulse_sooner='%s还会使治疗脉冲提前%s秒就绪。',
-            potions='%s使药水的治疗量提高%s%%，原为%s%%。',clears='药水还会解除技能和护盾的封锁。',free='每第二瓶药水免费。'},
+            potions='%s使药水的治疗量提高%s%%，原为%s%%。',clears='药水还会解除技能和护盾的封锁。',free='每第二瓶药水免费。',unmoved='你不会踉跄，也不会被击倒。'},
         page_tools='工具',page_grenades='手雷',ready='%s：就绪',left='%s：%d秒',release='松开：使用',
         why_wait='该工具将在%d秒后就绪。'},
     story_replay={again='这会替换合作栏位5（保留备份）。请在10秒内再次输入。',

@@ -1213,7 +1213,7 @@ return {
             pulse_sooner='%s : Impulsion de soin revient aussi %s s plus tôt.',
             potions='%s : les potions soignent %s %% de plus, pas %s %%.',
             clears='la potion débloque compétences et bouclier.',
-            free='une potion sur deux est gratuite.'},
+            free='une potion sur deux est gratuite.',unmoved='ni vacillement ni chute.'},
         page_tools='Outils',page_grenades='Grenades',ready='%s : prêt',left='%s : %d s',release='Relâcher : utiliser',
         why_wait='Cet outil est prêt dans %d s.'},
     story_replay={again="Ceci remplace l'emplacement coop 5 (une copie est gardée). Retapez la commande dans les 10 s.",

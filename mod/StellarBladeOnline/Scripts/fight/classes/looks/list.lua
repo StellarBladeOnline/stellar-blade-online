@@ -82,7 +82,11 @@ List.LOOKS={
             SBOClass_ShieldUp={show='glow',fields={ActiveShowPath={'Item/P_Item_Potion_Common'}}},
         }},
     brace={move={clip=clip('P_Eve_Sword_SuitNormal_SuperGuard_S'),seconds=1},glow={at=0.2,seconds=0.5},
-        lights={light(0.2,RING,FEET,BLUE,1.5)}},
+        lights={light(0.2,RING,FEET,BLUE,1.5)},
+        rows={
+            SBOClass_BraceCast={show='move',fields={ShowPath={'CH_P_EVE_01/Skill/P_Eve_Sword_Normal_Guard1'}}},
+            SBOClass_Brace={show='glow',fields={ActiveShowPath={''}}},
+        }},
     challenge={move={clip=clip('Proto_Battle_start'),seconds=1.2},glow={at=0.5},
         lights={light(0.45,fx('Char/Monster/Lion/NS_Lion_RoarShockWv'),FEET,nil,2),
             light(0.5,RADIAL,FEET,BLUE,1.5,WIDE)}},

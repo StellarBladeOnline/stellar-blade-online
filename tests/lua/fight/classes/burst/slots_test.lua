@@ -139,7 +139,7 @@ own={shockwave={cast='SBOClass_NextCast'}}
 assert(pass(Skills.OF.descender)=='SBOClass_Burst1 FirstSkillActiveAlias=SBOClass_NextCast',table.concat(writes,'\n'))
 own={}; pass(Skills.OF.descender); assert(cast('Burst1')=='SBOClass_WaveCast')
 pass(Skills.OF.lancer); assert(cast('Burst1')=='SBOClass_BurstCast')
-pass(Skills.OF.exoguard); assert(cast('Burst1')=='SBOClass_ShieldBoostCast')
+pass(Skills.OF.exoguard); assert(cast('Burst1')=='SBOClass_ShieldBoostCast' and cast('Burst2')=='SBOClass_BraceCast')
 pass(VITALIST); assert(cast('Burst1')=='SBOClass_PulseCast' and cast('VitalStrike')=='SBOClass_VitalCast')
 Skills.CAST.shockwave=nil
 -- back: at once, with no pass

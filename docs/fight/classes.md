@@ -443,6 +443,10 @@ own life ends shortly before a seventh. It ends when EVE goes down. A deadly hit
   together. They would cut 70 %. The passives' sum `guard` takes back what is over 60 %.
 - With the mastery `SBOClass_ReviveNow` heals up to 100 % at the press, before the first of the six. They still come.
 
+With the last step of its mastery nothing staggers EVE or knocks her down while Brace runs. Her hit defence is 4 then,
+as with node 5 of Purge. The row refuses the effects of the knock-downs, throws and stuns too. A grab of a boss still
+takes her.
+
 - A button takes the Burst with no enemy near, as EVE's own Burst skills do. The wheel refuses there.
 - Both ways share one clock a skill. A start from a button adds the button's cooldown. A use from the wheel adds the
   wheel's. The button refuses and takes no Burst while the skill owes more than its spare charge. The wheel waits until
@@ -736,7 +740,7 @@ tenth would reach.
 | Mending field | 600, 15 s. Heals 5 % a second in 4 m | 12 s | fills 40 % of the shield | 6 m | 10 % less damage inside | +1 % heal, then two charges | heals 7.5 % a second (9) |
 | Sentry | 500, 12 s. 12 s, 50 % attack each second | 10 s | 16 s long | 70 % attack | a hit each 0.7 s | +1 % damage, then two sentries | +1 % damage (9) |
 | Shield boost | 500, 18 s. 15 s, 50 % more max shield | 15 s | 20 s long | 75 % more | fills all of the shield again after 8 s | 400 Burst | fills 5 % a second |
-| Brace | 400, 15 s. 8 s, 35 % less damage | 13 s | 10 s long | 45 % less | fills 40 % of the shield | +1 % time, then two charges | 20 % more attack (9) |
+| Brace | 400, 15 s. 8 s, 35 % less damage | 13 s | 10 s long | 45 % less | fills 40 % of the shield | +1 % time, then two charges | 20 % more attack, then nothing staggers EVE or knocks her down while it runs |
 | Barrier | 500, 15 s. 10 s, 30 % less damage from shots | 12 s | 14 s long | 15 % less from all damage too | fills 40 % of the shield | +1 % time, then enemies within 6 m 30 % slower | 30 % less from all damage |
 | Beta battery | 500, 20 s. 300 Beta | 17 s | 400 Beta | heals 10 % | fills 40 % of the shield | +1 % Beta, then two charges | +1 % Beta (9) |
 | Shockwave | 500, 8 s. 450 % attack in 6 m | 6 s | 600 % attack | 9 m | strikes again after 2 s, 600 % attack | +1 % damage, then two charges | +1 % damage (9) |
@@ -756,7 +760,7 @@ tenth would reach.
 | Good timing | a perfect parry or dodge heals 3 % | 4 % | 5 % | Heal pulse ready 2 s sooner too |
 | Field medic | potions heal 20 % more | 30 % more | +1 % of that, then a potion ends blocks on skills and shield | +1 % of that, then every second potion is free |
 
-All 23 skills sell 1,189 steps for 2,152,200 XP. `steps_test.lua` holds these limits at every step that is sold: no
+All 23 skills sell 1,190 steps for 2,164,200 XP. `steps_test.lua` holds these limits at every step that is sold: no
 button has a cooldown under 3 s. Healing over time and from hits gives 8 % of max HP a second at most. Revive is no such
 heal: it is one heal in six parts, once in 50 s at most. The general damage cuts of one class are 60 % at most together.
 Those of Purge and Revive make 70 %, so the engine holds them to 60 while both run.
@@ -897,8 +901,8 @@ player's own screen alone. A light may reach a friend as any effect on her body 
 effects](../online/partner-internals.md)), without our colour. SBO puts no light on a friend's or an Online player's
 body.
 
-The four active skills of the Vitalist and Shield boost have `rows` today. The others share `SBOClass_BurstCast` and look as before, with
-no light. Not tried in the game yet.
+The four active skills of the Vitalist, Shield boost and Brace have `rows` today. The others share `SBOClass_BurstCast`
+and look as before, with no light. Not tried in the game yet.
 
 ### A new skill
 
@@ -959,15 +963,15 @@ then selects it as the game's wheel does.
 
 ## The skills' rows
 
-A skill is one EffectTable row put on EVE. The `classes` batch adds 145 rows through SB's own AddRow, as every batch of
+A skill is one EffectTable row put on EVE. The `classes` batch adds 147 rows through SB's own AddRow, as every batch of
 `native/src/rows/rows.h`. It needs no pak and no Survival Protocol.
 
 | Table | Rows | IDs |
 |---|---|---|
 | TargetFilterTable | 11 | 9101901 to 9101905, 9101911 to 9101916 |
-| EffectTable | 117 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives, 9101320 and 9101321 Heal pulse, 9101324 to 9101327 Purge, 9101328 to 9101331 Revive, 9101323 Triage, 9101322 and 9101332 to 9101334 Field medic |
+| EffectTable | 118 | 9101001 to 9101096 the tools, 9101112, 9101143 and 9101201 to 9101233 the nodes and the Mending field, 9101195 Vital strike's heal, 9101234 and 9101235 Field dressing, 9101236 and 9101237 Long shot's drone shot, 9101300 to 9101316 the passives, 9101320 and 9101321 Heal pulse, 9101324 to 9101327 Purge, 9101328 to 9101331 Revive, 9101323 Triage, 9101322 and 9101332 to 9101334 Field medic, 9101389 Brace |
 | SkillResultTable | 2 | 9102201 Vital strike's hit, 9102202 the drone missile's hit |
-| SkillActiveStepTable | 8 | 9102101 to 9102104, 9102110 Heal pulse's cast, 9102111 Purge's, 9102112 Revive's, 9102120 Shield boost's |
+| SkillActiveStepTable | 9 | 9102101 to 9102104, 9102110 Heal pulse's cast, 9102111 Purge's, 9102112 Revive's, 9102120 Shield boost's, 9102121 Brace's |
 | SkillTable | 5 | 9102001 to 9102005 |
 | CharacterTable | 1 | 9102301, the Mending field's actor |
 | ProjectileTable | 1 | 9102401, the drone missile |
@@ -1024,6 +1028,7 @@ mastery has all ten steps. For 5 s EVE has the state of SB's own `Immortal`, wit
 `SBOClass_PurgeHeal` and `SBOClass_PurgeGuard` come with Purge from the first step of their node on.
 `SBOClass_PurgePrice` takes 400 Burst after a Purge that the button let start for nothing. `SBOClass_ReviveCover` and
 `SBOClass_ReviveNow` come with Revive from the first step of their node on.
+`SBOClass_BraceSteady` comes with Brace once its mastery has all ten steps, for as long as Brace.
 
 What sets these numbers:
 

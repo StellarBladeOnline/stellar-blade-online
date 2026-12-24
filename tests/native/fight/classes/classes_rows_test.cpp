@@ -135,6 +135,8 @@ const std::map<std::string, Fields> kShipped = {
     {"Immortal", {{flag, "Immortal"}, {life_type, 2}, {life, 0.1f}, {filter, "Self"}, {state1, 27}}},
     {"ImmuneAbnormal", {{life_type, 2}, {life, 0.1f}, {filter, "Self"},
       {immune, "Airborne|Down|Groggy|KnockBack|KnockDown|WallHit|ShieldZero|StaminaDamage"}}},
+    {"AddHitDefense3_Infinite", {{flag, "HitDefense"}, {stat_type, 37}, {value, 3}, {restore, 1}, {overlap, 1},
+      {life_type, 3}, {filter, "Self"}}},
     // SkillTable. Its two rows have no second upgrade.
     {"P_Eve_Sword_Burst_MeleeCombatBuff1_1", {{tags, "BurstSkill"},
       {first_step, "P_Eve_Sword_Burst_MeleeCombatBuff1_1_Cast1"}, {cool_time, 1}, {cost, 600}, {hurt, 3},
@@ -246,7 +248,7 @@ int main() {
   // IDs and names: 11 filters, then the 80 effects of the skills and the node steps in ID order, then the Burst skills'
   // 11 rows, then the only CharacterTable row, then Field dressing's two effects, then Long Shot's drone shot, then the
   // passives' 17 effects, then the rows of the starter classes' skills. Every one unique and every patch of one row.
-  assert(kClassesRows == 145 && !std::strcmp(kClasses.word, "classes"));
+  assert(kClassesRows == 147 && !std::strcmp(kClasses.word, "classes"));
   const struct {
     Table table;
     const char *name;
@@ -278,7 +280,8 @@ int main() {
                {Table::effect, "HealUp", 9101323},     {Table::effect, "Cleanse", 9101322},
                {Table::effect, "PotionBack", 9101332}, {Table::effect, "SmallBack", 9101333},
                {Table::effect, "TumblerBack", 9101334},
-               {Table::step, "ShieldBoostCast", 9102120}};
+               {Table::step, "ShieldBoostCast", 9102120},
+               {Table::step, "BraceCast", 9102121},    {Table::effect, "BraceSteady", 9101389}};
   constexpr size_t kTools = 91; // The rows before them.
   assert(sizeof rest / sizeof rest[0] == kClassesRows - kTools);
   size_t filters = 0, patches = 0;
@@ -330,7 +333,8 @@ int main() {
                {"OnKill", "SBOClass_Passive"}, {"OnHit", "SBOClass_Passive"}, {"OnHurt", "SBOClass_Passive"},
                {"Guard", "SBOClass_Guard"}, {"Power", "SBOClass_Power"}, {"PowerGun", "SBOClass_PowerGun"},
                {"Speed", "SBOClass_Speed"}, {"Lifeline", "SBOClass_Lifeline"}, {"Purge", "SBOClass_Purge"},
-               {"PurgeGuard", "SBOClass_PurgeGuard"}, {"ReviveCover", "SBOClass_ReviveCover"},
+               {"PurgeGuard", "SBOClass_PurgeGuard"}, {"BraceSteady", "SBOClass_BraceSteady"},
+               {"ReviveCover", "SBOClass_ReviveCover"},
                {"HealUp", "SBOClass_HealUp"}},
       shows = {{"FieldSetup", "Item/P_Item_Heal_Setup"}, {"FieldArea", "Item/P_Item_Heal_Idle"},
                {"FieldHeal", "Item/P_Item_Heal_Effect"}, {"PurgeHeal", "Item/P_Item_Heal_Effect"},
@@ -445,6 +449,14 @@ int main() {
   assert(num(guard, stat_type) == 37 && num(guard, calc) == 0 && num(guard, value) == 3 && num(guard, life) == 0 &&
          num(guard, overlap) == 1 && text(guard, filter) == "Self" &&
          list(text(guard, immune)).count("KnockDown") == 1 && list(text(guard, immune)).count("Airborne") == 1);
+  // The steady stand of Brace's mastery: the same guard for Brace's time, with a flag of its own, so it runs beside
+  // Purge's. No knock-down, throw or stun starts on her. LinkDown is not refused: a boss's grab goes its way.
+  const Fields &steady = row("BraceSteady");
+  assert(num(steady, stat_type) == 37 && num(steady, calc) == 0 && num(steady, value) == 3 &&
+         num(steady, life) == num(row("Brace"), life) && num(steady, overlap) == 1 && text(steady, filter) == "Self" &&
+         text(steady, show).empty());
+  assert((list(text(steady, immune)) == std::set<std::string>{"Airborne", "Down", "Groggy", "KnockBack", "KnockDown",
+                                                              "WallHit", "Stun", "HitAir"}));
   // What a Purge that cost nothing takes afterwards: 400 of the Burst gauge, once.
   const Fields &price = row("PurgePrice");
   assert(num(price, stat_type) == 18 && num(price, calc) == 0 && num(price, value) == -400 && !num(price, restore) &&
@@ -743,16 +755,19 @@ int main() {
   // starts three effects more: SB's quick get-up, what clears it again and Purge.
   const struct {
     const char *name, *show, *more = "";
+    float seconds = 0.7f;
   } casts[] = {{"PulseCast", "Test/T_Eve_Sword_Normal_TestBuff"},
                {"PurgeCast", "CH_P_EVE_01/Basic/P_EVE_SWORD_USE_Buff",
                 ", {\"Alias\":\"FastGetup\", \"Time\":0.7}, {\"Alias\":\"P_Eve_FastGetup_Dispel\"}, "
                 "{\"Alias\":\"SBOClass_Purge\"}"},
                {"ReviveCast", "CH_P_EVE_01/Basic/P_Eve_Sword_Use_HealGrenade"},
-               {"ShieldBoostCast", "Test/T_Eve_Sword_Normal_TestBuff"}};
+               {"ShieldBoostCast", "Test/T_Eve_Sword_Normal_TestBuff"},
+               {"BraceCast", "CH_P_EVE_01/Skill/P_Eve_Sword_Normal_Guard1", "", 0.6f}};
   for (const auto &c : casts) {
     assert(std::string(c.show).find("_Burst_") == std::string::npos);
     Fields want = row("BurstCast");
     want[step_show] = c.show;
+    want[duration] = Value(c.seconds);
     std::string start = text(want, start_self);
     assert(!start.empty() && start.back() == ']');
     want[start_self] = start.insert(start.size() - 1, c.more).c_str();

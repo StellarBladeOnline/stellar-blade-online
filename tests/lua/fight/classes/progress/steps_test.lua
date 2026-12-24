@@ -61,7 +61,7 @@ local WANT={
         '600 12 nil 2 heal=3.95125 shield=40 size=6 cover=10'},
     sentry={'500 12 15 1 time=12 hit=0.5 every=1','500 10 15 1 time=16 hit=0.826 every=0.7'},
     shield_boost={'500 18 nil 1 time=15 more=0.5 again=0 drip=0','400 15 nil 1 time=20 more=0.75 again=100 drip=5'},
-    brace={'400 15 nil 1 time=8 less=35 shield=0 attack=0','400 13 nil 2 time=10.9 less=45 shield=40 attack=0.18'},
+    brace={'400 15 nil 1 time=8 less=35 shield=0 attack=0','400 13 nil 2 time=10.9 less=45 shield=40 attack=0.2'},
     barrier={'500 15 nil 1 time=10 less=0 shield=0','500 12 nil 1 time=15.26 less=30 shield=40'},
     beta_battery={'500 20 nil 1 beta=300 heal=0 shield=0','500 17 nil 2 beta=472 heal=10 shield=40'},
     shockwave={'500 8 6 1 hit=4.5 reach=6 again=0','500 6 9 2 hit=7.08 reach=9 again=6'},
@@ -120,6 +120,7 @@ assert(field('sentry',list('10.10'),'SentryTwo','LifeTime')==16)
 assert(field('long_shot',list('10.10.10.10'),'One4000','FarDistance')==6000)
 assert(field('long_shot',list('10.10.10.10'),'Lock4000','FarDistance')==6000)
 assert(field('vital_strike',nil,'VitalStrike','AttackDamageRate')==6)
+assert(field('brace',list('0.10.0.0.0.0'),'BraceSteady','LifeTime')==10)
 -- Revive: six heals of a sixth, spread over its time, and a row that ends between the sixth and a seventh.
 for text,want in pairs({['']={80,6},['10.10.10.0.0.0']={100,4},['0.5.0.0.0.0']={80,5}}) do
     local b=list(text)
@@ -163,7 +164,8 @@ for _,c in ipairs({{'heal_pulse','10.10.0.0.0.0',''},{'heal_pulse','10.10.1.0.0.
         {'heal_pulse','10.10.10.10.10.10','9101201 9101112 9101320'},{'purge','10.10.0.0.0.0',''},
         {'purge','10.10.1.0.0.0','9101325'},{'purge','10.10.10.10.1.0','9101325 9101326'},
         {'revive','10.10.10.0.0.0',''},{'revive','10.10.10.1.0.0','9101331'},{'revive','0.0.0.0.0.1','9101330'},
-        {'sentry','10.10.10.10.9.0',''},
+        {'brace','10.10.10.10.10.9','9101213 9101214'},
+        {'brace','10.10.10.10.10.10','9101213 9101214 9101389'},{'sentry','10.10.10.10.9.0',''},
         {'sentry','10.10.10.10.10.0','9101209'},{'stasis','10.10.10.10.0.0','9101224 9101225/9101226/9101227'},
         {'shield_breaker','10.10.10.10.10.10','9101229 9101228'},
         {'barrier','10.10.10.10.10.10','9101143 9101215 9101216'},
@@ -226,7 +228,7 @@ for _,id in ipairs(IDS) do
     for _,n in ipairs(Nodes[id].nodes) do if not n.to and n.sold~=0 then fillers=fillers+1 end end
     assert(fillers<=2 and (fillers==0)==(Nodes[id].more==nil),id)
 end
-assert(steps==1189 and sum==2152200,steps..' steps, '..sum..' XP')
+assert(steps==1190 and sum==2164200,steps..' steps, '..sum..' XP')
 -- The less damage of one class's skills together, at their highest. passives/list.lua's CUTS has each of them. Purge and
 -- Revive cut 70 % together: passives/engine.lua takes back what is over 60 (its test).
 local MOST={vitalist=70}

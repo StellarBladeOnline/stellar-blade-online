@@ -969,7 +969,7 @@ return {
             stronger='%s使你的治療增強%d%%，原為%d%%。',under='%s在生命值低於%d%%時生效，原為%d%%。',
             after_heal='%s：這樣的治療還會使你受到的傷害減少%d%%，持續3秒。',
             pulse_sooner='%s還會使治療脈衝提前%s秒就緒。',
-            potions='%s使藥水的治療量提高%s%%，原為%s%%。',clears='藥水還會解除技能和護盾的封鎖。',free='每第二瓶藥水免費。'},
+            potions='%s使藥水的治療量提高%s%%，原為%s%%。',clears='藥水還會解除技能和護盾的封鎖。',free='每第二瓶藥水免費。',unmoved='你不會踉蹌，也不會被擊倒。'},
         page_tools='工具',page_grenades='手榴彈',ready='%s：就緒',left='%s：%d秒',release='放開：使用',
         why_wait='該工具將在%d秒後就緒。'},
     story_replay={again='這會取代合作欄位5（保留備份）。請在10秒內再次輸入。',

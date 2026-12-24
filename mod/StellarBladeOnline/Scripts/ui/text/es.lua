@@ -1207,7 +1207,7 @@ return {
             pulse_sooner='%s: Pulso curativo también vuelve %s s antes.',
             potions='%s: las pociones curan un %s %% más, no un %s %%.',
             clears='la poción quita bloqueos de habilidad y escudo.',
-            free='una de cada dos pociones es gratis.'},
+            free='una de cada dos pociones es gratis.',unmoved='nada te hace tambalear ni te derriba.'},
         page_tools='Herramientas',page_grenades='Granadas',ready='%s: lista',left='%s: %d s',release='Soltar: usar',
         why_wait='Esta herramienta estará lista en %d s.'},
     story_replay={again='Esto reemplaza la ranura coop 5 (se guarda una copia). Escríbelo otra vez en 10 s.',

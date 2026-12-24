@@ -271,5 +271,9 @@ L.ROWS={
     effect('SmallBack',9101333,{{'ActionValue1','s',bag('HP_Potion_Small')}}),
     effect('TumblerBack',9101334,{{'ActionValue1','s',bag('Recovery_HP_Potion')}}),
     step('ShieldBoostCast',9102120,{}), -- Shield Boost's cast.
+    -- Brace's cast and the steady stand of its mastery.
+    step('BraceCast',9102121,{{'Duration','f',0.6}}),
+    effect('BraceSteady',9101389,{{'Flag','n','SBOClass_BraceSteady'},{'LifeType','e',2},
+        {'ImmuneEffectGroupArray','N','Airborne|Down|Groggy|KnockBack|KnockDown|WallHit|Stun|HitAir'}}),
 }
 return L

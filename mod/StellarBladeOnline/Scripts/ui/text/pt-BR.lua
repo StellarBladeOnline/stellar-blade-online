@@ -1202,7 +1202,7 @@ return {
             pulse_sooner='%s: Pulso de cura também volta %s s antes.',
             potions='%s: as poções curam mais %s %%, não %s %%.',
             clears='a poção desbloqueia habilidades e escudo.',
-            free='uma em cada duas poções é grátis.'},
+            free='uma em cada duas poções é grátis.',unmoved='nada abala nem derruba você.'},
         page_tools='Ferramentas',page_grenades='Granadas',ready='%s: pronta',left='%s: %d s',release='Soltar: usar',
         why_wait='Esta ferramenta fica pronta em %d s.'},
     story_replay={again='Isto substitui o espaço coop 5 (uma cópia é mantida). Digite de novo em 10 s.',

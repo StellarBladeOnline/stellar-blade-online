@@ -109,7 +109,11 @@
 // its Action1 is ItemRefill, for which 0x141bc8d40 reads ActionValue1 as JSON and calls 0x141bdbc20 with the item and
 // the count. That one stops at the most she can carry. With a RefillTime of 0 the tick (0x141bc5780) adds no more.
 //
-// ShieldBoostCast is the cast of Shield Boost.
+// ShieldBoostCast is the cast of Shield Boost, BraceCast that of Brace. BraceSteady comes with the last step of Brace's
+// mastery. Like PurgeGuard it adds 3 to EVE's own hit defence of 1 and refuses the effects of eight groups
+// (EffectGroupName +0x48 of the refused row): the knock-downs of EVE (3000317 to 3000327) are KnockDown, the throws
+// (3000500 to 3000507) HitAir. LinkDown is left out: the grabs of bosses are in it and a refused one could break off
+// halfway. Lua writes Brace's time into it.
 //
 // The looks. fight/classes/looks/shows.lua writes the show of a move into ShowPath (+0x160) of a cast and the show of a
 // glow into ActiveShowPath (+0x250) of an effect (fight/classes/looks/list.lua). Here such a field has the show of the
@@ -724,6 +728,16 @@ constexpr Patch kClassesPatches[] = {
     // Shield Boost's cast.
     // SBOClass_ShieldBoostCast
     {0x160, Kind::name, 0, "Test/T_Eve_Sword_Normal_TestBuff"}, // ShowPath
+    // Brace's cast and the steady stand of its mastery.
+    // SBOClass_BraceCast
+    {0x018, Kind::f32, 0.6f, nullptr},                                     // Duration
+    {0x160, Kind::name, 0, "CH_P_EVE_01/Skill/P_Eve_Sword_Normal_Guard1"}, // ShowPath
+    // SBOClass_BraceSteady
+    {0x014, Kind::name, 0, "SBOClass_BraceSteady"}, // Flag
+    {0x198, Kind::u8, 2, nullptr},                  // LifeType
+    {0x19c, Kind::f32, 8.0f, nullptr},              // LifeTime
+    {0x380, Kind::names, 0,
+     "Airborne|Down|Groggy|KnockBack|KnockDown|WallHit|Stun|HitAir"}, // ImmuneEffectGroupArray
 };
 constexpr Row kClassesRecipe[] = {
     {Table::filter, "SBOClass_Area600", "Item_P_GrenadeArea_Target", 9101901u, 0, 1},
@@ -871,6 +885,8 @@ constexpr Row kClassesRecipe[] = {
     {Table::effect, "SBOClass_SmallBack", "SBOClass_PotionBack", 9101333u, 327, 1},
     {Table::effect, "SBOClass_TumblerBack", "SBOClass_PotionBack", 9101334u, 328, 1},
     {Table::step, "SBOClass_ShieldBoostCast", "SBOClass_BurstCast", 9102120u, 329, 1},
+    {Table::step, "SBOClass_BraceCast", "SBOClass_BurstCast", 9102121u, 330, 2},
+    {Table::effect, "SBOClass_BraceSteady", "AddHitDefense3_Infinite", 9101389u, 332, 4},
 };
 constexpr size_t kClassesRows = sizeof kClassesRecipe / sizeof kClassesRecipe[0];
 static_assert(kClassesRows < 256, "a row index fits a byte");

@@ -1194,7 +1194,7 @@ return {
             pulse_sooner='%s maakt ook Genezingspuls %s s eerder klaar.',
             potions='%s: drankjes genezen %s %% meer, niet %s %%.',
             clears='een drankje deblokkeert vaardigheden en schild.',
-            free='elk tweede drankje is gratis.'},
+            free='elk tweede drankje is gratis.',unmoved='je wankelt en valt niet.'},
         page_tools='Hulpmiddelen',page_grenades='Granaten',ready='%s: klaar',left='%s: %d s',release='Loslaten: gebruiken',
         why_wait='Dit hulpmiddel is over %d s weer klaar.'},
     story_replay={again='Dit vervangt coopplek 5 (er blijft een reservekopie). Typ het binnen 10 s opnieuw.',
