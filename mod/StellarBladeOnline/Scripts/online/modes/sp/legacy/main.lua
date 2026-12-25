@@ -4744,6 +4744,7 @@ end
 --     speed upwards there, below 0 downwards. burst goes off where it starts.
 --   grow, growS: "rise" lifts the body's mesh out of the ground, "light" lets it appear (RL_ARRIVE_GROW), in growS seconds.
 --     burstSound plays as it starts. burstMs ends a burst that would loop.
+--   pod: one capsule for all bodies of the spread (rlArrivePod). They leap out of it.
 -- The effects and sounds were read from the paks of build 26123051. shortcut: every height, speed and time below is
 -- calculated, not seen in game. Tune them after the first film.
 RL_ARRIVE_SHOWS = {     -- the first class name that fits
@@ -4786,6 +4787,23 @@ RL_ARRIVALS = {
         heavySound = "/Game/Sound/World/SE/SE_Metal_Impact_L_Cue.SE_Metal_Impact_L_Cue",
         deep = 95, up = 300, leap = -400,            -- as if it already fell the first metres: 0.5 s
     },
+    s04 = {   -- Spire 4: a supply capsule slams down and they come out
+        mark = "/Game/Art/FX/Char/Monster/BotSupport/NS_D_BotSupporter_Warning_02.NS_D_BotSupporter_Warning_02", markScale = 2.0,
+        markSound = "/Game/Sound/Skill/Monster/HedgBoar/M_HBBrute_Skill_StrikeGrabSuccess_Riser_Cue.M_HBBrute_Skill_StrikeGrabSuccess_Riser_Cue",
+        burst = "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Metal_S_01.NS_Radial_Metal_S_01",
+        land = "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Metal_S_01.NS_Radial_Metal_S_01",
+        heavyLand = "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Metal_L_01.NS_Radial_Metal_L_01",
+        landSound = "/Game/Sound/World/PhysicObjs/Impact/Metal/SE_PhyObj_impact_metal_L2_Cue.SE_PhyObj_impact_metal_L2_Cue",
+        heavySound = "/Game/Sound/World/SE/SE_Metal_Impact_L_Cue.SE_Metal_Impact_L_Cue",
+        deep = 95, first = 1.3, leap = 350,          -- 0.7 s in the air
+        -- SB's drop pod: 5.3 m high, its foot 24 cm over its origin, its opening at the mesh's +Y, no collision here.
+        -- It falls up cm at speed cm/s to land at hit s. The ceiling over the gates is 19.7 m up.
+        pod = { up = 1400, speed = 4000, hit = 1.05, open = 1.17, stay = 6.0, foot = 24, high = 560,
+            shutMesh = "/Game/Art/Character/ETC/Droppod/DropPod_Static.DropPod_Static",
+            openMesh = "/Game/Art/Character/ETC/Droppod/DropPod_Open_Static.DropPod_Open_Static",
+            fx = "/Game/Art/FX/Enviroment/Beach/OrbitDrop/NS_A_PodCollision.NS_A_PodCollision",
+            openSound = "/Game/Sound/LevelSeq/G03/MV_Prologue_DropPodOpen_QTE/MV_Prologue_DropPodOpen_QTE_01_HatchOpen_Cue.MV_Prologue_DropPodOpen_QTE_01_HatchOpen_Cue" },
+    },
     n05 = {   -- the Nest: they crawl up out of the growth, the diggers with their own shows
         mark = "/Game/Art/FX/Char/Monster/Tentacle/NS_D_Tentacle_BurrowDecal_01.NS_D_Tentacle_BurrowDecal_01", markScale = 1.0,
         markSound = "/Game/Sound/MON/Hydra/M_Hydra_Skill_InvisibleOff_riser_Cue.M_Hydra_Skill_InvisibleOff_riser_Cue",
@@ -4813,12 +4831,13 @@ RL_ARRIVE_FIRST_S, RL_ARRIVE_STEP_S, RL_ARRIVE_SPAN_S = 0.55, 0.12, 0.5   -- the
 RL_ARRIVE_ROW_S = 1.1                                    -- the rows' LifeTime
 RL_ARRIVE_KEYS_S = 0.3                                   -- how long the order waits for spawn keys (rlArriveKeys)
 RL_ARRIVE_BANNER_S = 1.0                                 -- the wave's name fades in its last 0.45 s: from the first reveal on
-RL_ARRIVE = { gen = 0, at = -100, n = 0, marks = {}, grow = {}, frame = {} }
+RL_ARRIVE = { gen = 0, at = -100, n = 0, marks = {}, grow = {}, pods = {}, frame = {} }
 for _, key in ipairs({ "e05", "e04", "m11", "s04", "n05", "nk" }) do
     local A = RL_ARRIVALS[key] or {}
     for _, f in ipairs({ "mark", "markSound", "burst", "land", "landSound", "burstSound", "heavyLand", "heavySound" }) do
         require("core.keep").want({ A[f] })
     end
+    if A.pod then require("core.keep").want({ A.pod.shutMesh, A.pod.openMesh, A.pod.fx, A.pod.openSound }) end
     for _, x in ipairs(A.shows or {}) do require("core.keep").want({ x.show }) end
 end
 -- the arena's entry for these bodies, or nil: spread()'s own arrival. A boss wave, a raid and the benches keep that one.
@@ -4877,14 +4896,15 @@ function rlArriveSound(path, volume)
         StaticFindObject("/Script/Engine.Default__GameplayStatics"):PlaySound2D(eve, cue, volume, 1.0, 0.0, nil, nil, false)
     end
 end
--- every pending step and mark ends, a body half built up gets its look back. show = false at a map load: they
+-- every pending step, mark and capsule ends, a body half built up gets its look back. show = false at a map load: they
 -- all went with the map.
 function rlArriveClear(show)
     local S = RL_ARRIVE
-    local marks, grow = S.marks, S.grow
-    S.gen, S.key, S.n, S.marks, S.grow, S.frame = S.gen + 1, nil, 0, {}, {}, {}
+    local marks, grow, pods = S.marks, S.grow, S.pods
+    S.gen, S.key, S.n, S.marks, S.grow, S.pods, S.frame = S.gen + 1, nil, 0, {}, {}, {}, {}
     if not show then return end
     for _, stop in pairs(grow) do stop() end
+    for _, d in pairs(pods) do pcall(require("core.actors").remove, d) end
     for _, fx in pairs(marks) do hz.fxStop(fx) end
 end
 -- still a body. Not valid(): that one can miss a recycled body until SP's live list refreshes.
@@ -4892,7 +4912,7 @@ function rlArriveLive(m)
     local a = try(function() return m:GetAddress() end)
     return a ~= nil and not (rlGoneAddr and rlGoneAddr[a]) and try(function() return m:IsValid() end) == true
 end
--- how this body arrives: "show" with its entry and GUID, "grow", "leap" (a fall too) or "plain"
+-- how this body arrives: "show" with its entry and GUID, "grow", "leap" (a fall and the way out of a capsule too) or "plain"
 function rlArriveHow(m, A)
     local want, cls = RL_ARRIVE_KIND, className(m) or ""
     if want == "plain" then return "plain" end
@@ -4991,8 +5011,76 @@ function rlArriveGrow(m, A, over)
 end
 -- the ground's height as the profile has it (the desert's without its 95 cm: see deep)
 function rlArriveGround(A) return (rlArena.floorZ or ARENA.Z) - (A.deep or 0) end
+-- one capsule for a spread, at its first gate, open towards the arena's centre: the mark, the fall, the hit, the hatch. It
+-- sinks into the floor pod.stay seconds after the start. Gives place(i, n) for the i-th of n bodies: where it lands
+-- and where it comes out. nil without both meshes in memory: the bodies leap at their gates.
+function rlArrivePod(A, gate)
+    local P, K, pods = A.pod, require("core.keep"), RL_ARRIVE.pods
+    if not (K.get(P.shutMesh) and K.get(P.openMesh)) then return nil end
+    local ground, dir = rlArriveGround(A), math.atan(ARENA.Y - gate.Y, ARENA.X - gate.X)
+    local floor = { X = gate.X, Y = gate.Y, Z = ground }
+    local shut, open
+    local function put(d, z)
+        if d and require("core.actors").same(d.actor, d.path) then
+            d.mesh:K2_SetWorldLocationAndRotation({ X = gate.X, Y = gate.Y, Z = ground - P.foot + z },
+                { Pitch = 0.0, Yaw = math.deg(dir) - 90.0, Roll = 0.0 }, false, {}, true)
+            return true
+        end
+    end
+    -- hidden and up there. Keep.get first: core/actors.lua would load a mesh that is not in memory.
+    local function make(path)
+        local eve = K.get(path) and getPawn()
+        if not eve then return nil end
+        local d = require("core.actors").spawn(eve:GetWorld(), { X = gate.X, Y = gate.Y, Z = ground + P.up },
+            { Pitch = 0.0, Yaw = math.deg(dir) - 90.0, Roll = 0.0 }, { path = path, static = true })
+        pods[d] = d
+        d.mesh:SetVisibility(false, false)
+        return d
+    end
+    local function gone(d)
+        if d then pods[d] = nil; require("core.actors").remove(d) end
+    end
+    -- each frame from z1 at speed cm/s until z2, then over()
+    local function move(get, z1, z2, speed, over)
+        local t0 = os.clock()
+        rlArriveEach(function()
+            local z = z1 - speed * (os.clock() - t0)
+            if put(get(), math.max(z, z2)) and z > z2 then return true end
+            over()
+        end)
+    end
+    rlArriveTurn(1, "arrive mark", function() rlArriveFxFor(A.mark, floor, A.markScale, P.hit * 1000 + 250) end)
+    rlArriveTurn(100, "arrive pod", function() shut = make(P.shutMesh) end)
+    rlArriveTurn(200, "arrive pod", function() open = make(P.openMesh) end)
+    rlArriveLater((P.hit - P.up / P.speed) * 1000, "arrive pod falls", function()
+        if shut then shut.mesh:SetVisibility(true, false) end
+        move(function() return shut end, P.up, 0, P.speed, function()
+            rlArriveSound(A.heavySound, 1.0)
+            hz.shakeCam(0.35)                                       -- today's boom
+            rlArriveTurn(1, "arrive pod hit", function() rlArriveFx(P.fx, floor, 1.0) end)
+            rlArriveTurn(17, "arrive pod dust", function() rlArriveFx(A.heavyLand, floor, 1.4) end)
+        end)
+    end)
+    rlArriveLater(P.open * 1000, "arrive pod opens", function()
+        rlArriveSound(P.openSound, 1.0)
+        if not put(open, 0) then return end                         -- the shut one stands on, they come out all the same
+        open.mesh:SetVisibility(true, false)
+        gone(shut); shut = nil
+    end)
+    rlArriveLater(P.stay * 1000, "arrive pod sinks", function()
+        move(function() return open or shut end, 0, -P.high, 300, function() gone(shut); gone(open) end)
+    end)
+    -- four directions out of the opening, neighbours in time far apart. The first ones land farthest out.
+    return function(i, n)
+        local a = dir + math.rad(({ -60, 20, -20, 60 })[(i - 1) % 4 + 1])
+        local far = 350 + 230 * ((n - 1) // 4 - (i - 1) // 4)
+        local function out(r) return { X = gate.X + math.cos(a) * r, Y = gate.Y + math.sin(a) * r, Z = gate.Z } end
+        return out(far), out(160)
+    end
+end
 -- one body's turn: at is its place, floor the ground there, heavy the last one of several. still: never teleported.
-function rlArriveBody(m, A, at, floor, heavy, still)
+-- from: where it starts, else at or what the arena's up and out say.
+function rlArriveBody(m, A, at, floor, heavy, still, from)
     if not rlRunActive or rlRunOver then return end      -- the spawn hide's tick shows it
     if not rlArriveLive(m) or not rlHideHas(m) then return end
     local how, x, guid = rlArriveHow(m, A)
@@ -5006,12 +5094,13 @@ function rlArriveBody(m, A, at, floor, heavy, still)
         end
     end
     local leap = still and 560 or A.leap or 560
-    local from = at                                         -- where it starts
-    if A.up and how == "leap" and not still then
+    if still or how ~= "leap" then from = at
+    elseif A.up and not from then
         local dx, dy = at.X - ARENA.X, at.Y - ARENA.Y
         local k = (A.out or 0) / math.max(1, math.sqrt(dx * dx + dy * dy))
         from = { X = at.X + dx * k, Y = at.Y + dy * k, Z = floor.Z + half + A.up }
     end
+    from = from or at
     local function put(to)
         if still then return end
         local yaw = math.deg(math.atan(ARENA.Y - to.Y, ARENA.X - to.X))
@@ -5048,13 +5137,13 @@ function rlArriveBody(m, A, at, floor, heavy, still)
         rlArriveTurn(1, "arrive burst", function() burst(floor) end)
         return rlArriveTurn(17, "arrive grow", function() rlArriveGrow(m, A, landed) end)
     end
-    -- the body shows on the ground inside the sand and leaps up out of it. One from above has only its burst,
-    -- where it starts.
+    -- the body shows on the ground inside the sand and leaps up out of it. One from above or out of the capsule has only
+    -- its burst, where it starts.
     if A.up and not still then
         rlArriveTurn(1, "arrive burst", function() burst(from) end)
     else
-        rlArriveTurn(1, "arrive cover", function() rlArriveFx(A.land, floor, A.coverScale) end)
-        rlArriveTurn(17, "arrive burst", function() burst(floor) end)
+        if from == at then rlArriveTurn(1, "arrive cover", function() rlArriveFx(A.land, floor, A.coverScale) end) end
+        rlArriveTurn(17, "arrive burst", function() burst({ X = from.X, Y = from.Y, Z = floor.Z }) end)
     end
     rlArriveLater(80, "arrive reveal", function()
         if not rlHideReveal(m, "arrive") then return end
@@ -5102,6 +5191,7 @@ function rlArrive(newMobs, A, gates, r, center)
     local last, ends = first + (#list - 1) * step, {}
     local function gateOf(i) return (pick + n0 + i - 1) % #gates + 1 end
     for i = 1, #list do ends[gateOf(i)] = first + (i - 1) * step end
+    local pod = A.pod and back < #list and rlArrivePod(A, gates[gateOf(1)])      -- its own mark and its own places
     rlArriveSound(A.markSound, 1.0)
     local function mark(n, at, due)
         rlArriveTurn(20 * (n - 1) + 1, "arrive mark", function()
@@ -5109,15 +5199,17 @@ function rlArrive(newMobs, A, gates, r, center)
         end)
     end
     -- the gates' marks need only the number of bodies. With one just back they wait for the order: its gate stays empty.
-    if back == 0 then for g = 1, #gates do if ends[g] then mark(g, gates[g], ends[g]) end end end
+    if back == 0 and not pod then for g = 1, #gates do if ends[g] then mark(g, gates[g], ends[g]) end end end
     local function place(missing)
         rlArriveOrder(list)
         local late, said, used = os.clock() - t0, {}, {}
         for i, e in ipairs(list) do
             local m, slot, due = e.m, n0 + i - 1, first + (i - 1) * step - late
-            local g, k = gateOf(i), slot // #gates + 1      -- the k-th body at gate g
+            local g, k = gateOf(pod and 1 or i), slot // #gates + 1      -- the k-th body at gate g
             local gp, off, ang = gates[g], k == 1 and 0 or 250, k * 2.1
             local at = { X = gp.X + math.cos(ang) * off, Y = gp.Y + math.sin(ang) * off, Z = gp.Z }
+            local from
+            if pod then at, from = pod(i, #list) end
             local floor = { X = at.X, Y = at.Y, Z = rlArriveGround(A) }
             said[i] = string.format("%s %s gate %s", e.cls:gsub("_Blue[Pp]rint_C$", ""),
                 e.spawn and e.spawn .. "." .. e.index or "no key", e.back and g .. " not moved" or g)
@@ -5127,7 +5219,7 @@ function rlArrive(newMobs, A, gates, r, center)
             local out = own and rlD2Outside(own)
             if out then own, said[i] = nil, said[i]:gsub(" not moved$", " from outside") end
             if own then at = { X = own.X, Y = own.Y, Z = own.Z }; floor = { X = own.X, Y = own.Y, Z = rlArriveGround(A) } end
-            if back > 0 and (own or not used[g]) then mark(i, at, due); used[g] = used[g] or not own end
+            if back > 0 and (own or not pod and not used[g]) then mark(i, at, due); used[g] = used[g] or not own end
             rlHidePlaced(m, due)
             if not e.back then
                 rlArriveTurn(20 * (#gates + i), "arrive place", function()
@@ -5138,7 +5230,7 @@ function rlArrive(newMobs, A, gates, r, center)
                 end)
                 rlGateCheck(m, at, r, center, due * 1000 + 2000)
             end
-            rlArriveTurn(due * 1000, "arrive body", function() rlArriveBody(m, A, at, floor, i > 1 and i == #list, e.back and not out) end)
+            rlArriveTurn(due * 1000, "arrive body", function() rlArriveBody(m, A, at, floor, i > 1 and i == #list, e.back and not out, from) end)
             -- whatever went wrong on the way: shown 0.6 s after its turn
             rlArriveLater(due * 1000 + 600, "arrive late", function()
                 if rlHideHas(m) and rlHideReveal(m, "arrive late") then

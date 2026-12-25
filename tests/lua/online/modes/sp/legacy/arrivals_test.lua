@@ -5,7 +5,7 @@
 -- whatever order their bodies come in, marks before anybody shows, small ones first, a digging-out row by GUID a frame
 -- before its body shows, the leap out of the sand and the thud, today's arrival for every other arena, boss wave and raid, no
 -- body left hidden whatever is missing, a body just back from retirement, at most one effect, teleport or row a frame, and the clears.
--- Section 9 has the five other arenas: the fall, the climb out of the ground and the build-up out of light. After
+-- Section 9 has the five other arenas: the fall, the capsule, the climb out of the ground and the build-up out of light. After
 -- each of them, whatever cuts it short, every body is shown, at its place, with its own look.
 -- main.lua runs only in game, so this test loads the functions it needs from the source with fakes and a fake clock.
 local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','r'))
@@ -82,7 +82,7 @@ end
 for _,name in ipairs({'rlSeededPick','rlHideHas','rlHideHold','rlHidePlaced','rlHideReveal','rlHideInView','rlHideOrder',
     'rlHidePooled','rlHideTick','rlHideClear','rlGateCheck','rlArrivalOf','rlArriveLater','rlArriveTurn','rlArriveFx',
     'rlArriveSound','rlArriveClear','rlArriveLive','rlArriveHow','rlArriveKeys','rlArriveOrder','rlArriveBody','rlArrive','rlD2Outside',
-    'rlArriveFxFor','rlArriveEach','rlArriveFrame','rlArriveGrow','rlArriveGround'}) do
+    'rlArriveFxFor','rlArriveEach','rlArriveFrame','rlArriveGrow','rlArriveGround','rlArrivePod'}) do
     assert(load(fn(name),name,'t',env))()
 end
 local spread=assert(load(fn('spread','local function ')..'return spread','spread','t',env))()
@@ -528,7 +528,7 @@ local function whole(list,why)
         local r=c.Mesh.RelativeLocation
         assert(r.X==1 and r.Y==2 and r.Z==-c.half,why..': body '..i..' stands '..r.Z+c.half..' off its place')
     end
-    assert(not next(env.RL_ARRIVE.marks) and not next(env.RL_ARRIVE.grow)
+    assert(not next(env.RL_ARRIVE.marks) and not next(env.RL_ARRIVE.grow) and not next(env.RL_ARRIVE.pods)
         and not next(env.RL_ARRIVE.frame),why..': something of the arrival is left')
     for _,d in ipairs(pods) do assert(d.gone,why..': a capsule is left') end
 end
@@ -537,7 +537,7 @@ local function crowd(n)
     for k=1,n do list[k]=man(k==n and HOG or 'CH_M_NA_19_Blueprint_C',k==n and 140 or 60+k,k) end
     return list
 end
-for _,key in ipairs({'e04','m11','n05','nk'}) do
+for _,key in ipairs({'e04','m11','s04','n05','nk'}) do
     local A=assert(env.RL_ARRIVALS[key],key)
     for _,n in ipairs({1,4,10}) do
         arena(key)
