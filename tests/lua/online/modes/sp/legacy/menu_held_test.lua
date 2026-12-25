@@ -99,7 +99,10 @@ assert(said('pause menu opened (Menu_Start_UIStudio): the run goes on'))
 -- SP's HUD steps aside while the menu is held. The world runs: the hazards and the tier abilities don't wait.
 assert(ann.paused==true,'held menu: SP\'s HUD still shown')
 assert(hz.paused==false and env.rlGamePausedNow==false,'held menu: the world waits as in a pause')
+-- Held for over 30 s she is away (sbo-wave.txt's away=1, rlAwayWatch). The close ends that.
+assert(not env.rlAway); run(31); assert(env.rlAway==true,'a held menu never reads as away')
 held=false; run(0.5)
+assert(not env.rlAway)
 assert(ann.paused==false,'SP\'s HUD stays hidden after the menu closed')
 
 -- a2. An SBO run that is won: SP's HUD steps aside for SBO's win screen. SP on its own keeps it.

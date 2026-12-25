@@ -120,6 +120,18 @@ f.now=6 f.e.tick()
 assert(#f.calls==3,'a done result is never sent again')
 no_amount(f)
 
+-- won: the end page's summary of SP's result, also of a lost run: her own loss, or a guest's whose host's run ended with
+-- no win. None for a leave or another run.
+f=fake()
+for _,c in ipairs({{ended='clear',lost=false},{ended='host',lost=false,role='guest'},{ended='fail',lost=true,final='0',waves='7',subboss='0'},
+        {ended='host',lost=true,final='0',waves='7',subboss='0',role='guest'}}) do
+    f.files[R]=result({ended=c.ended,final=c.final,waves=c.waves,subboss=c.subboss,role=c.role})
+    local w=f.e.won('sp-3')
+    assert(w and w.lost==c.lost and w.waves==tonumber(c.waves or 20) and w.name=='One',c.ended..' has no right page')
+end
+f.files[R]=result({ended='left',final='0'}); assert(f.e.won('sp-3')==nil)
+f.files[R]=result(); assert(f.e.won('sp-4')==nil)
+
 -- invites: a server that says so gets one ask for each guest of the run. Her place is sure once it said yes. A refusal
 -- that a retry cannot change is never asked again. No answer, a busy one or a 429 is asked again after INVITE s.
 f=fake()

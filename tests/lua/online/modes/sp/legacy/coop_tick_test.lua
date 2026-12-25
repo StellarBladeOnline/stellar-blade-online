@@ -4,7 +4,8 @@
 -- online/modes/sp/legacy/coopmenu.lua: inside SBO, while no partner is linked, no run is on, SP's menu is down and no
 -- co-op popup or lock is up, the coop tick runs its step (C.step and menuTag) at most once a second. sbonet.lua reads
 -- the link file at most once a second then anyway; the other ticks only reschedule. Any of those conditions brings
--- the 250 ms step back at the next tick.
+-- the 250 ms step back at the next tick. A guest who comes back in the same wave writes run to sbo-wave.txt again and
+-- keeps the host's bosses meanwhile. A host with no one linked still marks his phase events.
 local DIR='mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/'
 local SN=dofile(DIR..'sbonet.lua')
 
@@ -37,10 +38,11 @@ Key={}
 RL_SBO={sbo_dir=function() return SBO_DIR end}
 rlSboInstalled=function() return true end
 RL_MOD_DIR='C:\\G\\Mods\\StellarBladeOnline\\SurvivalProtocol'
-local shown=false
+local shown,wave_now=false,0
+rlRunZoneEvent=function() return true end -- main.lua's, which init wraps.
 local L={log=function() end,safe=function(_,f) local ok,e=pcall(f) assert(ok,e) end,
     try=function(f) local ok,r=pcall(f) return ok and r or nil end,valid=function(o) return o~=nil end,dir=DIR,
-    menu=function() return {visible=function() return shown end} end,wave=function() return 0 end}
+    menu=function() return {visible=function() return shown end} end,wave=function() return wave_now end,ann=function() end}
 local M=realDofile(DIR..'coopmenu.lua')
 M.init(L)
 assert(rlCoopSbo==true,'SBO mode')
@@ -80,5 +82,32 @@ assert(step(1.1)==1,'the step after a second')
 files[SBO_DIR..'\\'..SN.IN]='link=up role=host\n'
 assert(step(1.1)==1 and rlCoop.status.linked==true,'the link is seen at the once-a-second step')
 assert(step(0.25)==1 and step(0.25)==1,'a step each tick while linked')
+-- back_in_the_same_wave: main's rlWaveFile gets hold while the link is lost, then run. The host's bosses stay hers.
+local states,seq={},0
+rlWaveFile=function(s) states[#states+1]=s end
+rlRunActive,rlLoadCount,rlCoopArenaLc,rlDifficulty=true,1,1,2
+local function head(line,wave)
+    if wave then
+        seq=seq+1
+        line=line..seq..'|7|'..C.encodeHost({state='run',run=3,diff=2,boss1='a',boss2='b',wave=wave,players=2})..'\n'
+    end
+    files[SBO_DIR..'\\'..SN.IN]=line
+    step(0.25)
+end
+head('link=up role=guest n=2\n',0); wave_now=1
+head('link=up role=guest n=2\n',1)
+assert(#states==0 and rlCoopBossKeys and rlCoopBossKeys[1]=='a')
+head('link=down role=none n=1 wait=1\n'); step(0.25)
+assert(states[#states]=='hold' and rlCoopBossKeys,'the host\'s bosses are lost with the link')
+head('link=up role=guest n=2\n',1); step(1.1) -- With no one linked SP reads the file once a second.
+assert(states[#states]=='run','sbo-wave.txt still says hold')
+-- a_host_alone_marks: his guest dropped out. A phase event of that time is in his marks. Another event is not.
+head('link=down role=none n=1\n'); rlRunActive=nil; step(1.1)
+rlRunActive=true; head('link=up role=host n=2\n'); step(1.1); assert(rlCoop.state=='run',rlCoop.state)
+head('link=down role=host n=1\n')
+local marks=rlCoop.mk
+rlRunZoneEvent(22,'RL_Phase_005'); rlRunZoneEvent(22,'RL_Other')
+assert(rlCoop.mk==marks+1 and rlCoop.malias=='rl_phase_005','the phase of a drop-out is lost')
+rlRunActive=nil
 dofile=realDofile
 print('coop_tick_test: ok')

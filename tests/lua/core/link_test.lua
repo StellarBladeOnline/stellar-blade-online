@@ -2007,12 +2007,14 @@ assert(fresh.chatting()==true,'A rejoin keeps the session')
 assert(fresh.rejoining()==true,'A rejoin is not told')
 -- Back in her lobby, rejoin= is gone before the handshake: the session holds until she is linked, then as any link.
 local GUEST='mod=v steam=ready\nlink=guest lobby=7000\n'
-for _,step in ipairs({{nil,nil},{GUEST,true},{GUEST..'friend=0 0 Host\n',true},{GUEST..'friend=1 0 Host\n',true},
-        {GUEST..'friend=0 0 Host\n',false},{'mod=v steam=ready\nlink=none lobby=0 rejoin=2/3\n',true},
+-- The third: rejoining(), true until she is linked again.
+for _,step in ipairs({{nil,nil,true},{GUEST,true,true},{GUEST..'friend=0 0 Host\n',true,true},{GUEST..'friend=1 0 Host\n',true},
+        {GUEST..'friend=0 0 Host\n',false},{'mod=v steam=ready\nlink=none lobby=0 rejoin=2/3\n',true,true},
         {'mod=v steam=ready\nlink=none lobby=0\n',false},{GUEST..'friend=0 0 Host\n',false}}) do
     files[STATUS]=step[1]
     fresh.changes()
     assert(fresh.chatting()==step[2],tostring(step[1])) -- The first: an unread status, which ends nothing (nil).
+    assert(fresh.rejoining()==(step[3]==true),tostring(step[1]))
 end
 for _,engine in ipairs({'engine=on loopback=on 0 0 0','engine=on loopback=waiting'}) do
     files[STATUS]='mod=v steam=ready\n'..engine..'\nlink=none lobby=0\n'..MATE

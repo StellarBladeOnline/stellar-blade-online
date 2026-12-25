@@ -397,7 +397,6 @@ function Online.new(o)
         local r=text and Contract.result(text)
         if not (r and r.run==run and (r.ended=='clear' or r.ended=='host' or r.ended=='fail')) then return nil end
         local lost=r.ended=='fail' or r.ended=='host' and not r.final
-        if lost and r.kind=='raid' then return nil end
         local name
         for _,t in ipairs(o.local_.tiers() or {}) do if t.tier==r.tier then name=t.name end end
         return {tier=r.tier,name=name,waves=math.max(0,r.waves-r.joined+1),kind=r.kind,lost=lost,
