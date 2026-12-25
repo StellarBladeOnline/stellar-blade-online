@@ -405,8 +405,12 @@ do
         local g=fresh(3,1)
         env.TA.next={[g[1].addr]=now}
         env.TA.rage[g[1].addr]=k[1] or nil
+        -- seen on the ground, by an effect kept in memory. With none kept nothing is searched for in the fight.
+        held[env.RL_STRAIN_FX.stomp[1]]=k[1] or nil
         tick()
         assert(#rows==1 and rows[1].row==k[2])
+        assert(#fx==(k[1] and 1 or 0),'stomp effects: '..#fx)
+        if fx[1] then assert(fx[1].path==env.RL_STRAIN_FX.stomp[1] and fx[1].at.Z==g[1].at.Z-90) end
         local gap=env.TA.next[g[1].addr]-now
         assert(gap>=k[3] and gap<=k[4],gap)
     end

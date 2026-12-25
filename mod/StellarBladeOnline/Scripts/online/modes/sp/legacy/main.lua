@@ -3159,6 +3159,7 @@ RL_STRAIN_FX = {
     poison = { "/Game/Art/FX/Char/Common/Status/NS_A_PoisonFloor_01.NS_A_PoisonFloor_01",
         "/Game/Art/FX/Char/Monster/GDN/NS_GDN_ProjectileArea_01.NS_GDN_ProjectileArea_01" },
     roar = { "/Game/Art/FX/Char/Monster/Lion/NS_Lion_RoarShockWv.NS_Lion_RoarShockWv" },
+    stomp = { "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Default_M_01.NS_Radial_Default_M_01" },
     roarSound = { "/Game/Sound/Voice/Monster/GorillaB/mon_GorillaB_voice_roar_L_Cue.mon_GorillaB_voice_roar_L_Cue" },
 }
 for _, paths in pairs(RL_STRAIN_FX) do require("core.keep").want(paths) end
@@ -3776,7 +3777,9 @@ local function taTick()
                     local dist = taDist(loc, here)
                     if t == 3 then
                         if dist < 7 and rlStillFor(c) < 10 then      -- (lua313) a stuck body doesn't stomp
-                            if hz and hz.fxAt then hz.fxAt(nil, { X = loc.X, Y = loc.Y, Z = loc.Z - 60 }, 0.6) end
+                            -- its own kept effect: the barrel's explosion is in memory in few arenas and each search takes 50 ms
+                            local fx = rlStrainFx("stomp")
+                            if fx and hz and hz.fxAt then hz.fxAt(fx, rlStrainFoot(c), 1.0) end
                             if hz and hz.shakeCam then hz.shakeCam(0.22) end
                             taSfx("tier_stomp")
                             if dist < 3.5 then runZoneEvent(2, TA.rage[a] and "RL_HZ_E_Hurt10" or "RL_HZ_E_Hurt05") end
