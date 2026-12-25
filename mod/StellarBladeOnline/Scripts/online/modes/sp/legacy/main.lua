@@ -2682,10 +2682,12 @@ end
 -- (lua216, active test 10-18: Tachy Unbound made Eve immortal): out of the roll until it
 -- is reworked (a timed Tachy burst per wave instead of a gauge that never runs out needs a data build)
 local MOD_OFF = { ["Tachy Unbound"] = true }
+-- (online) a modifier that slows the enemies is not rolled while two or more players share the run (as hazards' slow = true)
+function rlModSlowsGroup(d) return (d.mobSpeed or 1.0) < 1.0 and rlRunShared() end
 local function rollModifier(w)
     local pool = {}
     for i, d in ipairs(GEN.MODS) do
-        local taken = MOD_OFF[d.name] and not (rlForceMod == d.name)
+        local taken = (MOD_OFF[d.name] or rlModSlowsGroup(d)) and not (rlForceMod == d.name)
         for _, a in ipairs(rlMods) do if a.name == d.name then taken = true end end
         if not taken then
             local test = {}; for _, a in ipairs(rlMods) do test[#test + 1] = a end; test[#test + 1] = d

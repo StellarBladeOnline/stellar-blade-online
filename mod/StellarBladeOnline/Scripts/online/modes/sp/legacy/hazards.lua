@@ -1172,6 +1172,8 @@ local function eveGravity(k)
     end)
 end
 local globalDil = 1.0
+-- (online) two or more players share the run: nothing slows the world or the enemies. The players' games run on together.
+local function shared() return rlRunShared ~= nil and rlRunShared() == true end
 local function timeScale(v)
     local gs, w = GS(), world()
     if gs and w then safe("time dilation", function() gs:SetGlobalTimeDilation(w, v) end); globalDil = v end
@@ -1597,7 +1599,8 @@ H.LIST = {
           if (st.t >= 3 and not st.first) or every(st, "quake", 7) then
               st.first = true; st.quake = st.t
               shake(2.5); later(250, function() shake(2.0) end); later(500, function() shake(1.5) end)
-              ze("RL_HZ_E_Slow"); ze("RL_HZ_E_Hurt05"); flash("hazard_flash.png", 0.12)
+              if not shared() then ze("RL_HZ_E_Slow") end
+              ze("RL_HZ_E_Hurt05"); flash("hazard_flash.png", 0.12)
               local e = eveLoc()
               local bp = e and ((valid(findObj(H.BOOM_FX)) and H.BOOM_FX) or pickFx(H.BOOM_LIST, "explosion"))
               if bp then for i = 1, 3 do local p = randomPoint(e, 250, 700); later(i * 120, function() niagara(bp, p, 1.4) end) end end
@@ -1628,7 +1631,7 @@ H.LIST = {
       start = function() eveGravity(1.6) end },
     { slug = "low_gravity", name = "LOW GRAVITY", desc = "Floaty jumps",
       start = function() eveGravity(0.6) end },          -- (v24) was 0.4: too floaty
-    { slug = "time_warp", name = "TIME WARP", desc = "Time speeds up and slows down",
+    { slug = "time_warp", name = "TIME WARP", desc = "Time speeds up and slows down", slow = true,
       tick = function(st) if every(st, "warp", 4) then timeScale(globalDil < 1.0 and 1.3 or 0.7) end end },
     { slug = "combat_stims", name = "COMBAT STIMS", desc = "You move 20% faster. It hurts",
       start = function() eveSpeed(1.2) end,
@@ -1651,7 +1654,7 @@ H.LIST = {
     -- (v48, bullet time gets an edge-of-screen distortion effect to show that a slowdown is
     -- happening): an edge warp overlay (radial streaks + soft ripple bands, clear centre) that ripples in (scale 1.14 -> 1),
     -- breathes while the hazard runs (scale / opacity pulse each tick) and fades with the hazard (H.stop fades overlays)
-    { slug = "bullet_time", name = "BULLET TIME", desc = "Enemies move 25% slower", boon = true,
+    { slug = "bullet_time", name = "BULLET TIME", desc = "Enemies move 25% slower", boon = true, slow = true,
       start = function(st)
           local im = overlay("bullettime", "hazard_bullettime_edge.png", 0)
           if not im then return end
@@ -1724,6 +1727,7 @@ function H.start(def, w)
         -- paused (stuns, burns, strikes, Time Warp's time scale, Time Bomb's clock). Paused time is skipped now.
         if H.paused or (H.unpausedAt and os.clock() - H.unpausedAt < 1.5) then t0 = t0 + 0.5; later(500, tick); return end   -- (v45) + the 1.5 s tail after a pause (main.lua rlLoopsHold)
         st.t = os.clock() - t0
+        if def.slow and shared() then H.stop("a second player joined"); return end
         if def.tick then safe("hazard tick " .. def.slug, function() def.tick(st) end) end
         if #H.fires > 0 then safe("fire refresh", H.refreshFire) end        -- (v15) burst fire effects re-lit
         -- the hazard ends with its wave: no enemy of the wave left for a second (checked after a short grace time)
@@ -1775,7 +1779,7 @@ local function pick(isBoss)
     local pool = {}
     for _, d in ipairs(H.LIST) do
         -- (v11) a hazard that needs an asset the arena hasn't loaded is skipped (nothing is force-loaded any more)
-        if not H.used[d.slug] and not (isBoss and d.noBoss) and not (d.needs and not valid(findObj(d.needs)))
+        if not H.used[d.slug] and not (d.slow and shared()) and not (isBoss and d.noBoss) and not (d.needs and not valid(findObj(d.needs)))
            and not (d.needsFire and not H.realFire()) then pool[#pool + 1] = d end
     end
     if #pool == 0 then return nil end
