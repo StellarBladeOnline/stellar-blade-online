@@ -716,6 +716,20 @@ function rlSboResult(ended, waves, subboss, final)   -- (online) final: the host
 end
 -- (lua491) an SBO raid (kind=raid) is armed and has no result yet: the tier's final boss alone, no wave may start
 function rlRaidLive() return rlSbo ~= nil and rlSbo.kind == "raid" end
+-- (online) the run id every player of the run shares: the party's (in Coop a guest's own id differs from the host's), else
+-- her own. nil without an armed run.
+function rlRunId() return rlSbo and (rlSbo.party or rlSbo.run) end
+-- (online) a number like math.random()'s, the same in every player's game. Made of the run id and what is picked (name, then
+-- w and i: a wave, a body's key, a counter). Only for a pick all players must share. Random without a run id.
+function rlRunRandom(name, w, i)
+    local id = rlRunId()
+    if not id then return math.random() end
+    local x = 2166136261                                                 -- FNV-1a, then murmur3's last mix
+    for _, b in ipairs({ string.format("%s|%s|%s|%s", id, name, w or "", i or ""):byte(1, -1) }) do x = ((x ~ b) * 16777619) & 0xffffffff end
+    x = ((x ~ (x >> 16)) * 0x85ebca6b) & 0xffffffff
+    x = ((x ~ (x >> 13)) * 0xc2b2ae35) & 0xffffffff
+    return (x ~ (x >> 16)) / 4294967296
+end
 -- (online) the raid's starter guards: a raid, or a run she joined mid-way (rlJoined) for the rest of it. Her starter enemy
 -- lives (its death starts the stage's waves): no RL_AE_KillMobs (boss bodies force-killed), no straggler pull, no stall guard.
 function rlStarterKept() return rlRaidLive() or (rlJoined ~= nil and rlRunActive == true) end
@@ -1061,7 +1075,7 @@ do
             down = function(c) return (rlIsDowned and rlIsDowned(c)) == true end,   -- (lua479) Volatile Foes: down counts as dead
             tierUp = function(c) if rlHzTierUp then rlHzTierUp(c) end end,
             heal = function() rlRunZoneEvent(2, "SE_10_E_ActorEff_011") end,
-            run = function() return rlSbo and rlSbo.run end,   -- (online) the host's run id, the same in every player's game
+            run = rlRunId,   -- (online) the same in every player's game
             inRun = function() return rlRunActive == true and rlDifficulty ~= nil and not rlRunOver end }) end)
     else
         log("hazards not loaded: " .. tostring(mod))
@@ -2722,7 +2736,7 @@ function rlModMobKnobs(mobs)
     for _, d in ipairs(rlMods or {}) do ms = ms * (d.mobScale or 1.0); tu = math.max(tu, d.tierUp or 0) end
     ms = math.min(ms, 1.4)
     if tu > 0 and rlHzTierUp then
-        for _, c in ipairs(mobs) do if math.random() < tu then safe("mod tier up", function() rlHzTierUp(c) end) end end
+        for _, c in ipairs(mobs) do if rlBodyRandom(c, "mod tier up") < tu then safe("mod tier up", function() rlHzTierUp(c) end) end end
     end
     if ms ~= 1.0 then
         for _, c in ipairs(mobs) do
@@ -2743,17 +2757,17 @@ local MOD_OFF = { ["Tachy Unbound"] = true }
 -- (online) a modifier that slows the enemies is not rolled while two or more players share the run (as hazards' slow = true)
 function rlModSlowsGroup(d) return (d.mobSpeed or 1.0) < 1.0 and rlRunShared() end
 local function rollModifier(w)
-    local pool = {}
+    local pool = {}                                                      -- places in GEN.MODS
     for i, d in ipairs(GEN.MODS) do
         local taken = (MOD_OFF[d.name] or rlModSlowsGroup(d)) and not (rlForceMod == d.name)
         for _, a in ipairs(rlMods) do if a.name == d.name then taken = true end end
         if not taken then
             local test = {}; for _, a in ipairs(rlMods) do test[#test + 1] = a end; test[#test + 1] = d
-            if rlModsCompatible(test) then pool[#pool + 1] = d end
+            if rlModsCompatible(test) then pool[#pool + 1] = i end
         end
     end
     if #pool == 0 then return end
-    local d = pool[math.random(1, #pool)]
+    local d = GEN.MODS[pool[1 + math.floor(rlRunRandom("modifier", w) * #pool)]]   -- (online) every player's game rolls the same one
     if rlForceMod then for _, x in ipairs(GEN.MODS) do if x.name == rlForceMod then d = x end end end
     rlMods[#rlMods + 1] = d
     rlMobSpeedMul = math.min(RL_MODSPEED_MAX, rlMobSpeedMul * (d.mobSpeed or 1.0))
@@ -3128,12 +3142,47 @@ function rlSawTier(t)
     if ann and ann.setRoster then ann.setRoster(list) end
     log("roster: first " .. TIERS[t].plural .. " of the run")
 end
+-- (online) in a shared run a body's name is the same in every player's game: the wave, then its spawn id and spawn index
+-- (rlArriveKeys). A body the enemy list does not have is named by its class and its number in it. By address, empty alone.
+rlBodyKey = {}
+function rlBodyKeys(mobs, w)
+    local list, nth = {}, {}
+    for i, c in ipairs(mobs) do list[i] = { addr = c:GetAddress(), cls = className(c) or "?", size = 0 } end
+    local missing = rlArriveKeys(list)
+    rlArriveOrder(list)
+    for _, e in ipairs(list) do
+        nth[e.cls] = (nth[e.cls] or 0) + 1
+        rlBodyKey[e.addr] = w .. ":" .. ((e.spawn or 0) > 0 and e.spawn .. "." .. e.index or e.cls .. "." .. nth[e.cls])
+    end
+    log(string.format("STRAINS wave %d: %d enemies picked from the run id, %d without a spawn key", w, #list, missing))
+end
+-- (online) a pick about one body: the same in every player's game while it has a name there, else random
+function rlBodyRandom(c, name)
+    local key = rlBodyKey[c:GetAddress()]
+    return key and rlRunRandom(name, key) or math.random()
+end
 local lastTier = {}      -- a recycled tinted body keeps (at least) its old tier; (SBO) resetLook now puts its materials back first
-local function promoteWave(mobs, w)
+local function promoteWave(mobs, w, shared)
+    -- (online) with two or more players each body's strain comes from the run id and its spawn key, so it is the same in
+    -- every player's game. The keys come up to 0.5 s after a body is built, so this waits RL_ARRIVE_KEYS_S, always: a
+    -- modifier rolled at this wave's count then reaches the bodies in all games or in none. They show from 0.5 s on.
+    if not shared and rlRunShared() then
+        local load = rlLoadCount
+        ExecuteWithDelay(math.floor(RL_ARRIVE_KEYS_S * 1000), function() ExecuteInGameThread(function() safe("shared promote", function()
+            if load ~= rlLoadCount or not rlRunActive or rlRunOver then return end
+            local live = {}
+            for _, c in ipairs(mobs) do if rlArriveLive(c) then live[#live + 1] = c end end
+            if #live > 0 then promoteWave(live, w, true) end
+        end) end) end)
+        return
+    end
+    for _, c in ipairs(mobs) do rlBodyKey[c:GetAddress()] = nil end
+    if shared then rlBodyKeys(mobs, w) end
     -- wave 1 (starter) is plain; from wave 2 a guaranteed share of each wave is promoted, growing to 90%
     local n = #mobs
+    local share = w >= 2 and math.min(0.90, 0.40 + (w - 2) * 0.08) or 0
     local promote = 0
-    if w >= 2 then promote = math.max(1, math.floor(n * math.min(0.90, 0.40 + (w - 2) * 0.08) + 0.5)) end
+    if w >= 2 then promote = math.max(1, math.floor(n * share + 0.5)) end
     local order = {}
     for i = 1, n do order[i] = i end
     shuffle(order)
@@ -3147,7 +3196,9 @@ local function promoteWave(mobs, w)
         resetLook(c)
         local a = c:GetAddress()
         local t = chosen[i] and math.random(low, top) or nil
-        if lastTier[a] and (not t or t < lastTier[a]) then t = lastTier[a] end
+        -- (online) each body on its own: the parts a wave comes in and the bodies used again differ from game to game
+        if shared then t = rlBodyRandom(c, "tiered") < share and low + math.floor(rlBodyRandom(c, "tier") * (top - low + 1)) or nil
+        elseif lastTier[a] and (not t or t < lastTier[a]) then t = lastTier[a] end
         if t and not rlFinalChallenge and rlDifficulty and DIFFICULTIES[rlDifficulty] then t = math.min(t, DIFFICULTIES[rlDifficulty].cap + 1) end   -- (lua180)
         lastTier[a] = t
         -- diagnostic for the next data build: what tags does the game put on this enemy?
@@ -3216,6 +3267,7 @@ local function taSplit(c)
     local rows = GEN.SPLIT_ROWS or {}
     if #rows < 2 then return end
     TA.splitIdx = TA.splitIdx % math.floor(#rows / 2) + 1
+    if rlBodyKey[c:GetAddress()] then TA.splitIdx = 1 + math.floor(rlBodyRandom(c, "split rows") * (#rows // 2)) end   -- (online) the same children in every player's game
     local r1, r2 = rows[TA.splitIdx * 2 - 1], rows[TA.splitIdx * 2]
     -- (lua301, Splitters did not split): every arena has its own split rows (data 1025s: RLn_SPLIT_nn;
     -- before, the clones all kept the name RL_SPLIT_nn and only one arena's copy could spawn)
@@ -3285,16 +3337,6 @@ function rlWaveCarry(w)
     if w ~= 2 then return {} end
     return rlAliveWaveBodies()
 end
--- (online) a pick both games make alike: LCG (glibc constants) seeded from the run id, the wave and the index
-function rlSeededPick(run, w, i)
-    local x = ((run or 0) * 7919 + (w or 0) * 104729 + (i or 0) * 1299709 + 12345) % 2147483648
-    local function nxt() x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648 end
-    nxt()
-    local ang = nxt() * 360
-    local dist = 900 + nxt() * 500
-    nxt()
-    return ang, dist, 1 + math.floor(x / 65536)
-end
 -- the online player count: the host counts a guest only while her line is in his run (coop v9 players()), a guest reads
 -- the host's line (1 when not linked)
 function rlOnlinePlayers()
@@ -3347,9 +3389,8 @@ function rlWaveTopUp(w, n, seeded)
     for i = 1, n do
         local ang, d
         if seeded then
-            local a, dd, ri = rlSeededPick(rlCoop and rlCoop.run, w, i)
-            ang, d = math.rad(a), dd
-            TA.splitIdx = (ri - 1) % #rows + 1
+            ang, d = rlRunRandom("extra angle", w, i) * 6.283, 900 + rlRunRandom("extra distance", w, i) * 500
+            TA.splitIdx = (math.floor(rlRunRandom("extra row", w) * #rows) + i - 1) % #rows + 1   -- no row twice in a wave
         else
             TA.splitIdx = TA.splitIdx % math.max(1, #rows) + 1
             ang = math.random() * 6.283
@@ -3663,7 +3704,7 @@ local function taTick()
             elseif dead then
                 if t == 4 and TA.aliveSeen[a] then TA.aliveSeen[a] = nil
                     -- (lua312, far too many enemies: only a low split chance): D3 run, 8 splits in waves 14-18
-                    if math.random() < (RL_SPLIT_CHANCE or 0.2) then safe("tier split", function() taSplit(c) end)
+                    if rlBodyRandom(c, "split") < (RL_SPLIT_CHANCE or 0.2) then safe("tier split", function() taSplit(c) end)
                     else log("TIER split: " .. className(c) .. " died without splitting (chance " .. tostring(RL_SPLIT_CHANCE) .. ")") end
                 end
                 TA.aliveSeen[a] = nil
@@ -4957,12 +4998,10 @@ function rlArrive(newMobs, A, gates, r, center)
         rlHideHold(m, "gate")
         list[i] = e
     end
-    local run = rlCoop and rlCoop.run or 0
-    if run == 0 then run = rlLoopStartGen or 0 end                      -- alone: another start each run
-    local key = run .. ":" .. wave
-    if S.key ~= key then S.key, S.n = key, 0 end
+    local key = (rlLoopStartGen or 0) .. ":" .. wave
+    if S.key ~= key then S.key, S.n, S.pick = key, 0, math.floor(rlRunRandom("gate", wave) * #gates) end
     -- a body just back takes its gate's turn too: the other PC may move it there
-    local w, n0, _, _, pick = wave, S.n, rlSeededPick(run, wave, 0)
+    local w, n0, pick = wave, S.n, S.pick
     S.n = n0 + #list
     local step = #list > 1 and math.min(RL_ARRIVE_STEP_S, RL_ARRIVE_SPAN_S / (#list - 1)) or 0
     local last, ends = RL_ARRIVE_FIRST_S + (#list - 1) * step, {}
@@ -5257,6 +5296,7 @@ function rlForgetBodies()
     if rlHideClear then rlHideClear("map load", false) end   -- (sp-coop-fixes) the bodies go with the map
     rlStrainClear()
     rlPooledAt, rlDeadSeenAt, rlLastBatchAt, rlStallBlockLogged = {}, {}, nil, {}   -- (lua280 B1-a / G1) re-countability stamps and the stall-blocker log belong to this map's bodies
+    rlBodyKey = {}
     for k in pairs(lastTier) do lastTier[k] = nil end      -- (lua119) a new run: no tier carried over from a body address of the last run
     if rlTint then rlTint.clear() end              -- (SBO) the tint records of the old bodies go with them
     rlBodyAddr = {}                                -- (lua106) the old map's bodies are gone with it
@@ -5743,7 +5783,7 @@ local function handleBatch()
         local d = rlDifficulty or 0
         local t = math.max(0, math.min(5, d + boss.def.offset))
         if rlFinalChallenge then                            -- (v26) OMEGA PROTOCOL: sub-boss any colour tier, final boss Revenant
-            t = (boss.def.wave == WAVES_TO_WIN) and 6 or math.random(1, 6)
+            t = (boss.def.wave == WAVES_TO_WIN) and 6 or 1 + math.floor(rlRunRandom("boss tier", boss.def.wave) * 6)
         end
         safe("boss look", function() dumpOnce(boss.actor); resetLook(boss.actor) end)
         if t >= 1 then applyTier(boss.actor, t, BOSS_MAX_SCALE, 1.35); rlSawTier(t) end   -- (bosses: speed capped so their attacks stay readable)

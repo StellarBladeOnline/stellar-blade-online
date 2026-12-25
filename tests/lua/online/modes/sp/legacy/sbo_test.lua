@@ -77,6 +77,16 @@ do
     files[SBO_DIR..'\\sbo-sp-request.txt']=REQ:format('solo')..'online=1\nopen=1\n'
     a=assert(SBO.arm(assert(SBO.request()),nil,function() return false end))
     assert(a.open==true,'Online: a tier the server opened was refused by progress.txt')
+    -- A Coop guest's request names the host's run too (party): main.lua's shared picks use it.
+    assert(a.party==nil)
+    files[SBO_DIR..'\\sbo-sp-request.txt']=REQ:format('guest')..'party=host-run-7\n'
+    a=assert(SBO.arm(assert(SBO.request()),nil,function() return true end))
+    assert(a.party=='host-run-7' and a.run~=a.party,'the host run id is lost')
+    for _,bad in ipairs({'','a b',('x'):rep(41)}) do
+        files[SBO_DIR..'\\sbo-sp-request.txt']=REQ:format('guest')..'party='..bad..'\n'
+        local none,said=SBO.request()
+        assert(none==nil and said=='missing or bad party',said)
+    end
     files[SBO_DIR..'\\sbo-sp-request.txt']=REQ:format('solo')
     local r2,why,word=SBO.arm(assert(SBO.request()),nil,function() return false end)
     assert(r2==nil and word=='locked' and SBO.request().online==nil,'Coop: progress.txt no longer decides')

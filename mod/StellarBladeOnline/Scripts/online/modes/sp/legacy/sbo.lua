@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- Survival Protocol's sbo.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header, its comments (their version history, AI tool names and chat quotes removed) and the edits marked (SBO port): sbo_dir also finds SBO's folder from SP's folder StellarBladeOnline\SurvivalProtocol inside it; and (SBO Online): a run of Online is armed with the SBO server's open. M.online reads the server's state SBO writes. M.settle gives a result the words the server takes.
+-- Survival Protocol's sbo.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header, its comments (their version history, AI tool names and chat quotes removed) and the edits marked (SBO port): sbo_dir also finds SBO's folder from SP's folder StellarBladeOnline\SurvivalProtocol inside it; and (SBO Online): a run of Online is armed with the SBO server's open. M.online reads the server's state SBO writes. M.settle gives a result the words the server takes. party= in a request is the run id all players share.
 -- Version history: see Survival Protocol's repository at sp-port-base (2e9967b).
 -- SP's link to Stellar Blade Online's files. SP writes in its own folder
 -- (Mods\RoguelikeMode\) and reads in SBO's sibling folder (Mods\StellarBladeOnline\). All file access goes through the
@@ -79,8 +79,9 @@ local ROLE = { solo = true, host = true, guest = true }
 function M.request()
     local t, why = kv(sbo_file("sbo-sp-request.txt"))
     if not t then return nil, why end
+    local function id(v) return v and #v <= 40 and not v:find("[^%w_-]") and v ~= "" and v or nil end
     local r = {
-        run = t.run and #t.run <= 40 and not t.run:find("[^%w_-]") and t.run ~= "" and t.run or nil,
+        run = id(t.run), party = id(t.party),   -- (SBO Online) party: the host's run id, for a guest whose own differs
         steamid = t.steamid and t.steamid:match("^%d+$"), slot = num(t.slot, 0, 4), tier = num(t.tier, 1, 6),
         role = ROLE[t.role] and t.role, kind = t.kind,
         online = t.online == "1" or nil, open = t.open == "1",   -- (SBO Online) online=1: the open below is the SBO server's
@@ -88,6 +89,7 @@ function M.request()
     for _, k in ipairs({ "run", "steamid", "slot", "tier", "role" }) do
         if r[k] == nil then return nil, "missing or bad " .. k end
     end
+    if t.party and not r.party then return nil, "missing or bad party" end
     if r.kind ~= nil and r.kind ~= "raid" then return nil, "missing or bad kind" end   -- (lua490) SBO's own reader's rule
     return r
 end
@@ -130,7 +132,7 @@ function M.arm(req, last_run, unlocked, played)
     if req.online then open = req.open == true      -- (SBO Online) the SBO server's answer, never progress.txt
     else open = unlocked(req.tier) and true or false end
     if req.role ~= "guest" and not open then return nil, "tier " .. req.tier .. " is locked", "locked" end
-    return { run = req.run, steamid = req.steamid, slot = req.slot, tier = req.tier, role = req.role, open = open, kind = req.kind,
+    return { run = req.run, party = req.party, steamid = req.steamid, slot = req.slot, tier = req.tier, role = req.role, open = open, kind = req.kind,
         online = req.online }
 end
 

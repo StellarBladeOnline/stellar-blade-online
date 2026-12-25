@@ -1,0 +1,222 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- online/modes/sp/legacy/main.lua: the picks every player of a run must share (rlRunRandom). Two games with one run id
+-- roll the same modifiers, strains, splits, extra enemies and Omega sub-boss colour on waves 1 to 20 with 2, 3 and 4
+-- players, whatever their own random numbers, enemy order and enemy addresses are. A player alone gets other picks each run.
+-- main.lua runs only in game, so this test loads the functions it needs from the source with fakes.
+local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','r'))
+local s=f:read('a')
+f:close()
+local GEN=dofile('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/generated.lua')
+-- A function of the source as a global of env, also one that is local there.
+local function fn(name)
+    local at=s:find('\nfunction '..name..'(',1,true) or s:find('\nlocal function '..name..'(',1,true)
+    local stop=assert(s:find('\nend\n',assert(at,name)+1,true),name..' end')
+    return (s:sub(at+1,stop+4):gsub('^local ',''))
+end
+local function part(pat) return (assert(s:match(pat),pat):gsub('^local ','')) end
+
+-- One player's game. o: run (her own run id), party (the host's, when hers differs), players, noise (her random seed),
+-- omega. addr: where her enemies' addresses start.
+local function game(o)
+    local g=setmetatable({},{__index=_G})
+    local timers,sent={},{}
+    math.randomseed(o.noise)
+    g.GEN,g.RL_FLAGS,g.ann,g.hz=GEN,nil,nil,nil
+    g.log,g.dlog,g.rlCrumb,g.dumpOnce,g.resetLook,g.rlSawTier,g.rlAddBlinker,g.applyEveSpeed=
+        function() end,function() end,function() end,function() end,function() end,function() end,function() end,function() end
+    g.safe=function(_,run) run() end
+    g.try=function(run) local ok,v=pcall(run) if ok then return v end end
+    g.ExecuteInGameThread=function(run) run() end
+    g.ExecuteWithDelay=function(ms,run) assert(math.type(ms)=='integer',ms) timers[#timers+1]=run end
+    g.className=function(c) return c.cls end
+    g.taSfx=function() end
+    g.rlRunZoneEvent=function() return true end
+    g.runZoneEvent=function(_,row) sent[#sent+1]=row return true end
+    g.rlRunShared=function() return o.players>=2 end
+    g.rlOnlinePlayers=function() return o.players end
+    g.rlFinalChallenge,g.rlDifficulty,g.DIFFICULTIES=o.omega,4,{{cap=2},{cap=3},{cap=4},{cap=5},{cap=5}}
+    g.TIERS={} for i=1,6 do g.TIERS[i]={name=tostring(i)} end
+    g.applyTier=function(c,t) c.tier=t end
+    g.rlSetMobSpeed=function() end
+    g.rlSbo={run=o.run,party=o.party}
+    g.rlRunActive,g.rlLoadCount,g.rlLoopStartGen=true,1,1
+    g.rlMods,g.rlModRolled,g.rlMobSpeedMul,g.RL_MODSPEED_MAX={},{},1.0,1.45
+    g.lastTier,g.TA={},{splitIdx=o.noise%7,pending={}}
+    g.ARENA,g.WAVES_TO_WIN={X=500,Y=600,Z=70},20
+    g.getPawn=function() return {K2_GetActorLocation=function() return {X=o.noise,Y=0,Z=0} end} end
+    local foes={}
+    g.RL_SBO_ARRIVE=function() return {foes=foes} end
+    for _,text in ipairs({part('\n(RL_ARRIVE_KEYS_S = [%d.]+)'),part('\n(local MOD_OFF = [^\n]+)'),
+        part('\n(local RL_HURT_ROWS = {.-\n})'),part('\n(local RL_HURT_MAX = %d+)'),part('\n(rlBodyKey = {})'),
+        part('\n(RL_WAVE1_SIZE, RL_ARENA_MAX, RL_EXTRAS_WAIT_TRIES = [^\n]+)')}) do
+        assert(load(text,text,'t',g))()
+    end
+    for _,name in ipairs({'rlRunId','rlRunRandom','rlModSlowsGroup','rlModsCompatible','rollModifier','rlModMobKnobs',
+        'rlArriveKeys','rlArriveOrder','rlArriveLive','rlBodyKeys','rlBodyRandom','tierRange','shuffle','promoteWave',
+        'rlHzTierUp','taSplit','rlExtraCount','rlWaveSize','rlWaveExtras','rlWaveTopUp'}) do
+        assert(load(fn(name),name,'t',g))()
+    end
+    -- The size part of the real one needs a real body.
+    g.rlModMobKnobs=function(mobs) for _,c in ipairs(mobs) do c.up=g.rlBodyRandom(c,'mod tier up') end end
+    local next_addr=o.addr or 100
+    -- The wave's enemies as this game hands them over: order is the order of their places in it, keyless those whose
+    -- spawn key never comes.
+    function g.wave_of(w,order,keyless)
+        local list={}
+        for _,k in ipairs(order) do
+            next_addr=next_addr+(o.step or 1)
+            local c={k=k,cls=k%2==0 and 'HOG' or 'ANT',addr=next_addr,IsValid=function() return true end}
+            c.GetAddress=function() return c.addr end
+            c.K2_GetActorLocation=function() return {X=0,Y=0,Z=0} end
+            if not keyless then foes[c.addr]={spawn=1692000000+w*100+k,index=k%3} end
+            list[#list+1]=c
+        end
+        g.wave=w
+        g.promoteWave(list,w)
+        local due=timers timers={}
+        for _,run in ipairs(due) do run() end
+        return list
+    end
+    -- What this game picks for wave w, as text.
+    function g.pick(w,order)
+        local out={}
+        if w==5 or w==15 then g.rollModifier(w) out[#out+1]='mod '..g.rlMods[#g.rlMods].name end
+        local list=g.wave_of(w,order)
+        table.sort(list,function(a,b) return a.k<b.k end)
+        for _,c in ipairs(list) do
+            sent={}
+            g.taSplit(c)
+            out[#out+1]=string.format('%d:%s %.6f %.6f %s',c.k,c.tier or '-',c.up,g.rlBodyRandom(c,'split'),table.concat(sent,','))
+        end
+        sent,g.TA.pending,g.TA.splitIdx={}, {},o.noise%7 -- Her own splits so far.
+        g.rlWaveBodies=list
+        g.rlExtraWave=-1
+        g.rlWaveExtras(w)
+        local at={}
+        for _,j in ipairs(g.TA.pending) do at[#at+1]=string.format('%.1f %.1f %.1f',j.loc.X,j.loc.Y,j.loc.Z) end
+        out[#out+1]=table.concat(sent,',')
+        g.places=at
+        return table.concat(out,' | ')
+    end
+    return g
+end
+
+-- 1. The dice: the party's run id counts, not a guest's own. They spread over 0 to 1. No run id: random.
+local host,guest=game({run='sp-1',players=2,noise=1}),game({run='76561-2-9',party='sp-1',players=2,noise=2})
+assert(host.rlRunId()=='sp-1' and guest.rlRunId()=='sp-1')
+local seen,low,high={},1,0
+for i=1,4000 do
+    local a=host.rlRunRandom('x',i)
+    assert(a==guest.rlRunRandom('x',i) and a>=0 and a<1)
+    seen[math.floor(a*10)]=(seen[math.floor(a*10)] or 0)+1
+    low,high=math.min(low,a),math.max(high,a)
+end
+for i=0,9 do assert(seen[i]>320 and seen[i]<480,'tenth '..i..' got '..seen[i]) end
+assert(host.rlRunRandom('x',1)~=host.rlRunRandom('y',1) and host.rlRunRandom('x',1)~=host.rlRunRandom('x',1,1))
+host.rlSbo=nil
+assert(host.rlRunRandom('x',1)~=host.rlRunRandom('x',1),'no run id: not random')
+assert(s:find('run = rlRunId,',1,true),'the hazards use another run id')
+
+-- 2. Two games of one run agree on each wave with 2, 3 and 4 players.
+local function backwards(t) local o={} for i=#t,1,-1 do o[#o+1]=t[i] end return o end
+local plans={}
+for players=2,4 do
+    for run=1,12 do
+        local a=game({run='sp-'..run,players=players,noise=run})
+        -- Her enemies come in another order, at addresses some of which had another strain before.
+        local b=game({run='own-'..run,party='sp-'..run,players=players,noise=5000+run,addr=7000,step=-1})
+        for i=6900,7000 do b.lastTier[i]=5 end
+        local all={}
+        for w=1,20 do
+            local order={} for k=1,3+w%5 do order[k]=k end
+            local x,y=a.pick(w,order),b.pick(w,backwards(order))
+            assert(x==y,string.format('%d players, run %d, wave %d:\n%s\n%s',players,run,w,x,y))
+            all[#all+1]=x
+        end
+        plans[table.concat(all)]=true
+    end
+end
+local n=0 for _ in pairs(plans) do n=n+1 end
+assert(n==36,'only '..n..' different runs of 36')
+
+-- 3. A wave that comes in two parts in one game: each enemy has the strain it has in the other game.
+for run=1,20 do
+    local a,b=game({run='sp-'..run,players=2,noise=1}),game({run='sp-'..run,players=2,noise=2})
+    local whole=a.wave_of(8,{1,2,3,4,5})
+    local got={}
+    for _,order in ipairs({{4,1},{5,3,2}}) do for _,c in ipairs(b.wave_of(8,order)) do got[c.k]=c end end
+    for _,c in ipairs(whole) do assert(c.tier==got[c.k].tier,'run '..run..': enemy '..c.k) end
+end
+-- No enemy list at all: the wave's classes still get the same strains in both games.
+do
+    local function strains(noise,order)
+        local t={}
+        for _,c in ipairs(game({run='sp-3',players=2,noise=noise}).wave_of(9,order,true)) do t[#t+1]=c.cls..(c.tier or '-') end
+        table.sort(t)
+        return table.concat(t,' ')
+    end
+    assert(strains(1,{1,2,3,4,5})==strains(2,{5,3,4,1,2}),'without spawn keys the strains differ')
+end
+-- A shared wave still has about its share of strains, none below the lowest one of the wave.
+do
+    local g,count,all=game({run='sp-5',players=2,noise=1}),0,0
+    for i=1,100 do
+        g.rlSbo.run='sp-'..i
+        for _,c in ipairs(g.wave_of(6,{1,2,3,4,5})) do
+            all=all+1
+            if c.tier then count=count+1 local lo,top=g.tierRange(6) assert(c.tier>=lo and c.tier<=top) end
+        end
+    end
+    assert(math.abs(count/all-0.72)<0.06,'wave 6 has '..count..' strains of '..all)
+end
+-- The map changes before the 0.3 s are over: no strain reaches a freed enemy.
+do
+    local g=game({run='sp-5',players=2,noise=1})
+    local due
+    g.ExecuteWithDelay=function(_,run) due=run end
+    g.applyTier=function() error('a strain after the map load') end
+    local list=g.wave_of(9,{1,2,3})
+    assert(list and due)
+    g.rlLoadCount=2
+    due()
+end
+
+-- 4. Alone: the old rule at once (a guaranteed share of the wave, a used body keeps its strain), other picks each run.
+do
+    local g=game({run='sp-1',players=1,noise=3})
+    g.ExecuteWithDelay=function() error('a player alone waits for the spawn keys') end
+    for w=2,20 do
+        local list,count=g.wave_of(w,{1,2,3,4,5}),0
+        for _,c in ipairs(list) do if c.tier then count=count+1 end end
+        assert(count==math.floor(5*math.min(0.90,0.40+(w-2)*0.08)+0.5),'wave '..w..': '..count)
+        assert(next(g.rlBodyKey)==nil)
+    end
+    local mods,spots={},{}
+    for i=1,30 do
+        local one=game({run='sp-'..i,players=1,noise=1})
+        one.pick(1,{1}) spots[table.concat(one.places,' ')]=true
+        one.rollModifier(5) mods[one.rlMods[1].name]=true
+    end
+    n=0 for _ in pairs(mods) do n=n+1 end
+    assert(n>=15,'only '..n..' modifiers in 30 runs')
+    n=0 for _ in pairs(spots) do n=n+1 end
+    assert(n==30,'only '..n..' different first waves in 30 runs')
+end
+
+-- 5. The extra enemies of a wave: no spawn row twice, so each one has its own key for the shared fight.
+for run=1,200 do
+    local g=game({run='sp-'..run,players=4,noise=run})
+    local rows,twice={},nil
+    g.runZoneEvent=function(_,row) twice=twice or rows[row] rows[row]=true return true end
+    g.wave=1
+    g.rlWaveExtras(1)
+    assert(not twice,'run '..run..': a row twice')
+end
+
+-- 6. The picks main.lua makes inline: Omega's sub-boss colour and the split go through the run's dice.
+assert(s:find('or 1 + math.floor(rlRunRandom("boss tier", boss.def.wave) * 6)',1,true))
+assert(s:find('if rlBodyRandom(c, "split") < (RL_SPLIT_CHANCE or 0.2) then',1,true))
+assert(fn('rlModMobKnobs'):find('if rlBodyRandom(c, "mod tier up") < tu then',1,true))
+print('online/modes/sp/legacy/shared_picks_test ok')

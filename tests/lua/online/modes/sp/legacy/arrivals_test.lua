@@ -62,7 +62,7 @@ env.RL_SBO_ARRIVE=function() if rows_in then return {foes=foes} end end
 for _,pat in ipairs({'\n(RL_HIDE = {[^\n]+)','\n(RL_ARRIVALS = {.-\n})\n','\n(RL_ARRIVE_FIRST_S.-\n)function rlArrivalOf'}) do
     assert(load(assert(s:match(pat),pat),pat,'t',env))()
 end
-for _,name in ipairs({'rlSeededPick','rlHideHas','rlHideHold','rlHidePlaced','rlHideReveal','rlHideInView','rlHideOrder',
+for _,name in ipairs({'rlRunId','rlRunRandom','rlHideHas','rlHideHold','rlHidePlaced','rlHideReveal','rlHideInView','rlHideOrder',
     'rlHidePooled','rlHideTick','rlHideClear','rlGateCheck','rlArrivalOf','rlArriveLater','rlArriveTurn','rlArriveFx',
     'rlArriveSound','rlArriveClear','rlArriveLive','rlArriveHow','rlArriveKeys','rlArriveOrder','rlArriveBody','rlArrive','rlD2Outside'}) do
     assert(load(fn(name),name,'t',env))()
@@ -113,7 +113,7 @@ local function fresh()
     now,timers,did,logs,aggro,missing,foes,rows_in,eve_gone,stopped=100,{}, {}, {}, {}, {}, {},true,false,{}
     env.wave,env.rlLoadCount,env.rlLoopStartGen,env.rlRunActive,env.rlRunOver,env.raid=3,1,1,true,false,nil
     env.rlArena={key='e05',gateR=1900,floorZ=-2,centre={X=0,Y=0,Z=0}}
-    env.rlCoop={run=77}
+    env.rlSbo={run='sp-77'}
     env.soon,env.booms,env.puffs,env.cameras,env.shake,env.measured=nil,nil,nil,nil,nil,nil
     env.RL_ARRIVE_OFF,env.RL_ARRIVE_KIND,env.RL_BENCH,env.rlGoneAddr,env.rlRetired=nil,nil,nil,nil,nil
     env.rlUnretiredAt,env.soon_list=nil,nil
@@ -192,7 +192,7 @@ end
 -- late: this PC's enemy list has nobody at first, two bodies from 0.05 s on and all of them from that second on.
 local function gates_of(order,run_id,wave,late)
     fresh()
-    env.rlCoop.run,env.wave=run_id,wave
+    env.rlSbo.run,env.wave='sp-'..run_id,wave
     local list={}
     for _,k in ipairs(order) do list[#list+1]=body(k==4 and HOG or ANT,k==4 and 150 or 60,k,k) list[#list].k=k end
     local all_foes=foes

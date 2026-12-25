@@ -756,6 +756,28 @@ run and while the rows are not in. In a shared run the host's order sends every 
 effect works on the actor type Monster only, so SP's boss rows stay out. The Royal Guards are of that type and take an order sent for another enemy. An enemy still
 hidden before its reveal (1.1 s at most) takes one too. None of this has run in game yet.
 
+### The same picks in every player's game
+
+Each game of a shared run builds its own enemies. What every player must see alike is not picked with `math.random`: it
+comes from `rlRunRandom(name, w, i)`. That is a number from 0 to 1 made of the run id, the name of the pick, the wave and
+a counter. `rlRunId` gives the run id: the party's (`party=` in SP's request, the host's run id a Coop guest carries),
+else the player's own. In Online all players have one run id. A player alone gets other picks in each run.
+
+These picks go through it: the modifiers of waves 5 and 15, the hazards, the places and rows of the extra enemies, the
+first gate of an arrival and the colour of Omega's sub-boss.
+
+A pick about one enemy (`rlBodyRandom`) uses the enemy's wave, spawn id and spawn index: its strain, a modifier's
+step up, whether a Splitter splits and into which rows. The spawn ids come up to 0.5 s after an enemy is built, so with
+two or more players SP gives the strains 0.3 s after the count (`RL_ARRIVE_KEYS_S`). At a gate the enemies are still hidden then.
+Each enemy is picked on its own. The share of the wave that gets a strain is then an average. A player alone keeps the
+fixed share. The log line `STRAINS wave <w>: <n> enemies picked from the run id, <k> without a spawn key` counts the
+enemies the native list did not name. Those are told apart by class and order alone.
+
+These stay each game's own: the spawn gates of the older arenas, the bosses (the host's line carries his choice), the
+places of a hazard around EVE, the split children's exact spots, the strains' own timers, sounds and music.
+
+`tests/lua/online/modes/sp/legacy/shared_picks_test.lua` runs two such games side by side.
+
 ### Extra enemies in a coop run
 
 Each player past the first adds half the wave's size in enemies, rounded up (`rlExtraCount`). A 3-enemy wave has 5
@@ -835,7 +857,7 @@ title off the frame. Without one in memory that effect or sound stays out. Nothi
   turn is shown where it is. The log says so (`ARRIVE: <class> shown late`).
 - Each enemy faces EVE. It gets the order to go for her as its own arrival ends.
 
-The first gate comes from the run's number and the wave, the next gates from the enemy's place in the wave. The bodies
+The first gate comes from the run id and the wave (`rlRunRandom`), the next gates from the enemy's place in the wave. The bodies
 are ordered by size, class, spawn ID and spawn index. Both PCs of a Coop session read these alike, so they use the same
 gates. The spawn IDs come from the `spfoes` line, which can be 0.5 s old. `rlArrive` asks for missing ones every 50 ms
 for 0.3 s (`RL_ARRIVE_KEYS_S`). After that a body without one counts as 0. An enemy just back from retirement is not
