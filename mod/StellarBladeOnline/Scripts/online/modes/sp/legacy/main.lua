@@ -4752,7 +4752,7 @@ RL_ARRIVALS = {
 }
 RL_ARRIVE_FIRST_S, RL_ARRIVE_STEP_S, RL_ARRIVE_SPAN_S = 0.55, 0.12, 0.5   -- the first body, the beat, first to last at most
 RL_ARRIVE_ROW_S = 1.1                                    -- the rows' LifeTime
-RL_ARRIVE_BANNER_S = 1.4                                 -- the wave's name leaves before the first enemy stands (2.2 s without)
+RL_ARRIVE_BANNER_S = 1.0                                 -- the wave's name fades in its last 0.45 s: from the first reveal on
 RL_ARRIVE = { gen = 0, at = -100, n = 0, marks = {} }
 for _, A in pairs(RL_ARRIVALS) do
     require("core.keep").want({ A.mark, A.markSound, A.burst, A.land, A.landSound })
@@ -5711,6 +5711,8 @@ local function handleBatch()
             local named = BOSS_NAMES[nm] and BOSS_NAMES[nm][t]
             small = (named or ((BOSS_EPITHET[t] or "Rogue") .. " " .. nm)):upper()
         end
+        -- read now: go() can come up to 8 s later, when the game may have freed these bodies
+        local splashS = rlArrivalOf(fresh) and RL_ARRIVE_BANNER_S or 2.2
         local function go()
             safe("wave splash", function()
                 ann.say(clip)
@@ -5726,7 +5728,7 @@ local function handleBatch()
                     if hz and hz.bossImpact then hz.bossImpact(color) end
                     if hz and hz.bossCam and rlBossActor then hz.bossCam(rlBossActor) end
                     if ann.sfx then ann.sfx("boss_impact_" .. math.random(1, 4)) end         -- (v25) sub boom + mechanical transform clicks
-                else ann.splash(big, small, color, rlArrivalOf(fresh) and RL_ARRIVE_BANNER_S or 2.2) end
+                else ann.splash(big, small, color, splashS) end
                 ann.counter(string.format("WAVE %d / %d", math.min(w, WAVES_TO_WIN), WAVES_TO_WIN), color)
             end)
         end

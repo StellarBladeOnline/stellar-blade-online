@@ -329,6 +329,14 @@ for _,x in ipairs(A.shows) do
 end
 for life in h:gmatch('{0x19c, Kind::f32, ([%d%.]+)f') do assert(tonumber(life)==env.RL_ARRIVE_ROW_S,'the row lasts '..life) end
 for _,p in ipairs({A.mark,A.markSound,A.burst,A.land,A.landSound,A.shows[5].show}) do assert(wanted[p],p) end
-assert(fn('handleBatch','local function '):find('rlArrivalOf(fresh) and RL_ARRIVE_BANNER_S or 2.2',1,true))
+-- the wave's name fades from the first reveal on. Its length is read before go(), which can come 8 s later.
+f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/announcer.lua','r'))
+local fade=tonumber(f:read('a'):match('if e > dur %- ([%d%.]+) and not hold'))
+f:close()
+assert(env.RL_ARRIVE_BANNER_S-fade<=env.RL_ARRIVE_FIRST_S+1e-9,'the wave banner is opaque over the reveals')
+local batch=fn('handleBatch','local function ')
+local from=assert(batch:find('local splashS = rlArrivalOf(fresh) and RL_ARRIVE_BANNER_S or 2.2',1,true))
+local go=batch:find('local function go()',1,true)
+assert(from<go and not batch:find('rlArrivalOf',go,true) and batch:find('ann.splash(big, small, color, splashS)',go,true))
 assert(fn('rlRunFailed'):find('rlArriveClear(true)',1,true))
 print('arrivals_test ok')

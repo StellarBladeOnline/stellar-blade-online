@@ -770,7 +770,8 @@ effect, the thud, the height of the drop and the classes with a digging-out show
 title off the frame. Without one in memory that effect or sound stays out. Nothing is loaded during a run.
 
 - 0 s: a mark in the sand at each gate that gets an enemy and one low sound. The enemies move there hidden. The wave's
-  name shows for 1.4 s from the same moment.
+  name shows for 1.0 s from the same moment and fades from 0.55 s on. Wave 1's name waits for "Get ready", so it can
+  come up to 8 s after the marks.
 - 0.55 s: the first enemy appears, the others 0.12 s apart, all within 0.5 s. The small ones come first.
 - Antlions, Hydras, LesserLurkers and Lurkers dig themselves out. Each gets its row of the batch `arrive` by GUID and
   is shown a frame later. The row plays the class's own show. It holds the enemy's AI and all damage for 1.1 s.
