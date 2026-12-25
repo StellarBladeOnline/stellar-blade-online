@@ -9,7 +9,7 @@ with or without their prefix and UAssetGUI's raw byte form, byte lists, a vector
 2^24 and a field the struct has not, leaves DEAD's rows out and moves the four renumbered IDs, starts each table's first
 row of a batch with no template and every other row from its closest earlier row, patches a shipped row whole, splits
 the rows into batches of ROWS_PER_BATCH, counts the pool bytes as rows.h's patch() takes them, escapes C++ text and copies
-Raven's rows for the bosses SBO adds.
+Raven's rows for the bosses SBO adds and takes Providence's tribe override out.
 layout.json is the real one: every table rows.h lists with its size.
 Run: python3 tests/tools/sp_rows_test.py"""
 import importlib.util
@@ -202,6 +202,8 @@ def test_new_bosses():
     names = lambda *v: ('names', v)
     rows = [('BossChallengeTable', f'BC_RL_D{d}', d, {'ResourceCacheCharacterAliases': ('strings', ('RL_B_ExoSuit_001',))},
              False) for d in (3, 5, 6)]
+    ally = {'OverrideTribe': ('name', 'NPC'), 'ConditionList_OverrideTribe': names('Nest_10_Condition_031'), 'Z': ('i32', 7)}
+    rows.append(('CharacterTable', 'RL_B_ExoSuit_001', 30, ally, False))
     for n, (p, s) in enumerate((('RL3', 1), ('RL5', 2), ('RL6', 2))):
         spawn = f'{p}_B{s}_Raven_E_CharS_001'
         rows += [('EventSpawnTable', spawn, 10 + n, {'CharacterAlias': names('RL_B_Raven_001'), 'Z': ('i32', n)}, False),
@@ -218,7 +220,13 @@ def test_new_bosses():
     stage = lambda d: got['BossChallengeTable', f'BC_RL_D{d}'][1]['ResourceCacheCharacterAliases'][1]
     assert stage(3) == ('RL_B_ExoSuit_001', 'RL_B_WeaponMaster_001')
     assert stage(5) == stage(6) == ('RL_B_ExoSuit_001', 'CHAL_XION_M_Mann_01')
-    for gone in ('RL5_B2_Raven_E_CharS_001', 'RL5_PB2_Raven'):
+    # Providence never joins EVE's side: its row has no tribe override, here and in the generated header.
+    assert got['CharacterTable', 'RL_B_ExoSuit_001'] == (
+        30, {'OverrideTribe': ('name', 'None'), 'ConditionList_OverrideTribe': names(), 'Z': ('i32', 7)})
+    written = gen.HEADER.read_text(encoding='utf-8')
+    assert '// RL_B_ExoSuit_001 (CharacterTable, from RL_B_Raven_001)' in written
+    assert '"NPC"}, // OverrideTribe' not in written and 'Nest_10_Condition_03' not in written
+    for gone in ('RL5_B2_Raven_E_CharS_001', 'RL5_PB2_Raven', 'RL_B_ExoSuit_001'):
         try: gen.new_bosses([r for r in rows if r[1] != gone])
         except gen.Bad as bad: assert gone in str(bad)
         else: assert False, f'{gone} is missing and nothing stops'
