@@ -708,10 +708,10 @@ end
 function rlSboResult(ended, waves, subboss, final)   -- (online) final: the host won (ended=host pays the final bonus)
     local a = rlSbo
     if not (a and RL_SBO) then return end
-    if ended == "quit" and a.role == "guest" then ended = "left" end   -- (online) a guest who leaves the host's run
+    ended, waves, subboss, final = RL_SBO.settle(a, ended, waves, subboss, final, rlPlayed, rlShared)   -- (online) the words the SBO server takes
     if rlWaveFile then rlWaveFile("end") end   -- (online) sbo-wave.txt: the run ended
     rlSbo = nil
-    local ok, w = pcall(function() return RL_SBO.write("sbo-result.txt", RL_SBO.result_text(RL_SBO.result_for(a, ended, waves, subboss, ended == "clear" or final == true, rlJoined))) end)   -- (online) joined= the first wave played
+    local ok, w = pcall(function() return RL_SBO.write("sbo-result.txt", RL_SBO.result_text(RL_SBO.result_for(a, ended, waves, subboss, final, rlJoined))) end)   -- (online) joined= the first wave played
     log("SBO mode: result " .. a.run .. " " .. ended .. (a.why and (" (" .. a.why .. ")") or "") .. ((ok and w) and "" or (" NOT WRITTEN: " .. tostring(w))))   -- (lua491) why=waves: a raid lost to the waves
 end
 -- (lua491) an SBO raid (kind=raid) is armed and has no result yet: the tier's final boss alone, no wave may start
@@ -5988,14 +5988,16 @@ function rlJoinAtWave(w)
     log(string.format("JOIN: wave %d with the host (counter at %d, phase %s, joined %d)", w, wave, ph, rlJoined))
     return rlPhaseType or 22, ph
 end
--- (online) sbo-wave.txt for SBO while an SBO run is armed: run=<id> wave=<n> seq=<k> state=<hold|run|end>, written whole
--- through a .tmp (RL_SBO.write). seq rises at each wave start (rise); a held guest writes hold and her seq stays.
--- An unchanged line is not written again.
+-- (online) sbo-wave.txt for SBO while an SBO run is armed: run=<id> wave=<n> seq=<k> state=<hold|run|end>
+-- joined=<n>, written whole through a .tmp (RL_SBO.write). seq rises at each wave start (rise); a held guest writes hold and her seq stays.
+-- An unchanged line is not written again. joined= is the first wave she plays, for a game that crashes before its result.
+-- A wave start also sets two marks of the run: rlPlayed (she counted a wave herself) and rlShared (2 or more players).
 function rlWaveFile(state, rise)
     if not (RL_SBO and rlSbo) then return end
     if state ~= "end" and rlJoinHeld() then state, rise = "hold", false end
+    if rise then rlPlayed = true; rlShared = rlShared or rlOnlinePlayers() >= 2 end
     if rise then rlWaveSeq = (rlWaveSeq or 0) + 1; if rlDown then rlDownAsk = true end end   -- (online) down: SBO respawns her at this wave start
-    local line = string.format("run=%s wave=%d seq=%d state=%s%s\n", tostring(rlSbo.run), wave, rlWaveSeq or 0, state, rlDownAsk and " down=1" or "")
+    local line = string.format("run=%s wave=%d seq=%d state=%s joined=%d%s\n", tostring(rlSbo.run), wave, rlWaveSeq or 0, state, rlJoined or 1, rlDownAsk and " down=1" or "")
     if line == rlWaveLine then return end
     rlWaveLine = line
     local ok, w = pcall(RL_SBO.write, "sbo-wave.txt", line)
@@ -8210,7 +8212,7 @@ function rlOnClientRestart(self, NewPawn, why)   -- (lua487) why = "respawn" fro
     rlLoopStartGen = (rlLoopStartGen or 0) + 1
     rlBossStarted = {}; rlClearGen = (rlClearGen or 0) + 1; rlCoopPBAt = {}   -- (lua487) the host's PB stamps of an earlier run never count in this one
     rlDown, rlDownAsk = nil, nil   -- (online) nobody is down in a new run
-    rlJoined = nil   -- (online) the first wave this player plays in the new run (nil = present from the start, joined=1)
+    rlJoined, rlPlayed, rlShared = nil, nil, nil   -- (online) the first wave this player plays in the new run (nil = present from the start, joined=1); rlWaveFile's marks of the run
     if runMap then safe("choose bosses", rlChooseBosses) end
     if runMap then
         local myGen = rlLoopStartGen

@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- Survival Protocol's sbo.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header, its comments (their version history, AI tool names and chat quotes removed) and the edits marked (SBO port): sbo_dir also finds SBO's folder from SP's folder StellarBladeOnline\SurvivalProtocol inside it; and (SBO Online): a run of Online is armed with the SBO server's open. M.online reads the server's state SBO writes.
+-- Survival Protocol's sbo.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header, its comments (their version history, AI tool names and chat quotes removed) and the edits marked (SBO port): sbo_dir also finds SBO's folder from SP's folder StellarBladeOnline\SurvivalProtocol inside it; and (SBO Online): a run of Online is armed with the SBO server's open. M.online reads the server's state SBO writes. M.settle gives a result the words the server takes.
 -- Version history: see Survival Protocol's repository at sp-port-base (2e9967b).
 -- SP's link to Stellar Blade Online's files. SP writes in its own folder
 -- (Mods\RoguelikeMode\) and reads in SBO's sibling folder (Mods\StellarBladeOnline\). All file access goes through the
@@ -160,6 +160,25 @@ function M.start(req, last_run, seen_run, unlocked)
     local a, why, word = M.arm(req, last_run, unlocked)
     if not a then return nil, why, word end
     return { difficulty = math.min(a.tier, 5), omega = a.tier == 6 }
+end
+
+-- (SBO Online) the word for a host who leaves a run that had 2 or more players: fail pays her the cleared waves as a lost
+-- run does, quit pays her nothing. This one line decides it.
+M.HOST_LEFT = "fail"
+-- (SBO Online) a run's end in the words the SBO server takes from that role: a guest says fail, left or host, final only
+-- with 20 waves. It takes one result for each player and run, so a refused one is lost. played: she counted a wave
+-- herself; shared: the run had 2 or more players at some wave. Gives ended, waves, subboss and final. A raid's result goes
+-- to world.raids and keeps its words.
+function M.settle(a, ended, waves, subboss, final, played, shared)
+    final = final == true or ended == "clear"
+    if a.role == "guest" and ended == "quit" then return "left", waves, subboss, final end   -- she leaves the host's run
+    if a.kind == "raid" then return ended, waves, subboss, final end
+    if a.role == "guest" and final then   -- the team won, on her own screen or on the host's line
+        if ended == "clear" or played then return "host", 20, subboss, true end
+        return "host", 0, false, false
+    end
+    if ended == "quit" and shared then ended = M.HOST_LEFT end
+    return ended, waves, subboss, final
 end
 
 -- (lua486) the result of an armed run: ended clear, fail or quit. Waves stay in 0-20, the range SBO's reader accepts.

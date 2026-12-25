@@ -16,6 +16,7 @@
 -- server's state goes to sbo-sp-online.txt for SP's own menu (legacy/spmenu.lua reads it in place of progress.txt);
 -- forget() removes it out of Online. The request, its read-back and SP's result file stay the local economy's.
 local Contract=require('online.modes.sp.economy.contract')
+local Coop=require('online.modes.sp.coop')
 local Rules=require('online.modes.sp.economy.rules')
 local Shop=require('online.modes.sp.economy.shop')
 local Online={}
@@ -148,15 +149,19 @@ function Online.new(o)
         return true
     end
     -- An open run on the server that no trip of ours plays and no result of ours names (a crash, sbo off, a Lua reload
-    -- after the trip): quit (left for a guest) through the outbox, so the account is not held until it expires.
+    -- after the trip): quit (left for a guest) through the outbox, so the account is not held until it expires. A guest
+    -- whose game crashed is paid to the last wave SP's wave file names for that run.
     local function clean(id)
         local r=state and state.open_run
         if not r or not r.run:match('^sp%-%d+$') or o.trip() then return end
         record(id)
         if find(out_read(id),r.run) then return end
-        o.log('run '..r.run..' is still open on the SBO server with no result here: quit is sent')
+        o.log('run '..r.run..' is still open on the SBO server with no result here: it is closed')
+        local p=o.sp_folder and r.role=='guest' and o.sp_folder..'\\'..Coop.WAVE
+        local w=p and Coop.parse_wave(files.read(p) or files.read(p..'.tmp'))
+        if not (w and w.run==r.run) then w={wave=0,joined=1} end
         add(id,{run=r.run,role=r.role=='guest' and 'guest' or 'solo',ended=r.role=='guest' and 'left' or 'quit',
-            waves=0,subboss=false,final=false,joined=1})
+            waves=math.max(0,math.min(20,w.wave)),subboss=false,final=false,joined=math.max(1,math.min(20,w.joined))})
     end
     local function api() return o.api and o.api() end
     -- A call of ours through the shared client: true, or false and why (the client busy, not signed in).

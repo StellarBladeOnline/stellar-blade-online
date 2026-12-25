@@ -319,9 +319,10 @@ The relay's files:
   while 0) and ` fail=alldown` when they apply, then `<seq>|<line>` for each `sp` line heard, the newest 64. The seq
   only rises. The first pass, the session's end and `sbo off` write `link=down`. Without SP installed the file is not
   written. `n` is 2 while the pair is linked. Otherwise it is the fake count of `sbo sp players`, or 1.
-- SP writes `sbo-wave.txt` in its folder: `run=<id> wave=<n> seq=<k> state=<hold|run|end>`, with `down=<0|1>` once SP writes it. The
+- SP writes `sbo-wave.txt` in its folder: `run=<id> wave=<n> seq=<k> state=<hold|run|end> joined=<n>`, with
+  `down=<0|1>` once SP writes it. `joined` is the first wave the player plays. The
   `sp_party` export (`n()`, `in_run()`, `wave()`) hands the player count, the run's phase (`in_run()` is true while
-  the phase is `run`) and that line (`{run, wave, seq, state, down}`, `down` a boolean, nil when the file is missing
+  the phase is `run`) and that line (`{run, wave, seq, state, joined, down}`, `down` a boolean, nil when the file is missing
   or bad) to `online.group`. Its `tier()` is the run's tier while `in_run()`, nil otherwise, for `fight.classes`.
 
 Both files are rewritten whole through a `.tmp`, a remove and a rename. A reader takes the `.tmp` while the file is
@@ -377,6 +378,17 @@ While Night Operation is off, nothing is paid or sold.
 
 A clear or a fail pays the waves reached times the tier's seeds per wave.
 It adds each bonus whose boss died. A quit pays 0.
+In a run with 2 or more players `legacy/sbo.lua`'s `settle` picks the words of each result, so the SBO server takes it:
+
+| End of the run | Result |
+| --- | --- |
+| The team won, the guest played a wave | `host`, 20 waves, the final bonus |
+| The team won, the guest only waited | `host`, 0 waves |
+| The guest leaves | `left`, her waves |
+| The host leaves | `fail`, the cleared waves (`HOST_LEFT`, one line) |
+| The guest's game crashed (Online) | `left`, the waves of `sbo-wave.txt` |
+| The host's game crashed (Online) | `quit`, 0 waves |
+
 A payout of 0 (a quit, or a run that reached no wave) gets its ledger line `done` at once.
 The wallet is not changed and no notice shows.
 
@@ -962,6 +974,8 @@ Xion, the order of the request and `sprun start`, the result and the way back, t
 reload mid-run. It also checks the hold after a won run: the confirm, the 30 s timeout and the trip's ends during it.
 With no win screen shown it checks the notice of the opened tiers, the won notice when none opened and no notice
 after a lost run.
+`tests/lua/online/modes/sp/legacy/result_test.lua` checks each result of a run with more than one player against a
+copy of the SBO server's rule.
 `tests/lua/online/modes/sp/ui/page_test.lua` checks the page's rows and selects.
 `tests/lua/online/modes/sp/ui/menu_test.lua` checks SP's menu and its win screen.
 `tests/lua/online/modes/sp/xion/spots_test.lua` checks the spots with made-up places (in the test file only).

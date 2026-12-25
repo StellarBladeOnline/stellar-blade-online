@@ -15,7 +15,7 @@
 -- file's link=up for a session.
 -- n is 2 while the pair is linked (in a run: 1 + the linked members of the run), else 1. sbo sp players <1-4> sets a
 -- fake count for tests: it counts only while no one is linked. SP's sbo-wave.txt (run=<id> wave=<n> seq=<k>
--- state=<hold|run|end> [down=<0|1>]) is read by wave(). Both files are rewritten whole through a .tmp, a remove and a
+-- state=<hold|run|end> [joined=<n>] [down=<0|1>]) is read by wave(). Both files are rewritten whole through a .tmp, a remove and a
 -- rename. A reader takes the .tmp while the file is missing.
 -- SBO's own start goes on mode word spstart: the host's run sends "<tier> <run>" once SB's entry returned 1. The
 -- guest's SBO then starts its own run with role guest (run/run.lua, which leaves the tier's lock to SP). A spstart line
@@ -49,13 +49,14 @@ function C.parse(text)
     table.sort(p.lines,function(a,b) return a.seq<b.seq end)
     return p
 end
--- SP's sbo-wave.txt line: {run, wave, seq, state, down(boolean)}, or nil when a field is missing or not as SP writes it.
+-- SP's sbo-wave.txt line: {run, wave, seq, state, joined (the first wave she plays, 1 without the word),
+-- down(boolean)}, or nil when a field is missing or not as SP writes it.
 function C.parse_wave(text)
     local t={}
     for k,v in tostring(text or ''):gmatch('(%a+)=(%S+)') do t[k]=v end
     local wave,seq=math.tointeger(tonumber(t.wave)),math.tointeger(tonumber(t.seq))
     if not (t.run and wave and seq and (t.state=='hold' or t.state=='run' or t.state=='end')) then return nil end
-    return {run=t.run,wave=wave,seq=seq,state=t.state,down=t.down=='1'}
+    return {run=t.run,wave=wave,seq=seq,state=t.state,joined=math.tointeger(tonumber(t.joined)) or 1,down=t.down=='1'}
 end
 -- A line the link carries for SP: h or g first, printable ASCII only, C.MAX bytes at most.
 function C.lineOk(text)

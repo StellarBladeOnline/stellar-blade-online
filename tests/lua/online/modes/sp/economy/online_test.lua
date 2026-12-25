@@ -162,6 +162,17 @@ assert(f.files[OUT]==nil,'a trip on: the open run is ours')
 f.trip=false
 f.now=Online.REFRESH f.e.tick() f.answer(200,{seeds=0,tiers=STATE.tiers,owned={},open_run={run='sp-5',tier=1,role='guest'}})
 assert(f.files[OUT]=='sp-5 pending guest left 0 0 0 1\n',f.files[OUT])
+-- a guest's game that crashed in wave 7 after she joined at wave 4: the waves SP's wave file names go with left. The file
+-- of another run, or of a host's, counts for nothing.
+for _,case in ipairs({{'run=sp-5 wave=7 seq=4 state=run joined=4','guest','guest left 7 0 0 4'},
+    {'run=sp-5 wave=0 seq=0 state=hold joined=1','guest','guest left 0 0 0 1'},
+    {'run=sp-4 wave=7 seq=4 state=run joined=4','guest','guest left 0 0 0 1'},
+    {'run=sp-5 wave=7 seq=4 state=run joined=1','host','solo quit 0 0 0 1'}}) do
+    f=fake()
+    f.files['S\\sbo-wave.txt']=case[1]..'\n'
+    f.e.tick() f.answer(200,{seeds=0,tiers=STATE.tiers,owned={},open_run={run='sp-5',tier=1,role=case[2]}})
+    assert(f.files[OUT]=='sp-5 pending '..case[3]..'\n',case[1]..': '..f.files[OUT])
+end
 -- with SP's result of that run on disk the result goes, not quit
 f=fake()
 f.files[R]=result({run='sp-6',ended='fail',waves='3',final='0'})
