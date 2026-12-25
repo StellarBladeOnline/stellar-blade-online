@@ -1049,6 +1049,7 @@ do
             down = function(c) return (rlIsDowned and rlIsDowned(c)) == true end,   -- (lua479) Volatile Foes: down counts as dead
             tierUp = function(c) if rlHzTierUp then rlHzTierUp(c) end end,
             heal = function() rlRunZoneEvent(2, "SE_10_E_ActorEff_011") end,
+            run = function() return rlSbo and rlSbo.run end,   -- (online) the host's run id, the same in every player's game
             inRun = function() return rlRunActive == true and rlDifficulty ~= nil and not rlRunOver end }) end)
     else
         log("hazards not loaded: " .. tostring(mod))

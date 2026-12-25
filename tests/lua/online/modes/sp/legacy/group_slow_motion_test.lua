@@ -70,7 +70,7 @@ end
 local function drawn(n)
     local seen={}
     for _=1,300 do
-        fresh(n); H.used,H.plan={},{[5]=true}
+        fresh(n); H.newRun(); H.plan={[5]=true}
         H.onWave(5,false); run(4)
         if H.active then seen[H.active.def.slug]=true end
     end

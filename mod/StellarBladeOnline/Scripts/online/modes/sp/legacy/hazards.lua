@@ -1745,8 +1745,18 @@ end
 -------------------------------------------------------------------------------
 H.FIRST_WAVE, H.LAST_WAVE = 2, 20
 H.MIN, H.MAX = 2, 5
-H.plan, H.used = {}, {}
+-- (online) the plan comes from the run id, so every player's game has the same hazard on the same wave with no message
+-- between them. H.order: every hazard, shuffled. A planned wave takes the next one of it that fits. Without an id (a run
+-- outside SBO) the plan is random.
+H.plan, H.order, H.planFor = {}, {}, nil
 H.testMode, H.testIdx = "off", 0
+local function dice(id)
+    if not id then return function(n) return math.random(n) end end
+    local x = 7
+    for i = 1, #id do x = (x * 31 + id:byte(i)) % 2147483648 end
+    return function(n) x = (x * 1103515245 + 12345) % 2147483648; return 1 + x // 65536 % n end
+end
+local function runId() local id = env.run and env.run(); return id and tostring(id) or nil end
 local function readTestMode()
     local m = "off"
     safe("hazardtest", function()
@@ -1758,37 +1768,53 @@ local function readTestMode()
 end
 function H.newRun()
     H.stop("new run")
-    H.plan, H.used = {}, {}
+    H.plan, H.order, H.planFor = {}, {}, runId()
+    local roll = dice(H.planFor)
     H.testMode = readTestMode()
     H.testIdx = 0
     if H.testMode ~= "off" then log("HAZARD test mode: " .. H.testMode); return end
     local waves = {}
     for w = H.FIRST_WAVE, H.LAST_WAVE do waves[#waves + 1] = w end
-    for i = #waves, 2, -1 do local j = math.random(i); waves[i], waves[j] = waves[j], waves[i] end
-    local n = math.random(H.MIN, H.MAX)
+    for i = #waves, 2, -1 do local j = roll(i); waves[i], waves[j] = waves[j], waves[i] end
+    for i, d in ipairs(H.LIST) do H.order[i] = d end
+    for i = #H.order, 2, -1 do local j = roll(i); H.order[i], H.order[j] = H.order[j], H.order[i] end
+    local n = H.MIN - 1 + roll(H.MAX - H.MIN + 1)
     local list = {}
     for i = 1, n do H.plan[waves[i]] = true; list[#list + 1] = waves[i] end
     table.sort(list)
     log("HAZARD plan for this run: waves " .. table.concat(list, ", "))
 end
-local function pick(isBoss)
+local function pick(w, isBoss)
     if H.testMode == "all" then
         H.testIdx = H.testIdx % #H.LIST + 1
         return H.LIST[H.testIdx]
     elseif H.testMode ~= "off" then return H.BY[H.testMode] end
-    local pool = {}
-    for _, d in ipairs(H.LIST) do
-        -- (v11) a hazard that needs an asset the arena hasn't loaded is skipped (nothing is force-loaded any more)
-        if not H.used[d.slug] and not (d.slow and shared()) and not (isBoss and d.noBoss) and not (d.needs and not valid(findObj(d.needs)))
-           and not (d.needsFire and not H.realFire()) then pool[#pool + 1] = d end
+    -- the planned waves in order, each with the first hazard of H.order that is free and fits. A player who joined partway
+    -- gets the same answer, because no earlier pick of her own game counts.
+    local taken, mine, group = {}, nil, shared()
+    for v = H.FIRST_WAVE, H.LAST_WAVE do
+        if H.plan[v] then
+            local boss = v == 10 or v == 20 or (v == w and isBoss)
+            for _, d in ipairs(H.order) do
+                if not taken[d.slug] and not (d.slow and group) and not (boss and d.noBoss) then
+                    taken[d.slug] = true
+                    if v == w then mine = d end
+                    break
+                end
+            end
+        end
     end
-    if #pool == 0 then return nil end
-    local d = pool[math.random(#pool)]
-    H.used[d.slug] = true
-    return d
+    -- (v11) a hazard that needs an asset the arena hasn't loaded is skipped (nothing is force-loaded any more)
+    local function here(d) return not (d.needs and not valid(findObj(d.needs))) and not (d.needsFire and not H.realFire()) end
+    if mine and here(mine) then return mine end
+    for _, d in ipairs(H.order) do
+        if not taken[d.slug] and not (d.slow and group) and not (isBoss and d.noBoss) and here(d) then return d end
+    end
 end
 -- called by main.lua every time a wave is counted (after its splash has been queued)
 function H.onWave(w, isBoss)
+    H.waveNow = w
+    if w > 1 and H.planFor ~= runId() then H.newRun() end   -- (online) joined partway: wave 1 was never counted here
     if w == 1 then
         H.newRun()
         local g = fxGen
@@ -1799,7 +1825,7 @@ function H.onWave(w, isBoss)
     if H.active then H.stop("next wave") end
     local due = (H.testMode ~= "off" and w >= H.FIRST_WAVE) or H.plan[w]
     if not due then return end
-    local d = pick(isBoss)
+    local d = pick(w, isBoss)
     if not d then return end
     local delay = isBoss and 6500 or 3200          -- after the wave / boss splash
     -- (v54) banner + this hazard's plate made ready in a frame of their own, well before the start
@@ -1813,6 +1839,7 @@ function H.onWave(w, isBoss)
     end)
     later(delay, function()
         if H.cancelled or not env.inRun or not env.inRun() then return end
+        if H.waveNow ~= w then log(string.format("HAZARD %s not started: wave %s was over before it", d.name, tostring(w))); return end
         H.start(d, w)
         if env.announce then env.announce(d) end
     end)
