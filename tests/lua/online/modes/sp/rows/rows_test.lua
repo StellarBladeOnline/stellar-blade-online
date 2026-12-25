@@ -65,7 +65,7 @@ do
     f=assert(io.open('native/src/online/modes/sp/strain_rows.h'))
     src=f:read('a')
     f:close()
-    same('Strains',Rows.STRAINS,7)
+    same('Strains',Rows.STRAINS,39)
 end
 
 -- The tables, each row as the native part writes it (the read-back checks names and IDs only).
@@ -156,7 +156,7 @@ assert(r.ready()==true and r.aggro_ready()==false,'A refused aggro batch stops t
 clock=clock+20
 r.title(true,true)
 assert(#asked==9 and asked[9]==words_of(Rows.STRAINS),'The strains wait for a refused aggro batch: '..tostring(asked[9]))
-lines[9]='strains=refused added=0/7 asks=1 spawns=? why=id table=EffectTable row=SBOStrain_Frost'
+lines[9]='strains=refused added=0/39 asks=1 spawns=? why=id table=EffectTable row=SBOStrain_Frost'
 clock=clock+0.5
 r.tick()
 assert(r.ready()==true and r.strains_ready()==false,'A refused strains batch stops the runs')
@@ -177,7 +177,7 @@ assert(#asked==2 and asked[2]==words_of(Rows.STRAINS),'The strains after the agg
 lines[9]=line_in(9,1)
 clock=clock+0.5
 r.tick()
-assert(r.strains_ready()==true and logged('strains rows read back through FindRow: 7/7 authored rows'),logs[#logs])
+assert(r.strains_ready()==true and logged('strains rows read back through FindRow: 39/39 authored rows'),logs[#logs])
 r.title(true,true)
 assert(#asked==2,'Once a game run')
 -- A Lua reload with the rows in: ready() from the lines, nothing asked.

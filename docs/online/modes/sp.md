@@ -819,8 +819,9 @@ and held by `core/keep.lua`. `rlStrainClear` ends everything at a run's start an
 - **Orange, Revenant** (`rlRevenantWarn`, `rlRevenantStrike`): every 5 to 8 s it shimmers where it stands and at a
   spot 1.8 m behind EVE, with the sound `tier_warn`. Half a second later it stands on that spot, facing her. It does
   not come when EVE is more than 3 m from where she stood, after the run, while paused or when it is dead or downed.
-  It tries again 2 s later. One Revenant warns at a time. The blow itself is still the enemy's own choice: it does
-  not swing on arrival yet. The log line `STRAIN orange: <n> strikes, cancelled: ...` counts both.
+  It tries again 2 s later. One Revenant warns at a time. As it comes it gets the row
+  `SBOStrain_Swing<n>` of its kind, whose UseSkill starts a close attack at once. The spitter and the one that blows
+  up have none and only come. The log line `STRAIN orange: <n> strikes, <n> swings, cancelled: ...` counts them.
 
 - **Blue, Rusher**: a hit it lands slows EVE's movement by 30 % for 2 s. `rlStrainEach` gives each living Rusher the
   row `SBOStrain_FrostHit` again every 1.5 s. The game starts `SBOStrain_Frost` on whom its hit lands. The world keeps

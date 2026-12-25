@@ -3831,6 +3831,14 @@ function rlRevenantWarn(b, pawn)
     rlStrainLater(RL_WARN_MS, "revenant strike", function() rlRevenantStrike(b, to, at) end)
     return true
 end
+-- its close attack at once (native/src/online/modes/sp/strain_rows.h's Swing rows). False for a kind with none.
+function rlRevenantSwing(c)
+    local foe = TA.foe[c:GetAddress()]
+    local n = foe and foe.char - 1779000000
+    if not n or n < 2 or n > 33 then return false end
+    RL_STRAIN_ROWS.swing = { 9104010 + n }
+    return rlStrainGive(c, "swing")
+end
 -- the marked spot stays: an Eve who walked away from it is not followed. The next try comes 2 s after a cancel.
 function rlRevenantStrike(b, to, at)
     local why
@@ -3847,10 +3855,11 @@ function rlRevenantStrike(b, to, at)
         rlStrikes = rlStrikes + 1
         if hz and hz.blinkFx then hz.blinkFx(to) end
         rlAggro(b.c)
+        if rlRevenantSwing(b.c) then rlSwings = (rlSwings or 0) + 1 end
     end
     local n, parts = rlStrikes, {}
     for k, v in pairs(rlStrikeCancels) do n = n + v; parts[#parts + 1] = k .. " " .. v end
-    if n <= 3 or n % 10 == 0 then log(string.format("STRAIN orange: %d strikes, cancelled: %s (%s)", rlStrikes, #parts > 0 and table.concat(parts, ", ") or "none", className(b.c))) end
+    if n <= 3 or n % 10 == 0 then log(string.format("STRAIN orange: %d strikes, %d swings, cancelled: %s (%s)", rlStrikes, rlSwings or 0, #parts > 0 and table.concat(parts, ", ") or "none", className(b.c))) end
 end
 local blinkLoop = false
 -- (v27) death test for blink targets: never move a body that is dying (that left a corpse standing and stalled wave 19)

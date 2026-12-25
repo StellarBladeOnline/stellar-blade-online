@@ -196,7 +196,7 @@ end
 do
     for line in s:gmatch('\n(RL_BLINK_BACK, [^\n]+)') do assert(load(line,'back','t',env))() end
     for line in s:gmatch('\n(RL_WARN_MS, [^\n]+)') do assert(load(line,'warn','t',env))() end
-    for _,name in ipairs({'rlRevenantWarn','rlRevenantStrike'}) do assert(load(fn(name),name,'t',env))() end
+    for _,name in ipairs({'rlRevenantSwing','rlRevenantWarn','rlRevenantStrike'}) do assert(load(fn(name),name,'t',env))() end
     local warned,moved,blinked,sounds,pushed
     env.hz.warnFx=function(l,_,ms) assert(ms==600) warned[#warned+1]=l end
     env.hz.blinkFx=function(l) blinked[#blinked+1]=l end
@@ -225,6 +225,19 @@ do
     assert(math.abs(moved[1].yaw-math.deg(math.atan(100-warned[2].Y,280)))<1e-6 and b.nxt>=105)
     run(100.7)
     assert(env.rlRevenantWarn(b2,eve)==true)
+    env.rlGetPC=function() return 'pc' end
+    -- The swing of its own kind at the moment it comes: none before, none for the two kinds without a close attack.
+    for char,row in pairs({[1779000016]=9104026,[1779000033]=9104043,[1779000002]=9104012,[1779000001]=false,
+        [985040110]=false}) do
+        b=start()
+        env.TA.foe[b.c:GetAddress()]={guid=77,char=char}
+        asks={}
+        env.rlRevenantWarn(b,eve)
+        run(100.49)
+        assert(#asks==0)
+        run(100.6)
+        assert(#asks==(row and 1 or 0) and (not row or asks[1].id==row and asks[1].guid==77),char)
+    end
     for why,set in pairs({['Eve moved away']=function() eve.at={X=301,Y=0,Z=90} end,
         paused=function() env.held=true end,dead=function(c) c.downed=true end,
         ['run over']=function() env.rlVictory=true end,['move refused']=function() env.refuse=true end}) do

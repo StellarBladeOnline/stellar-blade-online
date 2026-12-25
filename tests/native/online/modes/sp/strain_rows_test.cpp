@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// SP's strain effects (online/modes/sp/strain_rows.h): every patched field of the seven rows, a Flag of its own for
+// SP's strain effects (online/modes/sp/strain_rows.h): every patched field of the 39 rows, a Flag of its own for
 // each stat (a shared one would end the others), a life of at most 2.5 s for each that is given again and every patch
 // used once.
 #include "online/modes/sp/strain_rows.h"
@@ -42,7 +42,7 @@ constexpr size_t kFlag = 0x14, kAttribute = 0x50, kStat = 0x164, kValue = 0x174,
 } // namespace
 
 int main() {
-  assert(!std::strcmp(kStrains.word, "strains") && kStrains.count == 7 && kStrainsRows == 7);
+  assert(!std::strcmp(kStrains.word, "strains") && kStrains.count == 39 && kStrainsRows == 39);
   const Row &frost = kStrainsRecipe[0], &hit = kStrainsRecipe[1], &rage = kStrainsRecipe[2], &hp = kStrainsRecipe[3],
             &shield = kStrainsRecipe[4], &range = kStrainsRecipe[5], &third = kStrainsRecipe[6];
   assert(row(frost, "SBOStrain_Frost", "T_Buff_CharacterMoveSpeedRate_StaticPercentRate", 9104001, 4));
@@ -71,6 +71,15 @@ int main() {
     next += r.count;
     if (&r == &third)
       continue;
+    if (&r > &third) { // A Revenant's strike: the row's number is its SP_Mob row's.
+      const size_t n = size_t(&r - &third) + 1;
+      char name[24];
+      std::snprintf(name, sizeof name, "SBOStrain_Swing%02zu", n);
+      assert(row(r, name, "M_Scarlet_CounterLinkStart", uint32_t(9104010 + n), 1));
+      const Patch *skill = patch(r, 0x300);
+      assert(skill && skill->kind == Kind::string && !std::strncmp(skill->text, "M_", 2));
+      continue;
+    }
     const Patch *life = patch(r, kLifeTime);
     assert(life && life->f > 0 && life->f <= 2.5f);
     if (const Patch *flag = patch(r, kFlag))

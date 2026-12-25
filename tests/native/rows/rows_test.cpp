@@ -1860,19 +1860,19 @@ int main() {
     assert(describe(kSpaggro, b) == "spaggro rows refused RL_E_Aggro: ID 9105001 taken; 0/2 added");
   }
   {
-    // strains_rows_build: SP's strain effects, seven rows of one table. The Rusher's row names the frost row. The stats
+    // strains_rows_build: SP's strain effects, 39 rows of one table. The Rusher's row names the frost row. The stats
     // of the templates stay except the Brute's ranged one.
     Game g;
     Builder rb(kStrains);
     const Answer a = rb.run(g, kBase, g.tables, g.block);
-    assert(a.state == State::rows && a.why == Why::none && a.added == 7 && g.adds.size() == 7 && g.puts.empty());
+    assert(a.state == State::rows && a.why == Why::none && a.added == 39 && g.adds.size() == 39 && g.puts.empty());
     verify(g, rb, kStrains, 0);
     for (const Game::Add &add : g.adds)
       assert(add.table == size_t(Table::effect));
     assert(Game::field<float>(g.adds[0], 0x174) == -30 && g.adds[0].block[0x164] == g.adds[0].donor[0x164] &&
            g.list_field(g.adds[1], 0x428, Kind::names) == "SBOStrain_Frost" && g.adds[5].block[0x164] == 31 &&
            g.adds[6].block[0x50] == 0 && Game::field<float>(g.adds[6], 0x174) == -66.667f);
-    assert(describe(kStrains, a) == "strains rows: 7/7 added through SB's AddRow 0x1441815b0, 0 refused");
+    assert(describe(kStrains, a) == "strains rows: 39/39 added through SB's AddRow 0x1441815b0, 0 refused");
   }
   {
     // outlands_rows_build: Outlands' batch (world/maps/outlands/outlands_rows.h) on its own Builder adds its world row,
