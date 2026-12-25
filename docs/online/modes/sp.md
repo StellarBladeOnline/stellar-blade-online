@@ -764,10 +764,12 @@ and shows it only once it stands at its gate or ring point, inside the arrival p
 
 ### The arrivals
 
-An arena with an entry in `RL_ARRIVALS` (`legacy/main.lua`) has an arrival of its own. The Great Desert (`e05`,
-Difficulty 2) is the only one so far. A new arena needs one table entry: the mark, its sound, the burst, the landing
-effect, the thud, the speed of the leap and the classes with a digging-out show. `core/keep.lua` loads them all at the
-title off the frame. Without one in memory that effect or sound stays out. Nothing is loaded during a run.
+An arena with an entry in `RL_ARRIVALS` (`legacy/main.lua`) has an arrival of its own. Three have one. An arena
+needs one table entry: the mark, its sound, the burst, the landing effect, the thud, the speed of the leap and the
+classes with a digging-out show. `core/keep.lua` loads them all at the title off the frame. Without one in memory that
+effect or sound stays out. Nothing is loaded during a run.
+
+The Great Desert (`e05`, Difficulty 2) runs like this. The other arenas share these steps:
 
 - 0 s: a mark in the sand at each gate the wave uses and one low sound. The wave's name shows for 1.0 s from the same
   moment and fades from 0.55 s on. Wave 1's name waits for "Get ready", so it can come up to 8 s after the marks.
@@ -780,6 +782,20 @@ title off the frame. Without one in memory that effect or sound stays out. Nothi
 - With no row, no GUID or no show in memory the enemy is shown at its gate at once. A body still hidden 0.6 s after its
   turn is shown where it is. The log says so (`ARRIVE: <class> shown late`).
 - Each enemy faces EVE. It gets the order to go for her as its own arrival ends.
+
+The other arenas differ in the way in:
+
+| Arena | First body | Way in |
+| --- | --- | --- |
+| Xion's Presence Chamber (`e04`) | 0.55 s | They start 3 m up and 2.5 m behind their gate in a burst of crumbs. They come down on the gate 0.8 s later. |
+| Matrix 11 (`m11`) | 0.55 s | They start 3 m up under a rain of sparks at 4 m/s downwards. They land 0.5 s later. |
+
+- The last one of several lands with the arena's heavy dust and sound and a short shake.
+- `floorZ` is the height of EVE's body centre. The marks lie `deep` (95 cm) under it. An enemy's own feet give the
+  height of its burst and its dust.
+- An enemy just back from retirement leaps where it stands.
+- `RL_ARRIVALS.<arena> = nil`, or no entry, gives that arena the arrival above back.
+- The heights, speeds and times are calculated. They were not seen in the game yet.
 
 The first gate comes from the run's number and the wave, the next gates from the enemy's place in the wave. The bodies
 are ordered by size, class, spawn ID and spawn index. Both PCs of a Coop session read these alike, so they use the same

@@ -5,6 +5,8 @@
 -- whatever order their bodies come in, marks before anybody shows, small ones first, a digging-out row by GUID a frame
 -- before its body shows, the leap out of the sand and the thud, today's arrival for every other arena, boss wave and raid, no
 -- body left hidden whatever is missing, a body just back from retirement, at most one effect, teleport or row a frame, and the clears.
+-- Section 9 has the five other arenas: the fall. After
+-- each of them, whatever cuts it short, every body is shown, at its place, with its own look.
 -- main.lua runs only in game, so this test loads the functions it needs from the source with fakes and a fake clock.
 local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','r'))
 local s=f:read('a')
@@ -15,7 +17,7 @@ local function fn(name,head)
     return s:sub(at+1,stop+4)
 end
 
-local now,timers,did,logs,aggro,missing,foes,rows_in,eve_gone,stopped,volume
+local now,timers,did,logs,aggro,missing,foes,rows_in,eve_gone,stopped,pods
 local env=setmetatable({},{__index=_G})
 env.os=setmetatable({clock=function() return now end},{__index=os})
 env.log=function(l) logs[#logs+1]=l end
@@ -40,7 +42,7 @@ env.rlAggroSoon=function(l) env.soon=(env.soon or 0)+1 env.soon_list=l end
 env.rlAggroOrder=function() end
 env.rlAggroMeasure=function(t) env.measured=t end
 env.rlGetPC=function() return {} end
-local eve={K2_GetActorLocation=function() return {X=0,Y=0,Z=0} end}
+local eve={K2_GetActorLocation=function() return {X=0,Y=0,Z=0} end,GetWorld=function() return {} end}
 env.getPawn=function() if not eve_gone then return eve end end
 env.ARENA={X=0,Y=0,Z=0}
 env.BOSSES={{wave=9}}
@@ -56,15 +58,31 @@ env.require=function(name)
     if name=='core.keep' then return {want=function(l) for _,p in ipairs(l) do wanted[p]=true end end,
         get=function(p) if wanted[p] and not missing[p] and not missing.all then return p end end} end
     if name=='core.effect' then return {apply=function(_,guid,id) did[#did+1]={at=now,what='row',guid=guid,id=id} end} end
+    if name=='core.unreal' then return {valid=function(o) return o and o:IsValid() and o or nil end,address=function(o) return o:GetAddress() end} end
+    if name=='core.actors' then return {
+        spawn=function(_,at,turn,look)
+            assert(look.static and wanted[look.path] and not missing[look.path],'a mesh that is not in memory')
+            local d={path=look.path,actor={},vis=true,z=at.Z,at=at,turn=turn}
+            d.mesh={SetVisibility=function(_,on) assert(not d.gone) if on and not d.vis then d.seen=now end d.vis=on end,
+                K2_SetWorldLocationAndRotation=function(_,to) assert(not d.gone) d.z,d.moves=to.Z,(d.moves or 0)+1 end}
+            d.actor.d=d
+            pods[#pods+1]=d
+            did[#did+1]={at=now,what='pod',d=d}
+            return d
+        end,
+        same=function(a) return not a.d.gone and a or nil end,
+        remove=function(d) d.gone=now end} end
     error(name)
 end
+env.FName=function(n) return n end
 env.RL_SBO_ARRIVE=function() if rows_in then return {foes=foes} end end
-for _,pat in ipairs({'\n(RL_HIDE = {[^\n]+)','\n(RL_ARRIVALS = {.-\n})\n','\n(RL_ARRIVE_FIRST_S.-\n)function rlArrivalOf'}) do
+for _,pat in ipairs({'\n(RL_HIDE = {[^\n]+)','\n(RL_ARRIVE_SHOWS = {.-\n})\n','\n(RL_ARRIVALS = {.-\n})\n','\n(RL_ARRIVE_FIRST_S.-\n)function rlArrivalOf'}) do
     assert(load(assert(s:match(pat),pat),pat,'t',env))()
 end
 for _,name in ipairs({'rlSeededPick','rlHideHas','rlHideHold','rlHidePlaced','rlHideReveal','rlHideInView','rlHideOrder',
     'rlHidePooled','rlHideTick','rlHideClear','rlGateCheck','rlArrivalOf','rlArriveLater','rlArriveTurn','rlArriveFx',
-    'rlArriveSound','rlArriveClear','rlArriveLive','rlArriveHow','rlArriveKeys','rlArriveOrder','rlArriveBody','rlArrive','rlD2Outside'}) do
+    'rlArriveSound','rlArriveClear','rlArriveLive','rlArriveHow','rlArriveKeys','rlArriveOrder','rlArriveBody','rlArrive','rlD2Outside',
+    'rlArriveFxFor','rlArriveGround'}) do
     assert(load(fn(name),name,'t',env))()
 end
 local spread=assert(load(fn('spread','local function ')..'return spread','spread','t',env))()
@@ -110,7 +128,7 @@ local function run(to)
     end
 end
 local function fresh()
-    now,timers,did,logs,aggro,missing,foes,rows_in,eve_gone,stopped=100,{}, {}, {}, {}, {}, {},true,false,{}
+    now,timers,did,logs,aggro,missing,foes,rows_in,eve_gone,stopped,pods=100,{}, {}, {}, {}, {}, {},true,false,{}, {}
     env.wave,env.rlLoadCount,env.rlLoopStartGen,env.rlRunActive,env.rlRunOver,env.raid=3,1,1,true,false,nil
     env.rlArena={key='e05',gateR=1900,floorZ=-2,centre={X=0,Y=0,Z=0}}
     env.rlCoop={run=77}
@@ -301,7 +319,7 @@ for back=1,4 do
 end
 
 -- 3. today's arrival: another arena, the switch, a boss, a boss wave, a raid, the benches
-for name,set in pairs({arena=function() env.rlArena={key='e04'} end,switch=function() env.RL_ARRIVE_OFF=true end,
+for name,set in pairs({arena=function() env.rlArena={key='hub'} end,switch=function() env.RL_ARRIVE_OFF=true end,
     bosswave=function() env.wave=9 end,raid=function() env.raid=true end,
     bench=function() env.RL_BENCH={noarrivalfx=true} end}) do
     fresh()
@@ -442,4 +460,233 @@ local from=assert(batch:find('local splashS = rlArrivalOf(fresh) and RL_ARRIVE_B
 local go=batch:find('local function go()',1,true)
 assert(from<go and not batch:find('rlArrivalOf',go,true) and batch:find('ann.splash(big, small, color, splashS)',go,true))
 assert(fn('rlRunFailed'):find('rlArriveClear(true)',1,true))
+
+-- 9. the other arenas. Each stands on ground 95 cm under the height of EVE's centre.
+local MID=2    -- a body for whom every arena has its own motion
+local GROUND=-95
+local function look(c)
+    local own={GetAddress=function() return 'skin'..c.addr end,IsValid=function() return true end}
+    local mine={GetAddress=function() return 'tint'..c.addr end,IsValid=function() return true end}
+    c.skin,c.tint=own,mine
+    c.mats={[0]=own,[1]=mine}       -- slot 0 as shipped, slot 1 tinted before the arrival
+    c.dither=1
+    c.Mesh={IsValid=function() return true end,RelativeLocation={X=1,Y=2,Z=-c.half},
+        GetAttachParent=function() return c.loose and {IsValid=function() return false end} or c.CapsuleComponent end,
+        K2_SetRelativeLocation=function(m,to,_,_,_)
+            if c.loose then c.thrown=true end
+            m.RelativeLocation=to
+            c.low=math.min(c.low or 0,to.Z+c.half)
+            c.climbs=(c.climbs or 0)+1
+        end,
+        GetNumMaterials=function() return 2 end,GetMaterial=function(_,i) return c.mats[i] end,
+        SetMaterial=function(_,i,m) c.mats[i]=m end,
+        SetScalarParameterValueOnMaterials=function(_,n,v)
+            assert(n=='DitherAmount')
+            if c.mats[0]==own then c.mats[0]={GetAddress=function() return 'made'..c.addr end,IsValid=function() return true end} end
+            c.dither=v
+            did[#did+1]={at=now,what='look',c=c,v=v}
+        end}
+end
+local function man(cls,half,k)
+    local c=body(cls,half,k,k)
+    c.half,c.k,c.rest=half,k,GROUND+half
+    c.at={X=2400,Y=0,Z=c.rest}      -- inside rlGateCheck's reach, which outlives a clear
+    c.CapsuleComponent.GetScaledCapsuleHalfHeight=function() return half end
+    c.CapsuleComponent.IsValid=function() return true end
+    look(c)
+    -- it falls at 980 cm/s2 and flies sideways as launched, down to the ground
+    local v,t0={X=0,Y=0,Z=0},now
+    c.K2_GetActorLocation=function(self)
+        local t=now-t0
+        local down=(v.Z+math.sqrt(v.Z^2+1960*math.max(0,self.at.Z-self.rest)))/980
+        t=math.min(t,down)
+        return {X=self.at.X+v.X*t,Y=self.at.Y+v.Y*t,Z=t<down and self.at.Z+v.Z*t-490*t^2 or self.rest}
+    end
+    c.K2_TeleportTo=function(self,to,rot)
+        did[#did+1]={at=now,what='teleport',c=self,to=to,rot=rot}
+        self.at,self.jumps,v,t0=to,self.jumps+1,{X=0,Y=0,Z=0},now
+        return true
+    end
+    c.LaunchCharacter=function(self,to,xy,z)
+        assert(not self.hidden and z==true and (xy or to.X==0 and to.Y==0))
+        local l=self:K2_GetActorLocation()
+        self.at,v,t0,self.leapt=l,to,now,now
+        self.high=l.Z-self.rest
+    end
+    c.CharacterMovement={IsFalling=function() return c:K2_GetActorLocation().Z>c.rest+1e-6 end}
+    return c
+end
+local function arena(key)
+    fresh()
+    env.rlArena={key=key,centre={X=0,Y=0,Z=0},floorZ=key~='e04' and 0 or nil,measured=key~='e04' or nil,gateR=1500}
+end
+-- the whole look back. No step, effect or capsule of the arrival left
+local function whole(list,why)
+    for i,c in ipairs(list) do
+        assert(not c.hidden and c.dither==1 and c.mats[0]==c.skin and c.mats[1]==c.tint,why..': body '..i..' has not its own look')
+        local r=c.Mesh.RelativeLocation
+        assert(r.X==1 and r.Y==2 and r.Z==-c.half,why..': body '..i..' stands '..r.Z+c.half..' off its place')
+    end
+    assert(not next(env.RL_ARRIVE.marks) ,why..': something of the arrival is left')
+    for _,d in ipairs(pods) do assert(d.gone,why..': a capsule is left') end
+end
+local function crowd(n)
+    local list={}
+    for k=1,n do list[k]=man(k==n and HOG or 'CH_M_NA_19_Blueprint_C',k==n and 140 or 60+k,k) end
+    return list
+end
+for _,key in ipairs({'e04','m11'}) do
+    local A=assert(env.RL_ARRIVALS[key],key)
+    for _,n in ipairs({1,4,10}) do
+        arena(key)
+        local list=crowd(n)
+        spread(list)
+        for _,c in ipairs(list) do assert(c.hidden,key..': shown before its turn') end
+        run(112)
+        whole(list,key..' '..n)
+        one_a_frame()
+        assert(not env.soon and not env.booms and not env.puffs,key..': the old arrival plays too')
+        local marks=all('fx',A.mark)
+        assert(#marks==(A.pod and 1 or math.min(n,4)) and marks[1].at<100.1 and marks[1].loc.Z==GROUND,key..': marks '..#marks)
+        assert(#all('sound',A.markSound)==1,key..': no rising sound')
+        -- small ones first, the heavy one last, all in time
+        local before=0
+        for i,c in ipairs(list) do
+            assert(c.shown and c.shown>=before and c.shown<100+(A.first or 0.55)+0.5+0.6,key..': body '..i..' at '..tostring(c.shown))
+            before=c.shown
+            assert(first(c) and first(c)>=c.shown,key..': no order')
+            -- on the ground, at the place both PCs reckon
+            local l,places=c:K2_GetActorLocation(),{}
+            assert(math.abs(l.Z-c.rest)<1e-6,key..': it hangs')
+            for _,d in ipairs(all('teleport')) do if d.c==c then places[#places+1]=d.to end end
+            assert(math.abs(l.X-places[1].X)<5 and math.abs(l.Y-places[1].Y)<5,key..': it lands off its place')
+        end
+        -- the first one lands once the wave's name is gone
+        local lands=all('fx',A.land)
+        assert(lands[#lands].at>=100+env.RL_ARRIVE_BANNER_S,key..': lands under the name')
+        if n>1 then
+            assert(#all('sound',A.heavySound)>=1 and #all('fx',A.heavyLand)>=1 and env.shake and env.shake<=0.35,key..': the heavy one lands like the others')
+        end
+        for _,c in ipairs(list) do
+            if A.up then
+                assert(math.abs(c.high-A.up)<20 and (n>1 or #all('fx',A.burst)==1),key..': it does not come from above: '..c.high)
+                local at=all('fx',A.burst)[1].loc
+                assert(at.Z>GROUND+A.up,key..': no burst up there')
+            elseif A.grow=='rise' then assert(c.low==-2*c.half and c.climbs>30 and not c.leapt,key..': it does not climb')
+            elseif A.grow=='light' then
+                local v={}
+                for _,d in ipairs(all('look')) do if d.c==c then v[#v+1]=d.v end end
+                assert(v[1]==0 and #v>=4 and v[#v]==1 and v[2]<=v[3] and not c.leapt,key..': it is not built up')
+            else assert(c.leapt==c.shown,key..': it does not leap out') end
+        end
+        if A.burstMs then
+            local ends={}
+            for _,x in ipairs(stopped) do ends[x.fx]=x.at end
+            for _,d in ipairs(all('fx',A.burst)) do assert(ends[d.fx] and ends[d.fx]-d.at<0.6,key..': a light goes on') end
+        end
+        -- the capsule: up there, down at the hit, open before the first one comes out of it, gone at the end
+        if A.pod then
+            assert(#pods==2 and pods[1].path==A.pod.shutMesh and pods[2].path==A.pod.openMesh)
+            local shut,open=pods[1],pods[2]
+            assert(shut.at.Z==GROUND+1400 and shut.seen>100.6 and shut.moves>15,'the capsule does not fall')
+            local hit=all('sound',A.heavySound)[1].at
+            assert(math.abs(hit-101.05)<0.05 and open.seen>hit and open.seen<list[1].shown and shut.gone>=open.seen,'the hit is off')
+            assert(open.gone>106 and open.gone<109,'the capsule stays')
+            for _,c in ipairs(list) do
+                local gate=marks[1].loc
+                local from=all('teleport')
+                for _,d in ipairs(from) do if d.c==c then c.out=d.to end end
+                assert(math.abs(math.sqrt((c.out.X-gate.X)^2+(c.out.Y-gate.Y)^2)-160)<1,'it does not come out of the capsule')
+            end
+        end
+    end
+    -- the same places on two PCs, whatever order the bodies come in
+    local seen
+    for _,turn in ipairs({false,true}) do
+        arena(key)
+        local list=crowd(5)
+        local got={}
+        if turn then list[1],list[4]=list[4],list[1] end
+        spread(list)
+        run(112)
+        for _,c in ipairs(list) do local l=c:K2_GetActorLocation() got[c.k]=string.format('%.0f %.0f',l.X,l.Y) end
+        got=table.concat(got,'|')
+        seen=seen or got
+        assert(seen==got,key..': two PCs place the wave differently')
+    end
+    -- one just back from retirement leaps, climbs or is built up where it stands
+    arena(key)
+    local list=crowd(3)
+    env.rlUnretiredAt={[list[MID].addr]=99}
+    list[MID].at={X=700,Y=300,Z=list[MID].rest}
+    spread(list)
+    run(112)
+    whole(list,key..' back')
+    assert(list[MID].jumps==0 and list[MID]:K2_GetActorLocation().X==700 and first(list[MID]) and (A.grow or list[MID].leapt),key..': a body just back is moved')
+    assert(#all('fx',A.mark)==(A.pod and 2 or 3),key..': marks '..#all('fx',A.mark))
+    -- cut short at any moment: sbo off, a run reset, EVE's death (the bodies are whole), a map load (nothing is touched)
+    for i=1,30 do
+        arena(key)
+        list=crowd(4)
+        spread(list)
+        run(100+i*0.08)
+        env.rlHideClear('test',true)
+        local n=#did
+        whole(list,key..' cut at '..i*0.08)
+        run(112)
+        assert(#did==n,key..': a step runs on after a clear')
+    end
+    arena(key)
+    list=crowd(4)
+    spread(list)
+    run(101.2)
+    env.rlLoadCount=2
+    env.rlHideClear('map load',false)
+    local n,moves=#did,pods[1] and pods[1].moves
+    run(112)
+    assert(#did==n and #stopped<=4 and (not pods[1] or pods[1].moves==moves),key..': the old map is touched')
+    -- retired while it arrives: hidden, with its own look for the next wave
+    arena(key)
+    list=crowd(1)
+    spread(list)
+    run(100+(A.first or 0.55)+0.3)
+    env.rlRetired={[list[1].addr]=true}
+    run(112)
+    whole(list,key..' retired')
+    -- nothing in memory, then only the capsule or the burst missing: all shown, on the ground, going for EVE
+    for _,gone in ipairs({'all',A.burst,A.pod and A.pod.openMesh or A.land}) do
+        arena(key)
+        missing[gone]=true
+        list=crowd(4)
+        spread(list)
+        run(112)
+        whole(list,key..' without '..gone)
+        assert(#pods==0 or gone==A.burst,'half a capsule')
+        for _,c in ipairs(list) do assert(c.shown<102.6 and first(c) and c:K2_GetActorLocation().Z==c.rest,key..' without '..gone) end
+        if gone=='all' then assert(#all('fx')==0 and #all('sound')==0,'something is loaded') end
+    end
+    -- the test switches
+    for _,kind in ipairs({'show','leap','plain'}) do
+        arena(key)
+        env.RL_ARRIVE_KIND=kind
+        list=crowd(3)
+        spread(list)
+        run(112)
+        whole(list,key..' '..kind)
+        assert(kind~='leap' or list[1].leapt,key..': no leap')
+        assert(kind~='plain' or not list[1].leapt and #all('look')==0 and not list[1].climbs,key..': not plain')
+    end
+    -- without its entry the arena has the old arrival
+    arena(key)
+    env.RL_ARRIVALS[key]=nil
+    list=crowd(2)
+    spread(list)
+    run(112)
+    whole(list,key..' without its entry')
+    assert(env.soon==1 and #all('fx')==0 and list[1].shown,key..': no old arrival')
+    env.RL_ARRIVALS[key]=A
+    for _,f in ipairs({'mark','markSound','burst','burstSound','land','landSound','heavyLand','heavySound'}) do
+        assert(not A[f] or wanted[A[f]],key..' '..f)
+    end
+end
 print('arrivals_test ok')

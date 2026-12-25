@@ -4728,12 +4728,28 @@ end
 -- keeps the gates and the smoke of spread() below. The steps of one spread (rlArrive):
 --   0.0 s  a mark on the floor of each gate the wave uses and one low sound. The bodies stay hidden.
 --   0.3 s  at the latest: the bodies move to their gates, in the order both PCs share (rlArriveKeys, rlArriveOrder).
---   0.55 s the first body appears, the others 0.12 s apart, small ones first (rlArriveBody).
+--   0.55 s (or the arena's first) the first body appears, the others 0.12 s apart, small ones first (rlArriveBody).
 -- A body with a digging-out show gets its row by GUID and is shown a frame later. The row (native
 -- online/modes/sp/arrive_rows.h) holds its AI and all damage for RL_ARRIVE_ROW_S. Every other body drops into a burst of
 -- sand and lands with a thud. With no GUID, no row or no show in memory a body is shown at its gate at once.
 -- Test switches, set from outside: RL_ARRIVE_OFF = true gives spread()'s own arrival back. RL_ARRIVE_KIND = "show",
 -- "leap" or "plain" gives every body that kind ("show" only to a class that has one, "plain" shows it at its gate).
+-- RL_ARRIVALS.<arena> = nil gives one arena the old arrival back.
+-- What an entry can hold besides the desert's fields:
+--   deep: cm from floorZ down to the ground. floorZ is the height of EVE's body centre (her capsule's half height is 95,
+--     CH_P_EVE_01_Blueprint). The desert has none: its look is approved as it is.
+--   first: s until the first body, instead of RL_ARRIVE_FIRST_S. heavyLand, heavySound: the last one's own.
+--   up, out: the body starts up cm over the ground and out cm behind its gate, then comes down on the gate. leap is its
+--     speed upwards there, below 0 downwards. burst goes off where it starts.
+-- The effects and sounds were read from the paks of build 26123051. shortcut: every height, speed and time below is
+-- calculated, not seen in game. Tune them after the first film.
+RL_ARRIVE_SHOWS = {     -- the first class name that fits
+    { cls = "CH_M_NA_11", row = 9106001, show = "/Game/Art/Show/CH_M_NA_11_Antlion/Basic/M_Antlion_SpawnShow_01.M_Antlion_SpawnShow_01" },
+    { cls = "CH_M_NA_09", row = 9106002, show = "/Game/Art/Show/CH_M_NA_09_Hydra/Basic/M_HydraB_SpawnShow_01.M_HydraB_SpawnShow_01" },
+    { cls = "CH_M_NA_47", row = 9106003, show = "/Game/Art/Show/CH_M_NA_47_LesserLurker/Basic/M_LesserLurker_SpawnShow_01.M_LesserLurker_SpawnShow_01" },
+    { cls = "CH_M_NA_45_Type_B", row = 9106005, show = "/Game/Art/Show/CH_M_NA_45_Lurker/Skill/M_LurkerB_SuddenlyAppear.M_LurkerB_SuddenlyAppear" },
+    { cls = "CH_M_NA_45", row = 9106004, show = "/Game/Art/Show/CH_M_NA_45_Lurker/Skill/M_LurkerA_SuddenlyAppear.M_LurkerA_SuddenlyAppear" },
+}
 RL_ARRIVALS = {
     e05 = {   -- the Great Desert
         mark = "/Game/Art/FX/Char/Monster/Tentacle/NS_D_Tentacle_BurrowDecal_01.NS_D_Tentacle_BurrowDecal_01", markScale = 1.0,
@@ -4743,13 +4759,29 @@ RL_ARRIVALS = {
         landSound = "/Game/Sound/Skill/Monster/Behemoth/Mon_LesserBehemoth_Skill_sand_hit_Cue.Mon_LesserBehemoth_Skill_sand_hit_Cue",
         leap = 560,   -- cm/s upwards out of the burst: 1.6 m high, 1.1 s until it lands
         burstScale = 1.8, coverScale = 1.6,   -- the pillar and the sand around its feet when it breaks out
-        shows = {     -- the first class name that fits
-            { cls = "CH_M_NA_11", row = 9106001, show = "/Game/Art/Show/CH_M_NA_11_Antlion/Basic/M_Antlion_SpawnShow_01.M_Antlion_SpawnShow_01" },
-            { cls = "CH_M_NA_09", row = 9106002, show = "/Game/Art/Show/CH_M_NA_09_Hydra/Basic/M_HydraB_SpawnShow_01.M_HydraB_SpawnShow_01" },
-            { cls = "CH_M_NA_47", row = 9106003, show = "/Game/Art/Show/CH_M_NA_47_LesserLurker/Basic/M_LesserLurker_SpawnShow_01.M_LesserLurker_SpawnShow_01" },
-            { cls = "CH_M_NA_45_Type_B", row = 9106005, show = "/Game/Art/Show/CH_M_NA_45_Lurker/Skill/M_LurkerB_SuddenlyAppear.M_LurkerB_SuddenlyAppear" },
-            { cls = "CH_M_NA_45", row = 9106004, show = "/Game/Art/Show/CH_M_NA_45_Lurker/Skill/M_LurkerA_SuddenlyAppear.M_LurkerA_SuddenlyAppear" },
-        },
+        shows = RL_ARRIVE_SHOWS,
+    },
+    -- The lowest part of the hall over the gates is 7.6 m up, the largest body 4.5 m tall. No ledge is near the gates.
+    e04 = {   -- Xion's Presence Chamber: they leap down from above and behind
+        mark = "/Game/Art/FX/Char/Monster/Tentacle/NS_D_Tentacle_BurrowDecal_01.NS_D_Tentacle_BurrowDecal_01", markScale = 1.0,
+        markSound = "/Game/Sound/Skill/Monster/Mann/M_Mann_Skill_Riser_1_Cue.M_Mann_Skill_Riser_1_Cue",
+        burst = "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Debris_L_01.NS_Radial_Debris_L_01",
+        land = "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Rock_M_01.NS_Radial_Rock_M_01",
+        heavyLand = "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Rock_L_01.NS_Radial_Rock_L_01",
+        landSound = "/Game/Sound/World/SE/Earthquake/SE_Earth_impact_S_Cue.SE_Earth_impact_S_Cue",
+        heavySound = "/Game/Sound/World/SE/Earthquake/SE_Rock_Impact_M_Cue.SE_Rock_Impact_M_Cue",
+        deep = 95, up = 300, out = 250, leap = 0,   -- 0.8 s in the air
+    },
+    -- The cranes' lowest beam is 8.3 m over the gates.
+    m11 = {   -- Matrix 11: they drop from the beams in a rain of sparks
+        mark = "/Game/Art/FX/Char/Monster/DollHead/NS_A_Light_Warning_01.NS_A_Light_Warning_01", markScale = 1.0,
+        markSound = "/Game/Sound/Skill/Monster/Opener/M_Opener_Skill_SparkRiser_Cue.M_Opener_Skill_SparkRiser_Cue",
+        burst = "/Game/Art/FX/Enviroment/Matrix_XI/NS_A_SparkCone_01.NS_A_SparkCone_01",
+        land = "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Metal_M_01.NS_Radial_Metal_M_01",
+        heavyLand = "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Metal_L_01.NS_Radial_Metal_L_01",
+        landSound = "/Game/Sound/World/PhysicObjs/Impact/Metal/SE_PhyObj_impact_metal_L2_Cue.SE_PhyObj_impact_metal_L2_Cue",
+        heavySound = "/Game/Sound/World/SE/SE_Metal_Impact_L_Cue.SE_Metal_Impact_L_Cue",
+        deep = 95, up = 300, leap = -400,            -- as if it already fell the first metres: 0.5 s
     },
 }
 RL_ARRIVE_FIRST_S, RL_ARRIVE_STEP_S, RL_ARRIVE_SPAN_S = 0.55, 0.12, 0.5   -- the first body, the beat, first to last at most
@@ -4757,9 +4789,12 @@ RL_ARRIVE_ROW_S = 1.1                                    -- the rows' LifeTime
 RL_ARRIVE_KEYS_S = 0.3                                   -- how long the order waits for spawn keys (rlArriveKeys)
 RL_ARRIVE_BANNER_S = 1.0                                 -- the wave's name fades in its last 0.45 s: from the first reveal on
 RL_ARRIVE = { gen = 0, at = -100, n = 0, marks = {} }
-for _, A in pairs(RL_ARRIVALS) do
-    require("core.keep").want({ A.mark, A.markSound, A.burst, A.land, A.landSound })
-    for _, x in ipairs(A.shows) do require("core.keep").want({ x.show }) end
+for _, key in ipairs({ "e05", "e04", "m11", "s04", "n05", "nk" }) do
+    local A = RL_ARRIVALS[key] or {}
+    for _, f in ipairs({ "mark", "markSound", "burst", "land", "landSound", "heavyLand", "heavySound" }) do
+        require("core.keep").want({ A[f] })
+    end
+    for _, x in ipairs(A.shows or {}) do require("core.keep").want({ x.show }) end
 end
 -- the arena's entry for these bodies, or nil: spread()'s own arrival. A boss wave, a raid and the benches keep that one.
 function rlArrivalOf(list)
@@ -4790,6 +4825,13 @@ end
 function rlArriveFx(path, at, scale)
     if require("core.keep").get(path) then return hz.fxAt(path, at, scale) end
 end
+-- one that ends after ms, at a clear too: some of them loop
+function rlArriveFxFor(path, at, scale, ms)
+    local fx = rlArriveFx(path, at, scale)
+    if not fx then return end
+    RL_ARRIVE.marks[fx] = fx
+    rlArriveLater(ms, "arrive fx end", function() RL_ARRIVE.marks[fx] = nil; hz.fxStop(fx) end)
+end
 function rlArriveSound(path, volume)
     local cue, eve = require("core.keep").get(path), getPawn()
     if cue and eve then
@@ -4799,16 +4841,17 @@ end
 -- every pending step and mark ends. show = false at a map load: the marks went with the map.
 function rlArriveClear(show)
     local S = RL_ARRIVE
-    S.gen, S.key, S.n = S.gen + 1, nil, 0
-    if show then for _, fx in pairs(S.marks) do hz.fxStop(fx) end end
-    S.marks = {}
+    local marks = S.marks
+    S.gen, S.key, S.n, S.marks = S.gen + 1, nil, 0, {}
+    if not show then return end
+    for _, fx in pairs(marks) do hz.fxStop(fx) end
 end
 -- still a body. Not valid(): that one can miss a recycled body until SP's live list refreshes.
 function rlArriveLive(m)
     local a = try(function() return m:GetAddress() end)
     return a ~= nil and not (rlGoneAddr and rlGoneAddr[a]) and try(function() return m:IsValid() end) == true
 end
--- how this body arrives: "show" with its entry and GUID, "leap" or "plain"
+-- how this body arrives: "show" with its entry and GUID, "leap" (a fall too) or "plain"
 function rlArriveHow(m, A)
     local want, cls = RL_ARRIVE_KIND, className(m) or ""
     if want == "plain" then return "plain" end
@@ -4846,18 +4889,36 @@ function rlArriveOrder(list)
         return false
     end)
 end
+-- the ground's height as the profile has it (the desert's without its 95 cm: see deep)
+function rlArriveGround(A) return (rlArena.floorZ or ARENA.Z) - (A.deep or 0) end
 -- one body's turn: at is its place, floor the ground there, heavy the last one of several. still: never teleported.
 function rlArriveBody(m, A, at, floor, heavy, still)
     if not rlRunActive or rlRunOver then return end      -- the spawn hide's tick shows it
     if not rlArriveLive(m) or not rlHideHas(m) then return end
     local how, x, guid = rlArriveHow(m, A)
-    local function put()
-        if still then return end
-        local yaw = math.deg(math.atan(ARENA.Y - at.Y, ARENA.X - at.X))
-        pcall(function() local ep = getPawn():K2_GetActorLocation(); yaw = math.deg(math.atan(ep.Y - at.Y, ep.X - at.X)) end)
-        return m:K2_TeleportTo({ X = at.X, Y = at.Y, Z = at.Z }, { Pitch = 0.0, Yaw = yaw, Roll = 0.0 })
+    local half = A.deep and try(function() return m.CapsuleComponent:GetScaledCapsuleHalfHeight() end) or 0
+    if A.deep then
+        -- it stands at its gate by now: its feet are on the real ground, uneven in the Nest and in Omega's arena
+        local l = try(function() return m:K2_GetActorLocation() end)
+        if l and math.max(math.abs(l.X - at.X), math.abs(l.Y - at.Y), math.abs(l.Z - at.Z)) < 300 then
+            floor = { X = l.X, Y = l.Y, Z = l.Z - half }
+            if how ~= "leap" then at = { X = l.X, Y = l.Y, Z = l.Z + 2 } end      -- shown standing, not falling
+        end
     end
-    try(put)
+    local leap = still and 560 or A.leap or 560
+    local from = at                                         -- where it starts
+    if A.up and how == "leap" and not still then
+        local dx, dy = at.X - ARENA.X, at.Y - ARENA.Y
+        local k = (A.out or 0) / math.max(1, math.sqrt(dx * dx + dy * dy))
+        from = { X = at.X + dx * k, Y = at.Y + dy * k, Z = floor.Z + half + A.up }
+    end
+    local function put(to)
+        if still then return end
+        local yaw = math.deg(math.atan(ARENA.Y - to.Y, ARENA.X - to.X))
+        pcall(function() local ep = getPawn():K2_GetActorLocation(); yaw = math.deg(math.atan(ep.Y - to.Y, ep.X - to.X)) end)
+        return m:K2_TeleportTo({ X = to.X, Y = to.Y, Z = to.Z }, { Pitch = 0.0, Yaw = yaw, Roll = 0.0 })
+    end
+    try(function() put(from) end)
     log(string.format("ARRIVE wave %d: %s %s%s", wave, className(m) or "?", how, (guid and " GUID " .. guid or "") .. (still and " where it stood" or "")))
     local function done() if rlArriveLive(m) and rlHid(m) ~= true then rlAggro(m) end end   -- it goes for EVE now
     if how == "show" then
@@ -4871,23 +4932,38 @@ function rlArriveBody(m, A, at, floor, heavy, still)
         if rlHideReveal(m, "arrive") then done() end
         return rlArriveTurn(17, "arrive sand", function() rlArriveFx(A.land, floor, 1.0) end)
     end
-    -- the body shows on the ground inside the sand and leaps up out of it
-    rlArriveTurn(1, "arrive cover", function() rlArriveFx(A.land, floor, A.coverScale) end)
-    rlArriveTurn(17, "arrive burst", function() rlArriveFx(A.burst, floor, A.burstScale) end)
+    -- it is there: the thud and the dust by its weight. It goes for EVE
+    local function landed(l)
+        done()
+        rlArriveSound(heavy and A.heavySound or A.landSound, heavy and 1.0 or 0.6)
+        if heavy then hz.shakeCam(0.2) end                          -- a wave's boom shakes 0.35
+        rlArriveTurn(1, "arrive sand", function()
+            rlArriveFx(heavy and A.heavyLand or A.land, l and { X = l.X, Y = l.Y, Z = floor.Z } or floor, heavy and 1.4 or 1.0)
+        end)
+    end
+    -- the body shows on the ground inside the sand and leaps up out of it. One from above has only its burst,
+    -- where it starts.
+    if A.up and not still then
+        rlArriveTurn(1, "arrive burst", function() rlArriveFx(A.burst, from, A.burstScale) end)
+    else
+        rlArriveTurn(1, "arrive cover", function() rlArriveFx(A.land, floor, A.coverScale) end)
+        rlArriveTurn(17, "arrive burst", function() rlArriveFx(A.burst, floor, A.burstScale) end)
+    end
     rlArriveLater(80, "arrive reveal", function()
         if not rlHideReveal(m, "arrive") then return end
-        try(function() m:LaunchCharacter({ X = 0.0, Y = 0.0, Z = A.leap }, false, true) end)
+        try(function()
+            -- sideways it covers the way to its place in the time it is in the air (980 cm/s2)
+            local air = (leap + math.sqrt(leap * leap + 1960 * math.max(0, from.Z - floor.Z - half))) / 980
+            m:LaunchCharacter({ X = (at.X - from.X) / air, Y = (at.Y - from.Y) / air, Z = leap }, from ~= at, true)
+        end)
         local tries = 0
         local function land()
             if not rlArriveLive(m) or rlHid(m) == true then return end
             tries = tries + 1
             if try(function() return m.CharacterMovement:IsFalling() end) == true and tries < 20 then return rlArriveLater(50, "arrive land", land) end
             local l = try(function() return m:K2_GetActorLocation() end)
-            if l and l.Z > at.Z + 125 then try(put) end     -- it hangs: down at once
-            done()
-            rlArriveSound(A.landSound, heavy and 1.0 or 0.6)
-            if heavy then hz.shakeCam(0.2) end                          -- a wave's boom shakes 0.35
-            rlArriveTurn(1, "arrive sand", function() rlArriveFx(A.land, l and { X = l.X, Y = l.Y, Z = floor.Z } or floor, heavy and 1.4 or 1.0) end)
+            if l and l.Z > at.Z + math.max(125, half + 30) then try(function() put(at) end) end     -- it hangs: down at once
+            landed(l)
         end
         rlArriveLater(300, "arrive land", land)
     end)
@@ -4915,16 +4991,14 @@ function rlArrive(newMobs, A, gates, r, center)
     local w, n0, _, _, pick = wave, S.n, rlSeededPick(run, wave, 0)
     S.n = n0 + #list
     local step = #list > 1 and math.min(RL_ARRIVE_STEP_S, RL_ARRIVE_SPAN_S / (#list - 1)) or 0
-    local last, ends = RL_ARRIVE_FIRST_S + (#list - 1) * step, {}
+    local first = A.first or RL_ARRIVE_FIRST_S
+    local last, ends = first + (#list - 1) * step, {}
     local function gateOf(i) return (pick + n0 + i - 1) % #gates + 1 end
-    for i = 1, #list do ends[gateOf(i)] = RL_ARRIVE_FIRST_S + (i - 1) * step end
+    for i = 1, #list do ends[gateOf(i)] = first + (i - 1) * step end
     rlArriveSound(A.markSound, 1.0)
     local function mark(n, at, due)
         rlArriveTurn(20 * (n - 1) + 1, "arrive mark", function()
-            local fx = rlArriveFx(A.mark, { X = at.X, Y = at.Y, Z = rlArena.floorZ or at.Z }, A.markScale)
-            if not fx then return end
-            S.marks[fx] = fx
-            rlArriveLater(due * 1000 + 250, "arrive mark end", function() S.marks[fx] = nil; hz.fxStop(fx) end)
+            rlArriveFxFor(A.mark, { X = at.X, Y = at.Y, Z = rlArriveGround(A) }, A.markScale, due * 1000 + 250)
         end)
     end
     -- the gates' marks need only the number of bodies. With one just back they wait for the order: its gate stays empty.
@@ -4933,11 +5007,11 @@ function rlArrive(newMobs, A, gates, r, center)
         rlArriveOrder(list)
         local late, said, used = os.clock() - t0, {}, {}
         for i, e in ipairs(list) do
-            local m, slot, due = e.m, n0 + i - 1, RL_ARRIVE_FIRST_S + (i - 1) * step - late
+            local m, slot, due = e.m, n0 + i - 1, first + (i - 1) * step - late
             local g, k = gateOf(i), slot // #gates + 1      -- the k-th body at gate g
             local gp, off, ang = gates[g], k == 1 and 0 or 250, k * 2.1
             local at = { X = gp.X + math.cos(ang) * off, Y = gp.Y + math.sin(ang) * off, Z = gp.Z }
-            local floor = { X = at.X, Y = at.Y, Z = rlArena.floorZ or at.Z }
+            local floor = { X = at.X, Y = at.Y, Z = rlArriveGround(A) }
             said[i] = string.format("%s %s gate %s", e.cls:gsub("_Blue[Pp]rint_C$", ""),
                 e.spawn and e.spawn .. "." .. e.index or "no key", e.back and g .. " not moved" or g)
             local own = e.back and rlArriveLive(m) and try(function() return m:K2_GetActorLocation() end)
@@ -4945,7 +5019,7 @@ function rlArrive(newMobs, A, gates, r, center)
             -- its gate at its own turn, still hidden.
             local out = own and rlD2Outside(own)
             if out then own, said[i] = nil, said[i]:gsub(" not moved$", " from outside") end
-            if own then at = { X = own.X, Y = own.Y, Z = own.Z }; floor = { X = own.X, Y = own.Y, Z = rlArena.floorZ or own.Z } end
+            if own then at = { X = own.X, Y = own.Y, Z = own.Z }; floor = { X = own.X, Y = own.Y, Z = rlArriveGround(A) } end
             if back > 0 and (own or not used[g]) then mark(i, at, due); used[g] = used[g] or not own end
             rlHidePlaced(m, due)
             if not e.back then
@@ -4966,7 +5040,7 @@ function rlArrive(newMobs, A, gates, r, center)
             end)
         end
         log(string.format("ARRIVE wave %d: %d enemies, first gate %d, shown from %.2f to %.2f s, %d without a spawn key after %.2f s: %s",
-            w, #list, gateOf(1), RL_ARRIVE_FIRST_S, last, missing, late, table.concat(said, " | ")))
+            w, #list, gateOf(1), first, last, missing, late, table.concat(said, " | ")))
     end
     local function order()
         local missing = rlArriveKeys(list)
