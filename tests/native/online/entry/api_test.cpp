@@ -42,6 +42,7 @@ int main() {
   assert(api_route("POST", "/v1/appeals") && !api_route("GET", "/v1/appeals"));
   assert(!api_route("POST", "/v1/appeals/1") && !api_route("PUT", "/v1/appeals"));
   assert(!api_route("POST", "/v1/reports")); // Reports stay outside the game's client.
+  assert(!api_route("POST", "/v1/bug-reports")); // The native part alone sends a crash report (online/crash/).
   assert(!api_route("GET", "/v1/me/name") && !api_route("GET", "/v1/staff/me") && !api_route("POST", "/v1/login"));
   // Survival Protocol's routes (online/modes/sp/economy/online.lua): each verb and shape, nothing else under /v1/me/sp.
   assert(api_route("GET", "/v1/me/sp") && !api_route("POST", "/v1/me/sp") && !api_route("GET", "/v1/me/sp/"));

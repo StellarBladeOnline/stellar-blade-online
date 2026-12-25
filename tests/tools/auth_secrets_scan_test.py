@@ -3,9 +3,9 @@
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """The SBO login's Web API ticket, its API token and its peer proof never reach a file, a log line or Lua. A text
-scan of native/src/glue/steam.cpp, native/src/glue/auth.h, native/src/online/auth/ and native/src/link/ (the link
-holds our proof in proof_ and a peer's in message.proof): no argument of a call to event(, append(, write_text( or
-notice( names .proof, proof_, .token, token(), ticket_hex, web_ticket.bytes or login.proof(.
+scan of native/src/glue/steam.cpp, native/src/glue/auth.h, native/src/glue/crash.h, native/src/online/auth/ and
+native/src/link/ (the link holds our proof in proof_ and a peer's in message.proof): no argument of a call to event(,
+append(, write_text( or notice( names .proof, proof_, .token, token(), ticket_hex, web_ticket.bytes or login.proof(.
 Comments and the text of string literals are blanked first. It first runs on two planted lines, one bad and one good,
 so the rule cannot pass vacuously, then on this repository.
 Run: python3 tests/tools/auth_secrets_scan_test.py"""
@@ -14,7 +14,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-FILES = ('native/src/glue/steam.cpp', 'native/src/glue/auth.h')
+FILES = ('native/src/glue/steam.cpp', 'native/src/glue/auth.h', 'native/src/glue/crash.h')
 FOLDERS = ('native/src/online/auth', 'native/src/link')
 CALL = re.compile(r'(?<![\w])(event|append|write_text|notice)\(')
 SECRET = re.compile(r'\.proof\b|\bproof_\b|\.token\b|\btoken\(\)|\bticket_hex\b|\bweb_ticket\.bytes\b|\blogin\.proof\(')

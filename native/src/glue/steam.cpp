@@ -36,6 +36,7 @@
 #include "closet/packs.h" // pack_list: sbo-cns-packs.txt
 #include "glue/auth.h"
 #include "glue/clipboard.h"
+#include "glue/crash.h" // The crash reports (online/crash/): the last run's crash found, its report kept and sent.
 #include "glue/realm.h" // The SBO shared world (online/mmo/): the join, the UDP session, the status line.
 #include "glue/tick.h"
 #include "link/core.h"
@@ -826,6 +827,7 @@ std::string auth_status = sbo::auth::status_line(sbo::auth::State::off, 0, 0, 0,
 // The SBO shared world (online/mmo/, glue/realm.h), on the worker only: Lua's realm requests, the join with the API
 // token above, the UDP session and its status line.
 sbo::net::RealmLink realm_link;
+sbo::net::CrashReport crash_report;
 // The realm's bodies feed (online/mmo/bodies/feed.h) and her sender's last whole latest state, for the mirror slot.
 sbo::mmo::bodies::Feed bodies_feed;
 sbo::mmo::bodies::Bench bodies_bench; // The body bench's records (online/mmo/bodies/bench.h).
@@ -1375,6 +1377,7 @@ void realm_pass(uint64_t now_ms) {
   if (const bool fresh = realm_link.take_world(lines); fresh || !lines.empty())
     for (const std::string &said : sbo::pose::weather_world(fresh, lines))
       event(said);
+  crash_report.pass(token, state == sbo::auth::State::banned, event);
 }
 
 // One pass of the worker; false stops it for good.
@@ -2054,7 +2057,8 @@ int guarded(DWORD *code) {
 DWORD WINAPI worker(void *) {
   copy_renamed_once(); // Before any file of the mod folder is read.
   command_line = GetCommandLineW();
-  MoveFileExW((folder + L"sbo-link.log").c_str(), (folder + L"sbo-link.old.log").c_str(), MOVEFILE_REPLACE_EXISTING);
+  const bool renamed = MoveFileExW((folder + L"sbo-link.log").c_str(), (folder + L"sbo-link.old.log").c_str(),
+                                   MOVEFILE_REPLACE_EXISTING);
   MoveFileExW((folder + L"nightop-probe.txt").c_str(), (folder + L"nightop-probe.old.txt").c_str(),
               MOVEFILE_REPLACE_EXISTING); // A relaunch before the files were sent keeps the last T6 probe.
   MoveFileExW((folder + L"sbo-fight.log").c_str(), (folder + L"sbo-fight.old.log").c_str(),
@@ -2076,6 +2080,7 @@ DWORD WINAPI worker(void *) {
   write_header();
   log_paks();
   log_open = true;
+  crash_report.prepare(folder, saves_dir, renamed, event);
   write_text(folder + L"sbo-status.txt", status_text()); // Never show the previous run's state as current.
   for (;;) {
     DWORD code = 0;
