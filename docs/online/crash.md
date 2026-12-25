@@ -14,6 +14,7 @@ question.
 | Don't send, Esc or B | `crash_reports=off` |
 | Send crash reports | `crash_reports=on` |
 | No key for 60 s, the title screen left, `sbo ui reset` or `sbo off` | nothing: the next start asks again |
+| The game takes the focus before a key was pressed | nothing: it shows again 5 s later, three times in all |
 
 The cursor starts on Don't send. Up, Down, Enter or Space, the D-pad, A and a left click work. A choice counts from 1 s
 after the question shows. If the file cannot be written, a notice says so and the setting stays `ask`.

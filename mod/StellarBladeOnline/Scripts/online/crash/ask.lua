@@ -5,8 +5,9 @@
 -- crash_reports=ask, after the first-launch guide and before the coop saves' question, which waits for it (waiting).
 -- Two choices: Don't send (the cursor starts there; Esc and B are the same) writes crash_reports=off, Send crash
 -- reports writes on, as one line of sbo-settings.txt. Any other end (60 s with no key, the title left, sbo ui reset,
--- the focus watchdog, sbo off) writes nothing: the setting stays ask and the next Lua load asks again. This is all Lua
--- does. The native part reads the line itself, makes the report and sends it (online/crash/report.h, glue/crash.h).
+-- the focus watchdog, sbo off) writes nothing: the setting stays ask and the next Lua load asks again. The watchdog
+-- before any key was pressed: it shows again 5 s later, three times in all. This is all Lua does. The
+-- native part reads the line itself, makes the report and sends it (online/crash/report.h, glue/crash.h).
 -- The panel, the keys, the click and the 1 s before a choice counts are online.crash's copy of the coop saves'
 -- question (online/saves/saves.lua, December 2026): online.saves owns its own; a fix there does not reach it.
 local T=require('ui.text')
@@ -15,6 +16,7 @@ local SF=require('core.settings_file')
 local Ask={}
 -- Seconds before the game's input comes back; 250 ms ticks with no key; seconds before it takes a choice.
 local BACK,IDLE,ARM=0.15,240,1
+local AGAIN,SHOWS=5,3 -- Seconds before it shows again after a close from outside with no key pressed; shows at most.
 Ask.WIDE,Ask.BODY=78,10 -- Columns a body row (18 layout units each, as the feed's); body rows.
 local ROWS={'no','yes'}
 -- o: {kit=ui.kit.kit's, link=, settings= (main.lua's, changed in place: crash_reports), theme=ui.THEME, words=function()
@@ -25,7 +27,8 @@ function Ask.new(o)
     local kit,link,settings,log=o.kit,o.link,o.settings,o.log
     local self={}
     local open,cursor,back_at,ready_at,idle=false,1,nil,0,0
-    local asked,stopped=false,false -- asked: shown in this Lua load.
+    local asked,stopped=false,false -- asked: shown in this Lua load, not to be shown again.
+    local shows,again_at,touched=0,0,false -- touched: a key was pressed on it.
     -- Over the whole screen, scaled from its centre; the shade reaches past any screen, ui_scale 75 included.
     kit.add('crash',{x=0,y=0,w=3840,h=2160,hit=true,pivot={X=0.5,Y=0.5}},function(b)
         b.shade(-1920,-1080,7680,4320,o.theme.shade)
@@ -51,13 +54,19 @@ function Ask.new(o)
         v.hints[3].set(w.crash.no)
     end
     local function due() return settings.crash_reports=='ask' and not (asked or stopped) end
-    -- sbo ui reset and the focus watchdog: closed with nothing written.
-    function self.close()
+    local function shut()
         if not open then return end
         open=false
         kit.show('crash',false,os.clock())
         kit.sound('close')
         back_at=os.clock()+BACK
+    end
+    -- sbo ui reset and the focus watchdog: closed with nothing written. SB's title menu takes the focus as it comes up,
+    -- about 2 s after its map: a question no key was pressed on shows again.
+    function self.close()
+        if not open then return end
+        shut()
+        if not touched and shows<SHOWS then asked,again_at=false,os.clock()+AGAIN end
     end
     local function answer(id)
         local value=id=='yes' and 'on' or 'off'
@@ -69,7 +78,7 @@ function Ask.new(o)
         else o.say(o.words().not_saved:format(tostring(why)),T.en.not_saved:format(tostring(why))) end
         log('crash reports: crash_reports='..value..(saved and ' saved in sbo-settings.txt'
             or ' not saved: '..tostring(why)))
-        self.close()
+        shut()
     end
     function self.is_open() return open end
     -- Open or still to open: the coop saves' question waits meanwhile.
@@ -81,13 +90,15 @@ function Ask.new(o)
         if not (open or back_at) then kit.input(false,'crash') end -- Still due (no player controller at the close).
         if open then
             idle=idle+1
-            if world or not title or kit.off() then self.close()
+            if world or not title or kit.off() then shut()
             elseif idle>=IDLE then
                 log('crash reports: no key in 60 s: asked again at the next start')
-                self.close()
+                shut()
             end
-        elseif title and not world and due() and kit.whole() and not o.wait() and not o.busy() then
+        elseif title and not world and due() and os.clock()>=again_at and kit.whole() and not o.wait()
+            and not o.busy() then
             asked,open,cursor,back_at,idle,ready_at=true,true,1,nil,0,os.clock()+ARM
+            shows,touched=shows+1,false
             kit.show('crash',true,os.clock())
             kit.input(true,'crash')
             kit.sound('open')
@@ -99,7 +110,7 @@ function Ask.new(o)
     function self.nav(what)
         if not open or kit.off() then return end -- Unseen: the next slow closes it.
         if (what=='select' or what=='click') and os.clock()<ready_at then return end
-        idle=0
+        idle,touched=0,true
         if what=='click' then
             local v=kit.view('crash')
             for i,r in ipairs(v and v.rows or {}) do

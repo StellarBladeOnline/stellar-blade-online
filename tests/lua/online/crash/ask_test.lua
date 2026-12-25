@@ -106,7 +106,19 @@ for _=1,239 do quarter(false,true) end
 assert(ask.is_open()); quarter(false,true); unanswered('60 s with no key, the cursor on Send')
 shown(); quarter(false,false); unanswered('the title left')
 shown(); quarter(true,true); unanswered('a save loaded')
-shown(); ask.close(); unanswered('sbo ui reset')
+shown(); ask.nav('down'); ask.close(); unanswered('sbo ui reset')
+
+-- SB's title menu comes up after its map and takes the focus: the watchdog closes the question before she saw it. With
+-- no key pressed it shows again 5 s later, three times in all. The coop saves' question waits meanwhile.
+shown()
+for n=1,2 do
+    ask.close()
+    assert(not ask.is_open() and ask.waiting(),n..': still to answer')
+    quarter(false,true); assert(not ask.is_open(),n..': not at once')
+    clock=clock+5; quarter(false,true); assert(ask.is_open(),n..': shown again')
+end
+ask.close(); unanswered('closed three times')
+clock=clock+10; quarter(false,true); assert(not ask.is_open(),'Not a fourth time')
 shown(); state.off=true; ask.nav('back'); assert(ask.is_open() and writes==0,'Unseen: no key counts')
 quarter(false,true); state.off=false; unanswered('the UI off')
 shown(); ask.stop(); ask.nav('back'); unanswered('sbo off')
