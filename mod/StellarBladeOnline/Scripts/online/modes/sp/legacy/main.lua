@@ -2041,12 +2041,18 @@ end
 
 local seenClassLog = {}
 -- (v23) the current wave's enemies that are still standing (hazards end with their wave)
+-- A body the game hands out again within a wave joins the list a second time. It is one enemy and counts once: with
+-- two entries the rules for the last enemy of a wave never ran.
 function rlAliveWaveBodies()
-    local out = {}
+    local out, seen = {}, {}
     for _, c in ipairs(rlWaveBodies or {}) do
         -- (lua184, playtest: Second Wind did not work): corpses stay visible ~10-15 s and were still
         -- counted here, so "half the wave is down" never happened (and hazards ended late). Dead bodies are left out now.
-        if valid(c) and not rlIsDeadNow(c) and (rlHid(c) ~= true or rlShownInArena(c)) then out[#out + 1] = c end
+        local a = valid(c) and try(function() return c:GetAddress() end)
+        if a and not seen[a] and not rlIsDeadNow(c) and (rlHid(c) ~= true or rlShownInArena(c)) then
+            seen[a] = true
+            out[#out + 1] = c
+        end
     end
     return out
 end
@@ -12118,7 +12124,9 @@ function rlRescueTick()
                         if not rlUpSeen[a] then rlUpSeen[a]=true end
                     end
                     local down=rlIsDowned(c)
-                    local active=not pooled and objectState~=0
+                    -- A re-used body can fight with CharacterObjectState 0 (None). A body counted in this wave is in play.
+                    local spawned=objectState~=0 or (rlWaveSet and rlWaveSet[a])
+                    local active=not pooled and spawned
                         and (rlWaveSet and rlWaveSet[a] or (life and not life.dead))
                         and not (RL_NATIVE_CLEARED and RL_NATIVE_CLEARED[wave])
                         and (interaction==0 or (interaction==1 and not down))
@@ -12143,7 +12151,7 @@ function rlRescueTick()
                         rlAggro(c)
                         log(string.format("INACTIVE RESCUE w%d %s idle=%.1f still=%.1f IS=%s moved=%s",wave,className(c),idle,now-st.stillAt,tostring(interaction),tostring(rescued)))
                     end
-                    if not pooled and objectState~=0 and (active or down) and idle>=15 and now-(st.diagAt or -100)>=15 then
+                    if not pooled and spawned and (active or down) and idle>=15 and now-(st.diagAt or -100)>=15 then
                         st.diagAt=now
                         log(string.format("RESCUE STATE w%d %s distance=%.1f IS=%s down=%s attack=%s interaction=%s rescues=%d",wave,className(c),targetD,tostring(interaction),tostring(down),tostring(attacking),tostring(interacting),st.rescues or 0))
                     end
