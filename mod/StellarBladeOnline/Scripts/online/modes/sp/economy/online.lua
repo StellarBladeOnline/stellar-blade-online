@@ -29,7 +29,7 @@ local NO_ENTRY='Survival Protocol in Online needs the Online entry (online.entry
 local NO_STATE='the SBO server has not sent Survival Protocol\'s state yet: try again in a moment'
 local NO_CHAR='the played character is not known in this Lua load: quit to the title and Play again'
 -- The server's refusal words of the start and join routes, as the log says them.
-local REFUSED={run_open='an earlier Online run of this account is still open',locked='this tier is locked',
+local REFUSED={run_open='an earlier Online run of this account is still open',locked='this difficulty is locked',
     not_together='the guest is not in your region and channel',rate_limited='one start a minute',banned='banned',
     character_unknown='no such character',character_deleted='the character was deleted',
     closed='Survival Protocol is closed on the SBO server',

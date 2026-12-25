@@ -8,6 +8,8 @@ online-session lines on SBO's Steam link. It ships SP's scripts (see
 The module's own code holds no SP stage, tier or reward name. They come from SP's files at run time. Only SP's scripts
 in `legacy/` hold them.
 
+On screen SP's tier is called Difficulty. The code, the console words and this page say tier.
+
 ## Without Survival Protocol
 
 SBO shows SP's parts only while SP's SBO mode is installed: SP's

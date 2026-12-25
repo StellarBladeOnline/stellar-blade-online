@@ -172,7 +172,7 @@ assert(not ok and f.wallet==35 and said=='already owned',said)
 ok,said=f.e.buy(2)
 assert(not ok and f.wallet==35 and said=='already owned',said)
 ok,said=f.e.buy(3)
-assert(not ok and f.wallet==35 and said=='clear tier 2 first' and f.files[B]=='col1\n',said)
+assert(not ok and f.wallet==35 and said=='clear difficulty 2 first' and f.files[B]=='col1\n',said)
 ok,said=f.e.buy(4)
 assert(not ok and f.wallet==35,said)
 

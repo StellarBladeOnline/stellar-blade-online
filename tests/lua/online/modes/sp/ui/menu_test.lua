@@ -256,7 +256,7 @@ f.view_state.points=10; nav(f,'select'); assert(f.s.status.text=='needs 20 Beta 
 f.view_state.points=40
 -- Tier 2's locked offer.
 nav(f,'back','down'); assert(labels(f)=='#Beta Seeds: 40|Vanguard Suit + Respirator=Locked',labels(f))
-nav(f,'right','select'); assert(f.s.status.text=='clear tier 2 first')
+nav(f,'right','select'); assert(f.s.status.text=='clear difficulty 2 first')
 
 -- JUKEBOX: Track rolls through the unlocked tracks, Play plays and mutes the game's music, Stop stops; a close stops
 -- the track the menu started.

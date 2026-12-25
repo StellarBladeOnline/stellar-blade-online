@@ -84,10 +84,10 @@ function Raid.new(o)
         if not list then return false,lw end
         local r=nil
         for _,e in ipairs(list) do if e.tier==tier then r=e end end
-        if not r then return false,'Survival Protocol has no raid boss of tier '..tostring(tier) end
-        if not r.open then return false,'tier '..tier..' is locked in Survival Protocol' end
+        if not r then return false,'Survival Protocol has no raid boss of rank '..tostring(tier) end
+        if not r.open then return false,'difficulty '..tier..' is locked in Survival Protocol' end
         local spot=Spots.of(tier,o.spots)
-        if not spot then return false,'tier '..tier..' has no raid spot' end
+        if not spot then return false,'rank '..tier..' has no raid spot' end
         local lines,kw=o.sp.keys('raid')
         if not lines then return false,kw end
         local now=o.unix()

@@ -30,7 +30,7 @@ end
 function Shop.check(offer,points)
     if offer.owned then return nil,'already owned' end
     if not offer.price then return nil,'not for sale' end
-    if offer.locked then return nil,'clear tier '..offer.tier..' first' end
+    if offer.locked then return nil,'clear difficulty '..offer.tier..' first' end
     if #offer.missing>0 then return nil,'needs '..table.concat(offer.missing_names or offer.missing,', ')..' first' end
     if points<offer.price then return nil,'needs '..offer.price..' Beta Seeds; you have '..points end
     return true

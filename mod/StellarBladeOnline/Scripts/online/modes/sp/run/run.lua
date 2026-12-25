@@ -206,9 +206,9 @@ function Run.new(o)
         if not tiers then return false,tw end
         local entry=nil
         for _,e in ipairs(tiers) do if e.tier==tier then entry=e end end
-        if not entry then return false,'this Survival Protocol has no tier '..tier end
+        if not entry then return false,'this Survival Protocol has no difficulty '..tier end
         if not entry.open and role~='guest' then
-            return false,'tier '..tier..' ('..entry.name..') is locked in Survival Protocol'
+            return false,'difficulty '..tier..' ('..entry.name..') is locked in Survival Protocol'
         end
         if not s then return false,NO_LINE end
         if s.state=='fault' then
@@ -222,7 +222,7 @@ function Run.new(o)
                 tiers=tiers,due=o.clock()+Run.ASK}
             out,out_why=false,nil
             o.log('run: tier '..tier..' '..role..': the SBO server is asked for a run')
-            return true,'Survival Protocol: tier '..tier..': the SBO server is asked for a run, then EVE leaves for '
+            return true,'Survival Protocol: difficulty '..tier..': the SBO server is asked for a run, then EVE leaves for '
                 ..'the arena'
         end
         local run,rw=o.economy.run_id()
@@ -239,12 +239,12 @@ function Run.new(o)
                 return false,aw
             end
             t.phase='xion'
-            return true,'Survival Protocol: tier '..tier..': EVE leaves SBO Xion for the coop save, then the run '
+            return true,'Survival Protocol: difficulty '..tier..': EVE leaves SBO Xion for the coop save, then the run '
                 ..'starts',run
         end
         start_now()
         if t.phase~='start' then return false,t.why end
-        return true,'Survival Protocol: tier '..tier..': SB saves the coop save, then EVE travels to the arena',run
+        return true,'Survival Protocol: difficulty '..tier..': SB saves the coop save, then EVE travels to the arena',run
     end
     -- world.raids' way out of SBO Xion (sp_raid's leave_xion): sprun back as start's, with no run after it. Outside
     -- SBO Xion nothing is asked and left() is true at once. True and what happens, or false and why.

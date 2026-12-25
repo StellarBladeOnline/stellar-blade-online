@@ -192,7 +192,7 @@ assert(got.run=='sp-14' and got.open==false)
 -- refusals: the server's word; no answer; a lost start's open run closed with quit
 f.e.ask(3,'solo',nil,nil,function(run,w2,word) got={run=run,why=w2,word=word} end)
 f.answer(403,{error='locked'})
-assert(got.run==nil and got.word=='locked' and got.why:find('this tier is locked',1,true),tostring(got.why))
+assert(got.run==nil and got.word=='locked' and got.why:find('this difficulty is locked',1,true),tostring(got.why))
 -- stage 2's seat check of a solo start (her server in enforce): the log names it
 f.e.ask(1,'solo',nil,nil,function(run,w2,word) got={run=run,why=w2,word=word} end)
 f.answer(409,{error='not_seated'})

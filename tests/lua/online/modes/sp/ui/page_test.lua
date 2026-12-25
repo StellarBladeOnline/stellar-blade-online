@@ -110,7 +110,7 @@ f=fake()
 ok,note=row(f,'buy a_two').select()
 assert(ok==false and note=='already owned' and #f.runs==0)
 ok,note=row(f,'buy b_one').select()
-assert(ok==false and note=='clear tier 2 first')
+assert(ok==false and note=='clear difficulty 2 first')
 ok,note=row(f,'buy odd').select()
 assert(ok==false and note=='not for sale')
 f.view.points=10
@@ -157,7 +157,7 @@ assert(select(2,row(f,'none').select())==W.spmenu.no_tier)
 -- No tier listed: no Runs heading over nothing.
 f=fake()
 f.view.tiers={}
-assert(ids(f.page.rows(W)):find('^head:Beta Seeds: 40\nhead:Tier 1\nbuy a_one'),ids(f.page.rows(W)))
+assert(ids(f.page.rows(W)):find('^head:Beta Seeds: 40\nhead:Difficulty 1\nbuy a_one'),ids(f.page.rows(W)))
 -- open_menu_row: with close and open, the first row is Open Survival Protocol; its Select closes the SBO menu, then
 -- opens SP's menu. The row gives open's answer.
 f=fake()
