@@ -609,6 +609,10 @@ end
 function rlMoveActor(a, loc, yaw, tag)
     if not (a and a.IsValid and a:IsValid()) then return false end
     if rlEnemyMoveBlocked and rlEnemyMoveBlocked(a, tag) then return false end
+    if rlSolidDue and next(rlSolidDue) then
+        local at = try(function() return a:GetAddress() end)
+        while at and rlSolidDue[at] do rlSolidStep(at) end
+    end
     if yaw == nil then yaw = (function() local ok, r = pcall(function() return a:K2_GetActorRotation().Yaw end); return ok and r or 0.0 end)() end
     rlCrumb("TeleportTo " .. tostring(tag))
     local ok, r = pcall(function() return a:K2_TeleportTo({ X = loc.X, Y = loc.Y, Z = loc.Z }, { Pitch = 0.0, Yaw = yaw, Roll = 0.0 }) end)
@@ -1618,8 +1622,7 @@ function rlUnretireBody(c)
     end
     rlRetiredLoc[a] = nil
     pcall(function() c:SetActorHiddenInGame(false) end)
-    pcall(function() c:SetActorEnableCollision(true) end)
-    pcall(function() c.CapsuleComponent:SetCollisionEnabled(3) end)      -- QueryAndPhysics
+    rlSolidSoon(c, a)
     pcall(function() c.CustomTimeDilation = 1.0 end)
     -- (lua155) no more tick / AI restarts here: retiring only hides a body now (lua140/152) and the game is
     -- re-initialising a recycled body at this very moment (run 7 crashed with a null read right after one)
@@ -1692,15 +1695,37 @@ function rlRetireWatch(gen)
     end
     ExecuteWithDelay(2000, tick)
 end
+-- (SBO perf, runs of 12-25) a body retired or brought back held the game thread for 13 to 25 ms, up to five bodies in one
+-- block. A warp hides a body in 2 ms at most, so the two collision calls are the slow part. Each now runs as its own
+-- game-thread callback: one that passes the queue's budget ends that frame's work. rlRetired says at that moment whether
+-- collision goes off or on. rlMoveActor runs the steps still waiting first, since a teleport tests collision.
+rlSolidDue = {}   -- body address -> { c, load, step }
+function rlRetireRefused(c)   -- a living body stays in play during a run
+    return rlRunActive and not rlATOld() and not rlRunOver and not rlVictory and not rlIsDeadNow(c)
+end
+function rlSolidStep(a)
+    local due = rlSolidDue[a]
+    local c, step, off = due.c, due.step, rlRetired[a] == true
+    due.step = step + 1
+    if step == 2 then rlSolidDue[a] = nil end
+    if due.load ~= rlLoadCount or not valid(c) or (off and rlRetireRefused(c)) then rlSolidDue[a] = nil return end
+    if step == 1 then safe("body collision", function() c:SetActorEnableCollision(not off) end)
+    else safe("capsule collision", function() c.CapsuleComponent:SetCollisionEnabled(off and 0 or 3) end) end   -- 3: QueryAndPhysics
+end
+function rlSolidSoon(c, a)
+    if not a then return end
+    local due = { c = c, load = rlLoadCount, step = 1 }
+    rlSolidDue[a] = due   -- the steps of an earlier call for this body no longer match
+    for _ = 1, 2 do ExecuteInGameThread(function() if rlSolidDue[a] == due then rlSolidStep(a) end end) end
+end
 function rlRetireBody(c)
-    if rlRunActive and not rlATOld() and not rlRunOver and not rlVictory and not rlIsDeadNow(c) then return false end
+    if rlRetireRefused(c) then return false end
     local ra = try(function() return c:GetAddress() end); if ra then rlRetired[ra] = true end
     local l = try(function() return c:K2_GetActorLocation() end)
     if ra and l then rlRetiredLoc = rlRetiredLoc or {}; rlRetiredLoc[ra] = { X = l.X, Y = l.Y, Z = l.Z } end
     if ra then rlRetiredAlive = rlRetiredAlive or {}; rlRetiredAlive[ra] = (try(function() return c.InteractionState end) == 0) and (rlHid(c) ~= true) end
     pcall(function() c:SetActorHiddenInGame(true) end)
-    pcall(function() c:SetActorEnableCollision(false) end)
-    pcall(function() c.CapsuleComponent:SetCollisionEnabled(0) end)
+    rlSolidSoon(c, ra)
     -- (lua146 perf) a hidden corpse still ticked its actor + mesh every frame (34 of them by wave 16 = the fps slide):
     -- ticking off again (safe on its own; the un-retire turns it back on). Still no AI stop / time dilation / parking.
     -- (lua152) ticking left ON again: with it off (lua146) the game crashed at a wave start while reusing a body
