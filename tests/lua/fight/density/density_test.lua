@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/density/density.lua over a fake game: nothing on Dawn, off a coop save, on a guest or held; one extra per
 -- living picked anchor, made 60 to 110 m from EVE with a key of ours; none near a scripted point; the near and total
--- caps, solo and in a Coop session; a zone reset makes them again with new keys; a refused ground is not tried again.
+-- caps, solo and in a group, which gets extras on Dawn too; a zone reset makes them again with new keys; a refused ground is not tried again.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local R=require('fight.density.rules')
 local Density=require('fight.density.density')
@@ -16,14 +16,14 @@ for id=1000,100000 do
 end
 -- A fake game. rows: name to row (rules.lua's fields plus point and id); spots: point name to place; bodies: places.
 local function game(o)
-    local g={tier_=o.tier,why=nil,epoch_='Zone_A:0',coop_=false,eve_={X=T0+7000,Y=0,Z=0},created={},names_n=0,
+    local g={tier_=o.tier,why=nil,epoch_='Zone_A:0',players_=1,eve_={X=T0+7000,Y=0,Z=0},created={},names_n=0,
         settles=0}
     g.rows=o.rows
     g.spots=o.spots
     g.bodies_=o.bodies or {}
     function g.hold() return g.why end
     function g.tier() return g.tier_ end
-    function g.coop() return g.coop_ end
+    function g.players() return g.players_ end
     function g.epoch() return g.epoch_ end
     function g.eve() return g.eve_ end
     function g.names()
@@ -122,23 +122,33 @@ g.rows.zz={point='P1',id=5,spawn_type=2,type=3}
 ticks(d,g,6)
 assert(#g.created==0 and d.line():find('anchors=0/0 '),d.line())
 
--- Caps on Dusk: 3 near EVE solo, 2 in a Coop session (one a tick).
+-- Caps on Dusk: 3 near EVE solo, 4 with two players (one a tick).
 d,g=new(),world(6,2)
 ticks(d,g,10)
 assert(#g.created==3 and select(2,d.state())=='full','solo near cap: '..d.line())
-d,g=new(),world(6,2)
-g.coop_=true
+d,g=new(),world(8,2)
+g.players_=2
 ticks(d,g,10)
-assert(#g.created==2 and select(2,d.state())=='full','coop near cap: '..d.line())
--- EVE walks away: the made ones are no longer near, so more come, up to the total of the zone reset (4 in a Coop
--- session on Dusk).
+assert(#g.created==4 and select(2,d.state())=='full','near cap of two players: '..d.line())
+-- EVE walks away: the made ones are no longer near, so more come, up to the total of the zone reset.
+local total=R.TOTAL_COOP[2]
+R.TOTAL_COOP[2]=0 -- 6 for two players.
 g.spots.P5,g.spots.P6={X=T0+60000,Y=0,Z=0},{X=T0+60000,Y=200,Z=0}
-g.spots.P3,g.spots.P4={X=T0+60000,Y=400,Z=0},{X=T0+60000,Y=600,Z=0}
+g.spots.P7,g.spots.P8={X=T0+60000,Y=400,Z=0},{X=T0+60000,Y=600,Z=0}
 g.bodies_={{X=T0+60300,Y=0,Z=0},{X=T0+60300,Y=200,Z=0},{X=T0+60300,Y=400,Z=0},{X=T0+60300,Y=600,Z=0}}
 g.eve_={X=T0+67000,Y=0,Z=0}
 clock=clock+10 -- The next scan reads the moved points.
 ticks(d,g,30)
-assert(#g.created==4 and select(2,d.state())=='spent','coop total: '..d.line())
+assert(#g.created==6 and select(2,d.state())=='spent','total of two players: '..d.line())
+R.TOTAL_COOP[2]=total
+-- Dawn: nothing alone, extras as soon as a second player shares the mission.
+d,g=new(),world(1,1)
+g.rows.row1.id=(function() for id=1,1000 do if R.picked(id,1,2) then return id end end end)()
+ticks(d,g,2)
+assert(#g.created==0 and select(2,d.state())=='dawn','Dawn alone: '..d.line())
+g.players_=2
+ticks(d,g,2)
+assert(#g.created==1,'Dawn with two players: '..d.line())
 
 -- A zone reset: the made ones are forgotten and made again, with new keys.
 d,g=new(),world(1,2)

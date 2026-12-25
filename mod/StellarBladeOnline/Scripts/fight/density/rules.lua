@@ -21,15 +21,25 @@ R.SLOT=4 -- The key's low byte and the spawn index: stage 4b's extras use 1 to 3
 R.BASE=0xE0000000 -- game/spawn_sync.h's kExtraBase: a key no EventSpawnTable row has, which same spawns shares.
 R.MAX_N=0xFFFFE -- One under game/spawn_sync.h's kMaxOrigins (0xFFFFF): n stays under the summons' range (0xF0000000).
 -- By difficulty tier, 1 Dawn to 6 Extinction (story.escalation). SHARE: the anchors in a thousand that get one extra.
--- NEAR: the extras this game made in this zone reset that may stand within NEAR_CM of EVE at once, solo and in a Coop
--- session.
--- TOTAL: the extras made in one zone reset at most (far ones keep a logic actor), solo and in a Coop session (each one
--- is a pair the shared enemies hold). Numbers of fight.density's own choosing, within facts_density.md's section 4.
+-- NEAR: the extras this game made in this zone reset that may stand within NEAR_CM of EVE at once, solo and in a group.
+-- TOTAL: the extras made in one zone reset at most (far ones keep a logic actor), solo and in a group (each one near
+-- the players is a pair the shared enemies hold). Numbers of fight.density's own choosing, within facts_density.md's
+-- section 4. GROUP: what each player past the first adds to the share, 30 % more enemies (MotherSphere, 25 December
+-- 2026), and to the group's caps, never past the TOP caps.
 R.SHARE={0,80,140,200,260,330}
 R.NEAR={0,3,4,6,7,8}
 R.NEAR_COOP={0,2,3,4,5,6}
 R.TOTAL={0,9,12,18,21,24}
 R.TOTAL_COOP={0,4,6,8,10,12}
+R.GROUP={share=300,near=1,total=6}
+R.NEAR_TOP,R.TOTAL_TOP=8,24
+-- The share, the near cap and the total on tier t for n players.
+function R.limits(t,n)
+    if n<=1 then return R.SHARE[t],R.NEAR[t],R.TOTAL[t] end
+    local more=n-1
+    return math.min(R.SHARE[t]+R.GROUP.share*more,1000),math.min(R.NEAR_COOP[t]+R.GROUP.near*(more+1),R.NEAR_TOP),
+        math.min(R.TOTAL_COOP[t]+R.GROUP.total*more,R.TOTAL_TOP)
+end
 R.NEAR_CM=12000
 -- cm. An extra stands RING_MIN to RING_MAX from its anchor's spawn point. It is made while EVE stands EVE_MIN to
 -- EVE_MAX from it (on the ground). SB makes the body of a pooled character once EVE comes within about 60 m
@@ -88,10 +98,10 @@ function R.hash(id,salt)
     for b=0,3 do h=((h~((id>>(8*b))&0xFF))*16777619)&0xFFFFFFFF end
     return ((h~salt)*16777619)&0xFFFFFFFF
 end
--- Whether the anchor of row Id id gets an extra on tier t. The same draw serves every tier, so a higher tier keeps
--- the lower tier's anchors and adds others.
-function R.picked(id,t)
-    local share=R.SHARE[t] or 0
+-- Whether the anchor of row Id id gets an extra on tier t with n players (default 1). The same draw serves every tier
+-- and group, so a higher share keeps the anchors of the lower ones and adds others.
+function R.picked(id,t,n)
+    local share=R.limits(t,n or 1)
     return share>0 and R.hash(id,1)%1000<share
 end
 -- The k-th place (0 to PLACES-1) around a spawn point at: an angle from the row's hash, then 45 degrees on each k, at a

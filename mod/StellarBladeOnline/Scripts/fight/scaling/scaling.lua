@@ -12,7 +12,10 @@
 -- good line, with the defaults (core/link.lua's) until one comes. She uses the host's n while linked. A 4-number line
 -- (an older host) keeps her own n. A line from any member but the host of the Coop session is refused, logged once.
 -- DAMAGE: enemy_damage_scale's default (core/link.lua's) for a settings table without the line.
-local Scaling={DAMAGE=1.0,WORD='scale',EVERY=5}
+-- In a memory mission of the Online save (mission() gives its player count) no play rule and no setting counts: bosses
+-- get Scaling.BOSS's HP for the group, everything else stays SB's own (MotherSphere, 25 December 2026). The host's line
+-- then carries the boss setting that gives this HP by the formula, so a guest needs no other rule.
+local Scaling={DAMAGE=1.0,WORD='scale',EVERY=5,BOSS={1,1.6,2,2.3}}
 local KEYS={'enemy_hp_scale','enemy_balance_scale','enemy_damage_scale','boss_hp_scale'}
 local TOP={4,4,2,4} -- Each setting's highest value (core/link.lua's checks); the lowest is 1.
 
@@ -27,7 +30,8 @@ end
 -- o: settings (main.lua's: enemy_hp_scale, enemy_balance_scale, enemy_damage_scale, boss_hp_scale); party()
 -- online.modes.sp's sp_party view (n(), in_run(), wave() as {seq, ...} or nil), nil while that module is off; pair()
 -- true while the Coop session's pair is linked; ask(line) true, or false and why; off() true after sbo off;
--- status() the native part's status text; log(m). Optional: mode() the link's mode ('host', 'guest', ...), send(text)
+-- status() the native part's status text; log(m). Optional: mission() the players in our own memory mission of the
+-- Online save (1 to 4), nil outside one; mode() the link's mode ('host', 'guest', ...), send(text)
 -- mode word scale's line out (true when asked), take() its lines in ({from, text} each), host() the Coop session's
 -- host's SteamID (nil outside one: every line is refused), clock() in seconds.
 function Scaling.new(o)
@@ -53,6 +57,7 @@ function Scaling.new(o)
         if v==nil then return default end
         return v==true
     end
+    local function mission() return o.mission and o.mission() or nil end
     -- The players the enemies are raised for now: on a linked guest the host's n when his line has one. 1 where the
     -- play rules turn scaling off: scaling_sp in an SP run, scaling_online in the rest of online play (off by default).
     function self.n()
@@ -60,7 +65,7 @@ function Scaling.new(o)
         local p=o.party()
         if not (p and p.in_run()==true) then
             run_n,run_seq=nil,nil
-            return rule('scaling_online',false) and world_n(p) or 1
+            return mission() or rule('scaling_online',false) and world_n(p) or 1
         end
         if not rule('scaling_sp',true) then
             run_n,run_seq=nil,nil
@@ -80,6 +85,11 @@ function Scaling.new(o)
         if o.mode and o.mode()=='guest' then
             defaults=defaults or require('core.link').parse_settings('')
             return host or defaults
+        end
+        local p,n=o.party(),mission()
+        if n and not (p and p.in_run()==true) then
+            return {enemy_hp_scale=1,enemy_balance_scale=1,enemy_damage_scale=1,
+                boss_hp_scale=n>1 and 1+(Scaling.BOSS[n]-1)/(n-1) or 1}
         end
         return o.settings or {}
     end

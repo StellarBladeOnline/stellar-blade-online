@@ -1,8 +1,8 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The wiring of Enemy density (fight/density/): more enemies from Dusk on in a memory mission of the Online save, by
--- the tier of the run in play. A coop save never gets them.
+-- The wiring of Enemy density (fight/density/): more enemies from Dusk on or in a group in a memory mission of the
+-- Online save, by the tier of the run in play and the players in it (group.lua). A coop save never gets them.
 -- density.lua decides; this file is its game side (g below). The run comes from story.escalation's
 -- escalation export, an SP trip or Night Operation's run from online.modes.sp's sp_world export (busy()). Its own loop
 -- on the game thread ticks it every 250 ms, set up from the game thread's queue once the runtime's loops run; it does
@@ -19,6 +19,7 @@ local Player=require('core.player')
 local Link=require('core.link')
 local settle=require('fight.density.settle')
 local Density=require('fight.density.density')
+local count_players=require('fight.density.group').new(Link.solo)
 local world=require('main.loader').view(M,'sp_world') -- Its stub while that module is off: never busy.
 local SPAWN='/Game/Local/Data/EventSpawnTable.EventSpawnTable'
 local CHARACTER='/Game/Local/Data/CharacterTable.CharacterTable'
@@ -71,10 +72,7 @@ local g={
         local r=M.escalation.member() or M.escalation.in_play()
         return r and r.tier
     end,
-    coop=function()
-        local _,linked=M.link.friend()
-        return M.link.mode()=='host' and linked==true
-    end,
+    players=function() return M.link.mode()=='host' and count_players(M.link) or 1 end,
     -- The world's address (a load can make a new one with the same zone and count), the zone and our zone resets (camp
     -- rest, death) from the engine line, as online/group/group.lua reads them; nil
     -- with no area (no engine line, or the world and SB's logic name different zones).

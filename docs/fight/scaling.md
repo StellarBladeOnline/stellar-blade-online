@@ -14,7 +14,12 @@ Survival Protocol run and `scaling_online` (off by default) in the rest of play.
 solo and Coop they come from `sbo-settings.txt`, the host's for both games of a Coop session. In Online the SBO server
 decides them.
 
-Each scale is `1 + (setting - 1) x (n - 1)`. The settings keep their meaning as the 2-player value. With 1 player every
+In a memory mission of the Online save neither rule nor setting counts. Only bosses get more health: x1.6 for two
+players, x2 for three and x2.3 for four (MotherSphere, 25 December 2026). Other enemies keep their health, balance and
+damage. The host counts the players of the mission (`group.lua`). One player gets no raise. A larger group meets more
+enemies instead ([enemy density](density.md#groups)).
+
+Everywhere else each scale is `1 + (setting - 1) x (n - 1)`. The settings keep their meaning as the 2-player value. With 1 player every
 scale is 1, so nothing changes.
 
 | n | Enemy HP (`enemy_hp_scale` 1.35) | Balance (`enemy_balance_scale` 1.15) | Damage (`enemy_damage_scale` 1.0) | Boss HP (`boss_hp_scale` 2.0) |
@@ -43,6 +48,8 @@ after sbo off, `build` off the pinned build, `fault`, or the latch's word).
   - It sends `scaling set <n> <hp> <balance> <attack> <boss>` with the four scales, or `scaling off` at 1 player. It
     sends a line only when it changes. A refused ask is asked again at the next tick. The native part starts off, so
     a first `scaling off` is sent only while its line says on (a Lua load after an earlier one).
+  - In a memory mission of the Online save the host's line carries the boss setting that gives the table's value by the
+    formula above (1.6, 1.5 and 1.433333), so a guest needs no rule of her own.
   - It asks nothing after `sbo off`.
   - On a guest, the four scales and n come from the host's line on mode word `scale`. A line from any other member is
     refused and its sender's first one logged.
@@ -69,7 +76,9 @@ after sbo off, `build` off the pinned build, `fault`, or the latch's word).
 
 - `tests/lua/fight/scaling/scaling_test.lua`: the formula against the table above, the line, n moved only at a wave
   start in an SP run, off at one player, a refused ask asked again, nothing after sbo off, n kept at 1 by the rules
-  per mode, a scale line from a member who is not the host refused.
+  per mode, a scale line from a member who is not the host refused, the boss table of the memory
+  missions on the host and on a guest.
+- `tests/lua/fight/scaling/group_test.lua`: who counts as a player of the mission.
 - `tests/lua/fight/scaling/commands_test.lua`: `sbo scaling`.
 - `tests/lua/fight/scaling/wiring_test.lua`: the module loads through `main.lua` and ticks.
 - `tests/lua/fight/scaling/off_test.lua`: a failure of this module at load turns this module off alone.

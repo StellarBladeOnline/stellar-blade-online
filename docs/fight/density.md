@@ -4,9 +4,10 @@ Module `fight.density`. Its lines go to `UE4SS.log` as `[SBO][DENS]`.
 
 ## What players see
 
-From Dusk on, a memory mission of the Online save has more enemies. Each extra is a copy of an enemy kind that lives in that place now. It
+From Dusk on, a memory mission of the Online save has more enemies. A group meets more on every tier, Dawn too: 30 %
+more for each player past the first ([Groups](#groups)). Each extra is a copy of an enemy kind that lives in that place now. It
 stands 25 to 40 m from that enemy's spawn point. SB makes it with its own create request and a key of ours, so it
-fights, drops and pays as its kind does. Nothing is added on Dawn. A coop save never gets extras.
+fights, drops and pays as its kind does. Nothing is added on Dawn for one player. A coop save never gets extras.
 
 The extras of one zone reset are made once. A camp rest, EVE's death or a zone change removes them in SB. The module
 then makes them again in the new reset, on the same anchors.
@@ -19,7 +20,7 @@ host's game makes them. It holds (status line `density=held why=<word>`) while:
 | Word | Why |
 | --- | --- |
 | `nosave` | No memory mission in play, a coop save, or `story.escalation` is off |
-| `dawn` | The run is on Dawn |
+| `dawn` | The run is on Dawn and the host plays it alone |
 | `native` | The native part is not loaded |
 | `guest` | A guest in the host's mission: the host's game makes the extras |
 | `busy` | An SP trip or Night Operation's run (online.modes.sp's `sp_world.busy()`) |
@@ -49,7 +50,7 @@ host's game makes them. It holds (status line `density=held why=<word>`) while:
    alive for this zone reset. SB makes a body only within about 60 m of EVE, so an anchor is seen alive when she passes
    it. A living anchor proves SB spawns it in this state of the story, so a row with CheckAchievements can be one.
 4. **Draw.** An anchor gets an extra when the FNV-1a hash of its row Id falls under the tier's share. The same draw
-   serves every tier, so a higher tier keeps the anchors of the lower ones.
+   serves every tier and group, so a higher share keeps the anchors of the lower ones.
 5. **Place.** Eight places 25 to 40 m from the point, an eighth of a turn apart, angle and distance by hash. The first one
    60 to 110 m from EVE (on the ground) that no rule refuses is settled on the navmesh (`settle.lua`, a copy of Night
    Operation's `W.settle`), then checked again. Refused: more than 3 m above or below the anchor's point, the limits
@@ -70,23 +71,33 @@ world anew, with the same area and count. While the line has no area (no engine 
 Numbers of this module's own choosing, within the limits of `facts_density.md` (section 4: 8 living extras near EVE is
 the highest number with a test behind it).
 
-| Tier | Share of anchors | Near EVE (120 m), solo | Near EVE, Coop | Made per zone reset, solo | Made per zone reset, Coop |
+| Tier | Share of anchors, solo | Near EVE (120 m), solo | Near EVE, two players | Made per zone reset, solo | Made per zone reset, two players |
 | --- | --- | --- | --- | --- | --- |
-| Dawn | 0 | 0 | 0 | 0 | 0 |
-| Dusk | 8 % | 3 | 2 | 9 | 4 |
-| Eclipse | 14 % | 4 | 3 | 12 | 6 |
-| Abyss | 20 % | 6 | 4 | 18 | 8 |
-| Void | 26 % | 7 | 5 | 21 | 10 |
-| Extinction | 33 % | 8 | 6 | 24 | 12 |
+| Dawn | 0 | 0 | 2 | 0 | 6 |
+| Dusk | 8 % | 3 | 4 | 9 | 10 |
+| Eclipse | 14 % | 4 | 5 | 12 | 12 |
+| Abyss | 20 % | 6 | 6 | 18 | 14 |
+| Void | 26 % | 7 | 7 | 21 | 16 |
+| Extinction | 33 % | 8 | 8 | 24 | 18 |
 
 "Near" counts the places of the extras made in this zone reset, not the bodies: Lua sees no body past about 60 m.
 A dead extra still counts until the zone resets. The made total bounds the logic actors that far extras keep.
+
+## Groups
+
+MotherSphere's table of 25 December 2026: 30 % more enemies for two players, 60 % for three and 90 % for four. Enemies
+keep their health and damage. Bosses get more health ([enemy scaling](scaling.md)). `R.limits(tier, players)` in
+`rules.lua` adds 30 points to the share for each player past the first, up to every anchor once. It adds 1 to the near cap and 6 to
+the total for each further player, up to 8 and 24. So the caps, not the share, hold the count in a crowded place.
+
+`group.lua` counts the players: the host and each member past the handshake who does not stand in a solo area (SBO Xion
+is one). A player who joins or leaves changes the share at the next tick. Extras already made stay.
 
 ## With a guest
 
 Only the host's game makes extras, by his tier. The shared enemies (`fight.enemies`, same spawns) send each key of the
 extras' range to the guest's game, which makes the same body and pairs it. Her game refuses one with `no such enemy`
-while she has no living enemy of that kind, then takes it again later. The Coop caps are lower: each extra takes one
+while she has no living enemy of that kind, then takes it again later. The caps with a group stay low: each extra takes one
 of the 16 pairs the shared enemies hold, besides the extras of `enemy_extra`.
 
 ## Status line
@@ -109,7 +120,6 @@ a fail of the game test), `made 0x<key>: <character> (<Id>) at x,y,z, <m> m from
   past about 80 m). The made total bounds them. A despawn past 120 m by the raid module's pattern (despawn job
   `0x141b08a30`) needs a native part: a later step.
 - No tier of its own for an extra: `fight.tiers` gives it the difficulty tier's HP and attack. It rolls no colour.
-- No more extras for a larger group.
 - No longer view distance: an extra keeps SB's default pooling distance. SB's summons call `0x141a69560(fsb, 1, d, 0)`
   for that: a later native step.
 - No check of camps or area control volumes: their places are not known as data. The 50 m around scripted rows and
@@ -133,11 +143,11 @@ and off.
 5. `sbo density off`: `density=off why=word`, no new `made` lines. `sbo density on` brings it back.
 6. Watch the frame gap line: no gap over 50 ms at the index or the scans. The `index:` line gives the time of the
    names' read.
-7. On Dawn: `density=held why=dawn` and no `made` line.
+7. On Dawn alone: `density=held why=dawn` and no `made` line. With a second player in the mission `made` lines come.
 8. Two players in one mission (after 1 to 7): the host's `made` lines, the guest's game shows the same extra (her log: `spawned` for the
    key). A guest's own `sbo density` says `why=guest`.
 
 ## Tests
 
-`lua5.4 tests/lua/fight/density/rules_test.lua`, `density_test.lua`, `settle_test.lua`, `commands_test.lua`,
+`lua5.4 tests/lua/fight/density/rules_test.lua`, `density_test.lua`, `group_test.lua`, `settle_test.lua`, `commands_test.lua`,
 `wiring_test.lua` and `off_test.lua`.

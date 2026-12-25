@@ -5,15 +5,21 @@
 -- sp_party export (SP runs, its fake count) or the Coop session's linked pair. main/pass.lua ticks M.scaling every
 -- 250 ms; it asks nothing after sbo off. sbo scaling is commands.lua's. scaling_on: true while enemies are raised.
 return {
-uses={'online.modes.sp'},
+uses={'online.modes.sp','story.escalation'},
 exports={'scaling','scaling_on'},
 new=function(M)
 local print=M.print
 local Scaling=require('fight.scaling.scaling')
+local count_players=require('fight.scaling.group').new(require('core.link').solo)
 M.scaling=Scaling.new({
     settings=M.settings,
     -- online.modes.sp's party view, nil while that module is off: then n comes from the pair alone.
     party=require('main.loader').get(M,'online.modes.sp','sp_party'),
+    -- The players in her own memory mission of the Online save, from story.escalation's in_play export; nil outside one.
+    mission=function()
+        if M.online()~=true or not M.link or not M.escalation.in_play() then return nil end
+        return M.link.mode()=='host' and count_players(M.link) or 1
+    end,
     -- The pair is linked: a host or guest session with the friend linked (online/modes/sp/coop.lua's rule).
     pair=function()
         local link=M.link

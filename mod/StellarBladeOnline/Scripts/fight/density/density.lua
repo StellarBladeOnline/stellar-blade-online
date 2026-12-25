@@ -1,14 +1,14 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- Enemy density: from Dusk on, more enemies in a memory mission, each one an extra of a living enemy's kind made near
+-- Enemy density: from Dusk on or in a group, more enemies in a memory mission, each one an extra of a living enemy's kind made near
 -- that enemy's spawn point with SB's create request (docs/fight/density.md). This file decides; the game side
 -- (fight/density/wiring.lua) reads the game and makes the call. Each tick (250 ms) it does at most one of: a share of
 -- the EventSpawnTable index, a share of the spawn point scan, one place settled and one create call. Its reading work
 -- stops after o.budget seconds a tick (os.clock).
 --
--- g, the game side, at each tick: hold() why nothing runs (a word) or nil; tier() 1-6 or nil; coop() whether a guest
--- shares this game's world; epoch() the world, the zone and its reset count as one word, or nil with no zone now;
+-- g, the game side, at each tick: hold() why nothing runs (a word) or nil; tier() 1-6 or nil; players() how many
+-- players share the mission; epoch() the world, the zone and its reset count as one word, or nil with no zone now;
 -- eve() her place or nil; names() the EventSpawnTable row names; row(name) its plain values (rules.lua's R.kind), with
 -- point= its SpawnPointName and id= its Id; spawn_points() the spawn point objects of her world;
 -- point(object, eve) its name and place, or nil past SCAN_CM;
@@ -91,7 +91,8 @@ function Density.new(o)
         if not on then return hold('off','word') end
         local tier=g.tier()
         if not tier then forget('nosave') return hold('held','nosave',0) end
-        if tier<2 then return hold('held','dawn',tier) end
+        local players=g.players()
+        if R.limits(tier,players)==0 then return hold('held','dawn',tier) end
         local why=g.hold()
         if why=='solo' then forget(why) end
         if why then return hold('held',why,tier) end
@@ -123,16 +124,14 @@ function Density.new(o)
                 end
             end
         end
-        local coop=g.coop()==true
-        local total=(coop and R.TOTAL_COOP or R.TOTAL)[tier]
-        local cap=(coop and R.NEAR_COOP or R.NEAR)[tier]
+        local _,cap,total=R.limits(tier,players)
         if made_n>=total then return hold('on','spent',tier) end
         local near=0
         for _,m in pairs(made) do near=near+(R.ground(m,eve)<=R.NEAR_CM and 1 or 0) end
         if near>=cap then return hold('on','full',tier) end
         if n>R.MAX_N then return hold('on','keys',tier) end
         for _,p in ipairs(points) do
-            if p.kind=='anchor' and alive[p.name] and not made[p.name] and R.picked(p.id,tier) then
+            if p.kind=='anchor' and alive[p.name] and not made[p.name] and R.picked(p.id,tier,players) then
                 for k=0,R.PLACES-1 do
                     local raw=R.place(p.at,p.id,k)
                     local spot=p.name..':'..k

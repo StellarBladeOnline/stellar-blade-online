@@ -241,4 +241,33 @@ do
     assert(line:find('scaling set 2',1,true),line)
 end
 
+-- A memory mission of the Online save: bosses alone get HP, x1.6, x2 and x2.3 for 2, 3 and 4 players, whatever the
+-- settings and play rules say. The host's line gives a guest the same numbers. Alone nothing is raised.
+do
+    local want={nil,'scaling set 2 1 1 1 1.6','scaling set 3 1 1 1 2','scaling set 4 1 1 1 2.3'}
+    for n=1,4 do
+        local function make(mode,inbox,sent)
+            local asked={}
+            local s=Scaling.new({settings={enemy_hp_scale=1.35,enemy_balance_scale=1.15,enemy_damage_scale=1.1,
+                    boss_hp_scale=4,scaling_online=false},
+                party=function() end,pair=function() return true end,mission=function() return mode=='host' and n or nil end,
+                mode=function() return mode end,host=function() return '7' end,take=function() return inbox end,
+                send=function(t) sent[#sent+1]=t return true end,ask=function(l) asked[#asked+1]=l return true end,
+                off=function() return false end,status=function() return '' end,log=function() end,clock=function() return 0 end})
+            s.tick()
+            return asked[#asked]
+        end
+        local function same(got,line)
+            if not line then return got==nil end
+            local a,b=(got or ''):match('^(.* )(%S+)$')
+            local c,d=line:match('^(.* )(%S+)$')
+            return a~=nil and a==c and math.abs(tonumber(b)-tonumber(d))<1e-5
+        end
+        local sent={}
+        local got=make('host',{},sent)
+        assert(same(got,want[n]),n..' players, host: '..tostring(got))
+        local guest=make('guest',{{from='7',text=sent[1]}},{})
+        assert(same(guest,want[n]),n..' players, guest: '..tostring(guest))
+    end
+end
 print('scaling_test ok')

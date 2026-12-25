@@ -89,4 +89,20 @@ for _,s in ipairs({0,1,0xEFFF,0xF000,1797296723}) do
     local n=R.first(s)
     assert(n>=1 and n+4096<=R.MAX_N,'first n '..n)
 end
+-- A group: 30 % more of the anchors for each player past the first, on Dawn too, the lower group's anchors kept, the
+-- caps up to 8 near EVE and 24 a zone reset (MotherSphere's table of 25 December 2026).
+for n,want in ipairs({{0,0,0},{300,2,6},{600,3,12},{900,4,18}}) do
+    local share,near,total=R.limits(1,n)
+    assert(share==want[1] and near==want[2] and total==want[3],n..' players on Dawn: '..share..' '..near..' '..total)
+end
+for t=1,6 do
+    for n=2,4 do
+        local share,near,total=R.limits(t,n)
+        assert(share==math.min(R.SHARE[t]+300*(n-1),1000) and near<=8 and total<=24)
+        local was,near_was=R.limits(t,n-1)
+        assert(share>=was and (n==2 or near>=near_was),'a larger group never meets fewer')
+    end
+    assert(select(2,R.limits(t,1))==R.NEAR[t] and select(3,R.limits(t,1))==R.TOTAL[t],'alone as before')
+end
+for id=1,2000 do assert(not R.picked(id,3,2) or R.picked(id,3,3),'the same anchors and more') end
 print('fight.density rules_test ok')
