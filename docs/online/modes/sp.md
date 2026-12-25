@@ -355,6 +355,8 @@ rejoin does the work: 3 tries in 60 s. A host who is silent while the link still
 - Her run ends with `ended=host` when 60 s pass, when the rejoin fails or when the host is in another run by then. A
   host who left on purpose ends it at once, as before.
 - The host's run keeps its number and its phase marks while no one is linked.
+- A host who won keeps saying `win` with that run's number for 60 s, from home too, or until his next run. A guest who
+  was away at the win reads it when she is back. She gets the final bonus, the clear and the next tier.
 - Her place in the run is kept for 75 s (`C.STAY` in `coop.lua`), longer than she waits. No other guest is offered it
   meanwhile. The Steam lobby keeps no place: when another player took the last one there, she cannot come back.
 - The waves she missed are not paid: they count into `joined`. When the team wins while she is held, wave 20 is missed

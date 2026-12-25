@@ -20,7 +20,8 @@ local function game(role)
     local clock=function() return now end
     g.coop=C.new({net=SN.new({dir='SP',sbo_dir='SBO',log=log,io=fs,clock=clock}),clock=clock,log=log})
     local env={inRun=function() return g.run end,arena=function() return g.arena end,wave=function() return g.wave end,
-        runDiff=function() return 2 end,over=function() return g.ended~=nil end,followOn=function() return true end,
+        runDiff=function() return 2 end,over=function() return g.ended~=nil or g.won==true end,
+        won=function() return g.won==true end,followOn=function() return true end,
         mods=function() return g.mods end,runPhase=function(t,a) g.phases[#g.phases+1]=t..' '..a return true end,
         joinAtWave=function(w) g.joined={w,g.coop.hostMod(5)} return 22,'join_phase' end,
         held=function(w) g.files[#g.files+1]='hold '..w end,back=function() g.files[#g.files+1]='run' end,
@@ -239,4 +240,31 @@ h.linked=true; h.wave=5; h.step(1.1); h.step(); h.step() -- With no one linked S
 assert(h.coop.run==1 and h.coop.mk==2 and C.decode(h.out()).wave==5,h.out())
 h.linked=false; h.step(); h.run=false; h.step(1.1); h.run=true; h.linked=true; h.step(1.1); h.step()
 assert(h.coop.run==2 and h.coop.mk==0,'a new run keeps the old number')
+-- the_win_waits_for_her: his only guest is away when he wins. He goes home. His line says win for C.WAIT_S, with the
+-- run's number, difficulty and wave. Back in 45 s she has the team's win.
+local function won_alone(away)
+    local x=game('host'); x.kept='host'; x.coop.run=2
+    x.run,x.arena,x.wave=true,true,20; x.hear('11',guest('run',3,20)); x.step(); x.hear('11',guest('run',3,20)); x.step()
+    assert(x.coop.run==3 and x.coop.state=='run')
+    if away then x.linked=false; x.step() end
+    x.won=true; x.step(); x.step()
+    x.run,x.won,x.arena,x.wave=false,nil,false,0; x.step(1.1)
+    return x
+end
+for _,away in ipairs({true,false}) do
+    h=won_alone(away); for _=1,30 do h.step(1.1) end
+    h.linked=true; h.step(1.1); h.step(C.HEARTBEAT_S)
+    local l=C.decode(h.out()); assert(l.state=='win' and l.run==3 and l.diff==2 and l.wave==20,h.out())
+    assert(#h.notes==1,table.concat(h.notes,' / ')) -- PARTNER READY. Nothing of the won run at home.
+    g=playing(19); lose(g,45); back(g); g.hear('7',h.out()); g.step(); assert(g.ended=='won','her team\'s win is lost')
+    for _=1,30 do h.step(1.1) end
+    l=C.decode(h.out()); assert(l.state=='idle' and l.run==0,h.out())
+end
+-- His next run ends it at once and has a new number.
+h=won_alone(true); h.run=true; h.step(1.1); h.linked=true; h.step(1.1); h.step()
+assert(h.coop.run==4 and C.decode(h.out()).state=='ask',h.out())
+h=won_alone(false); h.run=true; h.step(); h.step(); assert(h.coop.run==4 and C.decode(h.out()).run==4,h.out())
+-- The session is gone: nothing of it is kept.
+h=won_alone(true); h.kept=nil; h.step(1.1); h.kept='host'; h.linked=true; h.step(1.1); h.step()
+assert(C.decode(h.out()).state=='idle',h.out())
 print('online/modes/sp/legacy/coop_guests_test ok')

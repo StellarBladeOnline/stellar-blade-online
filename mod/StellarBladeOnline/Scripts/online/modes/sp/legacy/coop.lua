@@ -356,6 +356,25 @@ function C.step(self, env)
     -- (v11) her run is over or off: she is in no host run any more (N1)
     if not (env.inRun and env.inRun()) or (env.over and env.over()) then self.inHost, self.hostEnd = nil, nil end
     if self.waitLink(s, p, env, hostGone) then return end
+    local inRun = env.inRun and env.inRun()
+    local function hostLine()
+        local k1, k2 = nil, nil
+        if env.bossKeys then k1, k2 = env.bossKeys() end
+        return { n = self.n, state = self.state, run = self.state ~= "idle" and self.run or 0,
+            diff = inRun and env.runDiff and env.runDiff() or 0, omega = inRun and env.omega and env.omega() or false,
+            boss1 = k1, boss2 = k2, wave = env.wave and env.wave() or 0, mk = self.mk, mtype = self.mtype, malias = self.malias, players = self.players(), xs = self.xs }
+    end
+    -- (v22) the host won: his line of that moment stands for WAIT_S or until his next run, at home and with no one linked
+    -- too. A guest who lost the link before the win reads it when she is back.
+    if role ~= "host" then self.won = nil
+    elseif not inRun then
+        if self.won then self.won.home = true end
+        if self.won and self.clock() - self.won.at >= C.WAIT_S then self.won = nil end
+    elseif self.won and self.won.home then self.won, self.state = nil, "idle"   -- his next run
+    elseif not self.won and (self.state == "arena" or self.state == "run") and env.won and env.won() then
+        self.state = "win"
+        self.won = { at = self.clock(), line = hostLine() }
+    end
     if not role or not self.linked() then
         hostGone("the link to the host dropped")
         -- (v10) the host down when the guest's link dropped: SBO's fail=alldown still fails his run
@@ -366,7 +385,7 @@ function C.step(self, env)
         if self.follower then self.follower = false; self.log("COOP follower mode off (no link)") end
         self.hold, self.joinNow = nil, nil
         -- (v21) a host whose last guest is gone keeps his run's number and its phase marks: she may come back to it
-        if role == "host" and self.state ~= "idle" and env.inRun and env.inRun() then return end
+        if role == "host" and self.state ~= "idle" and (inRun or self.won) then return end
         if self.state ~= "idle" or self.gstate ~= "idle" then self.state, self.gstate = "idle", "idle"; forget("") end
         return
     end
@@ -376,7 +395,6 @@ function C.step(self, env)
         say("ver", "CO-OP: VERSION MISMATCH", string.format("You run Survival Protocol %s, %s runs %s", C.VERSION, self.friend(), tostring(old.ver)))
     end
     local ok = p and not p.bad
-    local inRun = env.inRun and env.inRun()
     if role == "host" then
         local over = env.over and env.over()
         if inRun then
@@ -392,16 +410,12 @@ function C.step(self, env)
             if over then self.state = (env.won and env.won()) and "win" or "end"   -- (v12)
             elseif env.arena and env.arena() then self.state = ((env.wave and env.wave() or 0) >= 1) and "run" or "arena" end
         else
-            if self.state ~= "idle" then self.state = "idle"; forget("r") end
+            if self.state ~= "idle" and not self.won then self.state = "idle"; forget("r") end
         end
-        local k1, k2 = nil, nil
-        if env.bossKeys then k1, k2 = env.bossKeys() end
-        if self.state ~= "idle" then self.sendState(env.mods and env.mods()) end   -- before the host line: a guest reads both in one step
-        self.send(C.encodeHost({ n = self.n, state = self.state, run = self.state ~= "idle" and self.run or 0,
-            diff = inRun and env.runDiff and env.runDiff() or 0, omega = inRun and env.omega and env.omega() or false,
-            boss1 = k1, boss2 = k2, wave = env.wave and env.wave() or 0, mk = self.mk, mtype = self.mtype, malias = self.malias, players = self.players(), xs = self.xs }))
+        if inRun then self.sendState(env.mods and env.mods()) end   -- before the host line: a guest reads both in one step
+        self.send(C.encodeHost(self.won and self.won.line or hostLine()))
         local told = false   -- a guest's line said more than "on the way"
-        for _, mine in pairs(self.state ~= "idle" and self.guests or {}) do
+        for _, mine in pairs(inRun and self.guests or {}) do
             if not mine.bad and mine.run == self.run then
                 if mine.state == "refuse" then told = true; say("r" .. self.run .. "refuse", "CO-OP", string.format("%s can't join this run (%s)", self.friend(), mine.why))
                 elseif mine.state == "arena" or mine.state == "run" then told = true; say("r" .. self.run .. "ready", "PARTNER READY", self.friend() .. " is in the arena")
