@@ -21,7 +21,8 @@ for what,t in pairs({questevent={spawn_type=2},keep={keep=true},events={events=1
 end
 assert(R.kind(row({type=4}))=='boss' and R.kind(row({rank='Boss'}))=='boss','A BossMonster or a Boss rank is a boss')
 for what,t in pairs({zoneevent={spawn_type=1},save={save_type=1},transform={save_type=3},
-    effect={effects={'LV_MetaAction','BlockAI_Infinite'}},animal={rank='Animal'},elite={rank='Elite'},turret={alias='WLB_M_DroidTurret_01'},
+    effect={effects={'LV_MetaAction','BlockAI_Infinite'}},animal={rank='Animal'},elite={rank='Elite'},
+    turret={alias='WLB_M_DroidTurret_01'},
     ground={alias='M_LurkerAUnderGround'},nochr={chr=false},zero={chr=0},noalias={alias=false}}) do
     assert(R.kind(row(t))=='plain',what..' is plain')
 end

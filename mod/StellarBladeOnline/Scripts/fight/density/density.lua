@@ -10,7 +10,8 @@
 -- g, the game side, at each tick: hold() why nothing runs (a word) or nil; tier() 1-6 or nil; coop() whether a guest
 -- shares this game's world; epoch() the world, the zone and its reset count as one word, or nil with no zone now;
 -- eve() her place or nil; names() the EventSpawnTable row names; row(name) its plain values (rules.lua's R.kind), with
--- point= its SpawnPointName and id= its Id; spawn_points() the spawn point objects of her world; point(object, eve) its name and place, or nil past SCAN_CM;
+-- point= its SpawnPointName and id= its Id; spawn_points() the spawn point objects of her world;
+-- point(object, eve) its name and place, or nil past SCAN_CM;
 -- bodies(eve) the places of the standing characters but EVE; settle(p0, spot) a place on the navmesh or nil and why;
 -- create(chr, at, yaw, key, index) SB's create request.
 local R=require('fight.density.rules')
@@ -27,7 +28,8 @@ function Density.new(o)
     local scan,points=nil,nil -- The scan under way ({list, i, found}); the last one done.
     local next_scan,next_bodies=-math.huge,-math.huge
     local epoch=nil
-    local made,made_n,alive,tried={},0,{},{} -- This zone reset's extras by point name, anchors seen alive, places tried by name..k.
+    -- This zone reset's extras by point name, anchors seen alive, places tried by name..k.
+    local made,made_n,alive,tried={},0,{},{}
     local n=o.first or 1 -- The next key's number.
     local said={state='off',why='start',tier=0}
     local function hold(state,why,tier)
