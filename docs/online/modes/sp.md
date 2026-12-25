@@ -841,6 +841,9 @@ SBO adds three bosses of the raids and the Wasteland Corrupter to SP's pools (`R
 - `NEW_BOSSES` in `tools/sp/rows/gen.py` makes a spawn row and a phase row for each of these seven places. They are copies of
   Raven's rows there. The stage rows of difficulty 5 and Omega also preload Mann, those of difficulty 1 and 2 the
   Wasteland Corrupter.
+- The six stage rows preload only names SB has a resource cache file for (`preloads` in `gen.py`). SB's loader
+  (0x1423ea920) gives up the whole stage at the first name without one. SP's own `RL_` characters have none, so they
+  load at their spawn.
 - `HOSTILE` in `gen.py` takes the tribe override out of SP's `RL_B_ExoSuit_001`. With it Providence is EVE's ally in the
   world Nest until the story sets `Nest_10_EnvS_029` to On. Difficulty 5's arena is in that world, so the wave could not
   end. The raids spawn the same row.

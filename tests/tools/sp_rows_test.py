@@ -218,15 +218,23 @@ def test_new_bosses():
         537, {'ActiveEvent': names('RL6_B2_Mann_E_CharS_001'), 'Z': ('i32', 2)})
     assert got['EventSpawnTable', 'RL_B2_CorrupterWL_E_CharS_001'] == (
         1692030129, {'CharacterAlias': names('WLA_M_GrubShooterEliteB_01'), 'Z': ('i32', 3)})
-    # The stage preloads what its pool can draw, each character once.
-    SHARED = cached['ResourceCacheCharacterAliases'][1]
+    # The stage preloads what its pool can draw, each character once. A name without a cache file ends SB's whole
+    # preload: no RL_ name, and DEDA's row for DED_M_ClriketADash_01.
+    SHARED = ('DEDA_M_ClriketADash_01', 'N_TachyNPC')
     stage = lambda d: got['BossChallengeTable', f'BC_RL_D{d}'][1]['ResourceCacheCharacterAliases'][1]
-    assert stage(3) == (*SHARED, 'RL_B_WeaponMaster_001') and stage(5) == stage(6) == (*SHARED, 'CHAL_XION_M_Mann_01')
+    assert stage(3) == SHARED and stage(5) == stage(6) == (*SHARED, 'CHAL_XION_M_Mann_01')
     assert stage(1) == stage(2) == (*SHARED, 'WLA_M_GrubShooterEliteB_01')
     # Providence never joins EVE's side: its row has no tribe override, here and in the generated header.
     assert got['CharacterTable', 'RL_B_ExoSuit_001'] == (
         30, {'OverrideTribe': ('name', 'None'), 'ConditionList_OverrideTribe': names(), 'Z': ('i32', 7)})
     written = gen.HEADER.read_text(encoding='utf-8')
+    # A row with its template's list does not write it again.
+    lists = [line.split('"')[1].split('|') for block in written.split('    // BC_RL_D')[1:]
+             for line in block.split('\n    // ')[0].splitlines() if line.endswith('// ResourceCacheCharacterAliases')]
+    assert lists
+    for cached in lists:
+        assert 'DEDA_M_ClriketADash_01' in cached and 'DED_M_ClriketADash_01' not in cached
+        assert not [n for n in cached if n.startswith('RL_')]
     assert '// RL_B_ExoSuit_001 (CharacterTable, from RL_B_Raven_001)' in written
     assert '"NPC"}, // OverrideTribe' not in written and 'Nest_10_Condition_03' not in written
     for gone in ('RL5_B2_Raven_E_CharS_001', 'RL5_PB2_Raven', 'RL_B_ExoSuit_001'):

@@ -279,7 +279,7 @@ def load(rows_raw, layout):
 def new_bosses(rows):
     """rows with NEW_BOSSES' spawn and phase rows, each table's after its last one. The stage row of a boss's arena
     preloads its characters (ResourceCacheCharacterAliases), so it gets the boss's when it has it not.
-    HOSTILE's row loses its tribe override."""
+    HOSTILE's row loses its tribe override. Last, preloads() goes over the stage rows' lists."""
     at = {(t, n): v for t, n, _, v, _ in rows}
     if ('CharacterTable', HOSTILE) not in at: raise Bad(f'CharacterTable: no {HOSTILE}')
     at['CharacterTable', HOSTILE] = {**at['CharacterTable', HOSTILE], 'OverrideTribe': ('name', 'None'),
@@ -301,11 +301,24 @@ def new_bosses(rows):
         kind, cached = at[stage]['ResourceCacheCharacterAliases']
         if character not in cached:
             at[stage] = {**at[stage], 'ResourceCacheCharacterAliases': (kind, (*cached, character))}
+    preloads(at)
     out = []
     for table in ORDER:
         out += [(t, n, i, at[t, n], s) for t, n, i, _, s in rows if t == table] + new.get(table, [])
     check(out)
     return out
+
+
+def preloads(at):
+    """The stage rows' preload lists with names SB has a resource cache file for, and no other. The loader 0x1423ea920
+    (from 0x1423f1e10) gives up the whole stage at the first name without one: "Failed to parse world character". SP's
+    own RL_ characters have none, they load at their spawn. DED_M_ClriketADash_01 has none either, its DEDA_ row has one
+    with the same appearance (M_ClriketA)."""
+    for table, name in at:
+        if table != 'BossChallengeTable' or not name.startswith('BC_RL_D'): continue
+        kind, cached = at[table, name]['ResourceCacheCharacterAliases']
+        kept = tuple('DEDA_M_ClriketADash_01' if c == 'DED_M_ClriketADash_01' else c for c in cached if not c.startswith('RL_'))
+        at[table, name] = {**at[table, name], 'ResourceCacheCharacterAliases': (kind, kept)}
 
 
 def new_mobs(rows):
@@ -406,7 +419,7 @@ def header(batches):
              f'// (gen.py\'s NEW_BOSSES) and {len(MOBS)} enemies (MOBS), which {sum(len(s.split()) for s in SWAPS.values())} wave rows name now (SWAPS).',
              '// The stage rows BC_RL_D5 and BC_RL_D6 also preload Mann for them,',
              '// BC_RL_D1 and BC_RL_D2 the Wasteland Corrupter.',
-             '// Each stage row preloads its new enemies.',
+             '// The six stage rows preload only names SB has a resource cache file for (gen.py\'s preloads), those enemies too.',
              f'// {HOSTILE} has no tribe override, SP\'s has one (gen.py\'s HOSTILE).',
              '#pragma once', '', '#include "rows/rows.h"', '', 'namespace sbo::lion {', '']
     for i, b in enumerate(batches, 1):
