@@ -51,6 +51,7 @@ env.getPawn=function() return eve end
 env.ARENA={X=0,Y=0,Z=0}
 env.BOSSES={}
 env.RL_GATES,env.RL_AGGRO=4,true
+env.RL_ARRIVALS={} -- No arena with an arrival of its own: arrivals_test.lua has those.
 env.FName=function(n) return n end
 env.StaticFindObject=function() return {ReportDamageEvent=function(_,_,m) pushes[#pushes+1]=m end,
     ReportNoiseEvent=function() end,SimpleMoveToActor=function(_,ctrl) walks[#walks+1]=ctrl end} end
@@ -61,7 +62,7 @@ for _,pat in ipairs({'\n(RL_AGGRO_GAP_S, [^\n]+)','\n(RL_TRACK_WARP_S = [^\n]+)'
 end
 for _,name in ipairs({'rlStarterKept','rlHideHas','rlHideHold','rlHidePlaced','rlHideReveal','rlHideInView','rlHideOrder',
     'rlAggroRows','rlAggroMay','rlAggroWave','rlAggroOrder','rlAggroBodies','rlAggroKeep','rlAggroMeasure','rlInsistTrack',
-    'rlAggroNow','rlAggroSoon'}) do
+    'rlAggroNow','rlAggroSoon','rlArrivalOf','rlGateCheck'}) do
     assert(load(fn(name),name,'t',env))()
 end
 local spread=assert(load(fn('spread','local function ')..'return spread','spread','t',env))()

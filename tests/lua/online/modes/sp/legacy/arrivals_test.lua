@@ -1,0 +1,334 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- online/modes/sp/legacy/main.lua: the arrivals matched to the arena (RL_ARRIVALS, rlArrive). The same gates on two PCs
+-- whatever order their bodies come in, marks before anybody shows, small ones first, a digging-out row by GUID a frame
+-- before its body shows, the drop with sand and a thud, today's arrival for every other arena, boss wave and raid, no
+-- body left hidden whatever is missing, at most one effect, teleport or row a frame, and the clears.
+-- main.lua runs only in game, so this test loads the functions it needs from the source with fakes and a fake clock.
+local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','r'))
+local s=f:read('a')
+f:close()
+local function fn(name,head)
+    local at=assert(s:find('\n'..(head or 'function ')..name..'(',1,true),name)
+    local stop=assert(s:find('\nend\n',at+1,true),name..' end')
+    return s:sub(at+1,stop+4)
+end
+
+local now,timers,did,logs,aggro,missing,foes,rows_in,eve_gone,stopped,volume
+local env=setmetatable({},{__index=_G})
+env.os=setmetatable({clock=function() return now end},{__index=os})
+env.log=function(l) logs[#logs+1]=l end
+env.dlog=function() end
+env.rlCrumb=function() end
+env.safe=function(_,g) g() end
+env.try=function(g) local ok,v=pcall(g) if ok then return v end end
+env.ExecuteInGameThread=function(g) g() end
+env.ExecuteWithDelay=function(ms,g) timers[#timers+1]={at=now+ms/1000,g=g} end
+env.valid=function(c) return c~=nil and c.gone~=true end
+env.className=function(c) return c.cls end
+env.bossDef=function(c) return c.boss and {} or nil end
+env.rlHid=function(c) return c.pooled==true end
+env.dist3d=function(a,b) return math.sqrt((a.X-b.X)^2+(a.Y-b.Y)^2+(a.Z-b.Z)^2)/100 end
+env.rlHideAddr=function(c) return c:GetAddress() end
+env.rlHideIsValid=function(c) return c:IsValid() end
+env.rlHideApply=function(c,h) if c.hidden and not h then c.shown=c.shown or now did[#did+1]={at=now,what='shown',c=c} end c.hidden=h end
+env.rlHideCamera=function() env.cameras=(env.cameras or 0)+1 end
+env.rlRaidLive=function() return env.raid==true end
+env.rlAggro=function(c) aggro[#aggro+1]={at=now,c=c} end
+env.rlAggroSoon=function() env.soon=(env.soon or 0)+1 end
+env.rlAggroOrder=function() end
+env.rlAggroMeasure=function(t) env.measured=t end
+env.rlGetPC=function() return {} end
+local eve={K2_GetActorLocation=function() return {X=0,Y=0,Z=0} end}
+env.getPawn=function() if not eve_gone then return eve end end
+env.ARENA={X=0,Y=0,Z=0}
+env.BOSSES={{wave=9}}
+env.RL_GATES=4
+env.StaticFindObject=function() return {PlaySound2D=function(_,_,cue,v) did[#did+1]={at=now,what='sound',path=cue,v=v} end} end
+env.hz={fxAt=function(path,at,scale) local fx={path=path,loc=at,scale=scale}
+        did[#did+1]={at=now,what='fx',path=path,loc=at,fx=fx} return fx end,
+    fxStop=function(fx) stopped[#stopped+1]={at=now,fx=fx} end,
+    shakeCam=function(k) env.shake=math.max(env.shake or 0,k) end,
+    waveBoom=function() env.booms=(env.booms or 0)+1 end,gatePuff=function() env.puffs=(env.puffs or 0)+1 return true end}
+local wanted={}
+env.require=function(name)
+    if name=='core.keep' then return {want=function(l) for _,p in ipairs(l) do wanted[p]=true end end,
+        get=function(p) if wanted[p] and not missing[p] and not missing.all then return p end end} end
+    if name=='core.effect' then return {apply=function(_,guid,id) did[#did+1]={at=now,what='row',guid=guid,id=id} end} end
+    error(name)
+end
+env.RL_SBO_ARRIVE=function() if rows_in then return {foes=foes} end end
+for _,pat in ipairs({'\n(RL_HIDE = {[^\n]+)','\n(RL_ARRIVALS = {.-\n})\n','\n(RL_ARRIVE_FIRST_S.-\n)function rlArrivalOf'}) do
+    assert(load(assert(s:match(pat),pat),pat,'t',env))()
+end
+for _,name in ipairs({'rlSeededPick','rlHideHas','rlHideHold','rlHidePlaced','rlHideReveal','rlHideInView','rlHideOrder',
+    'rlHidePooled','rlHideTick','rlHideClear','rlGateCheck','rlArrivalOf','rlArriveLater','rlArriveTurn','rlArriveFx',
+    'rlArriveSound','rlArriveClear','rlArriveLive','rlArriveHow','rlArriveOrder','rlArriveBody','rlArrive'}) do
+    assert(load(fn(name),name,'t',env))()
+end
+local spread=assert(load(fn('spread','local function ')..'return spread','spread','t',env))()
+
+local ANT,HOG,LURKB='CH_M_NA_11_Blueprint_C','CH_M_NA_44_Type_B_Blueprint_C','CH_M_NA_45_Type_B_Blueprint_C'
+local ids=0
+-- size: its capsule's half height. It falls at 980 cm/s2 from where a teleport put it, to z 0.
+local function body(cls,size,guid,spawn)
+    ids=ids+1
+    local t={cls=cls,addr=ids,at={X=2500,Y=0,Z=0},jumps=0}
+    t.GetAddress=function(self) return self.addr end
+    t.IsValid=function(self) return self.gone~=true end
+    t.CapsuleComponent={GetUnscaledCapsuleHalfHeight=function() return size end,GetUnscaledCapsuleRadius=function() return 50 end}
+    t.K2_GetActorLocation=function(self)
+        if not self.up then return self.at end
+        local z=self.hangs and self.at.Z or math.max(0,self.at.Z-490*(now-self.up)^2)
+        return {X=self.at.X,Y=self.at.Y,Z=z}
+    end
+    t.K2_TeleportTo=function(self,to,rot)
+        did[#did+1]={at=now,what='teleport',c=self,to=to,rot=rot}
+        self.at,self.up,self.jumps=to,now,self.jumps+1
+        return true
+    end
+    t.CharacterMovement={IsFalling=function() return not t.hangs and t:K2_GetActorLocation().Z>0 end}
+    if guid then foes[t.addr]={guid=guid,spawn=spawn or 0,index=0} end
+    return t
+end
+-- frames of 1/60 s up to second to: every timer due by then runs in its frame
+local function run(to)
+    while now<to-1e-9 do
+        now=math.min(to,now+1/60)
+        local due,rest={}, {}
+        for _,t in ipairs(timers) do if t.at<=now then due[#due+1]=t else rest[#rest+1]=t end end
+        timers=rest
+        table.sort(due,function(a,b) return a.at<b.at end)
+        for _,t in ipairs(due) do t.g() end
+        env.rlHideTick()
+    end
+end
+local function fresh()
+    now,timers,did,logs,aggro,missing,foes,rows_in,eve_gone,stopped=100,{}, {}, {}, {}, {}, {},true,false,{}
+    env.wave,env.rlLoadCount,env.rlLoopStartGen,env.rlRunActive,env.rlRunOver,env.raid=3,1,1,true,false,nil
+    env.rlArena={key='e05',gateR=1900,floorZ=-2}
+    env.rlCoop={run=77}
+    env.soon,env.booms,env.puffs,env.cameras,env.shake,env.measured=nil,nil,nil,nil,nil,nil
+    env.RL_ARRIVE_OFF,env.RL_ARRIVE_KIND,env.RL_BENCH,env.rlGoneAddr,env.rlRetired=nil,nil,nil,nil,nil
+    env.RL_HIDE.reg,env.RL_HIDE.n={},0
+    env.rlArriveClear(false)
+    env.RL_ARRIVE.at=-100
+end
+local function all(what,path)
+    local out={}
+    for _,d in ipairs(did) do if d.what==what and (not path or d.path==path) then out[#out+1]=d end end
+    return out
+end
+local A=env.RL_ARRIVALS.e05
+local function logged(text) for _,l in ipairs(logs) do if l:find(text,1,true) then return true end end return false end
+
+-- 1. a wave of four: marks first, small ones first, 0.12 s apart, each where the others are not.
+fresh()
+local hog,ant,ant2,lurk=body(HOG,150,11,5),body(ANT,60,12,9),body(ANT,60,13,7),body(LURKB,90,14,1)
+spread({hog,ant,ant2,lurk})
+for _,c in ipairs({hog,ant,ant2,lurk}) do assert(c.hidden,'shown before its turn') end
+run(104)
+assert(not env.booms and not env.puffs and not env.soon,'the old arrival plays too')
+assert(not env.cameras,'the camera picks a gate')
+local marks=all('fx',A.mark)
+assert(#marks==4 and marks[4].at<100.2 and marks[1].loc.Z==-2,'marks '..#marks)
+assert(all('sound',A.markSound)[1].at<100.05,'the low sound comes late')
+assert(ant2.shown<ant.shown and ant.shown<lurk.shown and lurk.shown<hog.shown,'not small ones first by spawn key')
+assert(ant2.shown>=100.55 and hog.shown<101.1,'from '..ant2.shown..' to '..hog.shown)
+for _,p in ipairs({{ant2,ant},{ant,lurk},{lurk,hog}}) do
+    local d=p[2].shown-p[1].shown
+    assert(d>0.07 and d<0.2,'the beat is '..d)
+end
+local places={}
+for _,c in ipairs({hog,ant,ant2,lurk}) do
+    local at=string.format('%.0f %.0f',c.at.X,c.at.Y)
+    assert(not places[at],'two bodies on one gate')
+    places[at]=true
+    assert(math.abs(math.sqrt(c.at.X^2+c.at.Y^2)-1900)<1,'off the gate ring')
+end
+-- every mark goes once its gate is used
+assert(#stopped==4 and stopped[4].at<101.5,'marks stay: '..#stopped)
+-- the shows: the class's row to its GUID, one frame before the body shows. The boar drops.
+local rows=all('row')
+assert(#rows==3 and rows[1].guid==13 and rows[1].id==9106001 and rows[3].guid==14 and rows[3].id==9106005,'wrong rows')
+for i,c in ipairs({ant2,ant,lurk}) do
+    assert(rows[i].at<c.shown and c.shown-rows[i].at<0.06,'the row is not right before the reveal')
+end
+assert(#all('fx',A.burst)==1 and all('fx',A.burst)[1].at<hog.shown,'no sand before the drop shows')
+local thud=all('sound',A.landSound)
+assert(#thud==1 and thud[1].at>hog.shown+0.5 and thud[1].at<hog.shown+0.9 and thud[1].v==1,'no thud on landing')
+assert(#all('fx',A.land)==1 and all('fx',A.land)[1].loc.Z==-2 and env.shake and env.shake<=0.35,'no sand on landing')
+-- each goes for EVE as its own arrival ends, the last within 1.1 s of today's 1.1 s
+local function first(c) for _,x in ipairs(aggro) do if x.c==c then return x.at end end end
+assert(first(ant2)>=ant2.shown+1.05 and first(ant2)<ant2.shown+1.2,'order at '..tostring(first(ant2)))
+assert(first(hog)>=thud[1].at-0.01 and first(lurk)<102.25,'the last order comes at '..first(lurk))
+-- one effect, teleport or row a frame
+local function one_a_frame()
+    for i,d in ipairs(did) do
+        for j=i+1,#did do
+            local e=did[j]
+            if d.what~='shown' and d.what~='sound' and e.what~='shown' and e.what~='sound' then
+                assert(math.abs(d.at-e.at)>1e-6,d.what..' and '..e.what..' in one frame at '..d.at)
+            end
+        end
+    end
+end
+one_a_frame()
+-- facing EVE
+for _,d in ipairs(all('teleport')) do
+    local want=math.deg(math.atan(-d.to.Y,-d.to.X))
+    assert(math.abs(d.rot.Yaw-want)<0.01,'not facing EVE')
+end
+
+-- 2. two PCs, the same bodies in another order: the same places. Another wave or run starts at another gate sometimes.
+local function gates_of(order,run_id,wave)
+    fresh()
+    env.rlCoop.run,env.wave=run_id,wave
+    local list={}
+    for _,k in ipairs(order) do list[#list+1]=body(k==4 and HOG or ANT,k==4 and 150 or 60,k,k) list[#list].k=k end
+    spread(list)
+    run(103)
+    local out={}
+    for _,c in ipairs(list) do out[c.k]=string.format('%.0f %.0f',c.at.X,c.at.Y) end
+    return table.concat(out,'|')
+end
+local one=gates_of({1,2,3,4,5,6},77,3)
+assert(one==gates_of({6,3,4,1,5,2},77,3),'two PCs place the wave differently')
+local differs=false
+for w=4,8 do differs=differs or gates_of({1,2,3,4,5,6},77,w)~=one end
+assert(differs,'every wave starts at the same gate')
+-- a wave that comes in two batches goes on where the first one stopped
+fresh()
+local a1,b1=body(ANT,60,1),body(ANT,60,2)
+spread({a1})
+run(100.35)
+spread({b1})
+run(103)
+assert(a1.at.X~=b1.at.X or a1.at.Y~=b1.at.Y,'the second batch lands on the first')
+
+-- 3. today's arrival: another arena, the switch, a boss, a boss wave, a raid, the benches
+for name,set in pairs({arena=function() env.rlArena={key='e04'} end,switch=function() env.RL_ARRIVE_OFF=true end,
+    bosswave=function() env.wave=9 end,raid=function() env.raid=true end,
+    bench=function() env.RL_BENCH={noarrivalfx=true} end}) do
+    fresh()
+    set()
+    local c=body(ANT,60,1)
+    spread({c})
+    run(104)
+    assert(c.shown and #all('fx')==0 and #all('row')==0 and env.soon==1,name)
+end
+fresh()
+local boss,add=body(ANT,60,1),body(ANT,60,2)
+boss.boss=true
+spread({boss,add})
+run(104)
+assert(add.shown and #all('row')==0,'a boss arrives through the sand')
+
+-- 4. nobody stays hidden, whatever is missing: shown at its gate in its turn, going for EVE at once
+for name,set in pairs({guid=function() foes={} end,rows=function() rows_in=false end,
+    host=function() env.RL_SBO_ARRIVE_WAS,env.RL_SBO_ARRIVE=env.RL_SBO_ARRIVE,nil end,
+    show=function() missing[A.shows[1].show]=true end,keep=function() missing.all=true end,
+    eve=function() eve_gone=true end}) do
+    fresh()
+    local c,d=body(ANT,60,1),body(HOG,150,2)
+    set()
+    spread({c,d})
+    run(101.4)
+    assert(c.shown and c.shown<100.7 and d.shown and not d.hidden,name..': hidden')
+    if name~='eve' then assert(#all('row')==0 and first(c) and first(c)<100.7,name..': no order') end
+    if name=='keep' then assert(#all('fx')==0 and #all('sound')==0 and d.jumps==2 and d.at.Z==0,'something is loaded') end
+    env.RL_SBO_ARRIVE=env.RL_SBO_ARRIVE or env.RL_SBO_ARRIVE_WAS
+end
+-- its turn never comes through (an error on the way): the late reveal shows it
+fresh()
+local c=body(ANT,60,1)
+local real=env.rlArriveBody
+env.rlArriveBody=function() end
+spread({c})
+run(101.3)
+env.rlArriveBody=real
+assert(c.shown and logged('shown late') and first(c),'a lost turn leaves the body hidden')
+-- a body that hangs in the air comes down
+fresh()
+c=body(HOG,150,1)
+c.hangs=true
+spread({c})
+run(103)
+assert(c.at.Z==0 and first(c),'a hanging body stays up')
+-- retired, freed or gone on the way: left alone
+fresh()
+c=body(ANT,60,1)
+local d=body(ANT,60,2)
+spread({c,d})
+env.rlRetired={[c.addr]=true}
+d.gone=true
+run(103)
+assert(not c.shown and not d.shown and not first(d),'a retired or freed body is shown')
+
+-- 5. the clears: sbo off and a run reset show the bodies and end the marks, a map load touches nothing. No step after.
+for _,show in ipairs({true,false}) do
+    fresh()
+    c,d=body(ANT,60,1),body(HOG,150,2)
+    spread({c,d})
+    run(100.4)
+    local n=#did
+    env.rlHideClear('test',show)
+    assert(#stopped==(show and 2 or 0) and (c.shown~=nil)==show,'clear '..tostring(show))
+    n=#did
+    run(104)
+    assert(#did==n and next(env.RL_ARRIVE.marks)==nil,'a step runs on after a clear')
+end
+-- the run ends in the middle: the spawn hide's tick shows them where they are
+fresh()
+c=body(ANT,60,1)
+spread({c})
+run(100.3)
+env.rlRunOver=true
+run(101.5)
+assert(c.shown and #all('row')==0,'the run is over and the enemy hidden')
+
+-- 6. the forced kinds
+for kind,want in pairs({show={row=1,burst=1},drop={row=0,burst=2},plain={row=0,burst=0}}) do
+    fresh()
+    env.RL_ARRIVE_KIND=kind
+    c,d=body(ANT,60,1),body(HOG,150,2)
+    spread({c,d})
+    run(104)
+    assert(c.shown and d.shown and #all('row')==want.row and #all('fx',A.burst)==want.burst,kind)
+end
+
+-- 7. ten bodies: all shown within the span, the last one able to fight 1.1 s after today's
+fresh()
+local ten={}
+for i=1,10 do ten[i]=body(ANT,60,i,i) end
+spread(ten)
+run(106)
+for i=1,10 do assert(ten[i].shown and ten[i].shown<101.3,'body '..i..' at '..tostring(ten[i].shown)) end
+assert(math.abs(env.measured-(0.55+0.5+1.1))<1e-9)
+one_a_frame()
+-- two batches in the same frame share the frames too
+fresh()
+c,d=body(ANT,60,1),body(ANT,60,2)
+spread({c})
+spread({d})
+run(103)
+one_a_frame()
+assert(c.shown and d.shown and first(c) and first(d))
+
+-- 8. the rows here are the ones the native part adds, each with its show. The wiring in main.lua.
+f=assert(io.open('native/src/online/modes/sp/arrive_rows.h','r'))
+local h=f:read('a')
+f:close()
+for _,x in ipairs(A.shows) do
+    local at=assert(h:match('"SBOArrive_%w+", "M_Common_WarpStart", '..x.row..'u, (%d+),'),x.row)
+    local paths={}
+    for p in h:gmatch('{0x250, Kind::string, 0, "([^"]+)"}') do paths[#paths+1]=p end
+    local short=paths[at//5+1]
+    assert(x.show=='/Game/Art/Show/'..short..'.'..short:match('[^/]+$'),x.show)
+end
+for life in h:gmatch('{0x19c, Kind::f32, ([%d%.]+)f') do assert(tonumber(life)==env.RL_ARRIVE_ROW_S,'the row lasts '..life) end
+for _,p in ipairs({A.mark,A.markSound,A.burst,A.land,A.landSound,A.shows[5].show}) do assert(wanted[p],p) end
+assert(fn('handleBatch','local function '):find('rlArrivalOf(fresh) and RL_ARRIVE_BANNER_S or 2.2',1,true))
+assert(fn('rlRunFailed'):find('rlArriveClear(true)',1,true))
+print('arrivals_test ok')

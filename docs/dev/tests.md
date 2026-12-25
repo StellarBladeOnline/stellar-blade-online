@@ -62,7 +62,7 @@ The Lua tests (`vehicles/bike/`: `commands`, `drive`, `drive_model`, `fetch`, `m
 `online/notices/`: `board`, `card`, `commands`, `inbox`, `notices`, `off`, `wiring`;
 `online/notices/ui/`: `banner`, `card`;
 `online/modes/sp/`: `coop`, `off`, `sp`; `online/modes/sp/economy/`: `contract`, `economy`, `ledger`, `rules`, `shop`;
-`online/modes/sp/legacy/`: `aggro`, `floor_log`, `fonts`, `host`, `loadin`, `menu_held`, `sbo`, `spmenu_outfits`,
+`online/modes/sp/legacy/`: `aggro`, `arrivals`, `floor_log`, `fonts`, `host`, `loadin`, `menu_held`, `sbo`, `spmenu_outfits`,
 `spmenu_shop`, `strains`, `title`, `words`;
 `online/saves/`: `off`, `saves`; `online/session/`: `booth`, `chat`, `commands`, `join`, `nopause`,
 `off`, `shield`, `wiring_cycle`, `wiring_dlc`, `wiring_nopause`, `wiring_shield`; `online/session/chat/`: `keys`, `quick`; `online/session/ui/`: `create`, `create_model`, `sessions`, `sessions_model`;

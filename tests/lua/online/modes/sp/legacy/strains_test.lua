@@ -29,6 +29,7 @@ end
 env.os=setmetatable({clock=function() return now end},{__index=os})
 env.log=function(l) logs[#logs+1]=l end
 env.safe=function(_,g) g() end
+env.rlArriveClear=function() end -- The arrivals end with the run too: arrivals_test.lua.
 env.try=function(g) local ok,v=pcall(g) if ok then return v end end
 env.valid=function(c) return c~=nil and c.gone~=true end
 env.ExecuteInGameThread=function(g) g() end

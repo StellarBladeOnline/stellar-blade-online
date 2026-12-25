@@ -762,6 +762,32 @@ and shows it only once it stands at its gate or ring point, inside the arrival p
 
 `tests/lua/online/modes/sp/legacy/spawn_hide_test.lua` loads those functions from the source with fakes.
 
+### The arrivals
+
+An arena with an entry in `RL_ARRIVALS` (`legacy/main.lua`) has an arrival of its own. The Great Desert (`e05`,
+Difficulty 2) is the only one so far. A new arena needs one table entry: the mark, its sound, the burst, the landing
+effect, the thud, the height of the drop and the classes with a digging-out show. `core/keep.lua` loads them all at the
+title off the frame. Without one in memory that effect or sound stays out. Nothing is loaded during a run.
+
+- 0 s: a mark in the sand at each gate that gets an enemy and one low sound. The enemies move there hidden. The wave's
+  name shows for 1.4 s from the same moment.
+- 0.55 s: the first enemy appears, the others 0.12 s apart, all within 0.5 s. The small ones come first.
+- Antlions, Hydras, LesserLurkers and Lurkers dig themselves out. Each gets its row of the batch `arrive` by GUID and
+  is shown a frame later. The row plays the class's own show. It holds the enemy's AI and all damage for 1.1 s.
+- Every other enemy drops 2.5 m into a burst of sand and lands with a thud. The last one of several lands harder.
+- With no row, no GUID or no show in memory the enemy is shown at its gate at once. A body still hidden 0.6 s after its
+  turn is shown where it is. The log says so (`ARRIVE: <class> shown late`).
+- Each enemy faces EVE. It gets the order to go for her as its own arrival ends.
+
+The first gate comes from the run's number and the wave, the next gates from the enemy's place in the wave. The bodies
+are ordered by size, class, spawn ID and spawn index. Both PCs of a Coop session read these alike, so they use the same
+gates. At most one effect, teleport or row starts in a frame (`rlArriveTurn`). Boss waves, raids and the bench words
+`nogates` and `noarrivalfx` keep the arrival above. Split children keep their shimmer.
+
+`RL_ARRIVE_OFF = true` turns the arena's arrival off. `RL_ARRIVE_KIND = "show"`, `"drop"` or `"plain"` forces one kind.
+Both are globals of SP's scripts for tests in the game. The log has one line a wave (`ARRIVE wave <n>: ...`) and one an
+enemy with its kind and GUID. `tests/lua/online/modes/sp/legacy/arrivals_test.lua` loads the functions from the source.
+
 ### Tier colours
 
 `rlTintNew` in `legacy/main.lua` colours a tiered enemy. `applyTier` calls it. `resetLook` gives a pooled body its
