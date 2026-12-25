@@ -25,7 +25,7 @@
 -- The SP clerk (xion/clerk.lua): a Xion guard at SBO Xion's vending kiosk whose choices open SP's menu on its
 -- PROTOCOL or REWARDS tab or world.raids' page (its raid_page export) on its raid rows. Ticked after SP's relay, after
 -- sbo off too.
--- SP's rows (rows/rows.lua): the native part's batches sp1 to sp7, asked at the title on the coop save files while SP is
+-- SP's rows (rows/rows.lua): the native part's batches sp1 to sp7, then spaggro and strains, asked at the title on the coop save files while SP is
 -- installed, from the relay's tick below (also before any save loads), never after sbo off.
 -- Online (DESIGN 2026-12-08; M.online()): the economy calls go to economy/online.lua (the SBO server keeps the Beta
 -- Seeds, the unlocks and the owned rewards, through online.entry's entry_api), the start waits for the server's run id
@@ -304,9 +304,25 @@ local clerk=Clerk.new({
 -- The title as core/where.lua sees it (no world loaded) and the native part's saves (coop: the coop save files).
 local Where=require('core.where')
 local relay_tick=M.sp.tick
+-- SP's living enemies and EVE's frost for its strains and arrivals, from the native part's spfoes line (native
+-- online/modes/sp/foes.h): {frost=, foes={[character address]={guid=,char=,low=,spawn=,index=}}}. nil while the native
+-- part reads none. Read in the 250 ms pass below, where the status text is already in memory.
+local living
+local frost_glow=require('online.modes.sp.rows.frost_glow').new(log)
+local function read_foes(status)
+    local frost,list=('\n'..(status or '')):match('\nspfoes=in frost=(%d)([^\r\n]*)')
+    if not frost then return nil end
+    local foes={}
+    for at,guid,char,low,spawn,index in list:gmatch(' (%x+)%.(%d+)%.(%d+)%.(%d)%.(%d+)%.(%d+)') do
+        foes[tonumber(at,16)]={guid=math.tointeger(tonumber(guid)),char=math.tointeger(tonumber(char)),low=low=='1',
+            spawn=math.tointeger(tonumber(spawn)),index=math.tointeger(tonumber(index))}
+    end
+    return {frost=frost=='1',foes=foes}
+end
 M.sp.tick=function()
     local ok,e=pcall(relay_tick) -- The clerk ticks even when the relay raises; the error still reaches M.guarded.
     clerk.tick()
+    living=nil
     if M.off==true then pcall(rows.stop)
     elseif M.link then
         local world,title=Where.world()
@@ -315,6 +331,8 @@ M.sp.tick=function()
             -- again: Ghidra gate G3).
             rows.title(title==true and world~=true,(M.link.saves() or {}).saves=='coop' or M.online())
             rows.tick()
+            living=read_foes(M.link.status())
+            if rows.strains_ready() then frost_glow.tick() end
         end)
         if not fine then log('sp rows: '..tostring(why)) end
     end
@@ -340,6 +358,12 @@ legacy=require('online.modes.sp.legacy.host').start({folder=M.folder,log=log,wor
     -- The kit's menu_held (an SB menu held while the world runs on, no_pause), also with the kit off. False while the
     -- kit has none.
     menu_held=function() return M.kit~=nil and M.kit.menu_held~=nil and M.kit.menu_held(true)==true end,
+    -- The aggro order's rows are in (rows/rows.lua): SP sends its enemies at EVE through them.
+    aggro=function() return rows.aggro_ready() end,
+    -- The enemies' GUIDs and half health and EVE's frost, for the strains (read_foes above). nil without their rows.
+    foes=function() return rows.strains_ready() and living or nil end,
+    -- The same enemies for the arrivals, nil without the arrivals' rows.
+    arrive=function() return rows.arrive_ready() and living or nil end,
     -- SP's show events (the native online/modes/sp/show.h): the next byte of their lines out of sbo_sp_show, 0 once
     -- none waits. The DLL links no Lua: the byte is how many of 127 arguments it hands back. nil without the DLL or
     -- with an older one.

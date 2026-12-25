@@ -75,7 +75,7 @@ ADD_ROWS = {'online/modes/nightop/probe.lua': 1}
 # row Test_Dialogue_01_E_CharS_022 only, kind 5 on its filter LV_TempTestMap_LevelTargetFilter_001 only; Clerk.allowed),
 # its header's two mentions, one comment and its two log lines.
 # Survival Protocol's main.lua (online/modes/sp/legacy/main.lua, SP's own script loaded by the sp module): its guarded
-# call in runZoneEvent (RL_ZONE.allowed, a fixed list of named rows: kind 2 ZoneEvent_AttachActorEffect on 88 of the
+# call in runZoneEvent (RL_ZONE.allowed, a fixed list of named rows: kind 2 ZoneEvent_AttachActorEffect on 89 of the
 # effect rows SP's scripts name (RL_AE_, RL_HZ_, RL_MX_, RL_TA_; RL_AE_RavenPhase2, RL_AE_ScarletPhase2,
 # RL_AE_ElderPhase2 and T_Item_RecoveryItems stay refused) and on the heal row SE_10_E_ActorEff_011, kind 13
 # ZoneEvent_ItemAction on its 12 RL_ItemA_Refill_, 12 RL_ZE_Refill_ and 20 RL_ItemA_LP_ rows, kind 32

@@ -247,7 +247,8 @@ end
 
 -- o: folder (M.folder, Mods\StellarBladeOnline), off() true while SP must pause, log(line), words() (main/base.lua's),
 -- arrived() true once the run sbo sp start asked has arrived (SB's warp ended), menu_held() true while an SB menu is
--- held with the world running on (no_pause; nil: never), actors(class, name) a class's actors
+-- held with the world running on (no_pause; nil: never), aggro() true once the aggro order's rows are in,
+-- foes() the enemies' GUIDs, half health and EVE's frost for the strains (nil: none read), actors(class, name) a class's actors
 -- (tests; core/unreal.lua's class hash when nil), controller() the player controller (tests; UEHelpers' when nil).
 -- Gives {frame, loaded, why, env}.
 function Host.start(o)
@@ -311,6 +312,12 @@ function Host.start(o)
     env.RL_SBO_ARRIVED=o.arrived
     -- SP's pause shield and HUD treat an SB menu held while the world runs on as a pause (main.lua's rlPauseWatch).
     env.RL_SBO_MENU_HELD=o.menu_held
+    -- SP sends its aggro order RL_AE_Aggro only while its rows are in (main.lua's rlAggroRows).
+    env.RL_SBO_AGGRO_READY=o.aggro
+    -- SP's strains give their effects by GUID (main.lua's rlStrainRead). Without it frost, rage and shield stay off.
+    env.RL_SBO_FOES=o.foes
+    -- SP's arrivals give their digging-out shows by GUID (main.lua's rlArriveBody). Without it no enemy digs itself out.
+    env.RL_SBO_ARRIVE=o.arrive
     -- SP's load calls math.randomseed(os.time()): that would reseed the generator every module shares. Lua 5.4 seeds it
     -- at random when it starts, so SP's numbers stay random.
     env.math=setmetatable({randomseed=function() end},{__index=math})
@@ -772,6 +779,9 @@ function Host.start(o)
         -- SP's spawn hide shows the bodies it still holds (nothing while it holds none).
         local h=rawget(env,'rlHideClear')
         if type(h)=='function' then pcall(h,why,true) end
+        -- SP's strain effects end (a poison pool lies on until then).
+        local s=rawget(env,'rlStrainClear')
+        if type(s)=='function' then pcall(s) end
         local f=rawget(env,'rlShieldsOff')
         if type(f)=='function' then return f(why) end
     end

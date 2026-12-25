@@ -433,6 +433,9 @@
 #include "characters/characters_rows.h"
 #include "fight/classes/classes_rows.h"
 #include "world/raids/gap_rows.h"
+#include "online/modes/sp/aggro_rows.h"
+#include "online/modes/sp/strain_rows.h"
+#include "online/modes/sp/arrive_rows.h"
 #include "rows/shock.h"
 #include "online/modes/nightop/guard_text.h"
 #include "online/modes/nightop/probe.h"
@@ -446,6 +449,7 @@
 #include "online/modes/sp/run.h"
 #include "online/modes/sp/text.h"
 #include "online/modes/sp/show.h"
+#include "online/modes/sp/foes.h"
 #include "fight/tiers/beat.h"
 #include "fight/tiers/tiers.h"
 #include "fight/tiers/remix/remix.h"
@@ -589,6 +593,8 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "online/modes/sp/text_game.inc"
 // After pilot_game_shared.inc, rows_game.inc and fight_game_shared.inc: pilot::fname, lion_gate and game_function.
 #include "online/modes/sp/show_game.inc"
+// After run_game.inc, show_game.inc and pilot_game_shared.inc: sprun_read, spshow_ask and the two lookups.
+#include "online/modes/sp/foes_game.inc"
 #include "characters/text_game.inc" // After camp_text_game_shared.inc: its calls and camp_text_view.
 // After fight_game_shared.inc and theater_game.inc: its job calls, JobVtable and the theater's last read.
 #include "fight/tiers/tiers_game.inc"
@@ -1277,6 +1283,10 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // latch's fault, each at a frame with no SB logic task in flight.
   if (game_pinned)
     spshow_tick();
+  // SP's enemies for its strains (online/modes/sp/foes_game.inc), their own latch: plain reads each 250 ms while SP's
+  // host asks for the show events. None after sbo off or their first fault.
+  if (game_pinned && !spfoes_faulted && !blocked)
+    spfoes_tick();
   // SP's text keys, their own latch: a check each 250 ms once SP's first rows batch was taken, at the title too; none
   // after sbo off or their first fault.
   if (game_pinned && !sptext_faulted && !blocked && sp1_job.taken)

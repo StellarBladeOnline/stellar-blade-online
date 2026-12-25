@@ -74,13 +74,14 @@ RowsJob lion_job{lion::kLion}, gardener_job{lion::kGardener}, tendril_job{lion::
     teamshop_job{lion::kTeamshop}, nikke_job{lion::kNikke}, sboxion_job{lion::kSboxion}, sp1_job{lion::kSp1},
     sp2_job{lion::kSp2}, sp3_job{lion::kSp3}, sp4_job{lion::kSp4}, sp5_job{lion::kSp5}, sp6_job{lion::kSp6},
     sp7_job{lion::kSp7}, onlinemap_job{lion::kOnlinemap}, traits_job{lion::kTraits}, outlands_job{lion::kOutlands},
-    characters_job{lion::kCharacters}, classes_job{lion::kClasses}, raidgap_job{lion::kRaidgap};
+    characters_job{lion::kCharacters}, classes_job{lion::kClasses}, raidgap_job{lion::kRaidgap},
+    spaggro_job{lion::kSpaggro}, strains_job{lion::kStrains}, arrive_job{lion::kArrive};
 RowsJob *const kJobs[] = {&lion_job,   &gardener_job, &tendril_job, &bolt_job,    &mxiii_job,    &shop_job,
                           &signal_job, &mxspawn_job,  &mxenv_job,   &mxupper_job, &mxmiddle_job, &mxlower_job,
                           &mxnames_job, &mxlily_job, &mxrecords_job, &halls_job, &teamshop_job,
                           &nikke_job,  &sboxion_job, &sp1_job, &sp2_job, &sp3_job, &sp4_job, &sp5_job,
                           &sp6_job,    &sp7_job, &onlinemap_job, &traits_job, &outlands_job, &characters_job,
-                          &classes_job, &raidgap_job};
+                          &classes_job, &raidgap_job, &spaggro_job, &strains_job, &arrive_job};
 static_assert(sizeof kJobs / sizeof kJobs[0] == kRowWordCount, "a job for each rows request word");
 // Shared: the spawn manager's counter (INT64_MIN until read) and the latch. No batch gets a latch of its own: no part
 // of its call stays clear of what the others use. The gate reads SB's globals; every row is built in the one lion_block
@@ -90,7 +91,7 @@ static_assert(sizeof kJobs / sizeof kJobs[0] == kRowWordCount, "a job for each r
 // gardener, tendril, bolt and classes ones; SkillResultTable for the lion, tendril, bolt and classes ones; CharacterTable,
 // CharacterStanceTable and SkillCommandTable for the three Naytibas'; SkillActiveStepTable for theirs and the classes
 // one; EffectTable for the
-// lion, classes, raidgap and Survival Protocol ones; TargetFilterTable for the lion, tendril and classes ones; and four
+// lion, classes, raidgap, spaggro, strains, arrive and Survival Protocol ones; TargetFilterTable for the lion, tendril and classes ones; and four
 // more for
 // the lion and tendril ones); and the read-back runs SB's lookups over those same tables and its registry. Only ProjectileTable (bolt),
 // RewardGroupTable (nikke), ItemConsumableTable (lion), the signal batch's five quest tables and Matrix

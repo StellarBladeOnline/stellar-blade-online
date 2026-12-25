@@ -261,15 +261,15 @@ end
 local INTRO_BLACKOUT_MS = 2500                              -- screen stays black while the intro races through
 
 -- enemy tiers: colour, speed (animation + AI time scale), size
-local TIERS = {   -- archetypes (data-side buffs for damage / splitting come in the next data build)
+local TIERS = {   -- the six strains; what each does stands in ui/text (splegacy.strains)
     -- (lua127, Rushers were less of a threat than Swarmers): every tier is now a step up from the one below
-    { name = "green", traits = "Pack hunters: each one that falls sends the rest into a frenzy",  title = "Swarmer",    plural = "Swarmers",    role = "swift: small and quick", color = { 0.10, 1.00, 0.15 }, speed = 1.30, scale = 0.80 },
-    { name = "blue", traits = "Blink-dash: close the gap to you in an instant",   title = "Rusher",     plural = "Rushers",     role = "relentless: never slows down", color = { 0.10, 0.35, 1.00 }, speed = 1.55, scale = 1.00 },
-    { name = "red", traits = "Ground-pound shockwave when you get in close",    title = "Brute",      plural = "Brutes",      role = "brute: big and fast",         color = { 1.00, 0.05, 0.05 }, speed = 1.45, scale = 1.35 },
-    { name = "purple", traits = "Can burst into Swarmers when cut down", title = "Splitter",   plural = "Splitters",   role = "splitter: fast and big",   color = { 0.70, 0.05, 1.00 }, speed = 1.65, scale = 1.15 },
-    { name = "gold", traits = "Telegraphed quake: clear the ring or get flattened",   title = "Juggernaut", plural = "Juggernauts", role = "juggernaut: huge",     color = { 1.00, 0.70, 0.05 }, speed = 1.40, scale = 1.60 },
+    { name = "green", title = "Swarmer",    plural = "Swarmers",    role = "swift: small and quick", color = { 0.10, 1.00, 0.15 }, speed = 1.30, scale = 0.80 },
+    { name = "blue", title = "Rusher",     plural = "Rushers",     role = "relentless: never slows down", color = { 0.10, 0.35, 1.00 }, speed = 1.55, scale = 1.00 },
+    { name = "red", title = "Brute",      plural = "Brutes",      role = "brute: big and fast",         color = { 1.00, 0.05, 0.05 }, speed = 1.45, scale = 1.35 },
+    { name = "purple", title = "Splitter",   plural = "Splitters",   role = "splitter: fast and big",   color = { 0.70, 0.05, 1.00 }, speed = 1.65, scale = 1.15 },
+    { name = "gold", title = "Juggernaut", plural = "Juggernauts", role = "juggernaut: huge",     color = { 1.00, 0.70, 0.05 }, speed = 1.40, scale = 1.60 },
     -- (v26) OMEGA PROTOCOL only: spectral white, fast and they blink behind Eve every few seconds
-    { name = "omega", traits = "Phase out and strike from behind you", title = "Revenant", plural = "Revenants", role = "revenant: teleports behind Eve", color = { 1.00, 0.38, 0.00 }, speed = 1.60, scale = 1.20, blink = true },
+    { name = "omega", title = "Revenant", plural = "Revenants", role = "revenant: teleports behind Eve", color = { 1.00, 0.38, 0.00 }, speed = 1.60, scale = 1.20, blink = true },
 }
 -- difficulties (title menu "Roguelike" -> boss challenge list); each caps the highest tier that can appear
 local DIFFICULTIES = {
@@ -2363,7 +2363,7 @@ function rlQuiesce(why)
     log("QUIESCE: no more mod zone events (" .. tostring(why) .. ")")
 end
 -- (SBO port) the zone events SBO lets SP fire (matchmaking_scan_test; ESBZoneEventType and RunEvent read in Ghidra on
--- 26123051, the rows read in SP's installed pak): kind 2 AttachActorEffect on 88 of the effect rows SP's scripts name
+-- 26123051, the rows read in SP's installed pak): kind 2 AttachActorEffect on 89 of the effect rows SP's scripts name
 -- and on the game's heal row SE_10_E_ActorEff_011 (RL_AE_RavenPhase2, RL_AE_ScarletPhase2, RL_AE_ElderPhase2 and
 -- T_Item_RecoveryItems stay refused), kind 13 ItemAction on SP's refill and LP rows, kind 32 FinishBossChallenge on the
 -- six arenas' finish rows, kind 22 ZonePhaseEvent on SP's 318 RL phase rows (RL_ to RL6_: Phase_001..008,
@@ -2388,8 +2388,8 @@ for p in ("RL RL2 RL3 RL4 RL5 RL6"):gmatch("%S+") do   -- (SBO port) kind 0: GEN
     end
     RL_ZONE.ROWS[0][p .. "_TACHY_E_CharS_001"] = true
 end
-for r in ("RL_AE_Dmg10 RL_AE_KillMobs RL_AE_NoRevive RL_AE_Recover RL_HZ_E_Hurt05 RL_HZ_E_Hurt10 RL_HZ_E_Hurt20 RL_HZ_E_Slow "
-    .. "RL_HZ_E_Stun RL_HZ_M_Stun RL_TA_Tag RL_TA_Detect RL_MX_M_028 RL_MX_M_029 RL_MX_M_066 RL_MX_M_082"):gmatch("%S+") do
+for r in ("RL_AE_Aggro RL_AE_Dmg10 RL_AE_KillMobs RL_AE_NoRevive RL_AE_Recover RL_HZ_E_Hurt05 RL_HZ_E_Hurt10 RL_HZ_E_Hurt20 "
+    .. "RL_HZ_E_Slow RL_HZ_E_Stun RL_HZ_M_Stun RL_TA_Tag RL_TA_Detect RL_MX_M_028 RL_MX_M_029 RL_MX_M_066 RL_MX_M_082"):gmatch("%S+") do
     RL_ZONE.ROWS[2][r] = true
 end
 for n in ("002 003 004 005 006 007 008 009 010 011 012 013 014 015 016 017 018 019 020 021 022 023 024 025 026 027 030 "
@@ -2453,6 +2453,7 @@ local function runZoneEvent(zeType, alias)
         end
         return false
     end
+    if alias == "RL_AE_KillMobs" then rlCleanUpAt = os.clock() end
     local lib = StaticFindObject("/Script/SB.Default__SBBlueprintLibrary")
     if not valid(lib) then log("zone event: no SBBlueprintLibrary"); return false end
     -- (SBO port) the one guarded call matchmaking_scan_test allows; U.find and find_name are StaticFindObject and FName.
@@ -2512,7 +2513,6 @@ local function resetRun(reason)
     rlMods, rlModRolled, rlMobSpeedMul = {}, {}, 1.0
     rlRetired, rlRetiredPooled, rlRetiredLoc = {}, {}, {}      -- (lua163) per run: addresses are reused by new bodies
     rlBlinkers = {}; rlWaveSet = nil
-    rlBlinkMoved, rlBlinkRefused = 0, {}   -- (lua487) polish: the last wave's blinks never show up as 'TIER BLINK wave 0' in the next run
     -- (lua70) only inside a run (a run modifier may have changed Eve's speed); never touch her in story play
     if rlRunActive then safe("eve speed reset", function() local p = getPawn(); if valid(p) then p.CustomTimeDilation = 1.0
         if rlEveGravBase then p.CharacterMovement.GravityScale = rlEveGravBase end end end) end
@@ -3106,6 +3106,7 @@ end
 local function resetLook(c)
     -- recycled bodies keep last wave's look unless we reset it
     -- (lua273, overnight: 2 freezes stopped right after "WAVE N batch of K" with no later crumb) a crumb per step
+    rlStrainForget(c:GetAddress())
     rlCrumb("look reset speed " .. tostring(className(c)))
     safe("reset speed", function() rlResetMobSpeed(c) end)
     rlCrumb("look reset size")
@@ -3120,8 +3121,9 @@ function rlSawTier(t)
     if rlSeenTiers[t] then return end
     rlSeenTiers[t] = true
     local list = {}
+    local words = (SBO_WORDS and SBO_WORDS() or require("ui.text").en).splegacy.strains
     for i, T in ipairs(TIERS) do
-        if rlSeenTiers[i] then list[#list + 1] = { title = T.plural, traits = T.traits, color = T.color, new = (i == t) } end
+        if rlSeenTiers[i] then list[#list + 1] = { title = T.plural, traits = words[i], color = T.color, new = (i == t) } end
     end
     if ann and ann.setRoster then ann.setRoster(list) end
     log("roster: first " .. TIERS[t].plural .. " of the run")
@@ -3178,17 +3180,34 @@ end
 
 -------------------------------------------------------------------------------
 -- (lua129) tier abilities - every tier now does something, not just speed / size:
---   Rusher (2): every 8-12 s jumps up to 9 m toward Eve from 10-30 m out, through rlWarpToEve (shimmer and sound; never while it fights) (lua487)
---   Brute (3): within 7 m, stomps every 6-9 s (small boom + jolt; 5% HP if Eve is within 3.5 m)
+--   Swarmer (1): each one that falls speeds up the others near it (TA.frenzy). The last one leaves poison (rlStrainGreen)
+--   Rusher (2): a hit it lands slows Eve by 30 % for 2 s, with frost on her and at the screen's edge (rlStrainEach)
+--   Brute (3): within 7 m, stomps every 6-9 s (small boom + jolt; 5% HP if Eve is within 3.5 m). At half health it
+--     roars once: from then on its hits are 50 % harder and it stomps every 3-4 s for 10 % (rlStrainRage)
 --   Splitter (4): bursts into two small Swarmers when it dies (data v2.3 rows RL_SPLIT_nn)
---   Juggernaut (5): within 12 m, every 9-12 s a 1.2 s charge-up shimmer, then a shockwave (10% HP within 5 m)
---   Revenant (6): blinks behind Eve (unchanged, below)
+--   Juggernaut (5): up to 6 enemies within 12 m of it lose 60 % less HP and shield while it lives. They turn half gold
+--     and a row of shimmers runs from it to each (rlStrainGuard)
+--   Revenant (6): shimmers half a second, then appears behind Eve (rlRevenantWarn, below)
 -------------------------------------------------------------------------------
 RL_SPLIT_CHANCE = 0.2          -- (lua312) share of Splitter deaths that burst into two Swarmers (was every death)
-RL_BLINK_MIN_M, RL_BLINK_MAX_M = 10, 30          -- (lua487) Settled 13: the Rusher blinks only from 10-30 m out
-RL_BLINK_GAP_MIN_S, RL_BLINK_GAP_MAX_S = 8, 12   -- (lua487) Settled 13: its next blink comes 8-12 s after a move
-RL_BLINK_RETRY_S = 2                             -- (lua487) Settled 13: its next try comes 2 s after a refused blink
-local TA = { gen = 0, next = {}, aliveSeen = {}, childSeen = {}, pending = {}, splitIdx = 0 }
+RL_STOMP_S, RL_RAGE_STOMP_S = { 6, 9 }, { 3, 4 }  -- a Brute's next stomp comes after this many seconds, calm and enraged
+RL_POOL_S, RL_POOL_MAX = 3, 2                    -- the last Swarmer's poison: seconds it lies, pools at once
+RL_POOL_R_M, RL_POOL_Z_M = 2, 1.5                -- it reaches this far around its spot, this far up and down
+-- The strains' EffectTable rows (native online/modes/sp/strain_rows.h). Each runs out by itself after 2.5 s, so a dead
+-- source needs no clean-up. rlStrainEach gives them again after RENEW s, at most ASKS requests a look, longest wait first.
+RL_STRAIN_ROWS = { frost = { 9104002 }, rage = { 9104003, 9104007 }, guard = { 9104004, 9104005 } }
+RL_STRAIN_RENEW_S, RL_STRAIN_ASKS = 1.5, 8
+RL_GUARD_M, RL_GUARD_MOST, RL_GUARD_LINK_S = 12, 6, 0.8   -- a Juggernaut's reach, the bodies protected at once, the link's beat
+-- The strains' effects, best first. The keep loads them off the frame and holds them (core/keep.lua).
+RL_STRAIN_FX = {
+    poison = { "/Game/Art/FX/Char/Common/Status/NS_A_PoisonFloor_01.NS_A_PoisonFloor_01",
+        "/Game/Art/FX/Char/Monster/GDN/NS_GDN_ProjectileArea_01.NS_GDN_ProjectileArea_01" },
+    roar = { "/Game/Art/FX/Char/Monster/Lion/NS_Lion_RoarShockWv.NS_Lion_RoarShockWv" },
+    roarSound = { "/Game/Sound/Voice/Monster/GorillaB/mon_GorillaB_voice_roar_L_Cue.mon_GorillaB_voice_roar_L_Cue" },
+}
+for _, paths in pairs(RL_STRAIN_FX) do require("core.keep").want(paths) end
+local TA = { gen = 0, next = {}, aliveSeen = {}, childSeen = {}, pending = {}, splitIdx = 0, green = {}, pools = {},
+    foe = {}, frost = false, rage = {}, given = {}, asks = 0, guard = {}, linkAt = 0 }
 local function taEve() local p = getPawn(); if p and valid(p) then return p:K2_GetActorLocation(), p end end
 local function taDist(a, b) return math.sqrt((a.X - b.X) ^ 2 + (a.Y - b.Y) ^ 2) / 100 end
 local function taSfx(n) if ann and ann.sfx then ann.sfx(n) end end
@@ -3390,7 +3409,7 @@ function rlTierSplitChild(c)
         rlHidePlaced(c, due)
         local load = rlLoadCount
         ExecuteWithDelay(math.max(1, math.floor(due * 1000 + 0.5)), function() ExecuteInGameThread(function()
-            if load == rlLoadCount then rlHideReveal(c, "split child") end
+            if load == rlLoadCount and rlHideReveal(c, "split child") then rlAggroOrder("reveal") end
         end) end)
     elseif rlHideHas(c) then rlHideReveal(c, "no pending split")
     end
@@ -3447,9 +3466,194 @@ function TA.frenzy(dead)
         if rlFrenzyN <= 5 or rlFrenzyN % 10 == 0 then log(string.format("SWARM FRENZY #%d: a Swarmer fell -> %d Swarmers nearby 35%% faster for 6 s", rlFrenzyN, n)) end
     end
 end
+-- the first path of a strain's effect list the keep holds, or nil (never a lookup that walks every object)
+function rlStrainFx(kind)
+    for _, p in ipairs(RL_STRAIN_FX[kind]) do if require("core.keep").get(p) then return p end end
+end
+-- fn after ms on the game thread, only in the same run and map
+function rlStrainLater(ms, what, fn)
+    local g, load = TA.gen, rlLoadCount
+    ExecuteWithDelay(ms, function() ExecuteInGameThread(function()
+        if g == TA.gen and load == rlLoadCount then safe(what, fn) end
+    end) end)
+end
+-- the ground under a body: its place less half its capsule
+function rlStrainFoot(c)
+    local l = c:K2_GetActorLocation()
+    return { X = l.X, Y = l.Y, Z = l.Z - c.CapsuleComponent:GetScaledCapsuleHalfHeight() }
+end
+function rlStrainPoolEnd(pool)
+    for i, p in ipairs(TA.pools) do if p == pool then table.remove(TA.pools, i); break end end
+    if pool.load == rlLoadCount then hz.fxStop(pool.fx) end
+end
+-- GREEN: the poison of the last Swarmer. 5 % of EVE's HP each second she stands in it, 15 % at most.
+function rlStrainPool(at)
+    if not rlRunActive or rlRunOver or rlVictory or rlSplitIncoming() then return false end
+    if os.clock() - (rlCleanUpAt or -100) < 3 then return false end      -- SP killed the enemies itself
+    local path = rlStrainFx("poison")
+    if not path and not TA.poolSaid then TA.poolSaid = true; log("STRAIN green: no poison effect in memory, the arrival shimmer stands in") end
+    local fx = hz and hz.fxAt and hz.fxAt(path or hz.BLINK_FX, at, 1)
+    if not fx then log("STRAIN green: no effect, so no poison"); return false end
+    if #TA.pools >= RL_POOL_MAX then rlStrainPoolEnd(TA.pools[1]) end
+    local pool = { fx = fx, at = at, load = rlLoadCount }
+    TA.pools[#TA.pools + 1] = pool
+    for s = 0.5, RL_POOL_S - 0.5 do
+        rlStrainLater(s * 1000, "strain poison", function()
+            local open = false
+            for _, p in ipairs(TA.pools) do open = open or p == pool end
+            local _, eve = taEve()
+            if not open or not eve or rlRunOver or rlVictory or (rlLoopsHold and rlLoopsHold()) then return end
+            local e = rlStrainFoot(eve)
+            if taDist(e, at) <= RL_POOL_R_M and math.abs(e.Z - at.Z) <= RL_POOL_Z_M * 100 then runZoneEvent(2, "RL_HZ_E_Hurt05") end
+        end)
+    end
+    rlStrainLater(RL_POOL_S * 1000, "strain poison end", function() rlStrainPoolEnd(pool) end)
+    log(string.format("STRAIN green: the last Swarmer left poison (wave %d)", wave or 0))
+    return true
+end
+-- the living Swarmers of the registry (rlWaveSet is replaced at each count) and the last ground place of each. One that
+-- died since the last look with none left alive leaves the poison. A downed one still lives.
+function rlStrainGreen()
+    local fell, living, at = nil, 0, {}
+    for a, c in pairs(rlRegistry or {}) do
+        if lastTier[a] == 1 and valid(c) then
+            if rlIsDeadNow(c) then fell = TA.green[a] or fell
+            elseif rlHid(c) ~= true then
+                living = living + 1
+                local flung = TA.green[a] and try(function() return c.CharacterMovement:IsFalling() end) == true
+                at[a] = flung and TA.green[a] or rlStrainFoot(c)
+            end
+        end
+    end
+    TA.green = at
+    if fell and living == 0 then rlStrainPool(fell) end
+end
+-- the native part's look at the living enemies (host.lua's RL_SBO_FOES): GUID and half health by address, EVE's frost.
+-- Without it or without the strains' rows no strain gives an effect.
+function rlStrainRead()
+    local s = RL_SBO_FOES and RL_SBO_FOES()
+    TA.foe, TA.asks = s and s.foes or {}, 0
+    rlStrainFrost(s ~= nil and s.frost == true)
+end
+-- BLUE: the frost at the screen's edge while EVE carries the slow. Her body's glow is the row's own show
+-- (online/modes/sp/rows/frost_glow.lua).
+function rlStrainFrost(on)
+    if on == TA.frost then return end
+    TA.frost = on
+    if hz and hz.frost then hz.frost(on) end
+end
+-- one kind of rows on a living enemy, all of them or none. False when it cannot be now.
+function rlStrainGive(c, kind)
+    local a = c:GetAddress()
+    local foe, ids = TA.foe[a], RL_STRAIN_ROWS[kind]
+    if not foe or TA.asks + #ids > RL_STRAIN_ASKS then return false end
+    local pc = rlGetPC()
+    if not pc then return false end
+    for _, id in ipairs(ids) do require("core.effect").apply(pc, foe.guid, id); TA.asks = TA.asks + 1 end
+    return true
+end
+-- RED: a Brute at half health roars once and stays enraged until it dies, also when it is healed
+function rlStrainRage(c)
+    local a = c:GetAddress()
+    if TA.rage[a] or not (TA.foe[a] and TA.foe[a].low) then return TA.rage[a] == true end
+    TA.rage[a], TA.next[a] = true, nil                   -- its next stomp comes at the short gap
+    local loc = c:K2_GetActorLocation()
+    if hz and hz.fxAt then hz.fxAt(rlStrainFx("roar"), loc, 0.8) end
+    if hz and hz.shakeCam then hz.shakeCam(0.35) end
+    local cue, _, eve = require("core.keep").get(RL_STRAIN_FX.roarSound[1]), taEve()
+    if cue and eve then
+        StaticFindObject("/Script/Engine.Default__GameplayStatics"):PlaySound2D(eve, cue, 1.0, 1.0, 0.0, nil, nil, false)
+    end
+    log("STRAIN red: a Brute at half health is enraged (" .. className(c) .. ")" .. (cue and "" or ", no roar sound in memory"))
+    return true
+end
+-- YELLOW: who is protected now. on = false: nobody. Those already protected keep their place among the six.
+function rlStrainGuard(on, now)
+    local was, is, golds, n = TA.guard, {}, {}, 0
+    local function living(a, c) return TA.foe[a] and valid(c) and not bossBodies[a] and not rlBodyDead(c) end
+    for a, c in pairs(on and rlRegistry or {}) do
+        if lastTier[a] == 5 and living(a, c) then golds[#golds + 1] = c:K2_GetActorLocation() end
+    end
+    for pass = 1, golds[1] and 2 or 0 do
+        for a, c in pairs(rlRegistry) do
+            if n < RL_GUARD_MOST and not is[a] and (pass == 2 or was[a]) and lastTier[a] ~= 5 and living(a, c) then
+                local at, near, from = c:K2_GetActorLocation(), RL_GUARD_M, nil
+                for _, g in ipairs(golds) do
+                    local d = taDist(g, at)
+                    if d <= near then near, from = d, g end
+                end
+                if from then is[a], n = { c = c, from = from, at = at, tier = lastTier[a] }, n + 1 end
+            end
+        end
+    end
+    TA.guard = is
+    for a, g in pairs(was) do if not is[a] and valid(g.c) then rlStrainGold(g.c, a, false) end end
+    for a, g in pairs(is) do   -- again when it got its strain only now
+        if not was[a] or was[a].tier ~= g.tier then rlStrainGold(g.c, a, true) end
+    end
+    if n == 0 or now < TA.linkAt then return end
+    -- the link: three small shimmers one after the other, from the Juggernaut to the body
+    TA.linkAt = now + RL_GUARD_LINK_S
+    for i = 1, 3 do
+        rlStrainLater(200 * (i - 1), "strain link", function()
+            for _, g in pairs(TA.guard) do
+                local k = i / 4
+                hz.warnFx({ X = g.from.X + (g.at.X - g.from.X) * k, Y = g.from.Y + (g.at.Y - g.from.Y) * k,
+                    Z = g.from.Z + (g.at.Z - g.from.Z) * k }, 0.5, 500)
+            end
+        end)
+    end
+end
+-- a protected body is half way to gold, so its own strain still shows
+function rlStrainGold(c, a, on)
+    if not rlTint then return end
+    local own, gold = lastTier[a] and TIERS[lastTier[a]].color, TIERS[5].color
+    if not on and not own then return rlTint.reset(c) end
+    local col = own or { 1, 1, 1 }
+    if on then col = { (col[1] + gold[1]) / 2, (col[2] + gold[2]) / 2, (col[3] + gold[3]) / 2 } end
+    rlTint.apply(c, className(c), col)
+end
+-- the rows of every source near their end, longest wait first
+function rlStrainEach(now)
+    local on = not rlPauseShield and rlRunActive and not rlRunOver and not rlVictory
+        and now - (rlCleanUpAt or -100) >= 3                 -- SP is killing them itself
+    safe("strain guard", function() rlStrainGuard(on, now) end)
+    if not on then return end
+    local due = {}
+    local function want(c, a, kind)
+        local at = TA.given[a] and TA.given[a][kind] or 0
+        if now - at >= RL_STRAIN_RENEW_S then due[#due + 1] = { c = c, a = a, kind = kind, at = at } end
+    end
+    for a, c in pairs(rlRegistry or {}) do
+        if TA.foe[a] and valid(c) and not bossBodies[a] and not rlBodyDead(c) then
+            if lastTier[a] == 2 then want(c, a, "frost")
+            elseif lastTier[a] == 3 and rlStrainRage(c) then want(c, a, "rage") end
+        end
+    end
+    for a, g in pairs(TA.guard) do want(g.c, a, "guard") end
+    table.sort(due, function(x, y) return x.at < y.at end)
+    for _, d in ipairs(due) do
+        if rlStrainGive(d.c, d.kind) then
+            TA.given[d.a] = TA.given[d.a] or {}
+            TA.given[d.a][d.kind] = now
+        end
+    end
+end
+-- a body address is about to carry another enemy
+function rlStrainForget(a) TA.green[a], TA.rage[a], TA.given[a], TA.foe[a], TA.guard[a] = nil, nil, nil, nil, nil end
+-- every strain effect ends: a run's start and end, a map load, sbo off (legacy/host.lua's halt)
+function rlStrainClear()
+    while TA.pools[1] do rlStrainPoolEnd(TA.pools[1]) end
+    TA.green, TA.foe, TA.rage, TA.given, TA.guard, TA.linkAt = {}, {}, {}, {}, {}, 0
+    TA.frost = false
+    if hz and hz.frost then safe("strain frost", function() hz.frost(false, 0) end) end   -- also when it is still fading
+end
 local function taTick()
     local here = taEve(); if not here then return end
+    safe("strain read", rlStrainRead)
+    safe("strain green", rlStrainGreen)
     local now = os.clock()
+    safe("strain rows", function() rlStrainEach(now) end)
     for a, c in pairs(rlRegistry or {}) do
         local t = lastTier[a]
         if t and t >= 1 and t <= 5 and valid(c) then
@@ -3471,43 +3675,16 @@ local function taTick()
                 elseif now >= nx then
                     local loc = c:K2_GetActorLocation()
                     local dist = taDist(loc, here)
-                    if t == 2 then
-                        if dist > RL_BLINK_MIN_M and dist < RL_BLINK_MAX_M then        -- (lua487) G08 fix 1: from 10 m out (was 5 m); polish: named constants
-                            local step = math.min(dist - 2.5, 9) * 100
-                            local dx, dy = (here.X - loc.X) / (dist * 100), (here.Y - loc.Y) / (dist * 100)
-                            -- (lua284, run 1 10-24 07:11:47: the game froze in wave 19 right after this blink's effect - every freeze so
-                            -- far ended on a freshly spawned effect) the Rusher blink no longer spawns an effect, only the dash
-                            -- (lua487) G08 fix 1: the blink goes through rlWarpToEve. It does not move a body that fights or runs a skill.
-                            -- It plays the capped warp shimmer and sound (debugflag nowarpfx turns them off). Next try 8-12 s after a move, 2 s after a refusal.
-                            local ok, why = rlWarpToEve(c, { X = loc.X + dx * step, Y = loc.Y + dy * step, Z = loc.Z + 20 }, math.deg(math.atan(dy, dx)), "tier blink")
-                            if ok then rlBlinkMoved = rlBlinkMoved + 1 else rlBlinkRefused[why] = (rlBlinkRefused[why] or 0) + 1 end
-                            TA.next[a] = now + (ok and (RL_BLINK_GAP_MIN_S + math.random() * (RL_BLINK_GAP_MAX_S - RL_BLINK_GAP_MIN_S)) or RL_BLINK_RETRY_S)   -- (lua487) polish: named constants
-                        else TA.next[a] = now + 1 end
-                    elseif t == 3 then
+                    if t == 3 then
                         if dist < 7 and rlStillFor(c) < 10 then      -- (lua313) a stuck body doesn't stomp
                             if hz and hz.fxAt then hz.fxAt(nil, { X = loc.X, Y = loc.Y, Z = loc.Z - 60 }, 0.6) end
                             if hz and hz.shakeCam then hz.shakeCam(0.22) end
                             taSfx("tier_stomp")
-                            if dist < 3.5 then runZoneEvent(2, "RL_HZ_E_Hurt05") end
-                            TA.next[a] = now + 6 + math.random() * 3
+                            if dist < 3.5 then runZoneEvent(2, TA.rage[a] and "RL_HZ_E_Hurt10" or "RL_HZ_E_Hurt05") end
+                            local gap = TA.rage[a] and RL_RAGE_STOMP_S or RL_STOMP_S
+                            TA.next[a] = now + gap[1] + math.random() * (gap[2] - gap[1])
                         else TA.next[a] = now + 1 end
-                    elseif t == 5 then
-                        if dist < 12 and rlStillFor(c) < 10 then     -- (lua313) a stuck body doesn't quake
-                            TA.next[a] = now + 9 + math.random() * 3
-                            if hz and hz.warnFx then hz.warnFx(loc, 2.4, 1300) end
-                            taSfx("tier_warn")
-                            local g = TA.gen
-                            ExecuteWithDelay(1200, function() ExecuteInGameThread(function() safe("tier quake", function()
-                                if g ~= TA.gen or not rlRunActive or rlRunOver or not valid(c) or rlBodyDead(c) then return end
-                                local l2 = c:K2_GetActorLocation()
-                                if hz and hz.fxAt then hz.fxAt(nil, { X = l2.X, Y = l2.Y, Z = l2.Z - 60 }, 1.7) end
-                                if hz and hz.shakeCam then hz.shakeCam(0.55) end
-                                taSfx("tier_quake")
-                                local e = taEve()
-                                if e and taDist(l2, e) < 5 then runZoneEvent(2, "RL_HZ_E_Hurt10") end
-                            end) end) end)
-                        else TA.next[a] = now + 1 end
-                    else TA.next[a] = now + 5 end           -- tier 4: its ability is the split on death
+                    else TA.next[a] = now + 5 end           -- tier 2: its hits (rlStrainEach); tier 4: the split on death; tier 5: its shield (rlStrainGuard)
                 end
             end
         end
@@ -3517,6 +3694,7 @@ function rlTierAbilitiesStart()
     TA.gen = TA.gen + 1
     local g = TA.gen
     TA.next, TA.aliveSeen, TA.childSeen, TA.pending = {}, {}, {}, {}
+    rlStrainClear()
     local function tick()
         if g ~= TA.gen then return end
         ExecuteInGameThread(function()
@@ -3528,10 +3706,50 @@ function rlTierAbilitiesStart()
     ExecuteWithDelay(400, tick)
     log("tier abilities on")
 end
-function rlTierAbilitiesStop() TA.gen = TA.gen + 1 end
+function rlTierAbilitiesStop() TA.gen = TA.gen + 1; rlStrainClear() end
 
--- (v26) Revenant behaviour: every 5-8 s each one vanishes in a burst and reappears ~2.6 m behind Eve, facing her
+-- (v26) Revenant behaviour: every 5-8 s each one shimmers and appears behind Eve, facing her
 rlBlinkers = {}
+RL_BLINK_BACK, RL_BLINK_SIDE = 180, 40           -- cm behind Eve and to each side: most melee skills find a target up to 2 m
+RL_WARN_MS, RL_WARN_SLIP_M = 500, 3              -- the warning before it comes; Eve this far from where she stood: it does not
+rlWarnUntil, rlStrikes, rlStrikeCancels = -100, 0, {}
+-- ORANGE: a shimmer where it stands and one at the spot behind Eve, with a sound. One Revenant warns at a time.
+function rlRevenantWarn(b, pawn)
+    local now = os.clock()
+    if now < rlWarnUntil then return false end
+    rlWarnUntil = now + RL_WARN_MS / 1000 + 0.1
+    b.nxt = now + 5 + math.random() * 3
+    local e, f = pawn:K2_GetActorLocation(), pawn:GetActorForwardVector()
+    local from = b.c:K2_GetActorLocation()
+    local side = (math.random() - 0.5) * 2 * RL_BLINK_SIDE
+    local to = { X = e.X - f.X * RL_BLINK_BACK - f.Y * side, Y = e.Y - f.Y * RL_BLINK_BACK + f.X * side, Z = from.Z }
+    if hz and hz.warnFx then hz.warnFx(from, 1.0, RL_WARN_MS + 100); hz.warnFx(to, 1.0, RL_WARN_MS + 100) end
+    taSfx("tier_warn")
+    local at = { X = e.X, Y = e.Y }
+    rlStrainLater(RL_WARN_MS, "revenant strike", function() rlRevenantStrike(b, to, at) end)
+    return true
+end
+-- the marked spot stays: an Eve who walked away from it is not followed. The next try comes 2 s after a cancel.
+function rlRevenantStrike(b, to, at)
+    local why
+    local e = taEve()
+    if not rlRunActive or rlRunOver or rlVictory then why = "run over"
+    elseif rlPauseShield or (rlLoopsHold and rlLoopsHold()) then why = "paused"
+    elseif rlIsDeadish(b.c) then why = "dead"
+    elseif not e or taDist(e, at) > RL_WARN_SLIP_M then why = "Eve moved away"
+    elseif not rlMoveActor(b.c, to, math.deg(math.atan(e.Y - to.Y, e.X - to.X)), "blinker") then why = "move refused" end
+    if why then
+        rlStrikeCancels[why] = (rlStrikeCancels[why] or 0) + 1
+        b.nxt = os.clock() + 2
+    else
+        rlStrikes = rlStrikes + 1
+        if hz and hz.blinkFx then hz.blinkFx(to) end
+        rlAggro(b.c)
+    end
+    local n, parts = rlStrikes, {}
+    for k, v in pairs(rlStrikeCancels) do n = n + v; parts[#parts + 1] = k .. " " .. v end
+    if n <= 3 or n % 10 == 0 then log(string.format("STRAIN orange: %d strikes, cancelled: %s (%s)", rlStrikes, #parts > 0 and table.concat(parts, ", ") or "none", className(b.c))) end
+end
 local blinkLoop = false
 -- (v27) death test for blink targets: never move a body that is dying (that left a corpse standing and stalled wave 19)
 local deathProbed = false
@@ -3578,17 +3796,7 @@ function rlAddBlinker(c)
                     n = n + 1
                     if rlRunOver or rlVictory or rlIsDeadish(b.c) then rlBlinkers[a] = nil
                     elseif pawn and now >= b.nxt then
-                        b.nxt = now + 5 + math.random() * 3
-                        if not rlIsDeadish(b.c) then
-                            local e = pawn:K2_GetActorLocation(); local f = pawn:GetActorForwardVector()
-                            local from = b.c:K2_GetActorLocation()
-                            local side = (math.random() - 0.5) * 140
-                            local to = { X = e.X - f.X * 260 - f.Y * side, Y = e.Y - f.Y * 260 + f.X * side, Z = from.Z }
-                            local moved = rlMoveActor(b.c, to, math.deg(math.atan(e.Y - to.Y, e.X - to.X)), "blinker")
-                            if moved and hz and hz.blinkFx then hz.blinkFx(from); hz.blinkFx(to) end
-                            rlBlinkCount = (rlBlinkCount or 0) + (moved and 1 or 0)
-                            if rlBlinkCount <= 3 or rlBlinkCount % 10 == 0 then log("REVENANT BLINK #" .. rlBlinkCount .. " " .. className(b.c)) end
-                        end
+                        rlRevenantWarn(b, pawn)
                     end
                 end
                 if n == 0 then blinkLoop = false end
@@ -3706,6 +3914,7 @@ function rlWarpToEve(c, to, yaw, tag)
         local okf, r = pcall(hz.warpFx, to, from); fx = okf and r == true
     end
     rlWarpN = (rlWarpN or 0) + 1
+    if RL_ORDER and (tag == "track bring" or tag == "verified inactive rescue") then RL_ORDER.warps = RL_ORDER.warps + 1 end
     if not fx then rlWarpNoFx = (rlWarpNoFx or 0) + 1 end
     local load, generation = rlLoadCount, rlLoopStartGen
     ExecuteWithDelay(fx and RL_WARP_REVEAL_MS or 60, function() ExecuteInGameThread(function()
@@ -3846,6 +4055,7 @@ function rlHideClear(why, show)
     end
     if H.n > 0 then log(string.format("SPAWN HIDE: %d bodies cleared (%s)", H.n, tostring(why))) end
     H.reg, H.n, H.nextAt = {}, 0, 0
+    if rlArriveClear then rlArriveClear(show) end   -- (sp arrivals) its steps and marks end with the registry
 end
 -- the player's camera {X, Y, Z, fx, fy, fz} (APlayerCameraManager GetCameraLocation / GetCameraRotation), or nil
 function rlHideCamera()
@@ -3874,19 +4084,8 @@ function rlHideOrder(cam, spots)
     end
     return out
 end
--- (lua487) the WARP REFUSED throttle (per map load) and the Rusher blink counts of the current wave
+-- (lua487) the WARP REFUSED throttle (per map load)
 rlWarpRefusedAt, rlWarpRefusedLoad = {}, -1
-rlBlinkMoved, rlBlinkRefused = 0, {}
--- (lua487) Settled 11: crumbs rotate too fast to cover a run. One UE4SS.log line per wave, written at the next wave's count.
-function rlBlinkReport(w)
-    local r, parts = 0, {}
-    for why, n in pairs(rlBlinkRefused) do r = r + n; parts[#parts + 1] = why .. "=" .. n end
-    if rlBlinkMoved > 0 or r > 0 then
-        table.sort(parts)
-        log(string.format("TIER BLINK wave %d: %d moved, %d refused%s", w, rlBlinkMoved, r, r > 0 and (" (" .. table.concat(parts, " ") .. ")") or ""))
-    end
-    rlBlinkMoved, rlBlinkRefused = 0, {}
-end
 
 -- (lua284, every enemy must track Eve from its entry): INSIST.
 -- Every counted enemy is checked every 0.5 s from the moment it is revealed (0.6 s after the count) for 8 s: until it is in
@@ -4285,6 +4484,108 @@ function rlLimboBrainResult(c, a, cn, now)
         log(string.format("LIMBO BRAIN result %s: active again %.1f s after the restart | run: %d within 6 s, %d later", cn, t, rlBrainWin, rlBrainLose))
     end
 end
+-- (sp aggro) THE AGGRO ORDER: SB's own aggro flag instead of the pushes of rlAggroNow, which never set the AI's target
+-- (runs 12 to 14: 117 of 127 teleported enemies stood out of battle with a live controller). RL_AE_Aggro puts the
+-- effect RL_E_Aggro on every RL_Mob with Eve as its constructor: the game targets her and starts the battle mode
+-- (native/src/online/modes/sp/aggro_rows.h). One order reaches the whole wave, so the orders are coalesced: at most one
+-- per RL_AGGRO_GAP_S. The keeper asks again for bodies still out of battle, RL_AGGRO_TRIES times a body and wave.
+RL_AGGRO_GAP_S, RL_AGGRO_KEEP_S, RL_AGGRO_TRIES = 0.25, 1.0, 6
+RL_TRACK_WARP_S = 12                         -- with the order, rlInsistTrack's bring next to Eve waits this long (4 s without)
+RL_ORDER = { at = -100, till = -100, keepAt = -100, warps = 0, tries = {}, said = {} }
+-- The order is the way to go: its rows are in and this game is no guest (the host's order counts; ToCaster Player is each
+-- game's own Eve). Never in a raid, a joined run or while held: the starter enemy carries RL_Mob too and must stay calm.
+function rlAggroRows()
+    return RL_SBO_AGGRO_READY ~= nil and RL_SBO_AGGRO_READY() == true and not rlTachyGuest()
+        and not rlStarterKept() and not rlJoinHeld()
+end
+function rlAggroMay()
+    return RL_AGGRO == true and rlRunActive == true and not rlRunOver and not rlVictory and wave >= 1 and rlAggroRows()
+end
+-- A new wave (or map load): the last wave's teleports are logged and the counts start over.
+function rlAggroWave()
+    local O = RL_ORDER
+    if O.wave == wave and O.load == rlLoadCount then return end
+    if O.told then log(string.format("AGGRO wave %d: over, %d teleported", O.wave, O.warps)) end
+    O.wave, O.load, O.told, O.warps, O.tries, O.said = wave, rlLoadCount, nil, 0, {}, {}
+end
+-- Ask for an order: true when one is on its way (this one or one already waiting), false when none may be sent.
+function rlAggroOrder(why)
+    if not rlAggroMay() then return false end
+    rlAggroWave()
+    local O, now, load, tries = RL_ORDER, os.clock(), rlLoadCount, 0
+    if O.pending == load and now < O.till then return true end
+    local ms = math.max(1, math.ceil((RL_AGGRO_GAP_S - (now - O.at)) * 1000))
+    O.pending, O.till = load, now + 15            -- past the 20 waits below: a timer lost to sbo off blocks no later order
+    local function fire()
+        safe("aggro order", function()
+            if load ~= rlLoadCount or not rlAggroMay() then O.pending = nil; return end
+            if rlLoopsHold() then                  -- paused: every 500 ms, at most 20 times
+                tries = tries + 1
+                if tries <= 20 then ExecuteWithDelay(500, function() ExecuteInGameThread(fire) end) else O.pending = nil end
+                return
+            end
+            O.pending, O.at = nil, os.clock()
+            rlCrumb("aggro order " .. why)
+            local sent = rlRunZoneEvent(2, "RL_AE_Aggro")
+            if why == "keep" or not O.said[why] then
+                O.said[why] = true
+                log(string.format("AGGRO wave %d: order RL_AE_Aggro (%s) %s", wave, why, sent and "sent" or "NOT SENT"))
+            end
+        end)
+    end
+    ExecuteWithDelay(ms, function() ExecuteInGameThread(fire) end)
+    return true
+end
+-- The wave's enemies that should fight: alive, shown, up and no boss. Gives the list and how many read battle.
+function rlAggroBodies()
+    local out, fighting = {}, 0
+    for _, c in ipairs(rlAliveWaveBodies()) do
+        if not bossDef(c) and rlHid(c) ~= true and not rlHideHas(c) and not rlIsDowned(c)
+            and try(function() return c.InteractionState end) == 0 then
+            local on = try(function() return c:IsBattle() end) == true
+            if on then fighting = fighting + 1 end
+            out[#out + 1] = { c = c, on = on }
+        end
+    end
+    return out, fighting
+end
+-- From rlRescuePump: one order while a body is out of battle and has tries left. A drawn copy in a shared fight may
+-- never read battle, so the tries end.
+function rlAggroKeep()
+    local O, now = RL_ORDER, os.clock()
+    if now - O.keepAt < RL_AGGRO_KEEP_S - 0.05 or (rlWaveLoad or -1) ~= (rlLoadCount or 0) or rlLoopsHold()
+        or not rlAggroMay() then return end
+    O.keepAt = now
+    rlAggroWave()
+    local ask = false
+    for _, b in ipairs(rlAggroBodies()) do
+        local a = try(function() return b.c:GetAddress() end)
+        if a and b.on then O.tries[a] = nil
+        elseif a then
+            O.tries[a] = (O.tries[a] or 0) + 1
+            if O.tries[a] <= RL_AGGRO_TRIES then ask = true end
+        end
+    end
+    if ask then rlAggroOrder("keep") end
+end
+-- The game test's measure, one line a wave: how many read battle 0.5 s after the last gate reveal (due in lastS).
+function rlAggroMeasure(lastS)
+    if not rlAggroMay() then return end
+    rlAggroWave()
+    local O, w, load = RL_ORDER, wave, rlLoadCount
+    if O.told ~= nil then return end
+    O.told = false
+    local function tell()
+        ExecuteInGameThread(function() safe("aggro measure", function()
+            if load ~= rlLoadCount or wave ~= w or not rlAggroMay() then return end
+            if rlLoopsHold() then ExecuteWithDelay(500, tell); return end
+            local list, fighting = rlAggroBodies()
+            O.told = true
+            log(string.format("AGGRO wave %d: %d of %d in battle at 0.5 s, %d teleported", w, fighting, #list, O.warps))
+        end) end)
+    end
+    ExecuteWithDelay(math.floor(lastS * 1000 + 500), tell)
+end
 RL_BURROWERS = RL_BURROWERS or {}
 function rlInsistTrack(c, w)
     if not (c and valid(c)) then return end
@@ -4298,6 +4599,8 @@ function rlInsistTrack(c, w)
             if not valid(c) or rlHid(c) == true or (rlIsDeadNow and rlIsDeadNow(c)) then return end
             if rlLoopsHold and rlLoopsHold() then ExecuteWithDelay(500, tick); return end
             local el = os.clock() - t0
+            local warpS, endS = 4, 8              -- (sp aggro) the order gets more time before the bring
+            if rlAggroRows() then warpS, endS = RL_TRACK_WARP_S, 14 end
             if RL_BURROWERS[cn] and el < 6 then ExecuteWithDelay(500, tick); return end
             local is = try(function() return c.InteractionState end)
             local bat = try(function() return c:IsBattle() end)
@@ -4324,7 +4627,7 @@ function rlInsistTrack(c, w)
             -- (lua328, active test 10-26 Omega, the first enemy took a long time to be teleported to Eve: the arrival came
             -- in unaware (is=1), TRACK skipped it, the limbo rules only brought it 34 s later): arrivals must track or be
             -- teleported to Eve - an unaware arrival (is=1) is brought at 4 s too and keeps getting pushed
-            if el >= 4 and not brought and not boss and (closing == 0 or (dNow and dNow > 12)) and (is == 0 or is == 1) then
+            if el >= warpS and not brought and not boss and (closing == 0 or (dNow and dNow > 12)) and (is == 0 or is == 1) then
                 brought = true
                 if e and l and dist3d(e, l) > 7 then
                     local d = math.max(1, math.sqrt((l.X - e.X) ^ 2 + (l.Y - e.Y) ^ 2))
@@ -4334,8 +4637,8 @@ function rlInsistTrack(c, w)
                     if brought then log(string.format("TRACK w%d %s: not fighting %.1f s after arrival (is=%s battle=%s ctl=%s) -> brought next to Eve", w or -1, cn, el, tostring(is), tostring(bat), tostring(ctl))) end
                 end
             end
-            if el < 8 then ExecuteWithDelay(500, tick)
-            else log(string.format("TRACK w%d %s: still not fighting after 8 s (%d pushes) - the limbo rules take over", w or -1, cn, pushes)) end
+            if el < endS then ExecuteWithDelay(500, tick)
+            else log(string.format("TRACK w%d %s: still not fighting after %d s (%d pushes) - the limbo rules take over", w or -1, cn, endS, pushes)) end
         end) end)
     end
     ExecuteWithDelay(600, tick)
@@ -4346,6 +4649,9 @@ function rlAggroNow(m)
     if rlIsDeadNow(m) or (rlIsDowned and rlIsDowned(m)) then return end
     if rlMobHook then rlMobHook(m) end
     if rlD2PlaceArrival then rlD2PlaceArrival(m) end
+    -- (sp aggro) a boss keeps the pushes below. So does a body in battle: the order reaches the whole wave and
+    -- would pull enemies off the other players.
+    if not bossDef(m) and try(function() return m:IsBattle() end) ~= true and rlAggroOrder("push") then return end
     local w = try(function() return pawn:GetWorld() end) or pawn
     local e, l = pawn:K2_GetActorLocation(), m:K2_GetActorLocation()
     if not m:IsValid() then return end
@@ -4431,23 +4737,305 @@ function rlAggroSoon(list, ms)
             end
             -- (lua272, laptop overnight: a mid-run freeze at 19:02 came right after aggro pushes to 4+ enemies in one frame)
             -- one enemy per 120 ms instead of all in the same frame (each push = perception stimuli + battle state + move)
-            local n = 0
-            for i, m in ipairs(list) do      -- (lua273) the rlAggro queue spaces them (120 ms each)
-                if valid(m) and rlHid(m) ~= true and not rlBodyGone(m) and not bossDef(m) then rlAggro(m); n = n + 1 end   -- (lua277i) unaware arrivals are aggroed too
+            local up = {}
+            for i, m in ipairs(list) do
+                if valid(m) and rlHid(m) ~= true and not rlBodyGone(m) and not bossDef(m) then up[#up + 1] = m end   -- (lua277i) unaware arrivals are aggroed too
             end
-            dlog(string.format("aggro on arrival: %d of %d enemies sent at Eve (staggered 120 ms)", n, #list))
+            if #up > 0 and rlAggroOrder("arrival") then return end   -- (sp aggro) one order for all of them
+            for _, m in ipairs(up) do rlAggro(m) end      -- (lua273) the rlAggro queue spaces them (120 ms each)
+            dlog(string.format("aggro on arrival: %d of %d enemies sent at Eve (staggered 120 ms)", #up, #list))
         end) end)
     end
     ExecuteWithDelay(ms or 600, go)
 end
 
+-- safety: ms later, an enemy that fell through the floor or got stuck far off goes back to the spawn point
+function rlGateCheck(m, dest, r, center, ms)
+    local loads = rlLoadCount or 0
+    ExecuteWithDelay(ms, function() ExecuteInGameThread(function() safe("gate check", function()
+        if (rlLoadCount or 0) ~= loads or not valid(m) or rlHid(m) == true then return end
+        rlAggro(m)
+        local l = m:K2_GetActorLocation()
+        local dxy = math.sqrt((l.X - ARENA.X) ^ 2 + (l.Y - ARENA.Y) ^ 2)
+        if l.Z < dest.Z - 400 or dxy > r / 0.8 + 600 then
+            -- (lua302) a spawn point far from the fight area (Scarlet's entrance, 51 m) is no fallback: next to Eve instead
+            -- (lua313, 17:22 Spire 4: put back on the spawn point, NA_23 stuck there for good) always next to Eve now
+            local ep = try(function() return getPawn():K2_GetActorLocation() end)
+            if ep then
+                local to = { X = ep.X + 300, Y = ep.Y, Z = ep.Z + 50 }
+                local moved = true
+                if rlWarpToEve then moved = rlWarpToEve(m, to, 180.0, "gate fall") else m:K2_TeleportTo(to, { Pitch = 0.0, Yaw = 180.0, Roll = 0.0 }) end
+                -- (lua487) G10 fix 2: the line comes after the call. It says "next to Eve" only for a real move.
+                log(string.format("GATE: %s ended up off the floor (z %.0f, %.1f m out) -> %s", className(m), l.Z - dest.Z, dxy / 100, moved and "next to Eve" or "left there (warp refused)"))
+            else
+                log(string.format("GATE: %s ended up off the floor (z %.0f, %.1f m out) -> back to the spawn point", className(m), l.Z - dest.Z, dxy / 100))
+                m:K2_TeleportTo({ X = center.X, Y = center.Y, Z = center.Z + 30 }, { Pitch = 0.0, Yaw = 0.0, Roll = 0.0 })
+            end
+        end
+    end) end) end)
+end
+-- (sp arrivals) THE ARRIVALS, matched to the arena. One entry of RL_ARRIVALS is all an arena needs. An arena without one
+-- keeps the gates and the smoke of spread() below. The steps of one spread (rlArrive):
+--   0.0 s  a mark on the floor of each gate the wave uses and one low sound. The bodies stay hidden.
+--   0.3 s  at the latest: the bodies move to their gates, in the order both PCs share (rlArriveKeys, rlArriveOrder).
+--   0.55 s the first body appears, the others 0.12 s apart, small ones first (rlArriveBody).
+-- A body with a digging-out show gets its row by GUID and is shown a frame later. The row (native
+-- online/modes/sp/arrive_rows.h) holds its AI and all damage for RL_ARRIVE_ROW_S. Every other body drops into a burst of
+-- sand and lands with a thud. With no GUID, no row or no show in memory a body is shown at its gate at once.
+-- Test switches, set from outside: RL_ARRIVE_OFF = true gives spread()'s own arrival back. RL_ARRIVE_KIND = "show",
+-- "leap" or "plain" gives every body that kind ("show" only to a class that has one, "plain" shows it at its gate).
+RL_ARRIVALS = {
+    e05 = {   -- the Great Desert
+        mark = "/Game/Art/FX/Char/Monster/Tentacle/NS_D_Tentacle_BurrowDecal_01.NS_D_Tentacle_BurrowDecal_01", markScale = 1.0,
+        markSound = "/Game/Sound/MON/Tentacle/EVE_M_Tentacle_Burrow_Cue.EVE_M_Tentacle_Burrow_Cue",
+        burst = "/Game/Art/FX/Char/Common/Impact/Pillar/NS_Pillar_Sand_01.NS_Pillar_Sand_01",
+        land = "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Desert_M_01.NS_Radial_Desert_M_01",
+        landSound = "/Game/Sound/Skill/Monster/Behemoth/Mon_LesserBehemoth_Skill_sand_hit_Cue.Mon_LesserBehemoth_Skill_sand_hit_Cue",
+        leap = 560,   -- cm/s upwards out of the burst: 1.6 m high, 1.1 s until it lands
+        burstScale = 1.8, coverScale = 1.6,   -- the pillar and the sand around its feet when it breaks out
+        shows = {     -- the first class name that fits
+            { cls = "CH_M_NA_11", row = 9106001, show = "/Game/Art/Show/CH_M_NA_11_Antlion/Basic/M_Antlion_SpawnShow_01.M_Antlion_SpawnShow_01" },
+            { cls = "CH_M_NA_09", row = 9106002, show = "/Game/Art/Show/CH_M_NA_09_Hydra/Basic/M_HydraB_SpawnShow_01.M_HydraB_SpawnShow_01" },
+            { cls = "CH_M_NA_47", row = 9106003, show = "/Game/Art/Show/CH_M_NA_47_LesserLurker/Basic/M_LesserLurker_SpawnShow_01.M_LesserLurker_SpawnShow_01" },
+            { cls = "CH_M_NA_45_Type_B", row = 9106005, show = "/Game/Art/Show/CH_M_NA_45_Lurker/Skill/M_LurkerB_SuddenlyAppear.M_LurkerB_SuddenlyAppear" },
+            { cls = "CH_M_NA_45", row = 9106004, show = "/Game/Art/Show/CH_M_NA_45_Lurker/Skill/M_LurkerA_SuddenlyAppear.M_LurkerA_SuddenlyAppear" },
+        },
+    },
+}
+RL_ARRIVE_FIRST_S, RL_ARRIVE_STEP_S, RL_ARRIVE_SPAN_S = 0.55, 0.12, 0.5   -- the first body, the beat, first to last at most
+RL_ARRIVE_ROW_S = 1.1                                    -- the rows' LifeTime
+RL_ARRIVE_KEYS_S = 0.3                                   -- how long the order waits for spawn keys (rlArriveKeys)
+RL_ARRIVE_BANNER_S = 1.0                                 -- the wave's name fades in its last 0.45 s: from the first reveal on
+RL_ARRIVE = { gen = 0, at = -100, n = 0, marks = {} }
+for _, A in pairs(RL_ARRIVALS) do
+    require("core.keep").want({ A.mark, A.markSound, A.burst, A.land, A.landSound })
+    for _, x in ipairs(A.shows) do require("core.keep").want({ x.show }) end
+end
+-- the arena's entry for these bodies, or nil: spread()'s own arrival. A boss wave, a raid and the benches keep that one.
+function rlArrivalOf(list)
+    local A = rlArena and RL_ARRIVALS[rlArena.key]
+    if not A or RL_ARRIVE_OFF or #list < 1 or not hz or not rlRunActive or rlRunOver or (rlRaidLive and rlRaidLive())
+        or (RL_GATES or 1) < 2 or (RL_BENCH and (RL_BENCH.nogates or RL_BENCH.noarrivalfx)) then return nil end
+    for _, m in ipairs(list) do if bossDef(m) then return nil end end
+    for _, B in ipairs(BOSSES) do if wave == B.wave then return nil end end
+    return A
+end
+-- fn after ms on the game thread, only while no clear and no map load came in between
+function rlArriveLater(ms, what, fn)
+    local g, load = RL_ARRIVE.gen, rlLoadCount
+    ExecuteWithDelay(math.max(1, math.floor(ms + 0.5)), function() ExecuteInGameThread(function()
+        if g == RL_ARRIVE.gen and load == rlLoadCount then rlCrumb(what); safe(what, fn) end
+    end) end)
+end
+-- the same for an effect, a teleport or a row: one a frame over all arrivals
+function rlArriveTurn(ms, what, fn)
+    rlArriveLater(ms, what, function()
+        local now = os.clock()
+        if now - RL_ARRIVE.at < 0.016 then return rlArriveTurn(17, what, fn) end
+        RL_ARRIVE.at = now
+        fn()
+    end)
+end
+-- an effect or a sound the keep holds, else nothing: never a load
+function rlArriveFx(path, at, scale)
+    if require("core.keep").get(path) then return hz.fxAt(path, at, scale) end
+end
+function rlArriveSound(path, volume)
+    local cue, eve = require("core.keep").get(path), getPawn()
+    if cue and eve then
+        StaticFindObject("/Script/Engine.Default__GameplayStatics"):PlaySound2D(eve, cue, volume, 1.0, 0.0, nil, nil, false)
+    end
+end
+-- every pending step and mark ends. show = false at a map load: the marks went with the map.
+function rlArriveClear(show)
+    local S = RL_ARRIVE
+    S.gen, S.key, S.n = S.gen + 1, nil, 0
+    if show then for _, fx in pairs(S.marks) do hz.fxStop(fx) end end
+    S.marks = {}
+end
+-- still a body. Not valid(): that one can miss a recycled body until SP's live list refreshes.
+function rlArriveLive(m)
+    local a = try(function() return m:GetAddress() end)
+    return a ~= nil and not (rlGoneAddr and rlGoneAddr[a]) and try(function() return m:IsValid() end) == true
+end
+-- how this body arrives: "show" with its entry and GUID, "leap" or "plain"
+function rlArriveHow(m, A)
+    local want, cls = RL_ARRIVE_KIND, className(m) or ""
+    if want == "plain" then return "plain" end
+    for _, x in ipairs(want ~= "leap" and A.shows or {}) do
+        if cls:find(x.cls, 1, true) == 1 then
+            local s = RL_SBO_ARRIVE and RL_SBO_ARRIVE()
+            local foe = s and s.foes[m:GetAddress()]
+            if foe and require("core.keep").get(x.show) and rlGetPC() then return "show", x, foe.guid end
+            log(string.format("ARRIVE: %s has no show now (%s), shown at once", cls,
+                not s and "no rows or no enemy list" or not foe and "no GUID yet" or "its show is not in memory"))
+            return "plain"
+        end
+    end
+    -- without the sand the body would pop up in the open
+    return require("core.keep").get(A.burst) and "leap" or "plain"
+end
+-- the spawn keys still missing, from the enemy list: how many it has none for. The list is up to 0.5 s old, so a body
+-- just built is often not in it yet.
+function rlArriveKeys(list)
+    local s, missing = RL_SBO_ARRIVE and RL_SBO_ARRIVE(), 0
+    for _, e in ipairs(list) do
+        local foe = not e.spawn and e.addr and s and s.foes[e.addr]
+        if foe then e.spawn, e.index = foe.spawn, foe.index end
+        if not e.spawn then missing = missing + 1 end
+    end
+    return missing
+end
+-- the small ones first. Then the class and the spawn key, which both PCs of a Coop session read alike. A body without
+-- a key counts as 0.0 and equal ones keep this PC's own order.
+function rlArriveOrder(list)
+    local keys = {}
+    for i, e in ipairs(list) do keys[e] = { e.size, e.cls, e.spawn or 0, e.index or 0, i } end
+    table.sort(list, function(a, b)
+        for k = 1, 5 do if keys[a][k] ~= keys[b][k] then return keys[a][k] < keys[b][k] end end
+        return false
+    end)
+end
+-- one body's turn: at is its place, floor the ground there, heavy the last one of several. still: never teleported.
+function rlArriveBody(m, A, at, floor, heavy, still)
+    if not rlRunActive or rlRunOver then return end      -- the spawn hide's tick shows it
+    if not rlArriveLive(m) or not rlHideHas(m) then return end
+    local how, x, guid = rlArriveHow(m, A)
+    local function put()
+        if still then return end
+        local yaw = math.deg(math.atan(ARENA.Y - at.Y, ARENA.X - at.X))
+        pcall(function() local ep = getPawn():K2_GetActorLocation(); yaw = math.deg(math.atan(ep.Y - at.Y, ep.X - at.X)) end)
+        return m:K2_TeleportTo({ X = at.X, Y = at.Y, Z = at.Z }, { Pitch = 0.0, Yaw = yaw, Roll = 0.0 })
+    end
+    try(put)
+    log(string.format("ARRIVE wave %d: %s %s%s", wave, className(m) or "?", how, (guid and " GUID " .. guid or "") .. (still and " where it stood" or "")))
+    local function done() if rlArriveLive(m) and rlHid(m) ~= true then rlAggro(m) end end   -- it goes for EVE now
+    if how == "show" then
+        rlArriveTurn(17, "arrive show", function()
+            require("core.effect").apply(rlGetPC(), guid, x.row)
+            rlArriveLater(17, "arrive reveal", function() if rlHideReveal(m, "arrive") then rlArriveLater(RL_ARRIVE_ROW_S * 1000, "arrive end", done) end end)
+        end)
+        return
+    end
+    if how == "plain" then
+        if rlHideReveal(m, "arrive") then done() end
+        return rlArriveTurn(17, "arrive sand", function() rlArriveFx(A.land, floor, 1.0) end)
+    end
+    -- the body shows on the ground inside the sand and leaps up out of it
+    rlArriveTurn(1, "arrive cover", function() rlArriveFx(A.land, floor, A.coverScale) end)
+    rlArriveTurn(17, "arrive burst", function() rlArriveFx(A.burst, floor, A.burstScale) end)
+    rlArriveLater(80, "arrive reveal", function()
+        if not rlHideReveal(m, "arrive") then return end
+        try(function() m:LaunchCharacter({ X = 0.0, Y = 0.0, Z = A.leap }, false, true) end)
+        local tries = 0
+        local function land()
+            if not rlArriveLive(m) or rlHid(m) == true then return end
+            tries = tries + 1
+            if try(function() return m.CharacterMovement:IsFalling() end) == true and tries < 20 then return rlArriveLater(50, "arrive land", land) end
+            local l = try(function() return m:K2_GetActorLocation() end)
+            if l and l.Z > at.Z + 125 then try(put) end     -- it hangs: down at once
+            done()
+            rlArriveSound(A.landSound, heavy and 1.0 or 0.6)
+            if heavy then hz.shakeCam(0.2) end                          -- a wave's boom shakes 0.35
+            rlArriveTurn(1, "arrive sand", function() rlArriveFx(A.land, l and { X = l.X, Y = l.Y, Z = floor.Z } or floor, heavy and 1.4 or 1.0) end)
+        end
+        rlArriveLater(300, "arrive land", land)
+    end)
+end
+-- the bodies of one spread through the gates (each {X, Y, Z}, r cm around the arena's centre). The first gate comes from
+-- the run and the wave, the next ones from the body's place in the wave, so both PCs of a Coop session pick alike.
+function rlArrive(newMobs, A, gates, r, center)
+    local S, list, back, t0 = RL_ARRIVE, {}, 0, os.clock()
+    for i, m in ipairs(newMobs) do
+        -- its address, class and size are read now: the game may free a body before the order is known
+        local e = { m = m, addr = try(function() return m:GetAddress() end), cls = className(m) or "?", size = try(function()
+            return math.floor(m.CapsuleComponent:GetUnscaledCapsuleHalfHeight() * m.CapsuleComponent:GetUnscaledCapsuleRadius())
+        end) or 0 }
+        local ua = e.addr and rlUnretiredAt and rlUnretiredAt[e.addr]
+        -- just back from retirement: never teleported (lua138, a crash), it breaks out of the ground where it stands
+        if ua and os.clock() - ua < 3 then e.back, back = true, back + 1 end
+        rlHideHold(m, "gate")
+        list[i] = e
+    end
+    local run = rlCoop and rlCoop.run or 0
+    if run == 0 then run = rlLoopStartGen or 0 end                      -- alone: another start each run
+    local key = run .. ":" .. wave
+    if S.key ~= key then S.key, S.n = key, 0 end
+    -- a body just back takes its gate's turn too: the other PC may move it there
+    local w, n0, _, _, pick = wave, S.n, rlSeededPick(run, wave, 0)
+    S.n = n0 + #list
+    local step = #list > 1 and math.min(RL_ARRIVE_STEP_S, RL_ARRIVE_SPAN_S / (#list - 1)) or 0
+    local last, ends = RL_ARRIVE_FIRST_S + (#list - 1) * step, {}
+    local function gateOf(i) return (pick + n0 + i - 1) % #gates + 1 end
+    for i = 1, #list do ends[gateOf(i)] = RL_ARRIVE_FIRST_S + (i - 1) * step end
+    rlArriveSound(A.markSound, 1.0)
+    local function mark(n, at, due)
+        rlArriveTurn(20 * (n - 1) + 1, "arrive mark", function()
+            local fx = rlArriveFx(A.mark, { X = at.X, Y = at.Y, Z = rlArena.floorZ or at.Z }, A.markScale)
+            if not fx then return end
+            S.marks[fx] = fx
+            rlArriveLater(due * 1000 + 250, "arrive mark end", function() S.marks[fx] = nil; hz.fxStop(fx) end)
+        end)
+    end
+    -- the gates' marks need only the number of bodies. With one just back they wait for the order: its gate stays empty.
+    if back == 0 then for g = 1, #gates do if ends[g] then mark(g, gates[g], ends[g]) end end end
+    local function place(missing)
+        rlArriveOrder(list)
+        local late, said, used = os.clock() - t0, {}, {}
+        for i, e in ipairs(list) do
+            local m, slot, due = e.m, n0 + i - 1, RL_ARRIVE_FIRST_S + (i - 1) * step - late
+            local g, k = gateOf(i), slot // #gates + 1      -- the k-th body at gate g
+            local gp, off, ang = gates[g], k == 1 and 0 or 250, k * 2.1
+            local at = { X = gp.X + math.cos(ang) * off, Y = gp.Y + math.sin(ang) * off, Z = gp.Z }
+            local floor = { X = at.X, Y = at.Y, Z = rlArena.floorZ or at.Z }
+            said[i] = string.format("%s %s gate %s", e.cls:gsub("_Blue[Pp]rint_C$", ""),
+                e.spawn and e.spawn .. "." .. e.index or "no key", e.back and g .. " not moved" or g)
+            local own = e.back and rlArriveLive(m) and try(function() return m:K2_GetActorLocation() end)
+            -- at the desert's spawn point, outside the arena: rlD2PlaceArrival would move it once it shows. So it goes to
+            -- its gate at its own turn, still hidden.
+            local out = own and rlD2Outside(own)
+            if out then own, said[i] = nil, said[i]:gsub(" not moved$", " from outside") end
+            if own then at = { X = own.X, Y = own.Y, Z = own.Z }; floor = { X = own.X, Y = own.Y, Z = rlArena.floorZ or own.Z } end
+            if back > 0 and (own or not used[g]) then mark(i, at, due); used[g] = used[g] or not own end
+            rlHidePlaced(m, due)
+            if not e.back then
+                rlArriveTurn(20 * (#gates + i), "arrive place", function()
+                    if rlArriveLive(m) and rlHideHas(m) then
+                        m:K2_TeleportTo(at, { Pitch = 0.0, Yaw = math.deg(math.atan(ARENA.Y - at.Y, ARENA.X - at.X)), Roll = 0.0 })
+                        rlSpreadTP = rlSpreadTP or {}; rlSpreadTP[m:GetAddress()] = os.clock()    -- for LIMBO DIAG
+                    end
+                end)
+                rlGateCheck(m, at, r, center, due * 1000 + 2000)
+            end
+            rlArriveTurn(due * 1000, "arrive body", function() rlArriveBody(m, A, at, floor, i > 1 and i == #list, e.back and not out) end)
+            -- whatever went wrong on the way: shown 0.6 s after its turn
+            rlArriveLater(due * 1000 + 600, "arrive late", function()
+                if rlHideHas(m) and rlHideReveal(m, "arrive late") then
+                    log("ARRIVE: " .. (className(m) or "?") .. " shown late"); rlAggro(m)
+                end
+            end)
+        end
+        log(string.format("ARRIVE wave %d: %d enemies, first gate %d, shown from %.2f to %.2f s, %d without a spawn key after %.2f s: %s",
+            w, #list, gateOf(1), RL_ARRIVE_FIRST_S, last, missing, late, table.concat(said, " | ")))
+    end
+    local function order()
+        local missing = rlArriveKeys(list)
+        if missing > 0 and os.clock() - t0 < RL_ARRIVE_KEYS_S then return rlArriveLater(50, "arrive keys", order) end
+        place(missing)
+    end
+    order()
+    local over = last + RL_ARRIVE_ROW_S
+    rlArriveLater(over * 1000 + 400, "arrive over", function() rlAggroOrder("last reveal") end)
+    rlAggroMeasure(over)
+end
 RL_GATE_FX = true      -- (lua279c, the smoke puffs and boom worked better): smoke burst at each gate used + one boom per wave (the lua279 screen mask is off in hazards v44c)
 local function spread(newMobs)
-    rlAggroSoon(newMobs, 600)
+    local arr = rlArrivalOf(newMobs)                          -- (sp arrivals) the arena's own arrival, its orders come as each one ends
+    if not arr then rlAggroSoon(newMobs, 600) end
     -- (lua279, option 2: a distortion effect strong and long enough to mask the spawn-ins):
     -- every arrival (counted wave, rest of a wave, held batch) runs the hazards WARP MASK - ~2 s of full-screen static +
     -- colour fringing + grain - over the hide / gate teleport / reveal (0.5 s, 1.5 s). Boss arrivals keep their own entrance.
-    if #newMobs >= 1 and rlRunActive and not rlRunOver and hz then   -- (lua280 B5-a) the boom no longer hangs on hz.warpMask existing
+    if #newMobs >= 1 and rlRunActive and not rlRunOver and hz and not arr then   -- (lua280 B5-a) the boom no longer hangs on hz.warpMask existing
         local bossArr = false
         for _, m in ipairs(newMobs) do if bossDef(m) then bossArr = true; break end end
         if not bossArr then
@@ -4467,7 +5055,7 @@ local function spread(newMobs)
     if RL_BENCH and RL_BENCH.nogates then
         if not rlNoGatesLogged then rlNoGatesLogged = true; log("BENCH nogates: arrivals stay where the game spawned them (no hide / gate teleport / burst)") end
         rlCrumb("spread skipped (bench nogates)")
-        for _, m in ipairs(newMobs) do if rlHideHas(m) then rlHideReveal(m, "nogates") end end   -- (sp-coop-fixes) spawn hide
+        for _, m in ipairs(newMobs) do if rlHideHas(m) then rlHideReveal(m, "nogates"); rlAggroOrder("reveal") end end   -- (sp-coop-fixes) spawn hide
         return
     end
     local locs = {}
@@ -4479,7 +5067,8 @@ local function spread(newMobs)
     local stacked = #newMobs == 1
     for i = 2, #locs do if dist3d(locs[i], locs[1]) < 1.5 then stacked = true end end
     if not stacked then
-        for _, m in ipairs(newMobs) do if rlHideHas(m) then rlHideReveal(m, "spread by the game") end end   -- (sp-coop-fixes) spawn hide
+        if arr then rlAggroSoon(newMobs, 600) end
+        for _, m in ipairs(newMobs) do if rlHideHas(m) then rlHideReveal(m, "spread by the game"); rlAggroOrder("reveal") end end   -- (sp-coop-fixes) spawn hide
         log("wave already spread by the game, leaving it"); return
     end
     local center = locs[1]
@@ -4507,6 +5096,7 @@ local function spread(newMobs)
             if rlArena and rlArena.measured then gz = (rlArena.floorZ or ARENA.Z) + 60 end
             gates[g] = { X = ARENA.X + math.cos(ang) * r, Y = ARENA.Y + math.sin(ang) * r, Z = gz }
         end
+        if arr then return rlArrive(newMobs, arr, gates, r, center) end
         local start = math.random(RL_GATES)
         -- (sp-coop-fixes) spawn hide: the gates are this game's own pick (not shared in Coop), so the first gate is one
         -- outside the camera's view when there is one; the bodies are shown off-camera spots first, STEP_S apart at most
@@ -4555,7 +5145,7 @@ local function spread(newMobs)
             end) end)
         end
         tq.bigpuff = os.clock() - tq0
-        local perGate = {}
+        local perGate, lastDue = {}, nil
         for i, m in ipairs(newMobs) do
             local ua = try(function() return m:GetAddress() end)
             -- bosses stay on the real spawn point (the boss watch looks for them there)
@@ -4579,6 +5169,7 @@ local function spread(newMobs)
                 safe("spread", function() okTp = m:K2_TeleportTo(dest, { Pitch = 0.0, Yaw = yaw, Roll = 0.0 }) and true or false end)
                 local due = 0.5 + (rank[i] or 0) * step
                 rlHidePlaced(m, due)
+                lastDue = math.max(lastDue or 0, due)
                 pcall(function() rlSpreadTP = rlSpreadTP or {}; rlSpreadTP[m:GetAddress()] = os.clock() end)   -- (lua277d) for LIMBO DIAG
                 local t3 = os.clock()
                 -- (lua278 P6, active test 2 C13 "no visible arrival effect"): one burst per gate that has arrivals,
@@ -4615,34 +5206,16 @@ local function spread(newMobs)
                         if ma and rlGoneAddr and rlGoneAddr[ma] then return end        -- (lua280 B4-a) tombstoned (freed) meanwhile: never touched again
                         if try(function() return mm:IsValid() end) ~= true then return end
                         rlCrumb("gate reveal " .. ms)
-                        rlHideReveal(mm, "gate")                                       -- retired meanwhile: stays hidden
+                        if rlHideReveal(mm, "gate") then rlAggroOrder("reveal") end    -- retired meanwhile: stays hidden
                     end) end) end)
                 end
-                -- safety: 2.5 s later, an enemy that fell through the floor or got stuck far off goes back to the spawn point
-                local loads = rlLoadCount or 0
-                ExecuteWithDelay(2500, function() ExecuteInGameThread(function() safe("gate check", function()
-                    if (rlLoadCount or 0) ~= loads or not valid(m) or rlHid(m) == true then return end
-                    rlAggro(m)
-                    local l = m:K2_GetActorLocation()
-                    local dxy = math.sqrt((l.X - ARENA.X) ^ 2 + (l.Y - ARENA.Y) ^ 2)
-                    if l.Z < dest.Z - 400 or dxy > r / 0.8 + 600 then
-                        -- (lua302) a spawn point far from the fight area (Scarlet's entrance, 51 m) is no fallback: next to Eve instead
-                        -- (lua313, 17:22 Spire 4: put back on the spawn point, NA_23 stuck there for good) always next to Eve now
-                        local ep = try(function() return getPawn():K2_GetActorLocation() end)
-                        if ep then
-                            local to = { X = ep.X + 300, Y = ep.Y, Z = ep.Z + 50 }
-                            local moved = true
-                            if rlWarpToEve then moved = rlWarpToEve(m, to, 180.0, "gate fall") else m:K2_TeleportTo(to, { Pitch = 0.0, Yaw = 180.0, Roll = 0.0 }) end
-                            -- (lua487) G10 fix 2: the line comes after the call. It says "next to Eve" only for a real move.
-                            log(string.format("GATE: %s ended up off the floor (z %.0f, %.1f m out) -> %s", className(m), l.Z - dest.Z, dxy / 100, moved and "next to Eve" or "left there (warp refused)"))
-                        else
-                            log(string.format("GATE: %s ended up off the floor (z %.0f, %.1f m out) -> back to the spawn point", className(m), l.Z - dest.Z, dxy / 100))
-                            m:K2_TeleportTo({ X = center.X, Y = center.Y, Z = center.Z + 30 }, { Pitch = 0.0, Yaw = 0.0, Roll = 0.0 })
-                        end
-                    end
-                end) end) end)
+                rlGateCheck(m, dest, r, center, 2500)
             elseif rlHideHas(m) then rlHideReveal(m, "not moved")          -- (sp-coop-fixes) a boss or a body just un-retired
             end
+        end
+        if lastDue then   -- (sp aggro) one more order after the last reveal, then the wave's measure
+            ExecuteWithDelay(math.floor(lastDue * 1000 + 400), function() ExecuteInGameThread(function() rlAggroOrder("last reveal") end) end)
+            rlAggroMeasure(lastDue)
         end
         log(string.format("spread %d enemies over %d gates (r=%.0fcm around the arena centre) | ms: big puff %.0f, gate puffs %.0f, teleports %.0f, hides %.0f, total %.0f",
             #newMobs, RL_GATES, r, tq.bigpuff * 1000, tq.puff * 1000, tq.tp * 1000, tq.hide * 1000, (os.clock() - tq0) * 1000))
@@ -4682,6 +5255,7 @@ rlPickedAt = pickedAt
 function rlForgetBodies()
     registry, pickedAt, batch = {}, {}, {}; rlRegistry = registry; rlPickedAt = pickedAt; for k in pairs(clsCache) do clsCache[k] = nil end
     if rlHideClear then rlHideClear("map load", false) end   -- (sp-coop-fixes) the bodies go with the map
+    rlStrainClear()
     rlPooledAt, rlDeadSeenAt, rlLastBatchAt, rlStallBlockLogged = {}, {}, nil, {}   -- (lua280 B1-a / G1) re-countability stamps and the stall-blocker log belong to this map's bodies
     for k in pairs(lastTier) do lastTier[k] = nil end      -- (lua119) a new run: no tier carried over from a body address of the last run
     if rlTint then rlTint.clear() end              -- (SBO) the tint records of the old bodies go with them
@@ -5044,7 +5618,6 @@ local function handleBatch()
     rlProfMark("count")
     log(string.format("WAVE %d  %d enemies: %s", wave, #fresh, table.concat(names, ", ")))
     rlWaveFile("run", true)                                   -- (online) sbo-wave.txt: a wave started
-    rlBlinkReport(wave - 1)                                   -- (lua487) Settled 11: the previous wave's Rusher blinks
     if rlIsBossWave and rlIsBossWave(wave) then rlBossWaveAt = rlBossWaveAt or {}; rlBossWaveAt[wave] = os.clock() end   -- (lua470)
     do   -- (lua365) leftovers from earlier waves are removed 1.5 s after a new wave is counted
         local fs, wc = {}, wave
@@ -5226,6 +5799,8 @@ local function handleBatch()
             local named = BOSS_NAMES[nm] and BOSS_NAMES[nm][t]
             small = (named or ((BOSS_EPITHET[t] or "Rogue") .. " " .. nm)):upper()
         end
+        -- read now: go() can come up to 8 s later, when the game may have freed these bodies
+        local splashS = rlArrivalOf(fresh) and RL_ARRIVE_BANNER_S or 2.2
         local function go()
             safe("wave splash", function()
                 ann.say(clip)
@@ -5241,7 +5816,7 @@ local function handleBatch()
                     if hz and hz.bossImpact then hz.bossImpact(color) end
                     if hz and hz.bossCam and rlBossActor then hz.bossCam(rlBossActor) end
                     if ann.sfx then ann.sfx("boss_impact_" .. math.random(1, 4)) end         -- (v25) sub boom + mechanical transform clicks
-                else ann.splash(big, small, color, 2.2) end
+                else ann.splash(big, small, color, splashS) end
                 ann.counter(string.format("WAVE %d / %d", math.min(w, WAVES_TO_WIN), WAVES_TO_WIN), color)
             end)
         end
@@ -6419,6 +6994,8 @@ function rlRunFailed(why, hint, ended, won)   -- (online) ended: the result's wo
     local raid = rlRaidLive and rlRaidLive()   -- (lua493) read before rlSboResult clears rlSbo
     runOver = true
     rlRunOver = true
+    safe("strain clear", rlStrainClear)   -- the strain tick ends with the run
+    safe("arrival clear", function() rlArriveClear(true) end)
     rlQuiesce("death")
     if hz then safe("hazard stop", function() hz.stop("Eve died") end) end
     if not won then rlMusicEvent("fail") end
@@ -6885,6 +7462,7 @@ function rlForceKill(c, why, inRun)
     if not valid(c) or (RL_FLAGS and RL_FLAGS.noforcekill) then return false end
     local gs = StaticFindObject("/Script/Engine.Default__GameplayStatics")
     local pawn = getPawn()
+    rlCleanUpAt = os.clock()
     local ok, e = pcall(function() gs:ApplyDamage(c, 1000000.0, nil, pawn, nil) end)
     rlForceKillN = rlForceKillN + 1
     local cn = className(c) or "?"
@@ -12109,13 +12687,18 @@ function rlD2SafePoint(loc, radius)
     if d <= radius then return loc end
     return { X = centre.X + dx / d * radius, Y = centre.Y + dy / d * radius, Z = loc.Z }
 end
+-- at the desert's own spawn point, too far out to walk in from
+function rlD2Outside(l)
+    if not (rlArena and rlArena.key == "e05") then return false end
+    local d = math.sqrt((l.X - rlArena.centre.X)^2 + (l.Y - rlArena.centre.Y)^2)
+    return d > 2600 and d < 7000
+end
 function rlD2PlaceArrival(c)
     if not (rlArena and rlArena.key == "e05" and valid(c)) or c == rlBossActor or bossDef(c) or rlHid(c) == true or rlIsDeadNow(c) then return end
     if try(function() return c:IsBattle() end) == true or rlIsDowned(c) then return end
     local l = try(function() return c:K2_GetActorLocation() end)
     if not l then return end
-    local d = math.sqrt((l.X - rlArena.centre.X)^2 + (l.Y - rlArena.centre.Y)^2)
-    if d > 2600 and d < 7000 then
+    if rlD2Outside(l) then
         local to = rlD2SafePoint(l, 1900)
         local ok = rlMoveActor(c, to, nil, "D2 walkable arrival")
         log(string.format("D2 ARRIVAL %s X=%.0f Y=%.0f -> X=%.0f Y=%.0f moved=%s", className(c), l.X, l.Y, to.X, to.Y, tostring(ok)))
@@ -12233,7 +12816,7 @@ function rlRescueTick()
 end
 function rlRescuePump()
     if not rlRunActive and RL_RESCUE == nil then ExecuteWithDelay(500,rlRescuePump) return end   -- (SBO perf) no run, state reset: no game-thread hop
-    ExecuteInGameThread(function() safe("inactive rescue",rlRescueTick) end)
+    ExecuteInGameThread(function() safe("inactive rescue",rlRescueTick);safe("aggro keeper",rlAggroKeep) end)
     ExecuteWithDelay(500,rlRescuePump)
 end
 ExecuteWithDelay(500,rlRescuePump)

@@ -201,6 +201,7 @@ env.RL_WARP_REVEAL_MS=320
 env.hz={warpFx=function(l) events[#events+1]='fx' env.fxAt=l return true end}
 env.ExecuteWithDelay=function(ms,cb) timers[#timers+1]={ms=ms,cb=cb} end
 env.ExecuteInGameThread=function(cb) cb() end
+env.rlAggroOrder=function(why) events[#events+1]='order '..why end
 env.rlLoadCount=3
 H.nextAt=0
 local child=body{}
@@ -212,6 +213,7 @@ assert(env.fxAt==child.at,'the shimmer goes off where the body was placed')
 assert(child.hidden==true and env.rlHideHas(child) and #timers==1 and timers[1].ms==320,'the reveal waits for the shimmer')
 timers[1].cb()
 assert(child.hidden==false and not env.rlHideHas(child),'the child is shown inside the shimmer')
+assert(events[3]=='order reveal','no aggro order at the child\'s reveal: '..table.concat(events,','))
 -- 10b. at most 3 shimmers a request; RL_FLAGS.nowarpfx turns them off; a child seen less than 20 s ago is shown at once
 local nfx=0
 env.hz={warpFx=function() nfx=nfx+1 return true end}

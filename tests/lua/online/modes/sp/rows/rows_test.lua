@@ -7,7 +7,10 @@
 -- installed: nothing asked at the title; installed: nothing on your own saves, then the batches one at a time on the
 -- coop save files, each with only the tables its rows use, the next one asked only once the one before is in and read
 -- back; ready() false with the first batch's line that is not in, true once all seven are; a shut gate's refusal asked
--- again later; sbo off ends the wait.
+-- again later; sbo off ends the wait. Then the aggro order's batch spaggro (rows/aggro.lua against aggro_rows.h): asked
+-- after sp7, never part of ready(), a refusal of it stops no run. Then the strains' batch strains (rows/strains.lua
+-- against strain_rows.h): asked next, also after a refused spaggro, never part of ready(). Then the arrivals' batch
+-- arrive (rows/arrive.lua against arrive_rows.h) in the same way after the strains.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=100
 os.clock=function() return clock end
@@ -46,11 +49,37 @@ do
         assert(n==#Rows.LIST[b].rows and n>0 and n<=255,word)
     end
     assert(b==7 and #Rows.LIST==7)
+    f=assert(io.open('native/src/online/modes/sp/aggro_rows.h'))
+    src=f:read('a')
+    f:close()
+    local function same(k,list,count)
+        assert(src:match('constexpr Batch k'..k..'{"(%w+)"')==list.word)
+        local n=0
+        for t,name,id in src:match('k'..k..'Recipe%[%] = {\n(.-)\n};'):gmatch('{Table::(%a+), "([%w_]+)", [^,]+, (%d+)u,') do
+            n=n+1
+            local r=list.rows[n]
+            assert(r[1]==TABLES[t] and r[2]==name and r[3]==tonumber(id) and #r[4]==0,name)
+        end
+        assert(n==count and #list.rows==count)
+    end
+    same('Spaggro',Rows.AGGRO,2)
+    f=assert(io.open('native/src/online/modes/sp/strain_rows.h'))
+    src=f:read('a')
+    f:close()
+    same('Strains',Rows.STRAINS,6)
+    f=assert(io.open('native/src/online/modes/sp/arrive_rows.h'))
+    src=f:read('a')
+    f:close()
+    same('Arrive',Rows.ARRIVE,5)
 end
 
 -- The tables, each row as the native part writes it (the read-back checks names and IDs only).
 local tables={}
-for _,b in ipairs(Rows.LIST) do
+local ALL={table.unpack(Rows.LIST)}
+ALL[#ALL+1]=Rows.AGGRO
+ALL[#ALL+1]=Rows.STRAINS
+ALL[#ALL+1]=Rows.ARRIVE
+for _,b in ipairs(ALL) do
     for _,r in ipairs(b.rows) do
         tables[r[1]]=tables[r[1]] or object({rows={},IsA=function(_,c) return c.path=='/Script/Engine.DataTable' end,
             FindRow=function(self,name) return self.rows[name] end})
@@ -76,7 +105,7 @@ local function words_of(b)
 end
 local function chars(b) local n=0; for _,r in ipairs(b.rows) do n=n+(r[1]=='CharacterTable' and 1 or 0) end; return n end
 local function line_in(i,asks)
-    local b=Rows.LIST[i]
+    local b=ALL[i]
     local c=chars(b)
     return string.format('%s=rows added=%d/%d asks=%d spawns=? char=%d/%d skills=0/0 stance=0/0',b.word,#b.rows,
         #b.rows,asks,c,c)
@@ -87,7 +116,7 @@ local lines={}
 local installed=false
 local function status()
     local out={'mod=v'}
-    for i,b in ipairs(Rows.LIST) do out[#out+1]=lines[i] or b.word..'=off' end
+    for i,b in ipairs(ALL) do out[#out+1]=lines[i] or b.word..'=off' end
     return table.concat(out,'\n')..'\n'
 end
 local function new()
@@ -122,9 +151,54 @@ for i,b in ipairs(Rows.LIST) do
     assert(ok==(i==#Rows.LIST),tostring(why))
 end
 assert(logged('sp1 title: the coop save files and Survival Protocol installed: the rows asked before any save loads'))
-assert(r.ready()==true)
+assert(r.ready()==true and r.aggro_ready()==false)
+-- sp_rows_aggro: the aggro order's batch after the last one. A refusal leaves ready() true and is not asked again.
 r.title(true,true)
-assert(#asked==7,'Once a game run')
+assert(#asked==8 and asked[8]==words_of(Rows.AGGRO),tostring(asked[8]))
+lines[8]='spaggro=refused added=0/2 asks=1 spawns=? why=id table=EffectTable row=RL_E_Aggro'
+clock=clock+0.5
+r.tick()
+assert(r.ready()==true and r.aggro_ready()==false,'A refused aggro batch stops the runs')
+clock=clock+20
+r.title(true,true)
+assert(#asked==9 and asked[9]==words_of(Rows.STRAINS),'The strains wait for a refused aggro batch: '..tostring(asked[9]))
+lines[9]='strains=refused added=0/6 asks=1 spawns=? why=id table=EffectTable row=SBOStrain_Frost'
+clock=clock+0.5
+r.tick()
+assert(r.ready()==true and r.strains_ready()==false,'A refused strains batch stops the runs')
+r.title(true,true)
+assert(#asked==10 and asked[10]==words_of(Rows.ARRIVE),'The arrivals wait for a refused strains batch: '..tostring(asked[10]))
+lines[10]='arrive=refused added=0/5 asks=1 spawns=? why=id table=EffectTable row=SBOArrive_Antlion'
+clock=clock+0.5
+r.tick()
+assert(r.ready()==true and r.arrive_ready()==false,'A refused arrivals batch stops the runs')
+r.title(true,true)
+assert(#asked==10,'A taken ID comes back the same')
+-- Rows in: read back, aggro_ready() true.
+lines[8],lines[9],lines[10]=nil,nil,nil
+r=new()
+r.title(true,true)
+assert(#asked==1 and asked[1]==words_of(Rows.AGGRO))
+lines[8]=line_in(8,1)
+clock=clock+0.5
+r.tick()
+assert(r.aggro_ready()==true and logged('spaggro rows read back through FindRow: 2/2 authored rows'),logs[#logs])
+assert(r.strains_ready()==false)
+r.title(true,true)
+assert(#asked==2 and asked[2]==words_of(Rows.STRAINS),'The strains after the aggro order')
+lines[9]=line_in(9,1)
+clock=clock+0.5
+r.tick()
+assert(r.strains_ready()==true and logged('strains rows read back through FindRow: 6/6 authored rows'),logs[#logs])
+assert(r.arrive_ready()==false)
+r.title(true,true)
+assert(#asked==3 and asked[3]==words_of(Rows.ARRIVE),'The arrivals after the strains')
+lines[10]=line_in(10,1)
+clock=clock+0.5
+r.tick()
+assert(r.arrive_ready()==true and logged('arrive rows read back through FindRow: 5/5 authored rows'),logs[#logs])
+r.title(true,true)
+assert(#asked==3,'Once a game run')
 -- A Lua reload with the rows in: ready() from the lines, nothing asked.
 r=new()
 r.title(true,true)

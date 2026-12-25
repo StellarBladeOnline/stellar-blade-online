@@ -38,7 +38,9 @@ build 26123051). They hold the stage rows `BC_RL_D1` to `BC_RL_D6`, the wave, ph
 items, conditions, turntable tracks and enemies. They also patch the 7 shipped boss rows SP changes. The rows nothing
 reaches stay out. `online/modes/sp/rows/rows.lua` asks the batches one after the other at the title on the coop save files while SP
 is installed, so the EventSpawn rows are in before `FSBGameWorld::Init` files them under their zones. Each batch reads
-`sp<n>=rows added=<n>/<n>` in `sbo-status.txt` once it is in.
+`sp<n>=rows added=<n>/<n>` in `sbo-status.txt` once it is in. The aggro order's two rows (see Enemies go for EVE at once)
+follow as their own batch `spaggro`, then the strains' six effects (see The strains) as `strains`, then the arrivals'
+five effects (see The arrivals) as `arrive`. No start waits for those three.
 SB builds its Boss Challenge stage map (client `+0x3628`) once, at the client's init before the title, from the rows
 BossChallengeTable holds then. So the map has no SP stage. `sbo sp start` adds the asked one (`BC_RL_D1` to `BC_RL_D6`)
 when the map has no key of that name, with SB's own steps for a new stage (`online/modes/sp/run.h`). The other stages
@@ -589,7 +591,10 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
   five events only. `sbo-status.txt` gets `spshow=<in|waiting|idle|off|refused|fault> queued=<n> dropped=<n>`
   (`queued` counts every event the senders saw). `UE4SS.log` gets `spshow: SB's NotifyShowEvent senders ... hooked`,
   `spshow: idle, SP's host does not ask ...` and a line for a refusal, a fault or events dropped on a full queue
-  (1024). The senders go in and back only at a frame with no SB logic task in flight. They go back 30 frames after the
+  (1024). While the host asks, the native part also writes SP's living enemies four times a second:
+  `spfoes=<in|idle|off|fault> frost=<0|1> <address>.<GUID>.<charId>.<low>.<spawn ID>.<spawn index> ...`, at most 64 of
+  them. The address is the character's in hex, `low` is 1 at or below half its HP and `frost` is 1 while EVE carries a Rusher's slow
+  (`native/src/online/modes/sp/foes.h`). The senders go in and back only at a frame with no SB logic task in flight. They go back 30 frames after the
   host's last ask (the SP module off, SP's scripts not loaded), at `sbo off` and after a fault.
 - SP's PERF line counts the host's own work as `host keys` (SP's key binds read), `host poll` (SP's new-object
   watches listed) and `host shows` (SP's show events read and handled). A host frame of 100 ms or more logs `legacy: slow frame` with the time of the keys, the poll and
@@ -638,7 +643,7 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
   coopmenu closes its session popup at once (`popup not built`). Its co-op line bridge (`rlCoop`) stays for SP's run sync.
 - A raise while SP loads stops the load there. `UE4SS.log` gets one line with the message.
 - SP's zone events pass `RL_ZONE.allowed` (`tests/tools/matchmaking_scan_test.py` holds the Ghidra proof and the
-  check of SP's installed pak): a fixed list of named rows. Kind 2 goes to 88 of the effect rows SP's scripts name and
+  check of SP's installed pak): a fixed list of named rows. Kind 2 goes to 89 of the effect rows SP's scripts name and
   to the heal row `SE_10_E_ActorEff_011`. `RL_AE_RavenPhase2`, `RL_AE_ScarletPhase2`, `RL_AE_ElderPhase2` and
   `T_Item_RecoveryItems` stay refused. The Raven and Scarlet rows attach game effect rows (`M_Raven_PhaseChange`
   and the three `M_Scarlet_` rows `RL_E_ScarletPhase2` chains). Those rows are in the game's paks, so Ghidra cannot
@@ -685,6 +690,26 @@ The starter's death starts the game's wave 2 (its row's ZonePhaseEvent). SP cann
 that still live when wave 2 is counted join wave 2 and fight on (`WAVE 2: <n> live enemies of wave 1 fight on in it`).
 The carryover sweep leaves them alone. So does the tentacle sweep at wave 2's start: SP reads the carried bodies before
 it, so a carried floor tentacle (`CH_M_NA_14`) stays.
+
+### Enemies go for EVE at once
+
+SP's older pushes (a damage and a noise stimulus, the battle state event, a move order) never set the target of an
+enemy's AI. SP now fires `RL_AE_Aggro` (zone event kind 2). It puts the effect `RL_E_Aggro` on every actor tagged
+`RL_Mob`, with EVE as its constructor. The effect carries SB's own `bAggroToConstructorActor`: the game targets her,
+holds that for 3 s and starts the enemy's battle mode. The rows are SBO's own (ID 9105001 in EffectTable and
+EventActorEffectTable, the native part's `spaggro` batch, `native/src/online/modes/sp/aggro_rows.h`).
+
+The order goes out as each enemy is shown at its gate and once more 0.4 s after the last one. One order reaches the
+whole wave, so SP sends at most one per 0.25 s (`rlAggroOrder`). Each second `rlAggroKeep` asks again while an enemy is
+out of battle, 6 times an enemy and wave. An enemy that still does not fight is brought next to EVE after 12 s. The
+teleport of a still enemy after about 8 s (`rlRescueTick`) stays. `UE4SS.log` has one line a wave:
+`AGGRO wave <w>: <x> of <y> in battle at 0.5 s, <z> teleported`. Then `AGGRO wave <w>: over, <z> teleported` comes with
+the next wave.
+
+SP keeps the older pushes for bosses, for a single enemy already in battle, on a linked guest, in a raid, in a joined
+run and while the rows are not in. In a shared run the host's order sends every enemy at the host's EVE first. The
+effect works on the actor type Monster only, so SP's boss rows stay out. The Royal Guards are of that type and take an order sent for another enemy. An enemy still
+hidden before its reveal (1.1 s at most) takes one too. None of this has run in game yet.
 
 ### Extra enemies in a coop run
 
@@ -746,6 +771,43 @@ and shows it only once it stands at its gate or ring point, inside the arrival p
 
 `tests/lua/online/modes/sp/legacy/spawn_hide_test.lua` loads those functions from the source with fakes.
 
+### The arrivals
+
+An arena with an entry in `RL_ARRIVALS` (`legacy/main.lua`) has an arrival of its own. The Great Desert (`e05`,
+Difficulty 2) is the only one so far. A new arena needs one table entry: the mark, its sound, the burst, the landing
+effect, the thud, the speed of the leap and the classes with a digging-out show. `core/keep.lua` loads them all at the
+title off the frame. Without one in memory that effect or sound stays out. Nothing is loaded during a run.
+
+- 0 s: a mark in the sand at each gate the wave uses and one low sound. The wave's name shows for 1.0 s from the same
+  moment and fades from 0.55 s on. Wave 1's name waits for "Get ready", so it can come up to 8 s after the marks.
+- 0.3 s at the latest: the enemies move to their gates hidden, once each has its spawn key.
+- 0.55 s: the first enemy appears, the others 0.12 s apart, all within 0.5 s. The small ones come first.
+- Antlions, Hydras, LesserLurkers and Lurkers dig themselves out. Each gets its row of the batch `arrive` by GUID and
+  is shown a frame later. The row plays the class's own show. It holds the enemy's AI and all damage for 1.1 s.
+- Every other enemy shows on the ground inside a burst of sand, leaps 1.6 m up out of it and lands with a thud. The
+  last one of several lands harder.
+- With no row, no GUID or no show in memory the enemy is shown at its gate at once. A body still hidden 0.6 s after its
+  turn is shown where it is. The log says so (`ARRIVE: <class> shown late`).
+- Each enemy faces EVE. It gets the order to go for her as its own arrival ends.
+
+The first gate comes from the run's number and the wave, the next gates from the enemy's place in the wave. The bodies
+are ordered by size, class, spawn ID and spawn index. Both PCs of a Coop session read these alike, so they use the same
+gates. The spawn IDs come from the `spfoes` line, which can be 0.5 s old. `rlArrive` asks for missing ones every 50 ms
+for 0.3 s (`RL_ARRIVE_KEYS_S`). After that a body without one counts as 0. An enemy just back from retirement is not
+teleported. Its mark and its burst come where it stands. Its place in the count stays, so the gates of the others do
+not shift. A wave with such an enemy draws its marks once the order is known. In the desert the game brings most of them
+back at its own spawn point, 30 m from the arena's centre (`rlD2Outside`). Such an enemy moves to its gate at its own
+turn, still hidden. The wave's line says `from outside`.
+At most one effect, teleport or row starts in a frame (`rlArriveTurn`). Boss waves, raids and the bench words
+`nogates` and `noarrivalfx` keep the arrival above. Split children keep their shimmer.
+
+`RL_ARRIVE_OFF = true` turns the arena's arrival off. `RL_ARRIVE_KIND = "show"`, `"leap"` or `"plain"` forces one kind.
+Both are globals of SP's scripts for tests in the game. The log has one line a wave (`ARRIVE wave <n>: ...`) and one an
+enemy with its kind and GUID. The wave's line counts the missing spawn keys and names each enemy's class, key
+(`<spawn ID>.<spawn index>`) and gate, in order. That list must be the same on both
+PCs of a Coop session.
+`tests/lua/online/modes/sp/legacy/arrivals_test.lua` loads the functions from the source.
+
 ### Tier colours
 
 `rlTintNew` in `legacy/main.lua` colours a tiered enemy. `applyTier` calls it. `resetLook` gives a pooled body its
@@ -783,6 +845,46 @@ switch on logs `TINT switch <word> is on`.
 | `tintglowonly` | The old writes, `EmissiveColor` only (with `EmissivePower` 4 unless `tintnoglow` is on too). |
 
 `tests/lua/online/modes/sp/legacy/tint_test.lua` loads `rlTintNew` from the source with fake meshes and materials.
+
+### The strains
+
+An enemy colour is a strain on screen. "Tier" is the difficulty's word there. The roster at the top right names each
+strain seen in the run and what it does (`splegacy.strains` in `ui/text/`). The code keeps the numbers 1 to 6
+(`TIERS`, `lastTier` in `legacy/main.lua`). Every effect touches only this game's own enemies and its own EVE.
+
+`legacy/main.lua` looks at the bodies each 400 ms (`taTick`). The effects in `RL_STRAIN_FX` are loaded off the frame
+and held by `core/keep.lua`. `rlStrainClear` ends everything at a run's start and end, a map load and `sbo off`.
+
+- **Green, Swarmer** (`rlStrainGreen`): each one that falls speeds up the other Swarmers within 20 m by 35 % for 6 s.
+  When the last living one dies, it leaves poison where it last stood. The pool lies 3 s and reaches 2 m. EVE loses
+  5 % of her HP (`RL_HZ_E_Hurt05`) at 0.5, 1.5 and 2.5 s while she stands in it. Two pools at most: a third closes
+  the oldest. The living Swarmers are counted over SP's registry, since the wave set is replaced at each count. A
+  downed one still lives. No pool comes while a split child is on its way, after the run or within 3 s of a kill SP
+  sent itself (`RL_AE_KillMobs`, `rlForceKill`). With no poison effect in memory the arrival shimmer stands in and
+  the log says so.
+- **Orange, Revenant** (`rlRevenantWarn`, `rlRevenantStrike`): every 5 to 8 s it shimmers where it stands and at a
+  spot 1.8 m behind EVE, with the sound `tier_warn`. Half a second later it stands on that spot, facing her. It does
+  not come when EVE is more than 3 m from where she stood, after the run, while paused or when it is dead or downed.
+  It tries again 2 s later. One Revenant warns at a time. The blow itself is still the enemy's own choice: it does
+  not swing on arrival yet. The log line `STRAIN orange: <n> strikes, cancelled: ...` counts both.
+
+- **Blue, Rusher**: a hit it lands slows EVE's movement by 30 % for 2 s. `rlStrainEach` gives each living Rusher the
+  row `SBOStrain_FrostHit` again every 1.5 s. The game starts `SBOStrain_Frost` on whom its hit lands. The world keeps
+  its speed. Ice shows at the screen's edge while the native part sees the slow on EVE (`rlStrainFrost`). Her body
+  glows blue for half a second: `rows/frost_glow.lua` builds that Show and writes it into the row. It no longer leaps.
+- **Red, Brute** (`rlStrainRage`): at half health it roars once. From then on it gets `SBOStrain_Rage` and
+  `SBOStrain_RageRange`, 50 % more damage. Its stomp takes 10 % of EVE's HP every 3 to 4 s. It was 5 % every 6 to 9 s.
+  It stays enraged when healed.
+- **Yellow, Juggernaut** (`rlStrainGuard`): while one lives, up to 6 other enemies within 12 m of it lose 60 % less HP
+  and shield (`SBOStrain_GuardHP`, `SBOStrain_GuardShield`). Never a boss or another Juggernaut. Two Juggernauts in
+  reach count once. A protected body turns half gold. Every 0.8 s three shimmers run from the Juggernaut to it. It
+  gets its own colour back when the shield ends, at most 2.5 s before the rows run out. The shockwave is gone.
+
+The rows go to an enemy by its GUID (`core/effect.lua`), at most 8 requests a look. Each lasts 2.5 s, so nothing takes
+one off. None goes to a boss, to a dead or downed enemy, while paused or after the run. Without the native part's
+`spfoes` line these effects stay off.
+
+`tests/lua/online/modes/sp/legacy/strains_test.lua` loads those functions from the source with fake bodies.
 
 ### Boss waves
 
