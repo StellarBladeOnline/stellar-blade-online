@@ -37,9 +37,12 @@ C.OFFER_WORD='spoffer'
 C.STATE_WORD='spstate'
 C.CAP=2 -- Players of one run, the host included: the shared fight takes one guest.
 C.LAST_JOIN=17 -- The last wave with an open door: a wave 10 or 20 cannot be joined yet.
--- In passes of 250 ms, so a loading screen, where no pass runs, does not count.
+-- In passes of 250 ms. No pass runs in a loading screen: our own does not count here.
 C.EVERY=8 -- From one offer to the next.
-C.SILENT=40 -- No offer names a waiting guest: her trip ends. Also from a refused start to the next try.
+C.AGAIN=40 -- From a guest's refused start to the next try.
+-- No offer names a waiting guest: her trip ends. Her passes go on while the host loads the arena right after his first
+-- offer (about 8 s on one PC), so this is far above C.EVERY.
+C.SILENT=240
 C.KEEP=64
 C.PER_PASS=2 -- SP's lines sent a pass at most: the request queue holds 32, the link sends 16 mode lines a second.
 C.MAX=400 -- Bytes of one line at most: the link's message holds 512 with its own words before the line.
@@ -206,7 +209,7 @@ function C.new(o)
             tostring(why)))
         if ok then mine={run=run,quiet=0,word='coming'}
         else
-            again=C.SILENT
+            again=C.AGAIN
             tell(run,'wait',function(w) return w.sp.start.wait end)
         end
     end

@@ -359,13 +359,13 @@ hear('spoffer','019 2 G4 0 1'); pass(2); hear('spoffer','019 2 G4 0 1'); pass(2)
 assert(#starts==n and #said==before+1 and said[#said]=='VERSION' and last()=='G4 no')
 hear('spoffer','019 2 G5 0 11'); pass(2)
 assert(#said==before+1 and last()=='G4 no','another guest\'s offer was answered')
--- refused_start: her own start refused (Night Operation runs): tried again C.SILENT passes later, told once.
+-- refused_start: her own start refused (Night Operation runs): tried again C.AGAIN passes later, told once.
 refuse='busy'
 hear('spoffer',V..' 2 G6 0 1'); pass(2)
 assert(#starts==n+1 and said[#said]=='WAIT' and trip.phase=='idle')
 hear('spoffer',V..' 2 G6 0 1'); pass(2); assert(#starts==n+1)
 refuse=nil
-pass(C.SILENT); hear('spoffer',V..' 2 G6 0 1'); pass(2)
+pass(C.AGAIN); hear('spoffer',V..' 2 G6 0 1'); pass(2)
 assert(#starts==n+2 and trip.phase=='start' and last()=='G6 coming')
 trip={phase='idle'}; pass(1)
 disk['SP\\sbo-wave.txt']=nil

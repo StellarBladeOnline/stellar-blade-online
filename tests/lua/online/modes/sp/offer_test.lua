@@ -83,7 +83,7 @@ local function session()
     w.load()
     w.run=run
     function w.pass(seconds)
-        for _=1,seconds*4 do w.now=w.now+0.25 served() host.tick() guest.tick() end
+        for _=1,seconds*4 do w.now=w.now+0.25 served() if not w.host_loads then host.tick() end guest.tick() end
     end
     return w
 end
@@ -121,10 +121,23 @@ w.host_trip={phase='idle'} w.pass(1)
 w.host_trip={phase='run',tier=1,run='sp-5',online=true,guest='22'} w.pass(5)
 assert(w.joins==1 and w.run.state().phase=='idle' and count(w.sent,'22 spstate sp-5 no')==3)
 
+-- The host loads the arena right after his first offer: none of his passes runs for 30 s while she waits in photo mode.
+-- She keeps her trip and gets in once she closes it.
+w=session()
+w.answers={}
+for i=1,60 do w.answers[i]='photo' end
+w.pass(0.5)
+w.host_loads=true
+w.pass(30)
+assert(w.run.state().wait=='photo' and #w.results==0 and count(w.told,T.sp.start.over)==0,table.concat(w,'\n'))
+w.host_loads,w.answers=false,{'none'}
+w.pass(6)
+assert(w.run.state().phase=='run' and #w.answers==0 and #w.results==0,table.concat(w,'\n'))
+
 -- The host's door closes while she waits: C.SILENT passes later her trip ends, with one result.
 w=session()
 w.answers={}
-for i=1,20 do w.answers[i]='photo' end
+for i=1,60 do w.answers[i]='photo' end
 w.pass(6)
 assert(w.run.state().wait=='photo' and #w.results==0)
 w.host_trip={phase='back'}
