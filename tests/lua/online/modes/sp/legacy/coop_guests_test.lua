@@ -3,7 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/legacy/coop.lua and sbonet.lua with three guests: the link file's lines carry their sender
 -- (<seq>|<steamid>|<text>). The host keeps each guest's newest line and counts the ones in his run with a fresh line. A
--- guest reads the host's line only. One who leaves takes no other guest with her.
+-- guest reads the host's line only. One who leaves takes no other guest with her. The host's state line goes out once a
+-- change and once for each guest who comes in. A guest runs a phase event she missed from it.
 local DIR='mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/'
 local C=dofile(DIR..'coop.lua')
 local SN=dofile(DIR..'sbonet.lua')
@@ -14,12 +15,14 @@ local function game(role)
     local files,now,seq,lines={},100,0,{}
     local fs={read=function(p) return files[p] end,write=function(p,t) files[p]=t return true end,
         remove=function(p) files[p]=nil end,rename=function(a,b) files[b]=files[a] files[a]=nil return true end}
-    local g={logs={},run=false,arena=false,wave=0,ended=nil,notes={},linked=true}
+    local g={logs={},run=false,arena=false,wave=0,ended=nil,notes={},linked=true,mods={},phases={}}
     local log=function(m) g.logs[#g.logs+1]=m end
     local clock=function() return now end
     g.coop=C.new({net=SN.new({dir='SP',sbo_dir='SBO',log=log,io=fs,clock=clock}),clock=clock,log=log})
     local env={inRun=function() return g.run end,arena=function() return g.arena end,wave=function() return g.wave end,
         runDiff=function() return 2 end,over=function() return g.ended~=nil end,followOn=function() return true end,
+        mods=function() return g.mods end,runPhase=function(t,a) g.phases[#g.phases+1]=t..' '..a return true end,
+        joinAtWave=function(w) g.joined={w,g.coop.hostMod(5)} return 22,'join_phase' end,
         hostEnded=function(won) g.ended=won and 'won' or 'lost' end,
         notice=function(big,_,key) g.notes[#g.notes+1]=tostring(key):match('%a+$')..' '..big end}
     function g.hear(from,text) seq=seq+1 lines[#lines+1]=seq..'|'..from..'|'..text end
@@ -30,6 +33,12 @@ local function game(role)
         C.step(g.coop,env)
     end
     function g.out() return (files['SP\\'..SN.OUT] or ''):match('([^|\n]*)\n$') end
+    -- The state lines she sent so far.
+    function g.states()
+        local t={}
+        for _,l in ipairs(g.logs) do t[#t+1]=l:match('^COOP out: (h spst .+)$') end
+        return t
+    end
     g.step(0) -- The first read of a load takes no line.
     return g
 end
@@ -96,4 +105,69 @@ assert(g.ended=='won','the host\'s win was not read')
 g=game('guest')
 g.hear('7','h sp 019 0 run 3 2 0 - - 1 0 0 - 2 -'); g.step()
 assert(said(g,'ver ')==1 and C.decode(g.out() or guest('idle',0)).run==0)
+
+-- the_state_line: nobody in the run, none sent. Then one for each guest who comes in and one at each change.
+h=game('host')
+h.run,h.arena,h.wave=true,true,4
+h.step(); h.step()
+assert(#h.states()==0,'a state line for nobody')
+h.hear('11',guest('loading',1)); h.step()
+assert(#h.states()==1 and h.states()[1]=='h spst 020 1 - -',h.states()[1])
+for _=1,8 do h.hear('11',guest('run',1,4)); h.step(1) end
+assert(#h.states()==1,'sent again without a change')
+h.mods={[5]=12}; h.coop.mark(22,'RL_Phase_005'); h.step(); h.step()
+assert(#h.states()==2 and h.states()[2]=='h spst 020 1 5:12 1:22:rl_phase_005',h.states()[2])
+-- a guest who comes later gets it once, also one who was gone for a while
+h.hear('22',guest('arena',1)); h.step(); h.step()
+assert(#h.states()==3 and h.states()[3]==h.states()[2])
+for _=1,5 do h.hear('22',guest('run',1,5)); h.step(2) end -- 11 is silent for 10 s.
+assert(#h.states()==3)
+h.hear('11',guest('loading',1)); h.step(); h.step()
+assert(#h.states()==4,'the guest who came back got no state')
+-- a guest in no run of his or with another version gets none
+h.hear('33',guest('run',9)); h.hear('44','g sp 019 0 run 1 2 1 -'); h.step()
+assert(#h.states()==4)
+-- the newest events only, each modifier, no modifier that had no pool (true)
+h.mods={[5]=12,[15]=50,[7]=true}
+for k=6,9 do h.coop.mark(22,'RL_Phase_00'..k) end
+h.step()
+assert(h.states()[5]=='h spst 020 1 15:50/5:12 3:22:rl_phase_007 4:22:rl_phase_008 5:22:rl_phase_009',h.states()[5])
+-- both lines leave in one step, the state first
+assert(#h.states()==5)
+local at,first=nil,nil
+for i,l in ipairs(h.logs) do if l=='COOP out: '..h.states()[5] then at=i end if at and not first and l:find('^COOP out: h sp 020 0 run 1 .* 5 22 rl_phase_009') then first=i end end
+assert(at and first and at<first,'the host line went out before the state line')
+-- a new run starts with no event
+h.run,h.mods=false,{}; h.step(); h.run=true; h.hear('11',guest('loading',2)); h.step()
+assert(h.states()[6]=='h spst 020 2 - -',h.states()[6])
+
+-- a_missed_event: two events between two reads. She runs both in order, each once. Without the state line the newest.
+local function hosts(mk,alias,wave,run)
+    return C.encodeHost({state='run',run=run or 3,diff=2,wave=wave,mk=mk,mtype=22,malias=alias,players=2})
+end
+g=game('guest')
+g.run,g.arena=true,true
+g.hear('7',hosts(0,nil,0)); g.step()
+g.hear('7','h spst 020 3 5:12 1:22:a 2:23:b 3:22:c'); g.hear('7',hosts(3,'c',2)); g.step(); g.step()
+assert(table.concat(g.phases,', ')=='22 a, 23 b, 22 c',table.concat(g.phases,', '))
+g.hear('7',hosts(5,'e',3)); g.step(); g.step()
+assert(table.concat(g.phases,', ')=='22 a, 23 b, 22 c, 22 e',table.concat(g.phases,', '))
+assert(g.coop.hostMod(5)==12 and g.coop.hostMod(15)==nil)
+-- another version's or another guest's state is not read, another run's not used
+g.hear('7','h spst 019 3 5:13 -'); g.step()
+assert(g.coop.hostMod(5)==12)
+g.hear('7','h spst 020 4 5:13 -'); g.step()
+assert(g.coop.hostMod(5)==nil,'a state of another run is used')
+g.linked=false; g.step(); g.linked=true; g.step()
+assert(g.coop.shared==nil,'a state of the old link is kept')
+
+-- a_late_joiner: held at wave 6, she joins at wave 7 and knows the modifier of wave 5. No old event runs again.
+g=game('guest')
+g.run,g.arena=true,true
+g.hear('7',hosts(5,'e',6)); g.hear('7','h spst 020 3 5:12 3:22:c 4:22:d 5:22:e'); g.step(); g.step()
+assert(#g.phases==0 and g.joined==nil)
+g.hear('7',hosts(6,'f',7)); g.step(); g.step()
+assert(g.joined[1]==7 and g.joined[2]==12,'she does not know the modifier of wave 5')
+assert(table.concat(g.phases,', ')=='22 join_phase',table.concat(g.phases,', '))
+assert(C.decodeState('h spst 020 0 - -')==nil and C.decodeState('h spst 020 3')==nil)
 print('online/modes/sp/legacy/coop_guests_test ok')

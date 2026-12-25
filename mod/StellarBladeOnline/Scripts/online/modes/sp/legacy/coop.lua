@@ -15,6 +15,10 @@
            Phase 2 (debugflag coopfollow): a guest in follower mode starts the same phase events and none of her own.
     xs     (v19) <wave>:<size>, the wave size the host's extras were computed on ('-' = none yet); the guest uses it
     why    '-' or a refusal: ver | diff | busy | locked (the guest has not unlocked that difficulty)
+  Host's state line (v20), for one who joins late or missed a line: h spst <ver> <run> <mods> <event> [<event> <event>]
+    mods   <wave>:<place in GEN.MODS>, joined with / ('-' = none): the modifiers the host rolled
+    event  <mk>:<mtype>:<malias>, the host's last phase events, at most EVENTS, oldest first ('-' = none)
+           Sent once at each change and to each guest who comes into the run. It has no heartbeat.
 
   Everything game-facing is passed in (env), so tests can run it with plain Lua.
 ]]
@@ -23,6 +27,7 @@ C.VERSION = "020"   -- (v20: each line with its sender, more than one guest) (v1
 C.TICK_MS = 250
 C.HEARTBEAT_S = 2.0
 C.STALE_S = 8.0
+C.EVENTS = 3   -- (v20) phase events in the state line
 
 local HOST_STATES = { idle = true, ask = true, arena = true, run = true, ["end"] = true, win = true }
 local GUEST_STATES = { idle = true, menu = true, loading = true, arena = true, run = true, ["end"] = true, refuse = true }
@@ -54,6 +59,27 @@ function C.encodeGuest(g)
     local line = table.concat({ "g", "sp", C.VERSION, tostring(g.n or 0), g.state or "idle", tostring(g.run or 0),
         tostring(g.diff or 0), tostring(g.wave or 0), WHY[g.why or "-"] and (g.why or "-") or "-" }, " ")
     return C.lineOk(line) and line or nil
+end
+-- (v20) the state line and back: {run, mods = {[wave] = place}, events = {[mk] = {mtype, malias}}}, nil for another version
+function C.encodeState(run, mods, events)
+    local m = {}
+    for w, place in pairs(mods or {}) do if math.type(place) == "integer" then m[#m + 1] = w .. ":" .. place end end
+    table.sort(m)
+    local line = table.concat({ "h", "spst", C.VERSION, tostring(run), #m > 0 and table.concat(m, "/") or "-",
+        #events > 0 and table.concat(events, " ") or "-" }, " ")
+    return C.lineOk(line) and line or nil
+end
+function C.decodeState(text)
+    local f = words(text)
+    local run = int(f[4], 1, 255)
+    if f[1] ~= "h" or f[2] ~= "spst" or f[3] ~= C.VERSION or not run or not f[6] then return nil end
+    local t = { run = run, mods = {}, events = {} }
+    for w, place in f[5]:gmatch("(%d+):(%d+)") do t.mods[tonumber(w)] = tonumber(place) end
+    for i = 6, #f do
+        local mk, ty, alias = f[i]:match("^(%d+):(%d+):(.+)$")
+        if mk then t.events[tonumber(mk)] = { tonumber(ty), alias } end
+    end
+    return t
 end
 -- nil when the text is not an sp line at all; { bad = "ver", ver = ... } when it is one from another version
 function C.decode(text)
@@ -110,7 +136,7 @@ end
 function C.new(o)
     local self = { net = o.net, clock = o.clock or os.clock, log = o.log or function() end, status = { online = false },
         n = 0, lastLine = nil, lastSentAt = -100, run = 0, state = "idle", gstate = "idle", host = nil, guests = {},
-        mk = 0, mtype = 0, malias = nil, applied = 0, notices = {}, follower = false }
+        mk = 0, mtype = 0, malias = nil, events = {}, told = {}, applied = 0, notices = {}, follower = false }
     local net = self.net
 
     -- (v20) a member's line: a guest keeps the host's in self.host and leaves the other guests' alone. The host keeps
@@ -133,12 +159,14 @@ function C.new(o)
         local s = self.status
         if s.mode ~= was.mode or s.linked ~= was.linked then
             self.log(string.format("COOP link: %s%s%s", s.mode or "none", s.linked and " linked" or "", s.friend and (" with " .. s.friend) or ""))
-            self.host, self.guests = nil, {}   -- another role or link: no old line counts
+            self.host, self.guests, self.shared = nil, {}, nil   -- another role or link: no old line counts
         end
         -- the members' host / guest lines (reliable messages; anything else is for other modules)
         for _, m in ipairs(net and net.take() or {}) do
             if m.reliable and (m.text:sub(1, 5) == "h sp " or m.text:sub(1, 5) == "g sp ") then
                 if s.linked then hear(m.from or "-", m.text) end
+            elseif m.reliable and m.text:sub(1, 7) == "h spst " then
+                if s.linked and s.mode == "guest" then self.shared = C.decodeState(m.text) or self.shared end
             elseif self.onMessage then pcall(self.onMessage, m) end
         end
         return s
@@ -203,6 +231,23 @@ function C.new(o)
         self.lastLine, self.lastSentAt = line, now
         return true
     end
+    -- (v20) the state line goes out when it changed or a guest of the run has not had it (told: by SteamID). A guest who
+    -- left the run or sends no line any more is forgotten, so she gets it again when she is back.
+    function self.sendState(mods)
+        local line, news = C.encodeState(self.run, mods, self.events), false
+        for id in pairs(self.told) do if not self.guests[id] then self.told[id] = nil end end
+        for id, p in pairs(self.guests) do
+            local here = not p.bad and p.run == self.run and self.clock() - p.at <= C.STALE_S
+            if here and self.told[id] ~= line then news = true end
+            self.told[id] = here and line or nil
+        end
+        if news and line then net.cmd("send r " .. line); self.log("COOP out: " .. line) end
+    end
+    -- (v20) on a guest: the modifier the host rolled on wave w of this run (its place in GEN.MODS), nil when not known
+    function self.hostMod(w)
+        local t = self.role() == "guest" and self.shared
+        return t and t.run == self.run and t.mods[w] or nil
+    end
     -- unreliable (positions and the like): the newest replaces the older, nothing is resent
     function self.sendFast(text)
         if not self.linked() or not text or text == "" then return false end
@@ -217,6 +262,8 @@ function C.new(o)
     function self.mark(zeType, alias)
         if self.role() ~= "host" or self.state == "idle" then return end
         self.mk, self.mtype, self.malias = self.mk + 1, zeType or 0, C.tok(alias)
+        self.events[#self.events + 1] = self.mk .. ":" .. self.mtype .. ":" .. self.malias
+        if #self.events > C.EVENTS then table.remove(self.events, 1) end
     end
     return self
 end
@@ -226,6 +273,7 @@ end
 --   inRun()        a run is armed / running;  arena() Eve is on the arena floor (load-in done)
 --   runDiff()      difficulty of the armed run (1-5), omega() its Omega flag
 --   bossKeys()     the two boss pool keys of this run (nil before the arena load)
+--   mods()         (v20) host: the modifiers rolled so far, {[wave] = place in GEN.MODS}
 --   wave()         the counted wave;  over() the run ended (death or win)
 --   canPlay(d, omega)    this player has unlocked that difficulty
 --   selectRow(d, omega)  move the menu list onto that difficulty
@@ -287,7 +335,7 @@ function C.step(self, env)
         local over = env.over and env.over()
         if inRun then
             if self.state == "idle" then
-                self.run = self.run % 255 + 1; self.state = "ask"; self.mk, self.mtype, self.malias, self.xs = 0, 0, nil, nil
+                self.run = self.run % 255 + 1; self.state = "ask"; self.mk, self.mtype, self.malias, self.xs, self.events = 0, 0, nil, nil, {}
                 forget("r"); self.log(string.format("COOP host run %d: difficulty %s%s", self.run, tostring(env.runDiff and env.runDiff()), env.omega and env.omega() and " (Omega)" or ""))
             end
             if s.fail == "alldown" and not over and env.allDown then   -- (v8) SBO: every player is down
@@ -302,6 +350,7 @@ function C.step(self, env)
         end
         local k1, k2 = nil, nil
         if env.bossKeys then k1, k2 = env.bossKeys() end
+        if self.state ~= "idle" then self.sendState(env.mods and env.mods()) end   -- before the host line: a guest reads both in one step
         self.send(C.encodeHost({ n = self.n, state = self.state, run = self.state ~= "idle" and self.run or 0,
             diff = inRun and env.runDiff and env.runDiff() or 0, omega = inRun and env.omega and env.omega() or false,
             boss1 = k1, boss2 = k2, wave = env.wave and env.wave() or 0, mk = self.mk, mtype = self.mtype, malias = self.malias, players = self.players(), xs = self.xs }))
@@ -378,8 +427,14 @@ function C.step(self, env)
         elseif env.held then env.held(self.hold) end
     end
     if self.follower and not self.hold and hostRun.mk > self.applied and hostRun.malias and env.runPhase then
-        self.log(string.format("COOP follow: host phase event #%d %s (type %d)", hostRun.mk, hostRun.malias, hostRun.mtype))
-        env.runPhase(hostRun.mtype, hostRun.malias)
+        -- (v20) the host's line names his newest event. One she missed between two reads comes from his state line, in order.
+        for mk = math.max(self.applied + 1, hostRun.mk - C.EVENTS + 1), hostRun.mk do
+            local e = mk == hostRun.mk and { hostRun.mtype, hostRun.malias } or self.shared and self.shared.run == self.run and self.shared.events[mk]
+            if e then
+                self.log(string.format("COOP follow: host phase event #%d %s (type %d)", mk, e[2], e[1]))
+                env.runPhase(e[1], e[2])
+            else self.log(string.format("COOP follow: host phase event #%d is not known - skipped", mk)) end
+        end
         self.applied = hostRun.mk
     end
     if inRun and hostRun and (self.gstate == "arena" or self.gstate == "run") then

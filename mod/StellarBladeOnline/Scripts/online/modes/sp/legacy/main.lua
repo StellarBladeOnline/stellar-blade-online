@@ -2767,8 +2767,12 @@ local function rollModifier(w)
         end
     end
     if #pool == 0 then return end
-    local d = GEN.MODS[pool[1 + math.floor(rlRunRandom("modifier", w) * #pool)]]   -- (online) every player's game rolls the same one
-    if rlForceMod then for _, x in ipairs(GEN.MODS) do if x.name == rlForceMod then d = x end end end
+    -- (online) every player's game rolls the same one. The host's state line names it for one who was not there (coop.lua)
+    local place = rlCoop and rlCoop.hostMod and rlCoop.hostMod(w)
+    if not GEN.MODS[place] then place = pool[1 + math.floor(rlRunRandom("modifier", w) * #pool)] end
+    if rlForceMod then for i, x in ipairs(GEN.MODS) do if x.name == rlForceMod then place = i end end end
+    local d = GEN.MODS[place]
+    rlModRolled[w] = place
     rlMods[#rlMods + 1] = d
     rlMobSpeedMul = math.min(RL_MODSPEED_MAX, rlMobSpeedMul * (d.mobSpeed or 1.0))
     local n = 0
@@ -2785,6 +2789,16 @@ local function rollModifier(w)
             ann.splash(d.name:upper(), "+ " .. d.up .. "    - " .. d.down, { 1.0, 0.78, 0.2 }, 3.2)
         end) end) end)
     end
+end
+function rlOmegaSpeed()
+    if rlFinalChallenge then rlMobSpeedMul = math.min(RL_MODSPEED_MAX, (rlMobSpeedMul or 1.0) * 1.2); log("FINAL CHALLENGE: enemies x1.2 speed") end
+end
+-- (online) one who joins at wave w gets what the waves before it set for the rest of the run: one life, Omega's enemy
+-- speed and the modifiers.
+function rlJoinCatchUp(w)
+    log(string.format("JOIN: one life before wave %d (%s)", w, tostring(rlRunZoneEvent(2, "RL_AE_NoRevive"))))
+    rlOmegaSpeed()
+    for m = 1, w - 1 do if MOD_WAVES[m] and not rlModRolled[m] then rlModRolled[m] = true; rollModifier(m) end end
 end
 function onWaveCounted(w)
     if w == 1 then
@@ -5963,7 +5977,7 @@ local function handleBatch()
         hz.bossMood(bw)
     end) end
     if hz and rlDifficulty and wave == 1 and hz.tint then safe("arena tint", function() hz.tint(rlFinalChallenge and 6 or rlDifficulty) end) end
-    if rlFinalChallenge and wave == 1 then rlMobSpeedMul = math.min(RL_MODSPEED_MAX, (rlMobSpeedMul or 1.0) * 1.2); log("FINAL CHALLENGE: enemies x1.2 speed") end
+    if wave == 1 then rlOmegaSpeed() end
     if rlDifficulty and not rlBossTest then
         if wave == 1 then rlMusicEvent("start")
         elseif rlBoss and rlBoss.def.wave == WAVES_TO_WIN then rlMusicEvent("final")
@@ -6025,6 +6039,7 @@ function rlJoinAtWave(w)
     wave = w - 1; rlWaveNow = wave; rlWaveNowG = wave; rlRunLastWave = wave
     rlWaveCountedAt = os.clock(); rlLastWaveAt = os.clock(); rlWaveLoad = rlLoadCount or 0
     rlWaveBodies = {}; rlWaveSet = {}; aliveCount = 0
+    if not rlPlayed and not rlJoined then safe("join catch-up", function() rlJoinCatchUp(w) end) end
     rlJoined = rlJoined or w
     local ph = rlPh(string.format("RL_Phase_%03d", w - 1))
     log(string.format("JOIN: wave %d with the host (counter at %d, phase %s, joined %d)", w, wave, ph, rlJoined))

@@ -46,6 +46,7 @@ local function run(role,kind)
     env.RL_SBO=dofile(DIR..'sbo.lua')
     env.RL_SBO.init({dir='SP',io=fs})
     for _,name in ipairs({'rlSboResult','rlJoinHeld','rlJoinAtWave','rlWaveFile'}) do assert(load(fn(name),name,'t',env))() end
+    env.safe,env.rlJoinCatchUp=function(_,run) run() end,function() end -- Checked in shared_picks_test.lua.
     env.rlPlayed,env.rlShared,env.rlJoined=true,true,9 -- The last run's marks.
     assert(load(reset,'reset','t',env))()
     env.rlSbo={run='sp-3',steamid='7656',slot=0,tier=1,role=role,open=true,kind=kind}

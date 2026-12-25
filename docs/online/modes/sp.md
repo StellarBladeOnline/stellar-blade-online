@@ -340,6 +340,14 @@ menu's Host a session). SP opens no session of its own: it runs inside SBO's. A 
   (`legacy/coop.lua`). It counts a guest while her line says `arena` or `run` in his run and is at most 8 s old. A
   guest's SP reads the host's line only. The lines carry SP's own version (020). Lines of another version are not
   used.
+- The host's SP also sends a state line: `h spst <version> <run> <modifiers> <events>`. The modifiers are
+  `<wave>:<place in GEN.MODS>`, joined with `/`. The events are his last 3 phase events, `<number>:<type>:<name>`. The
+  line goes out once at each change and once for each guest who comes into the run or comes back after 8 s of silence.
+  It is not repeated. The host line names only the newest event: a guest who missed one between two reads takes it from
+  the state line and runs both in order.
+- A guest who joins past wave 1 gets what the earlier waves set for the whole run (`rlJoinCatchUp`): one life, the
+  modifiers of waves 5 and 15 and Omega's faster enemies. The state line names the modifiers. Without it she picks them
+  from the run id.
 
 The relay's files:
 
@@ -1039,7 +1047,8 @@ after a lost run.
 `tests/lua/online/modes/sp/legacy/result_test.lua` checks each result of a run with more than one player against a
 copy of the SBO server's rule.
 `tests/lua/online/modes/sp/legacy/coop_guests_test.lua` checks SP's own lines with three guests: the count, one who
-leaves, another version and a guest who hears the other guests.
+leaves, another version and a guest who hears the other guests. It also checks the state line, a missed phase event and
+a late joiner's modifiers.
 `tests/lua/online/modes/sp/ui/page_test.lua` checks the page's rows and selects.
 `tests/lua/online/modes/sp/ui/menu_test.lua` checks SP's menu and its win screen.
 `tests/lua/online/modes/sp/xion/spots_test.lua` checks the spots with made-up places (in the test file only).

@@ -108,6 +108,7 @@ function M.init(L)
             return rlBossPick[1].key, rlBossPick[2].key
         end,
         wave = wave,
+        mods = function() return rlModRolled end,   -- (online) for the host's state line
         over = function() return (rlRunOver or rlVictory) and true or false end,
         won = function() return rlVictory == true end,   -- (v21) the host's line says win (coop v12)
         selectRow = selectRow,

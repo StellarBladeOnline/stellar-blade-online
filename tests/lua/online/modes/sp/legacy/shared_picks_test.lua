@@ -9,13 +9,19 @@ local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/ma
 local s=f:read('a')
 f:close()
 local GEN=dofile('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/generated.lua')
--- A function of the source as a global of env, also one that is local there.
+-- A function of the source as a global of env, also one that is local there. Each text is searched once.
+local found={}
 local function fn(name)
+    if found[name] then return found[name] end
     local at=s:find('\nfunction '..name..'(',1,true) or s:find('\nlocal function '..name..'(',1,true)
     local stop=assert(s:find('\nend\n',assert(at,name)+1,true),name..' end')
-    return (s:sub(at+1,stop+4):gsub('^local ',''))
+    found[name]=s:sub(at+1,stop+4):gsub('^local ','')
+    return found[name]
 end
-local function part(pat) return (assert(s:match(pat),pat):gsub('^local ','')) end
+local function part(pat)
+    found[pat]=found[pat] or (assert(s:match(pat),pat):gsub('^local ',''))
+    return found[pat]
+end
 
 -- One player's game. o: run (her own run id), party (the host's, when hers differs), players, noise (her random seed),
 -- omega. addr: where her enemies' addresses start.
@@ -48,14 +54,14 @@ local function game(o)
     g.getPawn=function() return {K2_GetActorLocation=function() return {X=o.noise,Y=0,Z=0} end} end
     local foes={}
     g.RL_SBO_ARRIVE=function() return {foes=foes} end
-    for _,text in ipairs({part('\n(RL_ARRIVE_KEYS_S = [%d.]+)'),part('\n(local MOD_OFF = [^\n]+)'),
+    for _,text in ipairs({part('\n(RL_ARRIVE_KEYS_S = [%d.]+)'),part('\n(local MOD_OFF = [^\n]+)'),part('\n(local MOD_WAVES = [^\n]+)'),
         part('\n(local RL_HURT_ROWS = {.-\n})'),part('\n(local RL_HURT_MAX = %d+)'),part('\n(rlBodyKey = {})'),
         part('\n(RL_WAVE1_SIZE, RL_ARENA_MAX, RL_EXTRAS_WAIT_TRIES = [^\n]+)')}) do
         assert(load(text,text,'t',g))()
     end
     for _,name in ipairs({'rlRunId','rlRunRandom','rlModSlowsGroup','rlModsCompatible','rollModifier','rlModMobKnobs',
         'rlArriveKeys','rlArriveOrder','rlArriveLive','rlBodyKeys','rlBodyRandom','tierRange','shuffle','promoteWave',
-        'rlHzTierUp','taSplit','rlExtraCount','rlWaveSize','rlWaveExtras','rlWaveTopUp'}) do
+        'rlHzTierUp','rlOmegaSpeed','rlJoinCatchUp','onWaveCounted','rlJoinAtWave','rlPh','taSplit','rlExtraCount','rlWaveSize','rlWaveExtras','rlWaveTopUp'}) do
         assert(load(fn(name),name,'t',g))()
     end
     -- The size part of the real one needs a real body.
@@ -229,7 +235,33 @@ for players=1,2 do
     end
 end
 
--- 7. The picks main.lua makes inline: Omega's sub-boss colour and the split go through the run's dice.
+-- 7. A late joiner. She has the host's modifiers, one life and Omega's enemy speed. A second join adds nothing.
+for _,joined in ipairs({2,5,7,16,19}) do
+    for run=1,20 do
+        local a=game({run='sp-'..run,players=1,noise=run,omega=true})
+        local b=game({run='sp-'..run,players=2,noise=99,omega=true})
+        a.rlOmegaSpeed()
+        for w=1,joined do a.onWaveCounted(w) end -- The host was alone: he may have a modifier no group rolls.
+        b.rlCoop={hostMod=function(w) return a.rlModRolled[w] end}
+        local lives=0
+        b.rlRunZoneEvent=function(_,row) if row=='RL_AE_NoRevive' then lives=lives+1 end return true end
+        assert(b.rlJoinAtWave(joined))
+        assert(b.rlJoinAtWave(joined) and b.wave==joined-1 and b.rlJoined==joined)
+        b.onWaveCounted(joined)
+        assert(lives==1 and #a.rlMods==#b.rlMods and #a.rlMods==(joined>=15 and 2 or joined>=5 and 1 or 0))
+        for i,d in ipairs(a.rlMods) do assert(b.rlMods[i]==d,'run '..run..': another modifier') end
+        assert(math.abs(a.rlMobSpeedMul-b.rlMobSpeedMul)<1e-9,a.rlMobSpeedMul..' and '..b.rlMobSpeedMul)
+    end
+end
+-- With no line of the host she rolls it from the run id.
+do
+    local a,b=game({run='sp-4',players=2,noise=1}),game({run='own',party='sp-4',players=2,noise=2})
+    a.onWaveCounted(5)
+    b.rlJoinAtWave(7)
+    assert(#b.rlMods==1 and b.rlMods[1]==a.rlMods[1] and b.rlModRolled[5]==a.rlModRolled[5])
+end
+
+-- 8. The picks main.lua makes inline: Omega's sub-boss colour and the split go through the run's dice.
 assert(s:find('or 1 + math.floor(rlRunRandom("boss tier", boss.def.wave) * 6)',1,true))
 assert(s:find('if rlBodyRandom(c, "split") < (RL_SPLIT_CHANCE or 0.2) then',1,true))
 assert(fn('rlModMobKnobs'):find('if rlBodyRandom(c, "mod tier up") < tu then',1,true))
