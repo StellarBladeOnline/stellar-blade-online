@@ -431,6 +431,7 @@ function Online.new(o)
         said['invite '..i.run]=true
         o.tell(function(w) return w.adam.page.mid.invited:format(i.mission,w.difficulty[i.tier]) end)
     end
+    local function astray() return stray~=nil and stray.of==of and stray.plays==plays() end
     -- Every 250 ms in Online: one call at most every EVERY seconds.
     function self.tick()
         local t=o.clock()
@@ -446,7 +447,8 @@ function Online.new(o)
         member_end()
         if home then homing() end
         invite_said()
-        if done(c) or step(c) or invite_members(c) then return end
+        -- Not while she stands in the mission of a host she left: its end is not her own run's.
+        if not astray() and done(c) or step(c) or invite_members(c) then return end
         -- A member reads again every POST seconds: the host's done comes from another game.
         if not at or t-at>=(member and Online.POST or Online.REFRESH) then refresh(c) end
     end
@@ -494,7 +496,7 @@ function Online.new(o)
     -- run(), but nil too while she still stands in the mission of a host whose run she plays no more: fight.tiers' tier.
     -- shortcut: a Lua reload in that mission forgets it, until the native part names the run of the mission in play.
     function self.in_play()
-        if stray and stray.of==of and stray.plays==plays() then return nil end
+        if astray() then return nil end
         return self.run()
     end
     function self.resumed() stray=nil end -- Adam's Resume was taken: her own run's mission loads.

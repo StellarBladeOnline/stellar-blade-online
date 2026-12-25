@@ -552,6 +552,15 @@ do
         go(t+4) mid.session=nil go(t+6)
         assert(x.member()==nil and x.run().run==RUN and x.in_play()==nil,'she stands in the host\'s mission')
     end
+    -- She plays the host's mission to its end, the same number as her own run's: no done for her own run.
+    leaves(34500)
+    local at=own.mission
+    local function place(n) g.reads=('0'):rep(at-1)..n..('0'):rep(15-at) end
+    local function settle_(t) go(t) if pending() then
+        assert(pending().path~='/v1/me/missions/done','the host\'s mission ended, not hers')
+        answer(200,with({run=own})) end end
+    place('1') settle_(34510) place('2') settle_(34520) settle_(34530)
+    assert(x.run().run==RUN,'her own run stays open')
     leaves(35000)
     x.resumed() assert(x.in_play().run==RUN)
     leaves(36000)
