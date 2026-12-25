@@ -21,7 +21,7 @@
 // struct's FStructParams in Ghidra on build 26123051 (tools/sp/rows/layout.json).
 // 10 rows are SBO's own: the spawn and phase rows of the bosses it adds to SP's pools
 // (gen.py's NEW_BOSSES). The stage rows BC_RL_D5 and BC_RL_D6 also preload Mann for them.
-// RL_B_ExoSuit_001 has no tribe override, SP's has one (gen.py's HOSTILE).
+// RL_B_ExoSuit_001 has no tribe override, SP's has one. It has the stance of its last phase (gen.py's HOSTILE).
 #pragma once
 
 #include "rows/rows.h"
@@ -6639,6 +6639,7 @@ constexpr Patch kSp7Patches[] = {
     {0x278, Kind::names, 0, ""}, // DefaultEquipmentAliasArray
     {0x298, Kind::name, 0, "M_ExoSuit"}, // DeadAlias
     {0x2a8, Kind::string, 0, "Despawn/M_ExoSuit_Despawn"}, // DespawnShow
+    {0x398, Kind::names, 0, "M_ExoSuit_Phase3"}, // StanceAliasArray
     {0x3a8, Kind::name, 0, "M_ExoSuit_Default"}, // DefaultStanceAlias
     {0x3e8, Kind::string, 0, "/Game/GameDesign/Combat/BehaviorTree/Monster/M_ExoSuit_AI"}, // BehaviorTreeRes
     {0x3f8, Kind::name, 0, "M_ExoSuit"}, // DefaultDetectAIAlias
@@ -6666,6 +6667,7 @@ constexpr Patch kSp7Patches[] = {
     {0x270, Kind::name, 0, "NST_M_ElderPhase2_01"}, // DifficultyStatGroupAlias
     {0x298, Kind::name, 0, "M_ElderPhase2"}, // DeadAlias
     {0x2a8, Kind::string, 0, "Despawn/M_ElderPhase2_Despawn"}, // DespawnShow
+    {0x398, Kind::names, 0, ""}, // StanceAliasArray
     {0x3a8, Kind::name, 0, "M_ElderPhase2_Phase2"}, // DefaultStanceAlias
     {0x3e8, Kind::string, 0, "/Game/GameDesign/Combat/BehaviorTree/Monster/M_ElderPhase2_AI"}, // BehaviorTreeRes
     {0x3f8, Kind::name, 0, "M_ElderPhase2"}, // DefaultDetectAIAlias
@@ -7559,42 +7561,42 @@ constexpr Row kSp7Recipe[] = {
     {Table::character, "RL_B_WeaponMaster_001", "RL_B_Marionette_001", 985040117u, 801, 24},
     {Table::character, "RL_B_RavenBeast_001", "RL_B_Tachy_001", 985040118u, 825, 27},
     {Table::character, "RL_B_Raven_001", "RL_B_Marionette_001", 985040119u, 852, 28},
-    {Table::character, "RL_B_ExoSuit_001", "RL_B_Raven_001", 985040120u, 880, 28},
-    {Table::character, "RL_B_Elder_001", "RL_B_ExoSuit_001", 985040121u, 908, 24},
-    {Table::character, "RL_B_Scarlet_001", "RL_B_Elder_001", 985040122u, 932, 26},
-    {Table::character, "RL_N_TachyAlly", "RL_B_Crawler_001", 977100u, 958, 49},
-    {Table::character, "SP_Mob_DED_M_ClriketA_01", "RL_B_DblGrubDash_001", 1779000000u, 1007, 35},
-    {Table::character, "SP_Mob_DED_M_ClriketADash_01", "SP_Mob_DED_M_ClriketA_01", 1779000001u, 1042, 7},
-    {Table::character, "SP_Mob_DED_M_Antlion_01", "SP_Mob_DED_M_ClriketA_01", 1779000002u, 1049, 31},
-    {Table::character, "SP_Mob_UME_M_Skulling_01", "SP_Mob_DED_M_Antlion_01", 1779000003u, 1080, 21},
-    {Table::character, "SP_Mob_DED_M_ClriketB_01", "SP_Mob_DED_M_ClriketA_01", 1779000004u, 1101, 22},
-    {Table::character, "SP_Mob_DED_M_GrubDash_01", "RL_B_DblGrubDash_001", 1779000005u, 1123, 17},
-    {Table::character, "SP_Mob_DED_M_ClriketBBlitz_01", "SP_Mob_DED_M_ClriketB_01", 1779000006u, 1140, 5},
-    {Table::character, "SP_Mob_WLA_M_HedgeBoarB_01", "SP_Mob_DED_M_ClriketBBlitz_01", 1779000007u, 1145, 22},
-    {Table::character, "SP_Mob_SE_M_BotRange_01", "SP_Mob_DED_M_ClriketA_01", 1779000008u, 1167, 23},
-    {Table::character, "SP_Mob_ATL_M_LabMutant_01", "SP_Mob_DED_M_ClriketA_01", 1779000009u, 1190, 26},
-    {Table::character, "SP_Mob_UME_M_SkullGunner_01", "SP_Mob_DED_M_ClriketA_01", 1779000010u, 1216, 22},
-    {Table::character, "SP_Mob_DED_M_StatueA_01", "SP_Mob_DED_M_ClriketBBlitz_01", 1779000011u, 1238, 17},
-    {Table::character, "SP_Mob_DED_M_ClriketBChain_01", "SP_Mob_DED_M_ClriketB_01", 1779000013u, 1255, 4},
-    {Table::character, "SP_Mob_SE_M_BotAnimal_01", "SP_Mob_SE_M_BotRange_01", 1779000014u, 1259, 16},
-    {Table::character, "SP_Mob_UME_M_ClriketCFear_01", "SP_Mob_DED_M_ClriketBChain_01", 1779000015u, 1275, 18},
-    {Table::character, "SP_Mob_UME_M_SkullSword_01", "SP_Mob_DED_M_ClriketBChain_01", 1779000016u, 1293, 21},
-    {Table::character, "SP_Mob_UME_M_SkullSpear_01", "SP_Mob_UME_M_SkullSword_01", 1779000017u, 1314, 14},
-    {Table::character, "SP_Mob_WLA_M_HunchbackA_01", "SP_Mob_WLA_M_HedgeBoarB_01", 1779000018u, 1328, 24},
-    {Table::character, "SP_Mob_DED_M_StatueB_01", "SP_Mob_DED_M_GrubDash_01", 1779000019u, 1352, 20},
-    {Table::character, "SP_Mob_DED_M_ClriketCGrab_01", "SP_Mob_UME_M_ClriketCFear_01", 1779000020u, 1372, 11},
-    {Table::character, "SP_Mob_DED_M_Hydra_01", "SP_Mob_DED_M_ClriketBChain_01", 1779000021u, 1383, 20},
-    {Table::character, "SP_Mob_WLB_M_LesserBehemoth_01", "SP_Mob_DED_M_GrubDash_01", 1779000022u, 1403, 24},
-    {Table::character, "SP_Mob_SE_M_BotCommon_01", "SP_Mob_SE_M_BotAnimal_01", 1779000023u, 1427, 18},
-    {Table::character, "SP_Mob_WLA_M_HunchbackB_01", "SP_Mob_DED_M_StatueB_01", 1779000024u, 1445, 33},
-    {Table::character, "SP_Mob_WLB_M_LesserLurker_01", "SP_Mob_UME_M_Skulling_01", 1779000026u, 1478, 21},
-    {Table::character, "SP_Mob_WLB_M_LurkerAUnderGround_01", "SP_Mob_SE_M_BotRange_01", 1779000027u, 1499, 22},
-    {Table::character, "SP_Mob_WLB_M_LurkerBUnderGround_01", "SP_Mob_WLB_M_LurkerAUnderGround_01", 1779000028u, 1521, 22},
-    {Table::character, "SP_Mob_UME_M_SkullHammer_01", "SP_Mob_UME_M_ClriketCFear_01", 1779000029u, 1543, 23},
-    {Table::character, "SP_Mob_DEDA_M_Hydra_01", "SP_Mob_DED_M_Hydra_01", 1779000030u, 1566, 8},
-    {Table::character, "SP_Mob_WLB_M_LesserLurkerDig_01", "SP_Mob_WLB_M_LesserLurker_01", 1779000031u, 1574, 2},
-    {Table::character, "SP_Mob_TR_M_BotAttacker_01", "SP_Mob_SE_M_BotCommon_01", 1779000032u, 1576, 32},
-    {Table::character, "SP_Mob_SE_M_BotDefense_01", "SP_Mob_SE_M_BotCommon_01", 1779000033u, 1608, 23},
+    {Table::character, "RL_B_ExoSuit_001", "RL_B_Raven_001", 985040120u, 880, 29},
+    {Table::character, "RL_B_Elder_001", "RL_B_ExoSuit_001", 985040121u, 909, 25},
+    {Table::character, "RL_B_Scarlet_001", "RL_B_Elder_001", 985040122u, 934, 26},
+    {Table::character, "RL_N_TachyAlly", "RL_B_Crawler_001", 977100u, 960, 49},
+    {Table::character, "SP_Mob_DED_M_ClriketA_01", "RL_B_DblGrubDash_001", 1779000000u, 1009, 35},
+    {Table::character, "SP_Mob_DED_M_ClriketADash_01", "SP_Mob_DED_M_ClriketA_01", 1779000001u, 1044, 7},
+    {Table::character, "SP_Mob_DED_M_Antlion_01", "SP_Mob_DED_M_ClriketA_01", 1779000002u, 1051, 31},
+    {Table::character, "SP_Mob_UME_M_Skulling_01", "SP_Mob_DED_M_Antlion_01", 1779000003u, 1082, 21},
+    {Table::character, "SP_Mob_DED_M_ClriketB_01", "SP_Mob_DED_M_ClriketA_01", 1779000004u, 1103, 22},
+    {Table::character, "SP_Mob_DED_M_GrubDash_01", "RL_B_DblGrubDash_001", 1779000005u, 1125, 17},
+    {Table::character, "SP_Mob_DED_M_ClriketBBlitz_01", "SP_Mob_DED_M_ClriketB_01", 1779000006u, 1142, 5},
+    {Table::character, "SP_Mob_WLA_M_HedgeBoarB_01", "SP_Mob_DED_M_ClriketBBlitz_01", 1779000007u, 1147, 22},
+    {Table::character, "SP_Mob_SE_M_BotRange_01", "SP_Mob_DED_M_ClriketA_01", 1779000008u, 1169, 23},
+    {Table::character, "SP_Mob_ATL_M_LabMutant_01", "SP_Mob_DED_M_ClriketA_01", 1779000009u, 1192, 26},
+    {Table::character, "SP_Mob_UME_M_SkullGunner_01", "SP_Mob_DED_M_ClriketA_01", 1779000010u, 1218, 22},
+    {Table::character, "SP_Mob_DED_M_StatueA_01", "SP_Mob_DED_M_ClriketBBlitz_01", 1779000011u, 1240, 17},
+    {Table::character, "SP_Mob_DED_M_ClriketBChain_01", "SP_Mob_DED_M_ClriketB_01", 1779000013u, 1257, 4},
+    {Table::character, "SP_Mob_SE_M_BotAnimal_01", "SP_Mob_SE_M_BotRange_01", 1779000014u, 1261, 16},
+    {Table::character, "SP_Mob_UME_M_ClriketCFear_01", "SP_Mob_DED_M_ClriketBChain_01", 1779000015u, 1277, 18},
+    {Table::character, "SP_Mob_UME_M_SkullSword_01", "SP_Mob_DED_M_ClriketBChain_01", 1779000016u, 1295, 21},
+    {Table::character, "SP_Mob_UME_M_SkullSpear_01", "SP_Mob_UME_M_SkullSword_01", 1779000017u, 1316, 14},
+    {Table::character, "SP_Mob_WLA_M_HunchbackA_01", "SP_Mob_WLA_M_HedgeBoarB_01", 1779000018u, 1330, 24},
+    {Table::character, "SP_Mob_DED_M_StatueB_01", "SP_Mob_DED_M_GrubDash_01", 1779000019u, 1354, 20},
+    {Table::character, "SP_Mob_DED_M_ClriketCGrab_01", "SP_Mob_UME_M_ClriketCFear_01", 1779000020u, 1374, 11},
+    {Table::character, "SP_Mob_DED_M_Hydra_01", "SP_Mob_DED_M_ClriketBChain_01", 1779000021u, 1385, 20},
+    {Table::character, "SP_Mob_WLB_M_LesserBehemoth_01", "SP_Mob_DED_M_GrubDash_01", 1779000022u, 1405, 24},
+    {Table::character, "SP_Mob_SE_M_BotCommon_01", "SP_Mob_SE_M_BotAnimal_01", 1779000023u, 1429, 18},
+    {Table::character, "SP_Mob_WLA_M_HunchbackB_01", "SP_Mob_DED_M_StatueB_01", 1779000024u, 1447, 33},
+    {Table::character, "SP_Mob_WLB_M_LesserLurker_01", "SP_Mob_UME_M_Skulling_01", 1779000026u, 1480, 21},
+    {Table::character, "SP_Mob_WLB_M_LurkerAUnderGround_01", "SP_Mob_SE_M_BotRange_01", 1779000027u, 1501, 22},
+    {Table::character, "SP_Mob_WLB_M_LurkerBUnderGround_01", "SP_Mob_WLB_M_LurkerAUnderGround_01", 1779000028u, 1523, 22},
+    {Table::character, "SP_Mob_UME_M_SkullHammer_01", "SP_Mob_UME_M_ClriketCFear_01", 1779000029u, 1545, 23},
+    {Table::character, "SP_Mob_DEDA_M_Hydra_01", "SP_Mob_DED_M_Hydra_01", 1779000030u, 1568, 8},
+    {Table::character, "SP_Mob_WLB_M_LesserLurkerDig_01", "SP_Mob_WLB_M_LesserLurker_01", 1779000031u, 1576, 2},
+    {Table::character, "SP_Mob_TR_M_BotAttacker_01", "SP_Mob_SE_M_BotCommon_01", 1779000032u, 1578, 32},
+    {Table::character, "SP_Mob_SE_M_BotDefense_01", "SP_Mob_SE_M_BotCommon_01", 1779000033u, 1610, 23},
 };
 constexpr size_t kSp7Rows = sizeof kSp7Recipe / sizeof kSp7Recipe[0];
 constexpr Batch kSp7{"sp7", kSp7Recipe, kSp7Rows, kSp7Patches};

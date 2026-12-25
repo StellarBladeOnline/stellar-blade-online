@@ -76,6 +76,8 @@ NEW_BOSSES = [('RL3', 1, 'Belial', 'RL_B_WeaponMaster_001', 1291030129, 534),
 # SP's Providence row has the override of SB's own: it is an NPC, so EVE's ally, while Zone_Nest_10's Nest_10_EnvS_029 is
 # Off (Nest_10_Condition_031) in the world Nest (Nest_10_Condition_033). Difficulty 5's arena is in Nest and that env
 # starts at Off, so it could never be fought there. SB skips an override of None (0x141a57fd0, 0x141a80790).
+# SP's row also has no StanceAliasArray, SB's NST_M_ExoSuit_01 has M_ExoSuit_Phase3 in it. SB starts a stance by HP only
+# from that list (0x141baad00). M_ExoSuit_AI has no action under 30 % HP without that stance, so the boss would stand still.
 HOSTILE = 'RL_B_ExoSuit_001'
 ROWS_PER_BATCH = 240  # rows.h counts a batch's rows in a byte.
 MAX_PATCHES = 0xffff  # A row's first patch is a uint16.
@@ -234,11 +236,12 @@ def load(rows_raw, layout):
 def new_bosses(rows):
     """rows with NEW_BOSSES' spawn and phase rows, each table's after its last one. The stage row of a boss's arena
     preloads its characters (ResourceCacheCharacterAliases), so it gets the boss's when it has it not.
-    HOSTILE's row loses its tribe override."""
+    HOSTILE's row loses its tribe override and gets its last phase's stance."""
     at = {(t, n): v for t, n, _, v, _ in rows}
     if ('CharacterTable', HOSTILE) not in at: raise Bad(f'CharacterTable: no {HOSTILE}')
     at['CharacterTable', HOSTILE] = {**at['CharacterTable', HOSTILE], 'OverrideTribe': ('name', 'None'),
-                                     'ConditionList_OverrideTribe': ('names', ())}
+                                     'ConditionList_OverrideTribe': ('names', ()),
+                                     'StanceAliasArray': ('names', ('M_ExoSuit_Phase3',))}
     new = {'EventSpawnTable': [], 'ZonePhaseEventTable': []}
 
     def copy(table, name, ident, source, field, old, value):
@@ -337,7 +340,7 @@ def header(batches):
              '// struct\'s FStructParams in Ghidra on build 26123051 (tools/sp/rows/layout.json).',
              f'// {2 * len(NEW_BOSSES)} rows are SBO\'s own: the spawn and phase rows of the bosses it adds to SP\'s pools',
              '// (gen.py\'s NEW_BOSSES). The stage rows BC_RL_D5 and BC_RL_D6 also preload Mann for them.',
-             f'// {HOSTILE} has no tribe override, SP\'s has one (gen.py\'s HOSTILE).',
+             f'// {HOSTILE} has no tribe override, SP\'s has one. It has the stance of its last phase (gen.py\'s HOSTILE).',
              '#pragma once', '', '#include "rows/rows.h"', '', 'namespace sbo::lion {', '']
     for i, b in enumerate(batches, 1):
         lines.append(f'constexpr Patch kSp{i}Patches[] = {{')

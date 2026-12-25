@@ -222,10 +222,15 @@ def test_new_bosses():
     assert stage(5) == stage(6) == ('RL_B_ExoSuit_001', 'CHAL_XION_M_Mann_01')
     # Providence never joins EVE's side: its row has no tribe override, here and in the generated header.
     assert got['CharacterTable', 'RL_B_ExoSuit_001'] == (
-        30, {'OverrideTribe': ('name', 'None'), 'ConditionList_OverrideTribe': names(), 'Z': ('i32', 7)})
+        30, {'OverrideTribe': ('name', 'None'), 'ConditionList_OverrideTribe': names(),
+             'StanceAliasArray': names('M_ExoSuit_Phase3'), 'Z': ('i32', 7)})
     written = gen.HEADER.read_text(encoding='utf-8')
     assert '// RL_B_ExoSuit_001 (CharacterTable, from RL_B_Raven_001)' in written
     assert '"NPC"}, // OverrideTribe' not in written and 'Nest_10_Condition_03' not in written
+    # Its last phase starts by HP. The Elder's row is made from this one and must not take the stance over.
+    assert written.count('"M_ExoSuit_Phase3"') == 1
+    elder = written.split('// RL_B_Elder_001 (CharacterTable', 1)[1].split('\n    // ', 1)[0]
+    assert '// StanceAliasArray' in elder and 'M_ExoSuit_Phase3' not in elder
     for gone in ('RL5_B2_Raven_E_CharS_001', 'RL5_PB2_Raven', 'RL_B_ExoSuit_001'):
         try: gen.new_bosses([r for r in rows if r[1] != gone])
         except gen.Bad as bad: assert gone in str(bad)
