@@ -2038,6 +2038,8 @@ local function bossDef(c, target)
     end
     return nil
 end
+-- bossBodies holds the boss wave of each boss body. A wave 10 boss still standing at wave 20 is not wave 20's boss.
+function rlBossOfWave(c, a, w) return bossBodies[a] == w or bossDef(c, w) ~= nil end
 
 local seenClassLog = {}
 -- (v23) the current wave's enemies that are still standing (hazards end with their wave)
@@ -5117,11 +5119,11 @@ local function handleBatch()
         if t >= 1 then applyTier(boss.actor, t, BOSS_MAX_SCALE, 1.35); rlSawTier(t) end   -- (bosses: speed capped so their attacks stay readable)
         rlBoss = { def = boss.def, tier = t }; rlBossActor = boss.actor
         if boss.def.wave == WAVES_TO_WIN and rlStartVictoryWatch then rlStartVictoryWatch(boss.actor) end
-        bossBodies[boss.actor:GetAddress()] = true
+        bossBodies[boss.actor:GetAddress()] = boss.def.wave
         for _, c in ipairs(fresh) do   -- (lua487) the Royal Guard Pair is two bodies: every other Rael of the batch is a boss body and is nudged
             if (className(c) or ""):find("^CH_NPC_Rael_") then
                 local a = try(function() return c:GetAddress() end)
-                if a and a ~= boss.actor:GetAddress() then bossBodies[a] = true; pcall(rlBossNudge, c) end
+                if a and a ~= boss.actor:GetAddress() then bossBodies[a] = boss.def.wave; pcall(rlBossNudge, c) end
             end
         end
         log(string.format("BOSS %s (%s): %s", className(boss.actor), boss.def.label, t >= 1 and (TIERS[t].name .. " tier") or "normal"))
@@ -6659,7 +6661,7 @@ function rlBossRescueWatch()
         rlBrIn = (rlBrInGen == rlLoopStartGen .. ":" .. wave) and rlBrIn or {}
         rlBrInGen = rlLoopStartGen .. ":" .. wave
         for a, c in pairs(registry) do
-            if valid(c) and not (rlRetired and rlRetired[a]) and (bossBodies[a] or bossDef(c, wave)) and not rlIsDeadNow(c) then
+            if valid(c) and not (rlRetired and rlRetired[a]) and rlBossOfWave(c, a, wave) and not rlIsDeadNow(c) then
                 if not rlBossBad(c) then
                     rlBrIn[a] = true   -- (lua436) this boss has been in the arena this wave
                 else
@@ -6748,7 +6750,7 @@ function rlBossIdleWatch()
         if not e then return end
         local bodies = {}
         for a, c in pairs(registry) do
-            if valid(c) and not (rlRetired and rlRetired[a]) and (bossBodies[a] or bossDef(c, w)) and not rlIsDeadNow(c) and rlHid(c) ~= true then bodies[#bodies + 1] = c end
+            if valid(c) and not (rlRetired and rlRetired[a]) and rlBossOfWave(c, a, w) and not rlIsDeadNow(c) and rlHid(c) ~= true then bodies[#bodies + 1] = c end
         end
         if RL_NATIVE_PHASES and rlBossHpHoldTick then pcall(rlBossHpHoldTick, w, bodies, e) end   -- (lua445)
         for _, c in ipairs(bodies) do rlBiMarkFought(c, e, w) end   -- (lua390) fought? (lua487) one body at a time in rlBiMarkFought
@@ -12303,7 +12305,7 @@ function rlTestBossBodies()
     end
     if rlBossActor then add(rlBossActor) end
     for a, c in pairs(registry) do
-        if valid(c) and (bossBodies[a] or bossDef(c, wave)) then add(c) end
+        if valid(c) and rlBossOfWave(c, a, wave) then add(c) end
     end
     return out
 end
@@ -12318,7 +12320,7 @@ do
                     if ev == "SP_WavePhase" or ev == "SP_MobAlive" or ev == "SP_MobDead" then return end
                     local c = context:get()
                     local a = c:GetAddress()
-                    if not (a and ((bossBodies and bossBodies[a]) or c == rlBossActor or bossDef(c, wave))) then return end
+                    if not (a and (c == rlBossActor or rlBossOfWave(c, a, wave))) then return end
                     local cu = try(function() return custom:get():ToString() end)
                     local k = tostring(a) .. ev .. tostring(cu)
                     if RL_TEST.show[k] and os.clock() - RL_TEST.show[k] < 1 then return end
@@ -12341,7 +12343,7 @@ rlMoveActor = function(c, loc, yaw, tag, ...)
     if rlTestOn() then
         pcall(function()
             local a = c:GetAddress()
-            if a and ((bossBodies and bossBodies[a]) or c == rlBossActor or bossDef(c, wave)) then
+            if a and (c == rlBossActor or rlBossOfWave(c, a, wave)) then
                 log(string.format("BOSSTRACE mod move w%d %s (%s)", wave, rlTestShort(c), tostring(tag)))
             end
         end)
