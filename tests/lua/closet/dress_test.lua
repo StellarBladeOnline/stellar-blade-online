@@ -1892,31 +1892,6 @@ local tests = {
         w.d.soon() w.now = w.now + 0.1; w.d.tick()
         ok(not logged(w, 'mix again'), table.concat(w.log, '\n'))
     end,
-    -- Game check of 8 Dec 2026 (18:15:52): a body set from outside (closet/wiring.lua's SetSkeletalMesh hook) puts
-    -- the look back whole at once when its meshes are in memory: no preload, no stages, no second wrong read.
-    a_body_set_from_outside_gets_the_look_at_once = function()
-        local w = world()
-        local frame, asked = 0, false
-        w.d = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
-            clock = function() return w.now end, paused = function() return false end,
-            world = function() return w.world ~= false end, frame = function() return frame end,
-            preload = function() asked = true; return function() return false end end})
-        assert(w.d.wear(A))
-        frame = frame + 5
-        w.now = w.now + 0.01
-        ok(not w.d.wanted(KS), 'its own mesh is not wanted')
-        -- Review of PR 65: the hook gives the engine's spelling, which differs by letter case for 20 packs.
-        ok(not w.d.wanted((KS:gsub('NRS$', 'nrs'))), 'its own mesh in the engine\'s spelling is not wanted')
-        ok(w.d.wanted(OWN), 'another mesh is')
-        w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
-        w.d.outside()
-        eq(w.eve.Mesh.SkeletalMesh.path, KS, 'the look again in the same call') eq(#w.eve.comps, 2)
-        ok(not asked, 'no preload')
-        w.world = false
-        ok(not w.d.wanted(OWN), 'no world: not wanted')
-        w.d.off()
-        ok(not w.d.wanted(OWN), 'nothing worn: not wanted')
-    end,
     -- Game check of 8 Dec 2026 (18:21:48): in the fresh window a look whose meshes are in memory goes on whole in the
     -- frame its body was found wrong (no preload, no stages).
     a_fresh_mix_again_in_memory_goes_on_whole = function()

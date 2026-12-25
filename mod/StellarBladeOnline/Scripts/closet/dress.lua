@@ -1710,9 +1710,9 @@ function Dress.new(o)
         log(why..': the closet stops mixing until the next wear, its added meshes hidden')
     end
     -- Once a second at most (each frame for Dress.FRESH s after a new world), on the game thread: the watchdog.
-    -- forced (self.outside): her body was set from outside this frame and the look's meshes are in memory: the watchdog
-    -- acts now, at the first wrong read. The look goes on whole (no preload, no stages a frame apart).
-    function self.tick(forced)
+    -- No hook on SetSkeletalMesh tells it of a change: enemy blueprints call that on worker threads, where a hook's Lua
+    -- crashed the game (25 Dec 2026).
+    function self.tick()
         local fresh=fresh_tick()
         -- The stock's read in after a restore that left its stock pieces out: the kept look (the file's line, read
         -- again) worn whole over the one on her, no leftovers taken off first.
@@ -1731,7 +1731,6 @@ function Dress.new(o)
         end
         if not restored or guard_until then self.restore() end
         if body_due then return end -- The restore's body comes at the next frame, then the watchdog.
-        if forced then again=nil end
         -- Game check of 8 Dec 2026 (17:49:55): with no world gate the watchdog mixed again onto the title's EVE; its
         -- async load failed in the map's change and the look's meshes went to Dress.LATE. No world (the title, a
         -- loading screen): nothing is mixed, a mix again under way dropped.
@@ -1782,7 +1781,7 @@ function Dress.new(o)
             state.soon=nil
             log(('a kept click: no change of her body in %.0f s'):format(Dress.SOON))
         end
-        if now<due and not fresh and not forced and not clicked or paused() or again then return end
+        if now<due and not fresh and not clicked or paused() or again then return end
         if now>=due then due=now+1; head.tick() end
         if o.watch==false then return end -- The studio: nothing outside changes its body.
         if not state.plan.body then return end -- A head-only look: no body to watch.
@@ -1821,7 +1820,7 @@ function Dress.new(o)
             end
             state.waiting=nil
             state.wrong=state.wrong+1
-            if state.wrong<((fresh or forced or clicked) and 1 or 2) and not was_paused then return end
+            if state.wrong<((fresh or clicked) and 1 or 2) and not was_paused then return end
             state.soon=nil -- One mix again for the click: a later change is the watchdog's, as before.
             log(string.format('the game changed EVE (body %s): mix again',tostring(path)))
             if clicked then log(('a kept click: the mix again %.0f ms after it'):format((now-state.click)*1000)) end
@@ -1869,11 +1868,11 @@ function Dress.new(o)
             -- In the fresh window a path in Dress.LATE is waited for again (a map's change frees and reloads them).
             -- Game check of 8 Dec 2026 (18:21:48, SB's EVE_29 over the look, a set no hook sees: worn 382 ms later
             -- through the stages): in the fresh window a look whose meshes are in memory goes on whole at once.
-            if fresh and not forced and in_memory(paths_of(choices,plan)) then
-                forced=true
+            local whole=fresh and in_memory(paths_of(choices,plan))
+            if whole then
                 log('mix again: its meshes are in memory: worn whole at once')
             end
-            if o.preload and not forced then
+            if o.preload and not whole then
                 asked,step=pcall(o.preload,paths_of(choices,plan),'closet mix again',fresh)
             end
             -- Game check of 8 Dec 2026 (18:00:01, FitBase over the look: 0 paths to load, worn 73 ms later): the
@@ -1903,16 +1902,6 @@ function Dress.new(o)
             log('the game showed hidden sections again: hidden again ('..table.concat(back,' ')..')')
         end
     end
-    -- Game check of 8 Dec 2026 (18:15:52): something outside set FitBase on her body through SetSkeletalMesh, its 26
-    -- materials after it; the closet's next pass came 490 ms later, the look 615 ms after the set. closet/wiring.lua's
-    -- post-hook on SetSkeletalMesh calls wanted(path) for EVE's body, then outside() through ExecuteInGameThread (after
-    -- the outside's own calls, before the frame is drawn). wanted: a look with a body, mixing, another mesh than its own.
-    -- Review of PR 65: the hook gives the engine's spelling, the plan the catalogue's (canonical: 20 packs differ by
-    -- letter case). Compared raw, the closet's own set read as one from outside.
-    function self.wanted(path)
-        return state~=nil and state.plan~=nil and state.plan.body~=nil and not state.stopped and not state.paused
-            and canonical(path)~=state.plan.body.mesh and not Dress.GAME_LOOKS[path] and (not o.world or o.world())
-    end
     -- SB equips its own suit after a click the closet kept (closet/equip/page.lua): for Dress.SOON s her body is read
     -- each pass and the look goes on again at the first wrong read, once. The player's click is no outside fight.
     -- ago: s since the click (default 0), for the log.
@@ -1920,16 +1909,6 @@ function Dress.new(o)
         if not (state and state.plan and state.plan.body) or state.stopped then return end
         local now=clock()
         state.soon,state.click,fights=now+Dress.SOON,now-(ago or 0),{}
-    end
-    -- Her body set from outside: the look again now when its meshes are in memory (no load on the game thread),
-    -- else the watchdog as each frame.
-    function self.outside(t0)
-        if not (state and state.plan) then return end
-        local all,missing=in_memory(paths_of(state.choices,state.plan))
-        if not all then log('her body set from outside: '..missing..' not in memory: the watchdog loads it'); return end
-        log(('her body set from outside: the look again at once (%.0f ms after the set)')
-            :format(t0 and (os.clock()-t0)*1000 or 0))
-        self.tick(true)
     end
     function self.status()
         if not state then return 'closet: nothing worn' end
