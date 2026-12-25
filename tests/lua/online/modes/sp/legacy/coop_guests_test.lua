@@ -1,0 +1,99 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- online/modes/sp/legacy/coop.lua and sbonet.lua with three guests: the link file's lines carry their sender
+-- (<seq>|<steamid>|<text>). The host keeps each guest's newest line and counts the ones in his run with a fresh line. A
+-- guest reads the host's line only. One who leaves takes no other guest with her.
+local DIR='mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/'
+local C=dofile(DIR..'coop.lua')
+local SN=dofile(DIR..'sbonet.lua')
+local IN='SBO\\'..SN.IN
+
+-- One game: her own bridge over a link file. hear(from, text) is a line SBO's relay writes; step(dt) one C.step.
+local function game(role)
+    local files,now,seq,lines={},100,0,{}
+    local fs={read=function(p) return files[p] end,write=function(p,t) files[p]=t return true end,
+        remove=function(p) files[p]=nil end,rename=function(a,b) files[b]=files[a] files[a]=nil return true end}
+    local g={logs={},run=false,arena=false,wave=0,ended=nil,notes={},linked=true}
+    local log=function(m) g.logs[#g.logs+1]=m end
+    local clock=function() return now end
+    g.coop=C.new({net=SN.new({dir='SP',sbo_dir='SBO',log=log,io=fs,clock=clock}),clock=clock,log=log})
+    local env={inRun=function() return g.run end,arena=function() return g.arena end,wave=function() return g.wave end,
+        runDiff=function() return 2 end,over=function() return g.ended~=nil end,followOn=function() return true end,
+        hostEnded=function(won) g.ended=won and 'won' or 'lost' end,
+        notice=function(big,_,key) g.notes[#g.notes+1]=tostring(key):match('%a+$')..' '..big end}
+    function g.hear(from,text) seq=seq+1 lines[#lines+1]=seq..'|'..from..'|'..text end
+    function g.step(dt)
+        now=now+(dt or 0.25)
+        files[IN]=(g.linked and 'link=up role='..role..' n=2' or 'link=down role=none n=1')..'\n'..table.concat(lines,'\n')
+            ..'\n'
+        C.step(g.coop,env)
+    end
+    function g.out() return (files['SP\\'..SN.OUT] or ''):match('([^|\n]*)\n$') end
+    g.step(0) -- The first read of a load takes no line.
+    return g
+end
+local function guest(state,run,wave) return C.encodeGuest({state=state,run=run,diff=2,wave=wave or 0}) end
+local function said(g,what) local n=0 for _,l in ipairs(g.notes) do if l:find(what,1,true) then n=n+1 end end return n end
+
+assert(C.VERSION=='020','an older Survival Protocol would play along')
+
+-- three_guests_mixed: one in the run, one loading, one in the arena. The host counts 3 players.
+local h=game('host')
+h.run,h.arena,h.wave=true,true,1
+h.step()
+assert(h.coop.run==1 and h.coop.players()==1,'alone in his run')
+h.hear('11',guest('run',1,1)); h.hear('22',guest('loading',1)); h.hear('33',guest('arena',1)); h.step()
+assert(h.coop.players()==3,'counted '..h.coop.players())
+-- A later line of one guest replaces no other guest's.
+h.hear('22',guest('run',1,1)); h.step()
+assert(h.coop.players()==4,'counted '..h.coop.players())
+assert(h.coop.guests['11'].state=='run' and h.coop.guests['33'].state=='arena')
+-- The host's own line tells the count to all.
+h.step(); h.step()
+assert(C.decode(h.out()).players==4,h.out())
+-- one_leaves_two_stay: 22's lines stop. The others' heartbeats are the same text again and keep them counted.
+for _=1,5 do h.hear('11',guest('run',1,1)); h.hear('33',guest('arena',1)); h.step(C.HEARTBEAT_S) end
+assert(h.coop.players()==3,'counted '..h.coop.players())
+-- One who left his run, or is in another run of his, does not count.
+h.hear('33',guest('end',1)); h.step()
+assert(h.coop.players()==2,'counted '..h.coop.players())
+h.hear('33',guest('run',9)); h.step()
+assert(h.coop.players()==2,'counted '..h.coop.players())
+-- An h line is no guest's.
+h.hear('33',C.encodeHost({state='run',run=1,diff=2,wave=1,players=4})); h.step()
+assert(h.coop.guests['33'].role=='g' and h.coop.players()==2)
+-- wrong_version: one guest with an older Survival Protocol is not counted. The others still are.
+h.hear('33','g sp 019 0 run 1 2 1 -'); h.step()
+assert(h.coop.players()==2 and said(h,'ver CO-OP: VERSION MISMATCH')==1,table.concat(h.notes,' / '))
+-- The link ends: no guest is kept.
+h.linked=false; h.step()
+assert(h.coop.players()==1 and next(h.coop.guests)==nil)
+h.linked=true; h.step()
+assert(h.coop.players()==1,'old lines are not read again')
+
+-- notices: waiting until the first guest is in the arena, each notice once for the run.
+h=game('host')
+h.run,h.arena=true,true
+h.hear('11',guest('loading',1)); h.step(); h.step()
+assert(said(h,'wait ')==1 and said(h,'ready ')==0,table.concat(h.notes,' / '))
+h.hear('22',guest('arena',1)); h.step(); h.step()
+assert(said(h,'wait ')==1 and said(h,'ready ')==1,table.concat(h.notes,' / '))
+
+-- guest_reads_the_host_only: the other guests' g lines, newest or not, never stand in for the host's line.
+local host=function(state,players,wave) return C.encodeHost({state=state,run=3,diff=2,wave=wave or 1,players=players}) end
+local g=game('guest')
+g.run,g.arena=true,true
+g.hear('7',host('arena',2,0)); g.step()
+g.hear('7',host('run',3)); g.hear('22',guest('run',3,1)); g.step()
+assert(g.coop.host.state=='run' and g.coop.players()==3 and g.coop.follower,'the host line was replaced')
+g.hear('22',guest('end',3)); g.hear('33','g sp 019 0 run 1 2 1 -'); g.step()
+assert(g.coop.host.state=='run' and g.ended==nil,'another guest ended her run')
+assert(said(g,'ver ')==0,'another guest\'s version stops her')
+g.hear('7',host('win',3,20)); g.hear('22',guest('run',3,20)); g.step()
+assert(g.ended=='won','the host\'s win was not read')
+-- The host with another version: she is told and joins no run of his.
+g=game('guest')
+g.hear('7','h sp 019 0 run 3 2 0 - - 1 0 0 - 2 -'); g.step()
+assert(said(g,'ver ')==1 and C.decode(g.out() or guest('idle',0)).run==0)
+print('online/modes/sp/legacy/coop_guests_test ok')

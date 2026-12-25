@@ -10,8 +10,8 @@
 -- In: the members' sp lines and the link state go to sbo-sp-link-in.txt in Mods\StellarBladeOnline\: first
 -- link=<up|down> role=<host|guest|none> n=<players>[ rev=<k>][ fail=alldown] (rev: online.group's revives of us in
 -- this run, none while 0; fail: online.group's all_down() on the host), then
--- <seq>|<line>, the newest 64. The seq only rises: a Lua load goes on after
--- the old file's highest. The first pass, the session's end and sbo off write link=down, so SP never takes an old
+-- <seq>|<steamid>|<line> with the sender's SteamID, the newest 64. The seq only rises: a Lua load goes on after the old
+-- file's highest. The first pass, the session's end and sbo off write link=down, so SP never takes an old
 -- file's link=up for a session.
 -- n is 2 while the pair is linked (in a run: 1 + the linked members of the run), else 1. sbo sp players <1-4> sets a
 -- fake count for tests: it counts only while no one is linked. SP's sbo-wave.txt (run=<id> wave=<n> seq=<k>
@@ -35,7 +35,7 @@ C.IN='sbo-sp-link-in.txt'
 C.OUT='sbo-link-out.txt'
 C.WAVE='sbo-wave.txt'
 
--- A link file's numbered lines: {top=the highest seq, lines={{seq,text}} in seq order}. Other lines are skipped.
+-- A link file's numbered lines (in the in file the text starts with the sender's SteamID and a |): {top=the highest seq, lines={{seq,text}} in seq order}. Other lines are skipped.
 function C.parse(text)
     local p={top=0,lines={}}
     for line in tostring(text or ''):gmatch('[^\r\n]+') do
@@ -233,7 +233,7 @@ function C.new(o)
                 end
             end
             for _,m in ipairs(link.take_mode(C.MODE_WORD) or {}) do
-                if not tostring(m.text):find('^h ') or host(m,'host') then incoming[#incoming+1]=m.text end
+                if not tostring(m.text):find('^h ') or host(m,'host') then incoming[#incoming+1]=tostring(m.from)..'|'..tostring(m.text) end
             end
             for _,m in ipairs(link.take_mode(C.START_WORD) or {}) do
                 if host(m,'start') then starts[#starts+1]=m.text end
@@ -318,7 +318,7 @@ function C.new(o)
             head(string.format('link=%s role=%s n=%d%s%s',up and 'up' or 'down',s.mode,self.n(),
                 k>0 and ' rev='..k or '',alldown and ' fail=alldown' or ''))
             for _,text in ipairs(incoming) do
-                if up and type(text)=='string' and not text:find('[\r\n]') then
+                if up and not text:find('[\r\n]') then
                     inSeq,self.heard=inSeq+1,self.heard+1
                     inLines[#inLines+1]={seq=inSeq,text=text}
                     if #inLines>C.KEEP then table.remove(inLines,1) end

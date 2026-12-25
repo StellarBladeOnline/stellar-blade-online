@@ -307,7 +307,10 @@ menu's Host a session). SP opens no session of its own: it runs inside SBO's. A 
   guest. A refused guest start shows only in the guest's `UE4SS.log`.
 - Only the host of the Coop session starts a run. An `spstart` line from any other member is refused. So is an SP
   line that speaks as the host (`h` first). Each sender's first refusal is logged.
-- SP's own lines go through SBO as they are. SBO never reads them.
+- SP's own lines go through SBO as they are. SBO never reads them. The host's SP keeps the newest line of each guest
+  (`legacy/coop.lua`). It counts a guest while her line says `arena` or `run` in his run and is at most 8 s old. A
+  guest's SP reads the host's line only. The lines carry SP's own version (020). Lines of another version are not
+  used.
 
 The relay's files:
 
@@ -316,8 +319,8 @@ The relay's files:
   before the Lua load, or that come while no one is linked, are not sent. The file is not read while no one is linked.
 - SBO writes `sbo-sp-link-in.txt` in `Mods\StellarBladeOnline\`: first
   `link=<up|down> role=<host|guest|none> n=<players>` with ` rev=<k>` (online.group's revives of us in this run, none
-  while 0) and ` fail=alldown` when they apply, then `<seq>|<line>` for each `sp` line heard, the newest 64. The seq
-  only rises. The first pass, the session's end and `sbo off` write `link=down`. Without SP installed the file is not
+  while 0) and ` fail=alldown` when they apply, then `<seq>|<steamid>|<line>` for each `sp` line heard, with its
+  sender's SteamID, the newest 64. The seq only rises. The first pass, the session's end and `sbo off` write `link=down`. Without SP installed the file is not
   written. `n` is 2 while the pair is linked. Otherwise it is the fake count of `sbo sp players`, or 1.
 - SP writes `sbo-wave.txt` in its folder: `run=<id> wave=<n> seq=<k> state=<hold|run|end> joined=<n>`, with
   `down=<0|1>` once SP writes it. `joined` is the first wave the player plays. The
@@ -477,7 +480,7 @@ The run (`run/run.lua`) calls it right before `sprun start`, never before a relo
 | `sbo-catalogue.txt` | `Mods\StellarBladeOnline\SurvivalProtocol` | SP | The rewards, the cleared count of each tier, `sbo=<n>` (SP's SBO mode) and one line a tier: `tier=<1-6>\|<open 0/1>\|<stage word>\|<name>` |
 | `sbo-link-out.txt` | `Mods\StellarBladeOnline\SurvivalProtocol` | SP | SP's online-session lines for the partner |
 | `sbo-wave.txt` | `Mods\StellarBladeOnline\SurvivalProtocol` | SP | The run's wave, its start seq and state |
-| `sbo-sp-link-in.txt` | `Mods\StellarBladeOnline` | SBO | The link state, the player count and the partner's SP lines |
+| `sbo-sp-link-in.txt` | `Mods\StellarBladeOnline` | SBO | The link state, the player count and the members' SP lines |
 
 SBO writes its files through a `.tmp` file and a rename.
 When the rename fails, the complete `.tmp` stays. The file is never written in place.
@@ -731,7 +734,7 @@ the extras. Wave 1 is always 3. SP sends the extras 3.5 s after a wave's count (
 seeded from the run id, so both games pick the same rows and places.
 
 Host and guest can count a different size for one wave (a late part of the wave, a re-used body). So the host's size
-counts for both. The host line (version 019) carries it as `<wave>:<size>` in its last field. A linked guest waits up to
+counts for both. The host line carries it as `<wave>:<size>` in its last field. A linked guest waits up to
 5 s for the host's size of her wave. Then she uses her own count. Wave 1's enemies that joined wave 2 are not part of
 wave 2's size. `sbo sp players <n>` still sets the player count while no one is linked. The log line reads
 `WAVE EXTRAS wave <w>: <k> extra enemies for <n> players (wave size <s>, <from>)`. `<from>` is `host`, `own`, `own (no host size)` or `fixed` (wave 1).
@@ -976,6 +979,8 @@ With no win screen shown it checks the notice of the opened tiers, the won notic
 after a lost run.
 `tests/lua/online/modes/sp/legacy/result_test.lua` checks each result of a run with more than one player against a
 copy of the SBO server's rule.
+`tests/lua/online/modes/sp/legacy/coop_guests_test.lua` checks SP's own lines with three guests: the count, one who
+leaves, another version and a guest who hears the other guests.
 `tests/lua/online/modes/sp/ui/page_test.lua` checks the page's rows and selects.
 `tests/lua/online/modes/sp/ui/menu_test.lua` checks SP's menu and its win screen.
 `tests/lua/online/modes/sp/xion/spots_test.lua` checks the spots with made-up places (in the test file only).

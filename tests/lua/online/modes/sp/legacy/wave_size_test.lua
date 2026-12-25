@@ -51,7 +51,7 @@ env.rlOnlinePlayers=function() return players end
 local role,linked,partner='host',true,nil
 env.rlCoop={run=7,role=function() return role end,linked=function() return linked end}
 local gen=0
-local function fresh() gen=gen+1 env.rlLoopStartGen=gen asked=nil env.rlCoop.partner=partner end
+local function fresh() gen=gen+1 env.rlLoopStartGen=gen asked=nil env.rlCoop.host=partner end
 
 -- wave 1 solo: the starter + 2 seeded adds, no extras
 role,linked,players=nil,false,1
@@ -139,7 +139,7 @@ assert(#env.rlWaveCarry(3)==0,'no carry into later waves')
 -- the extras timer: wave 1 at once, a guest retries
 assert(s:find('ExecuteWithDelay(wc == 1 and 100 or 3500',1,true),'wave 1 adds come at once')
 
--- coop.lua v19: the host line carries xs
+-- coop.lua (since v19): the host line carries xs
 local C=dofile('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/coop.lua')
 local line=assert(C.encodeHost({n=1,state='run',run=3,diff=1,wave=2,players=2,xs='2:5'}))
 local h=assert(C.decode(line))

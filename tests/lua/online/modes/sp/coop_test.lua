@@ -52,9 +52,9 @@ function L.take_mode(word)
     L._inbox[word]=nil
     return t
 end
-local function hear(word,text)
+local function hear(word,text,from)
     L._inbox[word]=L._inbox[word] or {}
-    table.insert(L._inbox[word],{from='7',text=text})
+    table.insert(L._inbox[word],{from=from or '7',text=text})
 end
 
 local trip={phase='idle'}
@@ -92,12 +92,12 @@ assert(#L._sent==0 and afters==1)
 -- Lines SP writes while no one is linked are not sent, not even later.
 out(1,4); R.tick()
 assert(#L._sent==0)
--- The session: link=up role=guest. A partner's sp line goes on at seq 8.
+-- The session: link=up role=guest. The host's sp line goes on at seq 8 with his SteamID.
 L._mode,L._linked='guest',true
 hear('sp','h sp hello')
 R.tick()
 f=lines(disk[IN])
-assert(f[1]=='link=up role=guest n=2' and f[#f]=='8|h sp hello',disk[IN])
+assert(f[1]=='link=up role=guest n=2' and f[#f]=='8|7|h sp hello',disk[IN])
 -- SP's new lines go once, in seq order. A line not h/g, with a byte the link refuses, or too long, is dropped and
 -- logged.
 disk[OUT]='4|g sp line 4\n9|g sp line 9\n5|g sp line 5\n6|x not ours\n7|g sp \1bad\n8|g '..('a'):rep(C.MAX)..'\n'
@@ -133,12 +133,12 @@ assert(L._sent[11]=='sp g sp again',tostring(L._sent[11]))
 for n=1,70 do hear('sp','h sp n '..n) end
 R.tick()
 f=lines(disk[IN])
-assert(#f==65 and f[2]=='15|h sp n 7' and f[65]=='78|h sp n 70',f[2]..' '..f[65])
+assert(#f==65 and f[2]=='15|7|h sp n 7' and f[65]=='78|7|h sp n 70',f[2]..' '..f[65])
 -- A failed write is tried again at the next pass, logged once.
 fail_write=true; hear('sp','h sp kept'); R.tick(); R.tick()
 assert(not disk[IN]:find('kept') and has('not written')==1)
 fail_write=false; R.tick()
-assert(disk[IN]:find('79|h sp kept',1,true),disk[IN])
+assert(disk[IN]:find('79|7|h sp kept',1,true),disk[IN])
 -- The session ends: link=down. A partner's line with no one linked is dropped.
 L._mode,L._linked='none',false
 hear('sp','h sp late')
@@ -190,7 +190,7 @@ L._mode,L._linked,L._host='guest',true,'9'
 hear('spstart','3 R3'); hear('spstart','3 R3'); hear('sp','h sp forged'); hear('sp','g sp fine'); R.tick()
 assert(#starts==n and has('SP start line from 7 refused')==1 and has('SP host line from 7 refused')==1,
     table.concat(logs,'\n'))
-assert(not disk[IN]:find('forged') and disk[IN]:find('g sp fine',1,true),disk[IN])
+assert(not disk[IN]:find('forged') and disk[IN]:find('|7|g sp fine',1,true),disk[IN])
 L._host=nil
 hear('spstart','3 R3'); R.tick()
 assert(starts[#starts]=='3 guest R3',tostring(starts[#starts]))
@@ -299,8 +299,26 @@ sent=#L._sent
 S.tick()
 assert(#L._sent==sent and disk[IN]=='link=up role=host n=2\n',disk[IN])
 hear('sp','g sp one'); S.tick()
-assert(disk[IN]=='link=up role=host n=2\n1|g sp one\n',disk[IN])
+assert(disk[IN]=='link=up role=host n=2\n1|7|g sp one\n',disk[IN])
 assert(S.status_line():find('sp: host linked with Ada') and S.status_line():find('1 in'),S.status_line())
+-- lines_name_their_sender: three guests, each line with the SteamID the link gives. SP's own reader (legacy/sbonet.lua)
+-- hands both on. A line without a sender is not read.
+hear('sp','g sp a','11'); hear('sp','g sp b','22'); hear('sp','g sp c','33'); S.tick()
+assert(disk[IN]=='link=up role=host n=2\n1|7|g sp one\n2|11|g sp a\n3|22|g sp b\n4|33|g sp c\n',disk[IN])
+do
+    local said={}
+    local net=dofile('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/sbonet.lua').new({dir='SP2',sbo_dir='SBO',
+        io=files,clock=function() return 0 end,log=function(m) said[#said+1]=m end})
+    net.tick()
+    assert(#net.take()==0,'the lines of before the load')
+    hear('sp','g sp d','22'); hear('sp','g sp e|f','33'); S.tick()
+    net.tick()
+    local t=net.take()
+    assert(#t==2 and t[1].from=='22' and t[1].text=='g sp d' and t[2].from=='33' and t[2].text=='g sp e|f' and t[1].reliable)
+    disk[IN]=disk[IN]..'99|g sp nobody\n'
+    net.tick()
+    assert(#net.take()==0 and table.concat(said,' '):find('line 99 has no sender',1,true),table.concat(said,' '))
+end
 -- No out file at the first pass: SP has not written one in this game run. Its first lines are new and go.
 disk[OUT]=nil
 local T=C.new({link=L,files=files,folder='SBO',sp_folder='SP',run=run,log=function() end})

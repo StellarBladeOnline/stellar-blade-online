@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- Survival Protocol's coop.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header and its comments (their version history, AI tool names and chat quotes removed).
+-- Survival Protocol's coop.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header, its comments (their version history, AI tool names and chat quotes removed) and the edits marked (v20): the lines of more than one guest.
 -- Version history: see Survival Protocol's repository at sp-port-base (2e9967b).
 --[[
   Host line:  h sp <ver> <n> <state> <run> <diff> <omega> <boss1> <boss2> <wave> <mk> <mtype> <malias> <players> <xs>
@@ -19,7 +19,7 @@
   Everything game-facing is passed in (env), so tests can run it with plain Lua.
 ]]
 local C = {}
-C.VERSION = "019"   -- (v19: xs, the host's wave size for the extras) (v12: host state win) (v4: spnet transport; a v3 player can't link with us anyway)
+C.VERSION = "020"   -- (v20: each line with its sender, more than one guest) (v19: xs, the host's wave size for the extras) (v12: host state win) (v4: spnet transport; a v3 player can't link with us anyway)
 C.TICK_MS = 250
 C.HEARTBEAT_S = 2.0
 C.STALE_S = 8.0
@@ -109,39 +109,37 @@ end
 -- obj = C.new{ net = <spnet object>, clock = fn, log = fn }
 function C.new(o)
     local self = { net = o.net, clock = o.clock or os.clock, log = o.log or function() end, status = { online = false },
-        n = 0, lastLine = nil, lastSentAt = -100, run = 0, state = "idle", gstate = "idle", heard = nil, partner = nil,
-        mk = 0, mtype = 0, malias = nil, applied = 0, notices = {}, follower = false, night = nil }
+        n = 0, lastLine = nil, lastSentAt = -100, run = 0, state = "idle", gstate = "idle", host = nil, guests = {},
+        mk = 0, mtype = 0, malias = nil, applied = 0, notices = {}, follower = false }
     local net = self.net
+
+    -- (v20) a member's line: a guest keeps the host's in self.host and leaves the other guests' alone. The host keeps
+    -- each guest's in self.guests by her SteamID. at: when it came, for each line (a heartbeat is the same text again).
+    local function hear(from, text)
+        local p, mode = C.decode(text), self.status.mode
+        if not p or not ((mode == "host" and p.role == "g") or (mode == "guest" and p.role == "h")) then return end
+        local was = p.role == "g" and self.guests[from] or p.role == "h" and self.host or nil
+        p.at = self.clock()
+        if p.role == "g" then self.guests[from] = p else self.host = p end
+        if p.bad then
+            if not (was and was.bad) then self.log("COOP partner runs Survival Protocol " .. tostring(p.ver) .. ", we run " .. C.VERSION) end
+        elseif not was or was.state ~= p.state or was.run ~= p.run or was.mk ~= p.mk then self.log("COOP in: " .. from .. " " .. text) end
+    end
 
     function self.poll()
         local was = self.status
         local n = net and net.tick() or { loaded = false }
-        -- the partner's newest host / guest line (reliable messages; anything else is for other modules)
-        for _, m in ipairs(net and net.take() or {}) do
-            if m.reliable and (m.text:sub(1, 5) == "h sp " or m.text:sub(1, 5) == "g sp ") then self.night = m.text
-            elseif self.onMessage then pcall(self.onMessage, m) end
-        end
         self.status = C.fromNet(n, net and net.available())
         local s = self.status
-        if not s.linked then self.night = nil end
-        s.night = self.night
         if s.mode ~= was.mode or s.linked ~= was.linked then
             self.log(string.format("COOP link: %s%s%s", s.mode or "none", s.linked and " linked" or "", s.friend and (" with " .. s.friend) or ""))
-            if not s.linked then self.partner, self.heard = nil, nil end
+            self.host, self.guests = nil, {}   -- another role or link: no old line counts
         end
-        if s.linked and s.night ~= self.heard then
-            self.heard = s.night
-            local p = C.decode(s.night)
-            if p and p.bad then
-                if not (self.partner and self.partner.bad) then self.log("COOP partner runs Survival Protocol " .. tostring(p.ver) .. ", we run " .. C.VERSION) end
-                self.partner = p
-            elseif p and ((s.mode == "host" and p.role == "g") or (s.mode == "guest" and p.role == "h")) then
-                if not self.partner or self.partner.state ~= p.state or self.partner.run ~= p.run or self.partner.mk ~= p.mk then
-                    self.log("COOP in: " .. tostring(s.night))
-                end
-                self.partner = p
-                self.partnerAt = self.clock()
-            end
+        -- the members' host / guest lines (reliable messages; anything else is for other modules)
+        for _, m in ipairs(net and net.take() or {}) do
+            if m.reliable and (m.text:sub(1, 5) == "h sp " or m.text:sub(1, 5) == "g sp ") then
+                if s.linked then hear(m.from or "-", m.text) end
+            elseif self.onMessage then pcall(self.onMessage, m) end
         end
         return s
     end
@@ -176,14 +174,16 @@ function C.new(o)
     function self.role() local m = self.status.mode; return (m == "host" or m == "guest") and m or nil end
     function self.linked() return self.status.linked == true end
     function self.friend() return self.status.friend or "your friend" end
-    -- (v9) the run's players: the host counts the guest only while her line is in his run (arena or run)
+    -- (v9) the run's players: the host counts a guest only while her line is in his run (arena or run) and (v20) at most
+    -- STALE_S old: a guest who left sends none
     function self.players()
-        local p = self.partner
-        if self.role() == "host" then
-            local mine = self.state ~= "idle" and p and not p.bad and p.role == "g" and p.run == self.run and (p.state == "arena" or p.state == "run")
-            return mine and math.max(2, tonumber(self.status.members) or 2) or 1
+        if self.role() ~= "host" then return self.host and self.host.players or 1 end
+        local n = 1
+        for _, p in pairs(self.guests) do
+            if self.state ~= "idle" and not p.bad and p.run == self.run and (p.state == "arena" or p.state == "run")
+                and self.clock() - p.at <= C.STALE_S then n = n + 1 end
         end
-        return p and not p.bad and p.players or 1
+        return math.min(4, n)
     end
     -- host public | host friends | host (= friends) | join <lobby> | leave | invite [<steam id>] | find | loopback on|off
     function self.request(word)
@@ -239,7 +239,7 @@ end
 function C.step(self, env)
     local s = self.poll()
     local role = self.role()
-    local p = self.partner
+    local p = self.host   -- the host's line, on a guest
     local function say(key, big, small)
         if self.notices[key] then return end
         self.notices[key] = true
@@ -276,8 +276,10 @@ function C.step(self, env)
         if self.state ~= "idle" or self.gstate ~= "idle" then self.state, self.gstate = "idle", "idle"; forget("") end
         return
     end
-    if p and p.bad == "ver" then
-        say("ver", "CO-OP: VERSION MISMATCH", string.format("You run Survival Protocol %s, %s runs %s", C.VERSION, self.friend(), tostring(p.ver)))
+    local old = p and p.bad and p or nil   -- another version of Survival Protocol: the host's, or a guest's
+    for _, q in pairs(self.guests) do if q.bad then old = q end end
+    if old then
+        say("ver", "CO-OP: VERSION MISMATCH", string.format("You run Survival Protocol %s, %s runs %s", C.VERSION, self.friend(), tostring(old.ver)))
     end
     local ok = p and not p.bad
     local inRun = env.inRun and env.inRun()
@@ -303,17 +305,21 @@ function C.step(self, env)
         self.send(C.encodeHost({ n = self.n, state = self.state, run = self.state ~= "idle" and self.run or 0,
             diff = inRun and env.runDiff and env.runDiff() or 0, omega = inRun and env.omega and env.omega() or false,
             boss1 = k1, boss2 = k2, wave = env.wave and env.wave() or 0, mk = self.mk, mtype = self.mtype, malias = self.malias, players = self.players(), xs = self.xs }))
-        local mine = self.state ~= "idle" and ok and p.run == self.run and p or nil
-        if mine and mine.state == "refuse" then say("r" .. self.run .. "refuse", "CO-OP", string.format("%s can't join this run (%s)", self.friend(), mine.why))
-        elseif mine and (mine.state == "arena" or mine.state == "run") then say("r" .. self.run .. "ready", "PARTNER READY", self.friend() .. " is in the arena")
-        elseif mine and mine.state == "end" then say("r" .. self.run .. "end", "CO-OP", self.friend() .. " is out of the run")
-        elseif self.state == "arena" or self.state == "run" then
+        local told = false   -- a guest's line said more than "on the way"
+        for _, mine in pairs(self.state ~= "idle" and self.guests or {}) do
+            if not mine.bad and mine.run == self.run then
+                if mine.state == "refuse" then told = true; say("r" .. self.run .. "refuse", "CO-OP", string.format("%s can't join this run (%s)", self.friend(), mine.why))
+                elseif mine.state == "arena" or mine.state == "run" then told = true; say("r" .. self.run .. "ready", "PARTNER READY", self.friend() .. " is in the arena")
+                elseif mine.state == "end" then told = true; say("r" .. self.run .. "end", "CO-OP", self.friend() .. " is out of the run") end
+            end
+        end
+        if not told and (self.state == "arena" or self.state == "run") then
             say("r" .. self.run .. "wait", "WAITING FOR PARTNER", self.friend() .. " is still on the way")
         end
         return
     end
     -- guest
-    local hostRun = ok and p.role == "h" and p.state ~= "idle" and p.run > 0 and p or nil
+    local hostRun = ok and p.state ~= "idle" and p.run > 0 and p or nil
     local why = "-"
     if hostRun and self.run ~= hostRun.run then
         self.run = hostRun.run; forget("r"); self.applied = hostRun.mk; self.bossSet = nil   -- (v7) old marks are not replayed

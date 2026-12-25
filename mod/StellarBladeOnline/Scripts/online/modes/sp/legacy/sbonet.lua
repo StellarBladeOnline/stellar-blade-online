@@ -1,18 +1,18 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- Survival Protocol's sbonet.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header and its comments (their version history, AI tool names and chat quotes removed).
+-- Survival Protocol's sbonet.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header, its comments (their version history, AI tool names and chat quotes removed) and the edit marked (v4): each line names its sender.
 -- Version history: see Survival Protocol's repository at sp-port-base (2e9967b).
 --[[
   Survival Protocol's co-op over Stellar Blade Online's link in SBO
   mode. Same interface as spnet.lua (available, cmd, tick, take, why), so coop.lua runs on it unchanged. In SBO mode
   coopmenu builds this net and spnet.dll is never loaded: SBO owns Steam, the online session and the partner.
 
-  Two files. Each is rewritten whole (.tmp, remove, rename), lines <seq>|<payload>, the newest 64 kept. A reader takes
-  the lines whose seq is above the last seq it took.
+  Two files. Each is rewritten whole (.tmp, remove, rename), lines <seq>|<payload> (in the second file
+  <seq>|<sender's SteamID>|<payload>), the newest 64 kept. A reader takes the lines whose seq is above the last seq it took.
     sbo-link-out.txt     SP's folder (Mods\RoguelikeMode\): SP's own co-op lines ('send r <line>', the h / g line).
                          A new session goes on after the highest seq of the old file.
-    sbo-sp-link-in.txt  SBO's folder (Mods\StellarBladeOnline\): the partner's lines, plus link=<up|down> role=<host|guest|none>.
+    sbo-sp-link-in.txt  SBO's folder (Mods\StellarBladeOnline\): the members' lines, plus link=<up|down> role=<host|guest|none>.
                          The first read of a load takes no line (they are from before it: coop.lua's heartbeat sends the
                          newest line again within 2 s). A seq below the last taken means SBO started over: all lines count.
   Every other command (send u, data, host, join, leave, invite, find, loopback) is dropped with one log line per word:
@@ -121,7 +121,11 @@ function S.new(o)
             local new = {}
             for _, l in ipairs(p.lines) do if l.seq > self.last then new[#new + 1] = l end end
             table.sort(new, function(a, b) return a.seq < b.seq end)
-            for _, l in ipairs(new) do self.inbox[#self.inbox + 1] = { reliable = true, text = l.text } end
+            for _, l in ipairs(new) do   -- (v4) <steamid>|<line>
+                local from, text = l.text:match("^(%d+)|(.*)$")
+                if from then self.inbox[#self.inbox + 1] = { reliable = true, from = from, text = text }
+                else log("SBONET: line " .. l.seq .. " has no sender: not read") end
+            end
             self.last = math.max(self.last, p.top)
             s = state(true, p.linked, p.role, p.n, p.fail, p.rev)
         else
@@ -134,7 +138,7 @@ function S.new(o)
         self.state = s
         return s
     end
-    -- the partner's lines taken since the last take()
+    -- the members' lines taken since the last take(), each with its sender (from)
     function self.take()
         local t = self.inbox
         self.inbox = {}

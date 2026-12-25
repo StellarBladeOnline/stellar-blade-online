@@ -3267,13 +3267,13 @@ end
 -- 19. The cap cuts the extras rule only on a counted size of 9 or more.
 RL_WAVE1_SIZE, RL_ARENA_MAX, RL_EXTRAS_WAIT_TRIES = 3, 20, 10
 -- the size the extras are computed on: wave 1 is RL_WAVE1_SIZE in both games. Later waves: the host's own count; a linked
--- guest takes the host's number for that wave from his line (partner.xw / xs), nil while it has not come. own: the guest
+-- guest takes the host's number for that wave from his line (host.xw / xs), nil while it has not come. own: the guest
 -- waited RL_EXTRAS_WAIT_TRIES times, she uses her own count. rlWaveCarryN: wave 1's survivors that joined wave 2.
 function rlWaveSize(w, own)
     if w == 1 then return RL_WAVE1_SIZE, "fixed" end
     local c = rlCoop
     if not own and c and c.role and c.role() == "guest" and c.linked and c.linked() then
-        local p = c.partner
+        local p = c.host
         if p and p.xw == w and p.xs then return p.xs, "host" end
         return nil
     end
@@ -3300,7 +3300,7 @@ end
 function rlOnlinePlayers()
     local c = rlCoop; local role = c and c.role and c.role()
     if not (c and role and c.linked and c.linked()) then return 1 end
-    local n = role == "host" and c.players and c.players() or role == "guest" and c.partner and c.partner.players
+    local n = role == "host" and c.players and c.players() or role == "guest" and c.host and c.host.players
     return math.max(1, math.min(4, tonumber(n) or 1))
 end
 -- (online) the extras: once a wave, after the wave floor, same spawn path, seeded so both games place them alike. Wave 1
