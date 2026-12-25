@@ -56,13 +56,19 @@ assert(idle(body(5,0),false,30)==0)
 local pooled=body(5,0) pooled.bCharacterHiddenInGame=true
 assert(idle(pooled,true,30)==0)
 
--- 3b. the body whose part of the tick held the frame is named
+-- 3b. the body whose part of the tick held the frame is named with its slowest step
 local wall,slow=0,body(5,3)
 env.os=setmetatable({clock=function() return wall end},{__index=os})
 slow.K2_GetActorLocation=function() wall=wall+0.030 return {X=100,Y=0,Z=0} end
 logs={}
 idle(slow,true,0)
-assert(#logs==1 and logs[1]=='HITCH in rescue: CH_M_NA_44_Type_B_Blueprint_C 30 ms',tostring(logs[1]))
+assert(#logs==1 and logs[1]=='HITCH in rescue: CH_M_NA_44_Type_B_Blueprint_C 30 ms, most in place read (30 ms)',tostring(logs[1]))
+local waker=body(5,3)
+env.rlAggro=function() wall=wall+0.300 end
+logs={}
+idle(waker,true,4)
+assert(logs[1]:find('^WANDER WAKE') and logs[2]:find('300 ms, most in rlAggro (300 ms)',1,true),tostring(logs[2]))
+env.rlAggro=function() end
 env.os=nil
 
 -- 4. a body on the wave's list twice is one enemy

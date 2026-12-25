@@ -623,7 +623,7 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
   `body collision` and `capsule collision`. `rlMoveActor` runs the calls still waiting before it teleports a body.
   The lift of a body that a tier, a modifier or a hazard made bigger (`rlLift`) waits behind them in a callback of its own.
 - `HITCH log write` and `HITCH crumb write` name a file write that took 16 ms or more. `HITCH in rescue: <class>`
-  names the body that held the `inactive rescue` tick.
+  names the body that held the `inactive rescue` tick and its slowest step.
 - `sbo off`, or this module off in SBO's settings, pauses SP: its hooks, keys, map hooks and timers return at once.
 - SP's test switch files in SP's folder are not read inside SBO: `open_tiers.txt` (tiers and rewards open
   without clears), `debugflags.txt` and `benchflags.txt` (aggro, gates and safety off, among others) and `beta.txt`.

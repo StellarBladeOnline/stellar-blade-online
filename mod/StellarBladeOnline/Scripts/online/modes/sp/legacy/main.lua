@@ -12143,18 +12143,30 @@ function rlRescueTick()
     local pawn=getPawn();if not valid(pawn) then return end
     local e=pawn:K2_GetActorLocation()
     if not RL_RESCUE or RL_RESCUE.load~=rlLoadCount then RL_RESCUE={load=rlLoadCount,bodies={}};rlUpSeen={} end   -- (lua479) rlUpSeen per load
+    -- (SBO perf) the slowest step of a body, for the HITCH line below
+    local last,slowest,slowStep
+    local function step(name)
+        local t=os.clock()
+        if t-last>slowest then slowest,slowStep=t-last,name end
+        last=t
+    end
     for a,c in pairs(registry) do
         local t0=os.clock()
+        last,slowest,slowStep=t0,0,"none"
         if valid(c) and isEnemyClass(className(c) or "") and not bossDef(c) and rlHid(c)~=true then
+            step("class and hidden reads")
             local l=try(function() return c:K2_GetActorLocation() end)
             if l and (l.X-ARENA.X)^2+(l.Y-ARENA.Y)^2<=(ARENA_RADIUS_M*100)^2 then
                 rlMobHook(c)
+                step("place read")
                 local st=RL_RESCUE.bodies[a] or {since=now,X=l.X,Y=l.Y,Z=l.Z,stillAt=now}
                 local life=RL_MOB_LIFE and RL_MOB_LIFE[a]
                 if life and st.life~=life then st={since=now,life=life,X=l.X,Y=l.Y,Z=l.Z,stillAt=now} end
-                if rlIsDeadNow(c) then
+                local dead=rlIsDeadNow(c)
+                step("rlIsDeadNow")
+                if dead then
                     st.dead=st.dead or now
-                    if now-st.dead>=3 then rlRetireBody(c);log("CORPSE CLEANUP " .. className(c)) end
+                    if now-st.dead>=3 then rlRetireBody(c);step("rlRetireBody");log("CORPSE CLEANUP " .. className(c)) end
                 else
                     local attacking=try(function() return c:IsRunningSkill() end)==true
                     local interacting=try(function() return c:IsRunningInteraction() end)==true
@@ -12185,10 +12197,12 @@ function rlRescueTick()
                         and (interaction==0 or (interaction==1 and not down))
                     local idle=now-st.since
                     local quiet=not attacking and not interacting and not down
+                    step("state reads")
                     if active and quiet and idle>=4 and (targetD>8 or try(function() return c:IsBattle() end)~=true)
                        and now-(st.wakeAt or -100)>=5 then
                         if idle>=8 and targetD>8 then pcall(function() c:Event_ChangeBattleState(false) end) end
-                        rlAggro(c);st.wakeAt=now;log("WANDER WAKE " .. className(c))
+                        step("Event_ChangeBattleState")
+                        rlAggro(c);step("rlAggro");st.wakeAt=now;log("WANDER WAKE " .. className(c))
                     end
                     if st.wave~=wave then st.wave=wave;st.rescues=0 end
                     local threshold=st.lastAttack and 15 or 8
@@ -12196,10 +12210,13 @@ function rlRescueTick()
                        and (not st.lastAttack or now-st.stillAt>=8 or idle>=25)
                        and (st.rescues or 0)<2 and now>=(st.retryAt or 0)
                        and now>=(RL_RESCUE.nextWarp or 0) then
+                        step("log lines")
                         local rescued=rlRescueBeside(c,a,e,st.rescues or 0)
+                        step("rlRescueBeside")
                         st.retryAt=now+15
                         if rescued then st.rescues=(st.rescues or 0)+1;st.since=now;st.bestD=nil;RL_RESCUE.nextWarp=now+3 end
                         rlAggro(c)
+                        step("rlAggro")
                         log(string.format("INACTIVE RESCUE w%d %s idle=%.1f still=%.1f IS=%s moved=%s",wave,className(c),idle,now-st.stillAt,tostring(interaction),tostring(rescued)))
                     end
                     if not pooled and spawned and (active or down) and idle>=15 and now-(st.diagAt or -100)>=15 then
@@ -12210,8 +12227,9 @@ function rlRescueTick()
                 RL_RESCUE.bodies[a]=st
             end
         end
-        local ms=(os.clock()-t0)*1000   -- (SBO perf) names the body whose part of the tick held the frame
-        if ms>=rlHitchMs then log(string.format("HITCH in rescue: %s %.0f ms",tostring(try(function() return className(c) end)),ms)) end
+        step("log lines")
+        local ms=(last-t0)*1000   -- (SBO perf) names the body whose part of the tick held the frame
+        if ms>=rlHitchMs then log(string.format("HITCH in rescue: %s %.0f ms, most in %s (%.0f ms)",tostring(try(function() return className(c) end)),ms,slowStep,slowest*1000)) end
     end
 end
 function rlRescuePump()
