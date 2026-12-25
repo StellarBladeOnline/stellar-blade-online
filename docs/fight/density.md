@@ -91,11 +91,13 @@ keep their health and damage. Bosses get more health ([enemy scaling](scaling.md
 the total for each further player, up to 8 and 24. So the caps, not the share, hold the count in a crowded place.
 
 `group.lua` counts the players: the host and each member past the handshake who does not stand in a solo area (SBO Xion
-is one). A player who joins or leaves changes the share at the next tick. Extras already made stay.
+is one). They count only while both games run the [shared fight](enemies.md) (`fight=on` and `her=on` on the `fight=`
+line). The shared fight does not run in plain Online play yet (`fight_slot` in `native/src/game/slot.h`), so until it
+does a group gets the numbers of one player. A player who joins or leaves changes the share at the next tick. Extras already made stay.
 
 ## With a guest
 
-Only the host's game makes extras, by his tier. The shared enemies (`fight.enemies`, same spawns) send each key of the
+Only the host's game makes extras, by his tier. Without the shared fight the guest has none. The shared enemies (`fight.enemies`, same spawns) send each key of the
 extras' range to the guest's game, which makes the same body and pairs it. Her game refuses one with `no such enemy`
 while she has no living enemy of that kind, then takes it again later. The caps with a group stay low: each extra takes one
 of the 16 pairs the shared enemies hold, besides the extras of `enemy_extra`.

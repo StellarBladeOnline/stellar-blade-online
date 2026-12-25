@@ -6,7 +6,8 @@ package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Link=require('core.link')
 local count=require('fight.density.group').new(Link.solo)
 local roster,vitals={},{}
-local link={members=function() return roster end,vitals=function(id) return vitals[id] end}
+local fight='fight=on mode=on role=host enemies=3 her=on'
+local link={fight=function() return fight end,members=function() return roster end,vitals=function(id) return vitals[id] end}
 assert(count(link)==1,'alone')
 roster={{id='1',linked=true},{id='2',linked=true},{id='3',linked=false},{id='4',linked=true,lost=true}}
 assert(count(link)==1,'no vitals yet: nobody counts')
@@ -16,6 +17,14 @@ vitals['2']={zone=0}
 assert(count(link)==3,'she came too')
 vitals={}
 assert(count(link)==3,'vitals that stop for a moment: her last zone counts')
+for _,line in ipairs({'fight=off why=main','fight=waiting mode=on role=host her=on','fight=on mode=on role=host her=off'}) do
+    fight=line
+    assert(count(link)==1,'no shared fight: '..line)
+end
+fight=nil
+assert(count(link)==1,'no fight line')
+fight='fight=on mode=on role=host enemies=3 her=on'
+assert(count(link)==3,'shared again')
 roster={}
 assert(count(link)==1,'they left')
 roster={{id='1',linked=true}}

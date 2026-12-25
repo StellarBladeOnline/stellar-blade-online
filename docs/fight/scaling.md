@@ -16,7 +16,8 @@ decides them.
 
 In a memory mission of the Online save neither rule nor setting counts. Only bosses get more health: x1.6 for two
 players, x2 for three and x2.3 for four (MotherSphere, 25 December 2026). Other enemies keep their health, balance and
-damage. The host counts the players of the mission (`group.lua`). One player gets no raise. A larger group meets more
+damage. The host counts the players of the mission who share his fight (`group.lua`). Plain Online play has no shared fight
+yet, so no boss is raised there until it has. One player gets no raise. A larger group meets more
 enemies instead ([enemy density](density.md#groups)).
 
 Everywhere else each scale is `1 + (setting - 1) x (n - 1)`. The settings keep their meaning as the 2-player value. With 1 player every
