@@ -11,7 +11,7 @@ sp/rows/list.lua, the same rows for core/enemy.lua's read-back.
   python3 -I tools/sp/rows/gen.py ROWS_RAW --check    exit 1 when either file differs from what ROWS_RAW gives
 
 ROWS_RAW is read as data only. The struct offsets, kinds and enum values come from tools/sp/rows/layout.json.
-Every added row goes in but DEAD's, then the rows of NEW_BOSSES; the changed rows are patched in place whole; the ItemStringTable and
+Every added row goes in but DEAD's, then the rows of NEW_BOSSES and MOBS; the changed rows are patched in place whole; the ItemStringTable and
 StringTable_UI rows are not rows of a DataTable and stay out (UStringTable keys, added another way).
 """
 import argparse
@@ -79,6 +79,48 @@ NEW_BOSSES = [('RL3', 1, 'Belial', 'RL_B_WeaponMaster_001', 1291030129, 534),
 # Off (Nest_10_Condition_031) in the world Nest (Nest_10_Condition_033). Difficulty 5's arena is in Nest and that env
 # starts at Off, so it could never be fought there. SB skips an override of None (0x141a57fd0, 0x141a80790).
 HOSTILE = 'RL_B_ExoSuit_001'
+# The enemies SBO adds to SP's waves: SB's character -> (CharacterTable ID, its DefaultEffectArray). The row is
+# SP_Mob_<character>: a copy of SB's own, made in the game, plus the two effects SP's own SP_Mob_ rows have. SP counts an
+# enemy by them, so a wave never names SB's row itself. SP's IDs end at 1779000033 and SB has none there. The lists are
+# SB's (EffectAliasWhenZeroHPArray is empty in all of them). NST_M_VipGuard_01's third, DisableMonsterWarp, stays out:
+# it turns SB's own rescue of a stuck enemy off.
+MOBS = {'DED_M_StatueC_01': (1779000034, ()),
+        'DED_M_AntlionC_01': (1779000035, ()),
+        'WLA_M_MiteD_01': (1779000036, ('M_Check_WLMonster',)),
+        'WLB_M_StatueD_01': (1779000037, ()),
+        'WLA_M_HedgeBoarA_01': (1779000038, ('M_Check_WLMonster',)),
+        'WLA_M_LumpB_01': (1779000039, ('M_Check_WLMonster',)),
+        'WLA_M_DroidOld_01': (1779000040, ('M_Check_WLMonster',)),
+        'UME_M_MiteA_01': (1779000041, ('Rank_Animal',)),
+        'UME_M_MiteB_01': (1779000042, ('Rank_Animal',)),
+        'SE_M_AntlionWhite_01': (1779000043, ('Rank_Animal',)),
+        'SE_M_LumpWhite_01': (1779000044, ()),
+        'DEDA_M_StatueC_01': (1779000045, ()),
+        'DEDN_M_AntlionC_01': (1779000046, ()),
+        'NST_M_VipGuard_01': (1779000047, ('Check_VipGuard', 'Check_TagWeakPointX')),
+        'WLA_M_GrubDashB_01': (1779000048, ('M_Check_WLMonster',))}
+# The wave rows that change to an enemy of MOBS, RL_W02_003 for RL_W02_E_CharS_003. Nothing else of the row changes.
+SWAPS = {
+    'DED_M_StatueC_01': 'RL_W02_003 RL_W07_002 RL_W15_003 RL_W18_003',
+    'DED_M_AntlionC_01': 'RL_W05_001 RL_W10_002 RL_W13_002 RL_W16_002',
+    'WLA_M_MiteD_01': 'RL2_W01_003 RL2_W12_002 RL2_W13_003',
+    'WLB_M_StatueD_01': 'RL2_W04_003 RL2_W13_002 RL2_W17_005',
+    'WLA_M_HedgeBoarA_01': 'RL2_W06_002 RL2_W08_002 RL2_W14_003',
+    'WLA_M_LumpB_01': 'RL2_W07_004 RL2_W16_003 RL2_W18_002',
+    'WLA_M_DroidOld_01': 'RL2_W11_002 RL2_W15_002 RL4_W05_002 RL4_W07_001 RL4_W11_002 RL4_W13_003',
+    'UME_M_MiteA_01': 'RL3_W01_003 RL3_W02_004 RL3_W13_005 RL3_W16_005',
+    'UME_M_MiteB_01': 'RL3_W04_004 RL3_W05_004 RL3_W06_004',
+    'SE_M_AntlionWhite_01':
+        'RL4_W01_002 RL4_W03_003 RL4_W07_005 RL4_W08_004 RL4_W10_004 RL4_W10_005 RL4_W13_004 '
+        'RL4_W16_004 RL4_W16_005',
+    'SE_M_LumpWhite_01': 'RL4_W14_001 RL4_W17_005 RL6_W11_006 RL6_W14_002 RL6_W17_001',
+    'DEDA_M_StatueC_01': 'RL5_W03_004 RL5_W07_005 RL5_W13_006 RL5_W15_006 RL6_W03_004 RL6_W13_004 RL6_W13_007',
+    'DEDN_M_AntlionC_01': 'RL5_W06_004 RL5_W11_005 RL5_W16_005',
+    'NST_M_VipGuard_01':
+        'RL5_W08_003 RL5_W08_004 RL5_W12_005 RL5_W14_003 RL5_W14_005 RL5_W17_005 RL5_W18_005 '
+        'RL6_W08_004 RL6_W08_005 RL6_W12_006 RL6_W14_005 RL6_W17_007',
+    'WLA_M_GrubDashB_01': 'RL6_W02_006 RL6_W06_006 RL6_W10_007 RL6_W14_006 RL6_W18_006',
+}
 ROWS_PER_BATCH = 240  # rows.h counts a batch's rows in a byte.
 MAX_PATCHES = 0xffff  # A row's first patch is a uint16.
 POOL = 0x1000  # rows.h's kPoolBytes: a row's strings and lists.
@@ -209,7 +251,8 @@ def check_text(table, name, patches):
 
 def load(rows_raw, layout):
     """[(table, name, id, values, shipped)] in ORDER: each table's changed rows (shipped, patched in place), then its
-    added rows but DEAD's, in the file's order, the four IDs of RENUMBER moved."""
+    added rows but DEAD's, in the file's order, the four IDs of RENUMBER moved. new_mobs puts the name of SB's row to
+    copy in shipped's place."""
     out = []
     for table in ORDER:
         data = json.loads((rows_raw / f'{table}.json').read_text(encoding='utf-8'))
@@ -265,6 +308,26 @@ def new_bosses(rows):
     return out
 
 
+def new_mobs(rows):
+    """rows with SWAPS' wave rows on their new enemy, that enemy in its arena's preload list and MOBS' rows last."""
+    at = {(t, n): v for t, n, _, v, _ in rows}
+    for mob, short in SWAPS.items():
+        for wave, number in (s.rsplit('_', 1) for s in short.split()):
+            row, stage = (('EventSpawnTable', f'{wave}_E_CharS_{number}'),
+                          ('BossChallengeTable', f"BC_RL_D{wave.split('_')[0][2:] or 1}"))
+            if row not in at: raise Bad(f'{row[1]}: no such wave row for {mob}, or a dead one')
+            if stage not in at: raise Bad(f'no {stage[1]}')
+            at[row] = {**at[row], 'CharacterAlias': ('names', (f'SP_Mob_{mob}',))}
+            kind, cached = at[stage]['ResourceCacheCharacterAliases']
+            if mob not in cached: at[stage] = {**at[stage], 'ResourceCacheCharacterAliases': (kind, (*cached, mob))}
+    out = [(t, n, i, at[t, n], s) for t, n, i, _, s in rows]
+    out += [('CharacterTable', f'SP_Mob_{mob}', ident,
+             {'EffectAliasWhenZeroHPArray': ('names', ('SP_MobDead',)),
+              'DefaultEffectArray': ('names', (*effects, 'SP_MobAlive'))}, mob) for mob, (ident, effects) in MOBS.items()]
+    check(out)
+    return out
+
+
 def check(rows):
     """Names and IDs unique in each table; no kept row names a dead one."""
     seen, ids, dead = set(), set(), set().union(*DEAD.values())
@@ -281,12 +344,13 @@ def build(layout, rows):
     """The batches: [{word, rows: [(table, name, donor, id, patches)]}]. Rows go in ORDER, ROWS_PER_BATCH a batch. A
     table's first added row in a batch has no template and writes every field; each later one copies the row of its
     table already in the batch that differs from it in the fewest fields, and writes those. A shipped row is its own
-    template and writes every field."""
+    template and writes every field. A row of new_mobs has SB's row as its template, writes its two fields and is no
+    template itself, since SB's other values are not here."""
     batches = []
     for start in range(0, len(rows), ROWS_PER_BATCH):
         chunk, made, done = rows[start:start + ROWS_PER_BATCH], [], {}
         for table, name, ident, values, shipped in chunk:
-            donor, write = (name, values) if shipped else (None, values)
+            donor, write = (name if shipped is True else shipped or None), values
             if not shipped:
                 for other, other_values in reversed(done.get(table, [])):
                     diff = {k: v for k, v in values.items() if other_values[k] != v}
@@ -329,17 +393,20 @@ def header(batches):
              '// when it uses a row), CharacterTable last. The EventSpawnTable rows must be in before a save loads:',
              '// FSBGameWorld::Init (0x141c98ef0) files every EventSpawn row under its zone once, through its ID, in',
              '// LevelDataContainer\'s init (0x141d1a310).',
-             '// Templates: no shipped row of these tables can be read outside the game\'s paks, so a table\'s first row in',
+             '// Templates: gen.py cannot read SB\'s own rows, they are in the game\'s paks. So a table\'s first row in',
              '// a batch has none (donor nullptr) and writes every field over its struct\'s defaults. Each later row copies',
              '// the row of its table already added in the batch that differs from it in the fewest fields, and writes',
              '// those. The 7 shipped rows SP changes (BC_Xion_Boss_Mann and 6 boss EventSpawn rows) are patched in place',
-             '// whole, SP\'s values in every field. RL_AE_Recover, RL_AE_KillMobs (EventActorEffectTable 1058, 1059) and',
+             '// whole, SP\'s values in every field. The enemies SBO adds copy SB\'s own row of their name in the game',
+             '// and write two effect lists. RL_AE_Recover, RL_AE_KillMobs (EventActorEffectTable 1058, 1059) and',
              '// RL_ZE_StartWaves, RL_ZE_Refill_001 (ZoneEventTable 8480, 8481) take 1060, 1061, 8594 and 8595: build',
              '// 26123051 gave the old IDs to Nest_10_E_ActorEff_025 and _026. Offsets and enum values come from each row',
              '// struct\'s FStructParams in Ghidra on build 26123051 (tools/sp/rows/layout.json).',
-             f'// {2 * len(NEW_BOSSES)} rows are SBO\'s own: the spawn and phase rows of the bosses it adds to SP\'s pools',
-             '// (gen.py\'s NEW_BOSSES). The stage rows BC_RL_D5 and BC_RL_D6 also preload Mann for them,',
+             f'// {2 * len(NEW_BOSSES) + len(MOBS)} rows are SBO\'s own: the spawn and phase rows of the bosses it adds to SP\'s pools',
+             f'// (gen.py\'s NEW_BOSSES) and {len(MOBS)} enemies (MOBS), which {sum(len(s.split()) for s in SWAPS.values())} wave rows name now (SWAPS).',
+             '// The stage rows BC_RL_D5 and BC_RL_D6 also preload Mann for them,',
              '// BC_RL_D1 and BC_RL_D2 the Wasteland Corrupter.',
+             '// Each stage row preloads its new enemies.',
              f'// {HOSTILE} has no tribe override, SP\'s has one (gen.py\'s HOSTILE).',
              '#pragma once', '', '#include "rows/rows.h"', '', 'namespace sbo::lion {', '']
     for i, b in enumerate(batches, 1):
@@ -382,7 +449,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     layout = json.loads(LAYOUT.read_text(encoding='utf-8'))
     try:
-        batches = build(layout, new_bosses(load(args.rows_raw, layout)))
+        batches = build(layout, new_mobs(new_bosses(load(args.rows_raw, layout))))
     except Bad as bad:
         sys.exit(f'{args.rows_raw}: {bad}')
     out = {HEADER: header(batches), LUA: lua(batches)}

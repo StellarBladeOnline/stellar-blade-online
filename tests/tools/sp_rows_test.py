@@ -9,7 +9,7 @@ with or without their prefix and UAssetGUI's raw byte form, byte lists, a vector
 2^24 and a field the struct has not, leaves DEAD's rows out and moves the four renumbered IDs, starts each table's first
 row of a batch with no template and every other row from its closest earlier row, patches a shipped row whole, splits
 the rows into batches of ROWS_PER_BATCH, counts the pool bytes as rows.h's patch() takes them, escapes C++ text and copies
-Raven's rows for the bosses SBO adds and takes Providence's tribe override out.
+Raven's rows for the bosses SBO adds, takes Providence's tribe override out and puts SBO's enemies into SP's waves.
 layout.json is the real one: every table rows.h lists with its size.
 Run: python3 tests/tools/sp_rows_test.py"""
 import importlib.util
@@ -235,8 +235,56 @@ def test_new_bosses():
         else: assert False, f'{gone} is missing and nothing stops'
 
 
+def test_new_mobs():
+    names = lambda *v: ('names', v)
+    assert sum(len(s.split()) for s in gen.SWAPS.values()) == 74 and set(gen.SWAPS) == set(gen.MOBS) and len(gen.MOBS) == 15
+    waves = {}
+    for mob, short in gen.SWAPS.items():
+        for s in short.split(): waves[s[:-4] + '_E_CharS' + s[-4:]] = mob
+    assert len(waves) == 74, 'a wave row twice'
+    assert not set(waves) & gen.DEAD['EventSpawnTable']
+    rows = [('BossChallengeTable', f'BC_RL_D{d}', d, {'ResourceCacheCharacterAliases': ('strings', ('Old',))}, False)
+            for d in range(1, 7)]
+    rows += [('EventSpawnTable', w, 100 + n, {'CharacterAlias': names('SP_Mob_Old'), 'Z': ('i32', n)}, False)
+             for n, w in enumerate((*waves, 'RL_W01_E_CharS_001'))]
+    out = gen.new_mobs(rows)
+    assert len(out) == len(rows) + 15 and [r[:3] for r in out[:len(rows)]] == [r[:3] for r in rows]
+    got = {(t, n): v for t, n, _, v, _ in out}
+    # A swap changes the enemy alone. A wave never names SB's own row: SP would not count its death.
+    for n, (w, mob) in enumerate(waves.items()):
+        assert got['EventSpawnTable', w] == {'CharacterAlias': names(f'SP_Mob_{mob}'), 'Z': ('i32', n)}, w
+        arena = got['BossChallengeTable', f"BC_RL_D{w.split('_')[0][2:] or 1}"]['ResourceCacheCharacterAliases'][1]
+        assert arena[0] == 'Old' and arena.count(mob) == 1, w
+    assert got['EventSpawnTable', 'RL_W01_E_CharS_001']['CharacterAlias'] == names('SP_Mob_Old')
+    assert got['BossChallengeTable', 'BC_RL_D1']['ResourceCacheCharacterAliases'][1] == (
+        'Old', 'DED_M_StatueC_01', 'DED_M_AntlionC_01')
+    # Each enemy copies SB's row and writes its two effect lists. None is a template of a later row.
+    layout_json = json.loads(layout.LAYOUT.read_text())
+    mobs = [r for r in out if r[0] == 'CharacterTable']
+    later = ('CharacterTable', 'Later', 5, mobs[0][3], False)
+    made = {n: (d, ps) for _, n, d, _, ps in gen.build(layout_json, [*mobs, later])[0]['rows']}
+    assert made.pop('Later')[0] is None
+    for name, (donor, ps) in made.items():
+        assert name == f'SP_Mob_{donor}' and donor in gen.MOBS and len(ps) == 2, name
+        lists = {p[3]: p[2] for p in ps}
+        assert lists['EffectAliasWhenZeroHPArray'] == ('SP_MobDead',) and lists['DefaultEffectArray'][-1] == 'SP_MobAlive'
+        assert 'DisableMonsterWarp' not in lists['DefaultEffectArray'], 'SB would not rescue it when it is stuck'
+    # A row SP has not, a dead one or an arena without its stage row stops the generator.
+    for gone in ('RL5_W08_E_CharS_003', 'BC_RL_D4'):
+        try: gen.new_mobs([r for r in rows if r[1] != gone])
+        except gen.Bad as bad: assert gone in str(bad)
+        else: assert False, f'{gone} is missing and nothing stops'
+    saved = gen.SWAPS
+    try:
+        gen.SWAPS = {'NST_M_VipGuard_01': 'RL_W09_001'}
+        gen.new_mobs(rows)
+        assert False, 'a dead wave row is taken'
+    except gen.Bad as bad: assert 'RL_W09_E_CharS_001' in str(bad)
+    finally: gen.SWAPS = saved
+
+
 if __name__ == '__main__':
-    for test in (test_layout_decoders, test_layout_json, test_values, test_build, test_load, test_new_bosses):
+    for test in (test_layout_decoders, test_layout_json, test_values, test_build, test_load, test_new_bosses, test_new_mobs):
         test()
     print('sp_rows_test: ok')
     sys.exit(0)

@@ -32,10 +32,11 @@ The game's own Exit or `sbo sp back` bring EVE back.
 ## SP's rows and its condition pak
 
 SP's old game tables pak `RoguelikeMode_P` carried 14 full SB tables, which must not ship as they are. SBO adds SP's
-own rows to SB's tables at run time instead: 1,631 rows in seven batches, `sp1` to `sp7`
+own rows to SB's tables at run time instead: 1,646 rows in seven batches, `sp1` to `sp7`
 (`native/src/online/modes/sp/sp_rows.h`, written by `tools/sp/rows/gen.py` from the diff of SP v0.1.8's tables against
 build 26123051). They hold the stage rows `BC_RL_D1` to `BC_RL_D6`, the wave, phase and zone event rows, SP's effects,
-items, conditions, turntable tracks and enemies. Fourteen of them are SBO's own (see [New bosses](#new-bosses)). They also
+items, conditions, turntable tracks and enemies. Twenty-nine of them are SBO's own (see [New bosses](#new-bosses) and
+[New enemies](#new-enemies)). They also
 patch the 7 shipped boss rows SP changes. The rows nothing reaches stay out. `online/modes/sp/rows/rows.lua` asks the batches one after the other at the title on the coop save files while SP
 is installed, so the EventSpawn rows are in before `FSBGameWorld::Init` files them under their zones. Each batch reads
 `sp<n>=rows added=<n>/<n>` in `sbo-status.txt` once it is in.
@@ -849,6 +850,27 @@ SBO adds three bosses of the raids and the Wasteland Corrupter to SP's pools (`R
 
 `tests/lua/online/modes/sp/legacy/boss_pool_test.lua` checks that each boss of each pool has its entry, its titles and
 its rows for that arena.
+
+### New enemies
+
+74 wave rows of SP spawn another enemy than before (`SWAPS` in `tools/sp/rows/gen.py`). Wave sizes, zones and spawn
+places stay.
+
+| Difficulty | Rows | New enemies |
+| --- | --- | --- |
+| 1 | 8 | `DED_M_StatueC_01`, `DED_M_AntlionC_01` |
+| 2 | 14 | `WLA_M_MiteD_01`, `WLB_M_StatueD_01`, `WLA_M_HedgeBoarA_01`, `WLA_M_LumpB_01`, `WLA_M_DroidOld_01` |
+| 3 | 7 | `UME_M_MiteA_01`, `UME_M_MiteB_01` |
+| 4 | 15 | `SE_M_AntlionWhite_01`, `WLA_M_DroidOld_01`, `SE_M_LumpWhite_01` |
+| 5 | 14 | `DEDA_M_StatueC_01`, `DEDN_M_AntlionC_01`, `NST_M_VipGuard_01` |
+| Omega | 16 | `WLA_M_GrubDashB_01`, `DEDA_M_StatueC_01`, `NST_M_VipGuard_01`, `SE_M_LumpWhite_01` |
+
+- `MOBS` in `gen.py` makes the 15 CharacterTable rows, `SP_Mob_<name>` (IDs 1779000034 to 1779000048). Each copies SB's
+  own row at the title and adds `SP_MobAlive` and `SP_MobDead`, the effects SP counts an enemy by. A wave that names
+  SB's row itself would never end.
+- `NST_M_VipGuard_01` loses `DisableMonsterWarp`, so SB can still rescue a stuck guard.
+- The stage row of a difficulty preloads its new enemies.
+- An enemy that cannot walk would stall a wave, so none is on the list.
 
 ### Bosses the story ends
 

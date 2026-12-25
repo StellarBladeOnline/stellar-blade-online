@@ -2281,10 +2281,11 @@ int main() {
 
   {
     // sp_rows: Survival Protocol's batches (online/modes/sp/sp_rows.h, tools/sp/rows/gen.py): sp1 to sp7, at most 255
-    // rows each (a byte counts them), 1631 rows in all; names and IDs unique in each table across them and against
+    // rows each (a byte counts them), 1646 rows in all; names and IDs unique in each table across them and against
     // every other batch's added rows; every patch inside its struct past the ID, clear of a Transient array, no two of
     // a row on the same bytes, its kind's value in range; each batch's CharacterTable rows last; a row with a template
-    // names one of its table added earlier in its batch, or itself (the 7 shipped rows SP changes); the four renumbered
+    // names one of its table added earlier in its batch, itself (the 7 shipped rows SP changes) or, for the 15
+    // enemies SBO adds, SB's row of its name without SP_Mob_, of which it changes two lists; the four renumbered
     // IDs and the rows SP fires kept, the dead ones left out. Then a whole run of the seven batches in order.
     static_assert(sizeof kSpBatches / sizeof kSpBatches[0] == 7, "seven SP batches");
     const Batch *const others[] = {&kLion,   &kGardener, &kTendril, &kBolt,    &kMxiii,     &kShop,
@@ -2297,7 +2298,7 @@ int main() {
       for (size_t i = 0; i < b->count; ++i)
         if (!shipped_row(b->rows[i]))
           names.insert({size_t(b->rows[i].table), b->rows[i].name}), ids.insert({size_t(b->rows[i].table), b->rows[i].id});
-    size_t total = 0, shipped = 0;
+    size_t total = 0, shipped = 0, mobs = 0;
     std::map<std::string, uint32_t> sp_ids;
     for (const Batch *b : kSpBatches) {
       assert(b->count <= 255 && b->count > 0 && !std::strncmp(b->word, "sp", 2));
@@ -2318,6 +2319,9 @@ int main() {
           bool earlier = !r.donor;
           for (size_t k = 0; k < i && !earlier; ++k)
             earlier = b->rows[k].table == r.table && !std::strcmp(b->rows[k].name, r.donor);
+          if (!earlier && r.table == Table::character && !std::strncmp(r.name, "SP_Mob_", 7) &&
+              !std::strcmp(r.name + 7, r.donor))
+            ++mobs, earlier = r.count == 2;
           assert(earlier);
         }
         sp_ids[std::string(info.name) + "." + r.name] = r.id;
@@ -2335,7 +2339,7 @@ int main() {
         }
       }
     }
-    assert(total == 1631 && shipped == 7);
+    assert(total == 1646 && shipped == 7 && mobs == 15);
     assert(sp_ids.at("EventActorEffectTable.RL_AE_Recover") == 1060 &&
            sp_ids.at("EventActorEffectTable.RL_AE_KillMobs") == 1061 &&
            sp_ids.at("ZoneEventTable.RL_ZE_StartWaves") == 8594 && sp_ids.at("ZoneEventTable.RL_ZE_Refill_001") == 8595);
@@ -2377,11 +2381,17 @@ int main() {
     assert(g.id_name(g.tables[size_t(Table::zevent)], 8594) == g.name("RL_ZE_StartWaves"));
     assert(Game::field<float>(added(Table::spawn, "RL2_W01_E_CharS_001"), 0x208) == 87513.9296875f);
     assert(g.list_field(added(Table::phase, "RL_PB1_Abaddon"), 0x18, Kind::bytes) == "0");
+    // An enemy SBO adds: SB's row with its two lists, SP's IDs going on, and a wave that names it.
+    const Game::Add &guard = added(Table::character, "SP_Mob_NST_M_VipGuard_01");
+    assert(sp_ids.at("CharacterTable.SP_Mob_NST_M_VipGuard_01") == 1779000047 &&
+           g.list_field(guard, 0x148, Kind::names) == "SP_MobDead" &&
+           g.list_field(guard, 0x220, Kind::names) == "Check_VipGuard|Check_TagWeakPointX|SP_MobAlive");
+    assert(g.list_field(added(Table::spawn, "RL5_W08_E_CharS_003"), 0x20, Kind::names) == "SP_Mob_NST_M_VipGuard_01");
     Status st;
     Answer last;
     last.state = State::rows, last.added = uint8_t(kSp7.count);
     st.word = pack(last, 1);
-    assert(status_line(kSp7, st) == "sp7=rows added=191/191 asks=1 spawns=? char=0/54 skills=0/0 stance=0/0");
+    assert(status_line(kSp7, st) == "sp7=rows added=206/206 asks=1 spawns=? char=0/69 skills=0/0 stance=0/0");
   }
 
   std::puts("lion_rows_test: ok");
