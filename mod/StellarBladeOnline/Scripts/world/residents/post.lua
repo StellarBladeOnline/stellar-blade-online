@@ -4,7 +4,8 @@
 -- world/residents/post.lua: the raid captain's command post by the Tetrapod in SBO Xion, as the parts of cast.lua's
 -- 'raid desk' (Schizo picked mockup A, 23 December 2026). A yellow steel frame spans it and Lieutenant Aria's bay to
 -- its left (fight/classes/trainer/ground/ground.lua). All of it is SB's own meshes. The places, sizes and lights were
--- set in the running game that day (build 26123051).
+-- set in the running game that day (build 26123051). The frame, its posters and the pole were moved since, by the
+-- triangles of the game's meshes.
 local Post={}
 local function named(path) return path..'.'..path:match('[^/]+$') end
 -- A place's own axes: x to the right along it, y toward the one who looks at it, z up from its floor, turn on its yaw.

@@ -72,7 +72,7 @@ Ground.PROPS={
     bench('form 1','Deco/Furniture_002/013_A',-292.8,78.5,-7.2,60,{scale=1.1,
         light={at={X=270.4,Y=-19,Z=264.5},cd=70,reach=520,cone=62,color={R=1,G=0.76,B=0.5,A=1}}}),
     bench('form 2','Deco/Furniture_002/013_A',275,165,0,60,{scale=1.1}),
-    -- far enough from the thick pipe behind them that neither touches it
+    -- Clear of the thick pipe behind them. Two of SB's hoses and the end of one cross the plate: no clear place is near.
     {key='plate',parts={mesh('Interaction/Camp/001_A_SM')},ahead=55,right=245,up=0,turn=0,scale=0.34,
         light={at={X=0,Y=0,Z=260},cd=4,reach=400,color={R=0.1,G=0.85,B=0.95,A=1}}},
     {key='foe',ahead=55,right=245,up=16,turn=-25,parts={

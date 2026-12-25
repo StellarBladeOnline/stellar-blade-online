@@ -94,6 +94,12 @@ local function part(name) for _,p in ipairs(Post.PARTS) do if p.mesh and p.mesh:
 local frame=part('Crane/005_A')
 local x,y=frame.X-89.7,frame.Y-530.8
 assert(y<18164+0.67*(x+12230),'a leg of the frame stands in the pipe')
+-- The posters hang on the frame's beam: 162 cm and 519 cm along it, 3 cm before and 4 cm behind its middle.
+for name,want in pairs({['Poster/003_A']={162,3},['Poster/004_A']={519,-4}}) do
+    local at,r=part(name),math.rad(105)
+    local dx,dy=at.X-frame.X,at.Y-frame.Y
+    assert(math.abs(dx*math.cos(r)+dy*math.sin(r)-want[1])<2 and math.abs(dy*math.cos(r)-dx*math.sin(r)-want[2])<2,name)
+end
 -- The pole's mesh starts 12.4 cm above its place. The deck is at Z -16.8.
 assert(math.abs(part('Camp/001_U').Z+12.4+16.8)<0.5,'the pole stands on the deck')
 -- a part that is missing and one that raises: each said once, the others stand, both asked for again; gone with the post
