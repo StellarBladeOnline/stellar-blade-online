@@ -20,10 +20,11 @@
 -- a start for (has_start()) is asked. Once the server started the run, story.replay's online(mission, on) reads her
 -- state again from the server and writes the Online save again as that mission's start. SB reloads it from the zone EVE
 -- stands in.
+-- Raid bosses in his talk opens world.raids' page of the Online save's raids (raid_page).
 local screens -- new's: makes his talk box and his missions screen with their kit groups, for the build step.
 return {
 uses={'fight.classes','online.entry','online.lobby','online.notices','online.saves','online.session','story.escalation',
-    'story.replay'},
+    'story.replay','world.raids'},
 exports={'adam','adam_talk','adam_page','adam_spot'},
 new=function(M)
 local log=function(m) M.print('[SBO][ADAM] '..tostring(m)..'\n') end
@@ -102,6 +103,12 @@ local talk=require('story.adam.talk.talk').new({speak=speak,words=M.words,class=
     missions=function()
         if screen and screen.open() then return true end
         local ok,why,shown=M.menu.toggle('modes',M.adam_page)
+        if ok then return true end
+        return false,shown or why
+    end,
+    raids=function() -- world.raids' page; no title while that module is off.
+        if not M.raid_page.title(M.words()) then return false,M.words().raids.unavailable end
+        local ok,why,shown=M.menu.toggle('modes',M.raid_page)
         if ok then return true end
         return false,shown or why
     end,

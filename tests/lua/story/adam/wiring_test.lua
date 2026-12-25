@@ -41,6 +41,8 @@ M.escalation={top=function() return 2 end,run=function() return open_run end,res
         answer=done
         return true
     end}
+-- Raid bosses in his talk opens world.raids' page.
+assert(M.raid_page.title(W)==W.raids.title,'the page Adam opens has its title on the Online save')
 local function rows() return M.adam_page.rows(W) end
 local function row(id) for _,r in ipairs(rows()) do if r.id==id then return r end end end
 local p=W.adam.page

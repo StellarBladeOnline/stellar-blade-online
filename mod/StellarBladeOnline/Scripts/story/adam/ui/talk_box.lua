@@ -12,7 +12,7 @@
 -- the device used last.
 local THEME=require('ui.kit.kit').THEME
 local Parts=require('ui.kit.parts')
-local Box={GROUP='adam_talk',BACK=0.15,ROWS=3,
+local Box={GROUP='adam_talk',BACK=0.15,ROWS=4,
     LINE_Y=1880,WHO_Y=1820,LIST_X=1770,LIST_Y=1640,ROW_W=900,ROW_STEP=80,
     HINT_LAST=3300,HINT_Y=1990,HINT_STEP=370} -- The last hint stands at HINT_LAST.
 -- o: kit, talk (talk/talk.lua's), words() (ui/text's table), log(line), now() in s, fighting(), away().

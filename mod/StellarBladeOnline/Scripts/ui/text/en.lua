@@ -1438,7 +1438,15 @@ return {
         vending={name="Beta Seeds shop",line="Spend Beta Seeds on supplies and outfits."},
         salon={name="Hair salon",line="Change your hairstyle and hair colour."},
         raids={name="Nova",line="She puts squads together for raids."}}},
-    raids={near='Raid: the boss is here.',
+    -- raids.online: the raids of the Online save (world/raids/online/): the answers of a row, then its notices.
+    raids={online={asked='Asking the SBO server for this raid.',
+            no_load='The raid did not load. Try again.',
+            again='The boss is still there. Go back to it to try again.',
+            home='You go back to SBO Xion in a moment.',
+            single='Raids are for one player for now. Leave your session first.',
+            from_xion='Raids start from SBO Xion.',
+            no_rows='The raid bosses are not loaded. Restart the game.'},
+        near='Raid: the boss is here.',
         -- graded: a kill's grade points, said after its paid or capped notice (world/raids/grades.lua). grades and
         -- grades_note: the raid page's row of them and its note.
         graded='+%d grade points, %d in all.',grades='Grade points',

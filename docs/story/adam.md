@@ -124,7 +124,8 @@ The lines are the approved ones of `first_hour_lines_draft`.
   `sbo-adam-<SteamID>-<coop index or online>.txt`. This local file is interim: it moves to the Online save's ledger with
   ESC-4.
 - A later talk opens the list at once. Its repeat lines wait for approved lines.
-- The list: Missions (opens the missions screen), Squad (refuses: the Online party is not on the server yet), End Conversation.
+- The list: Missions (opens the missions screen), Raid bosses (opens the page of
+  [the Online save's raids](../world/raids.md#the-online-saves-raids)), Squad (refuses: the Online party is not on the server yet), End Conversation.
 
 A line shows while its wave plays, or for its text's time without one. Select or Back skips it and cuts the voice. The talk closes in a fight, in a cutscene, with EVE down and
 on `sbo off`.

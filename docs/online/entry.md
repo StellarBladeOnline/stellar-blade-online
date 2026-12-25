@@ -151,6 +151,13 @@ A connect runs from the switch to `Onln` until a save is loaded or `saves online
 Continue with load mode 0 (SB's fade, a slot popup) keeps the name on `Onln`: SB's load `0x141cd8230` takes the file
 name from the current save name (`0x141cf9520`), so a name put back there would load her own file.
 
+### Out to a place of SB's own maps
+
+The export `entry_home` has `out(at, name, still, on)` beside its way home. `at` is `{map, camp, at}`: the save's MapName,
+a camp of that map and "x y z yaw". It writes the save's place, asks `saves online` and lets SB reload, with the same
+guards as the way home. `on(true)` comes with SB's loading title, before EVE stands there. `world.raids` uses it for
+the raids at Adam.
+
 ### Server calls
 
 The API token never reaches Lua. Lua asks `entry api <n> <verb> <path> [<body as hex>]` in `sbo-request.txt`. The native

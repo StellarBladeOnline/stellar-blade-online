@@ -23,6 +23,33 @@ path (leave SBO Xion, travel, `raid spawn`) is not reached.
 The kiosk in SBO Xion is the raid post by the Tetrapod, between Lieutenant Aria and Adam. It answers within 2.5 m of
 Nova's place.
 
+## The Online save's raids
+
+On the Online save Adam offers the raids: Raid bosses in his talk, or the same page on the SBO menu's Modes tab. The SBO
+server decides which are open and what a kill pays. SP's warp price, its ledger, the raid zones, the grade points and the
+sword glow stay off there. `world/raids/online/list.lua` holds the raids:
+
+| Raid | Opens with mission | Rank | Fought in zone |
+| --- | --- | --- | --- |
+| Gigas | 3 | 1 | W3, Wasteland |
+| Stalker | 5 | 3 | W1, Wasteland |
+| Tachy | 7 | 5 | W4, Wasteland |
+| Juggernaut | 6 | 3 | G4, Great Desert |
+| Belial | 10 | 4 | G1, Great Desert |
+| Elder | 15 | 5 | G2, Great Desert |
+
+A raid opens once its mission was done at any difficulty. A locked raid hides its boss's name. A raid without a walked
+arrival place (`out` in the list) is not offered.
+
+`world/raids/online/trip.lua` runs one raid. The server opens the run (`POST /v1/me/raids/start`). `online.entry` writes
+the save with the raid's place and SB reloads it there. The boss comes once EVE is within 90 m of its spot, at the raid's
+rank. When she dies or goes 100 m away it leaves and comes back whole at her next approach. Her kill is posted
+(`POST /v1/me/raids/done`) again every 10 s until the server answers. SBO Xion's warp then brings her home. Leave the raid
+gives the run up (`POST /v1/me/raids/giveup`). The bosses need SP's rows, which are asked at the title: without SP the
+page says so. Raids are single play for now.
+
+A kill whose answer did not come before the game closed is not paid: the run is not kept on the PC.
+
 ## Nova
 
 Nova is the raid NPC at the kiosk, on the Online save only. SB's interact button, menu_key or View held at the kiosk
@@ -342,6 +369,7 @@ zones, draw odds and pay. `zones/flow_test` checks the zone flow without a diffi
 a zone kill's grade points, its pay rule and a reload with an unpaid kill. `zones/gap_test` checks the gap rule's rows
 and `zones/blink_test` the god spot's blink.
 `zones/icons_test` checks the map icon data.
+`online/trip_test` checks the Online save's raid from the page to home and `ui/online_page_test` its rows.
 `glow/glow_test` checks the sword glow's unlocks, pick and notice. `glow/sword_test` checks what is written to the sword,
 given back and left alone.
 `zones/gap_rows_test` compares the Lua list of those rows with the native one and checks the ask at the title.

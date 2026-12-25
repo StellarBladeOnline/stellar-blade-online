@@ -249,8 +249,9 @@ M.sp_world={installed=economy.installed,lines=economy.world,tiers=economy.tiers,
 -- ledger lines of that key prefix; pay and spend(key, amount) through the one ledger (a key already done gives the
 -- total and already paid or bought); busy() as sp_world's; leave_xion() and left() the way out of SBO Xion (left() also
 -- true once an arena trip ended; false and why after a leave that failed); arena(tier)
--- SP's raid trip: its run id, or nil and why; result(run id) SP's kind=raid result of that run or nil.
-M.sp_raid={list=economy.raids,points=economy.points,keys=economy.ledger_keys,pay=economy.raid_pay,
+-- SP's raid trip: its run id, or nil and why; result(run id) SP's kind=raid result of that run or nil. installed() as
+-- sp_world's; ready() whether SP's rows, its bosses' among them, are all in.
+M.sp_raid={installed=economy.installed,ready=rows.ready,list=economy.raids,points=economy.points,keys=economy.ledger_keys,pay=economy.raid_pay,
     spend=economy.raid_spend,busy=economy.busy,leave_xion=run.leave,left=run.left,
     arena=function(tier)
         local ok,why,id=run.start(tier,'solo','raid')

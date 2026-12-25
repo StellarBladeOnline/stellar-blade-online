@@ -132,8 +132,11 @@ local function notices(w)
     local lines={}
     for _,group in ipairs({'fight','spawns','group','ghost','refused','quests','world','story','travel','ue4ss',
         'join_refused','bike','gun','gift','spseeds','tiers','raids'}) do
-        for _,text in pairs(w[group]) do if text~=w.group.places then lines[#lines+1]=fill(text) end end
+        for _,text in pairs(w[group]) do
+            if text~=w.group.places and text~=w.raids.online then lines[#lines+1]=fill(text) end
+        end
     end
+    for _,text in pairs(w.raids.online) do lines[#lines+1]=text end -- The Online save's raids (world/raids/online/).
     for _,text in pairs(w.hub.refused) do lines[#lines+1]=text end -- Why the SBO menu does not open (ui/kit/hub.lua).
     for _,text in pairs(w.hub.shop) do lines[#lines+1]=text end -- The Shop tab's rows and lock word (ui/kit/hub_shop.lua).
     -- A member in a solo area (online/group/group.lua): each place with a 32-byte name.
@@ -806,6 +809,9 @@ for name in pairs(CULTURES) do
     for _,k in ipairs({'paid','capped'}) do
         local both=fill(r[k])..' '..r.graded:format(999,99999)
         assert(Chat.clean(both)==both,name..'.raids.'..k..' with graded: over 200 bytes or a control')
+    end
+    for _,k in ipairs({'asked','no_load','again','home','single','from_xion','no_rows'}) do
+        fits(name..'.raids.online.'..k,r.online[k],78)
     end
     fits(name..'.raids.grades',r.grades,LABEL)
     fits(name..'.raids.grades_note',r.grades_note,78)

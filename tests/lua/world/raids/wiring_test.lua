@@ -93,7 +93,9 @@ bt.me={map=require('core.worlds').WasteLandA,at={X=0,Y=0,Z=0}}
 local words={}
 M.tell=function(f) words[#words+1]=f({raids={near='near',gap2='gap2'}}) end
 local tier=1
-M.escalation={tier=function() return tier end,beaten=function() error('a raid kill raises nothing') end}
+local ever=nil
+M.escalation={tier=function() return tier end,beaten=function() error('a raid kill raises nothing') end,
+    ever_done=function(i) return ever and i<=ever end}
 assert(M.commands.raid('try','raven','3'))
 local function pass(line) status='slot=coop index=1 marker=none saves=coop\n'..line clock=clock+2 M.raid.tick() end
 for _=1,3 do pass('raid=asked why=none tier=3') end
@@ -188,6 +190,24 @@ assert(M.raid_glow.names(0x77).Emissive_Color and M.raid_glow.names(0x78)==nil)
 local online_was=M.online
 M.online=function() return true end
 pass(LINE); assert(values.Emissive_Intensity==0 and writes==4 and not glow_row(0),'Online has no glow')
+-- there the page is the Online save's (online/): one row and why until the server's mission record is read
+local rows=M.raid_page.rows(words_of)
+assert(#rows==1 and rows[1].id=='none' and M.raid_page.title(words_of)==words_of.raids.title)
+ever=15
+local List=require('world.raids.online.list')
+local gigas,out=List.of('gigas'),nil
+out,gigas.out=gigas.out,{map='E03_WasteLand_P',camp='a_camp',at='1 2 3 4'}
+local row_of={}
+for _,r in ipairs(M.raid_page.rows(words_of)) do row_of[r.id]=r end
+assert(row_of.gigas and row_of.gigas.value==words_of.adam.page.is_open)
+M.sp_raid.installed=function() return false end
+status=SAVE..'slot=online index=0 marker=none saves=online\n'
+local went,why_not=row_of.gigas.select()
+assert(went==false and why_not==words_of.raids.missing,tostring(why_not))
+M.sp_raid.installed,M.sp_raid.ready=function() return true end,function() return false end
+went,why_not=row_of.gigas.select()
+assert(went==false and why_not==words_of.raids.online.no_rows,tostring(why_not))
+gigas.out=out
 M.online=online_was; pass(LINE); assert(values.Emissive_Intensity==20,'Back on the coop save: its pick')
 local status_was=M.link.status
 M.link.status=function() return nil end

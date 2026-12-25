@@ -26,8 +26,10 @@
 -- was met on this Steam account (nil while the SteamID cannot be read), for online.tour and world.areas. shortcut: one
 -- local file an account, sbo-nova-<SteamID>.txt; it moves to the Online save's ledger with ESC-4 (Q86). Find a party
 -- says it is not there yet: no party finder exists (Q28, Q52).
+-- The raids of the Online save (online/): picked at Adam (story.adam opens raid_page) or on the Modes tab. The SBO server
+-- opens, checks and pays them. The free zones and SP's raids stay off there. raid_page is the page of the save in play.
 return {
-uses={'online.modes.sp','online.group','story.escalation','fight.classes','story.replay','world.areas'},
+uses={'online.modes.sp','online.entry','world.maps.sboxion','online.group','story.escalation','fight.classes','story.replay','world.areas'},
 exports={'raid','raid_page','raid_kiosk','raid_glow','raid_grades','raid_icons','nova_talk','nova_met'},
 new=function(M)
 local print=M.print
@@ -258,6 +260,46 @@ M.nova_talk={is_open=function() return nova_box~=nil and nova_box.is_open() end,
         if M.off then return M.nova_talk.stop() end
         if nova_box then nova_box.tick() end
     end}
+-- The raids of the Online save (online/trip.lua).
+local get=require('main.loader').get
+local entry_home,sboxion=get(M,'online.entry','entry_home'),get(M,'world.maps.sboxion','sboxion')
+-- Whether nothing holds her for the way home (a copy of story.escalation's quiet(), its slot and SP reads left out).
+local function quiet()
+    local engine=(M.link and M.link.status() or ''):match('\nengine=([^\r\n]*)') or ''
+    if M.hud_shown~=true or not engine:find(' warp=idle',1,true) then return false,'a load or photo mode' end
+    if away() then return false,'EVE is down or a scene plays' end
+    if M.kit.paused(true) or M.kit.menu_held(true) or M.open_screen() then return false,'a menu is open' end
+    if fighting() then return false,'a fight' end
+    return true
+end
+local trip=require('world.raids.online.trip').new({api=get(M,'online.entry','entry_api'),
+    out=function(at,name,still,on)
+        local h=entry_home()
+        if not (h and h.out) then return false,'online.entry is off' end
+        return h.out(at,name,still,on)
+    end,
+    enter=function()
+        local x=sboxion()
+        if not x then return false,'world.maps.sboxion is off' end
+        return x.enter('city')
+    end,
+    xion='/game/sbo_world/xion_p',me=me, -- world/maps/sboxion/data.lua's D.MAP.
+    status=function() return M.link and M.link.status() end,
+    ask=function(line) return M.ask(line)() end,
+    online=function() -- nil: not read (a load).
+        local slot=M.slot_line()
+        if slot then return slot:find('^slot=online ')~=nil end
+    end,
+    off=function() return M.off==true end,
+    mode=function() return M.link and M.link.mode() end,
+    blocked=function() if M.photo_state()~='0' then return 'photo mode is on' end end,
+    quiet=quiet,
+    rows=function()
+        if sp.installed()~=true then return false,'missing' end
+        return sp.ready()==true,'no_rows'
+    end,
+    ever=function(i) return M.escalation.ever_done(i) end,
+    title=require('world.raids.zones.title')(os.clock,log),words=M.words,tell=M.tell,log=log,clock=os.clock})
 local raid_tick=M.raid.tick
 M.raid.tick=function()
     M.nova_talk.tick() -- First: a fault further on never leaves her box holding the input.
@@ -265,6 +307,7 @@ M.raid.tick=function()
     raid_tick()
     gap_rows.tick(M.off)
     zones.tick()
+    trip.tick()
     if M.off then return paint.stop() end
     local marks=look(M.link and M.link.status())
     if marks then
@@ -272,7 +315,7 @@ M.raid.tick=function()
         home.tick(paint.actors())
     end
 end
-M.raid_page=require('world.raids.ui.page').new({
+local coop_page=require('world.raids.ui.page').new({
     installed=installed,
     list=function() return sp.list() end,
     points=function() return sp.points() end,
@@ -284,6 +327,10 @@ M.raid_page=require('world.raids.ui.page').new({
     end,
     clock=os.clock,unix=os.time,log=log,glow=glow,grades=grades.have,
 })
+local online_page=require('world.raids.ui.online_page').new({list=trip.list,state=trip.state,go=trip.go,leave=trip.leave,
+    clock=os.clock})
+local function page() return M.online() and online_page or coop_page end
+M.raid_page={title=function(w) return page().title(w) end,rows=function(w) return page().rows(w) end}
 M.raid_kiosk=require('world.raids.kiosk').new({
     me=me,
     installed=installed,

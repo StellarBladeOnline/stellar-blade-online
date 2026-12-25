@@ -72,7 +72,7 @@ assert(view.line.get()==T.first[2] and view.rows[1].label=='','a click goes on t
 box.nav('click')
 assert(view.who.get()=='' and view.rows[1].label==T.rows.missions and view.rows[1].state=='focus','the list, focus on the first')
 assert(hints()=='Move UI_DPad_Up UI_DPad_Down | Select Positive | Back Negative','over the list: Move too')
-assert(view.rows[3].label==T.rows.close and view.rows[3].state=='normal')
+assert(view.rows[2].label==W.raids.title and view.rows[4].label==T.rows.close and view.rows[4].state=='normal')
 box.nav('down'); assert(view.rows[2].state=='focus' and view.rows[1].state=='normal','down moves the focus')
 local heard=#kit.sounds
 for _,w in ipairs({'left','right','tab_left','tab_right','refresh'}) do box.nav(w) end

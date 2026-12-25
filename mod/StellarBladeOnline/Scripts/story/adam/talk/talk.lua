@@ -6,13 +6,13 @@
 -- list of lines, each line one text (Adam speaks alone). Without a class (o.class() nil) the set none plays, then the
 -- list holds End Conversation only. With a class the first talk plays the set first (the framing line) once:
 -- o.seen() false, then o.mark(). A later talk opens the list at once: the repeat sets wait for approved lines.
--- The list: Missions (o.missions(): his missions page), Squad (o.squad(): the Starfall Squad's ready check) and End
+-- The list: Missions (o.missions(): his missions page), Raid bosses (o.raids(): world.raids' page), Squad (o.squad(): the Starfall Squad's ready check) and End
 -- Conversation. A refusal (false, why) is said with o.say and the list stays. A voiced line shows for its wave's
 -- length plus GAP s. Without its wave it shows LINE s plus PER s a character, at least MIN s. Select or Back skips it.
 -- Back on the list ends the talk. ui/talk_box.lua draws view().
 local Talk={MIN=2.0,PER=0.055,LINE=0.6,GAP=0.35}
 -- o: words() (ui/text's table), class() the class played or nil, seen() whether the framing line was heard, mark()
--- marks it heard, missions() (ok, why), squad() (ok, why), say(f) a notice, now() in s; speak(key,text,secs) (optional)
+-- marks it heard, missions() (ok, why), raids() (ok, why), squad() (ok, why), say(f) a notice, now() in s; speak(key,text,secs) (optional)
 -- at each line, its key <set>_<number>: his voice, his mouth and his gesture. It returns the wave's seconds, or nil
 -- when no wave plays. speak(nil) once none shows.
 function Talk.new(o)
@@ -38,7 +38,8 @@ function Talk.new(o)
     local function list_rows()
         local t=T().rows
         if not o.class() then return {{id='end',text=t.close}} end
-        return {{id='missions',text=t.missions},{id='squad',text=t.squad},{id='end',text=t.close}}
+        return {{id='missions',text=t.missions},{id='raids',text=o.words().raids.title},
+            {id='squad',text=t.squad},{id='end',text=t.close}}
     end
     local function to_list()
         speak(nil)
@@ -56,6 +57,7 @@ function Talk.new(o)
     local function chosen(id)
         if id=='end' then return stop() end
         if id=='missions' then return away(o.missions) end
+        if id=='raids' then return away(o.raids) end
         if id=='squad' then
             local ok,why=o.squad()
             if ok==false then o.say(function() return why end) end

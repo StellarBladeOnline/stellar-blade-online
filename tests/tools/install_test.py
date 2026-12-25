@@ -414,6 +414,8 @@ with tempfile.TemporaryDirectory() as tmp:
                               'world/raids/glow/glow', 'world/raids/glow/sword', 'world/raids/grades',
                               'world/raids/kiosk', 'world/raids/raid', 'world/raids/rules', 'world/raids/spots',
                               'world/raids/nova/talk', 'world/raids/nova/ui/talk_box',
+                              'world/raids/online/list', 'world/raids/online/trip',
+                              'world/raids/ui/online_page',
                               'world/raids/ui/page',
                               'world/raids/zones/blink', 'world/raids/zones/bodies', 'world/raids/zones/draw',
                               'world/raids/zones/flow', 'world/raids/zones/gap', 'world/raids/zones/gap_rows',
