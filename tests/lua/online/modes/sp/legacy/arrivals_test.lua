@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/legacy/main.lua: the arrivals matched to the arena (RL_ARRIVALS, rlArrive). The same gates on two PCs
 -- whatever order their bodies come in, marks before anybody shows, small ones first, a digging-out row by GUID a frame
--- before its body shows, the drop with sand and a thud, today's arrival for every other arena, boss wave and raid, no
+-- before its body shows, the leap out of the sand and the thud, today's arrival for every other arena, boss wave and raid, no
 -- body left hidden whatever is missing, a body just back from retirement, at most one effect, teleport or row a frame, and the clears.
 -- main.lua runs only in game, so this test loads the functions it needs from the source with fakes and a fake clock.
 local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','r'))
@@ -71,7 +71,7 @@ local spread=assert(load(fn('spread','local function ')..'return spread','spread
 
 local ANT,HOG,LURKB='CH_M_NA_11_Blueprint_C','CH_M_NA_44_Type_B_Blueprint_C','CH_M_NA_45_Type_B_Blueprint_C'
 local ids=0
--- size: its capsule's half height. It falls at 980 cm/s2 from where a teleport put it, to z 0.
+-- size: its capsule's half height. It falls at 980 cm/s2 from where a teleport or a leap put it, to z 0.
 local function body(cls,size,guid,spawn)
     ids=ids+1
     local t={cls=cls,addr=ids,at={X=2500,Y=0,Z=0},jumps=0}
@@ -80,13 +80,18 @@ local function body(cls,size,guid,spawn)
     t.CapsuleComponent={GetUnscaledCapsuleHalfHeight=function() return size end,GetUnscaledCapsuleRadius=function() return 50 end}
     t.K2_GetActorLocation=function(self)
         if not self.up then return self.at end
-        local z=self.hangs and self.at.Z or math.max(0,self.at.Z-490*(now-self.up)^2)
+        local t=now-self.up
+        local z=self.hangs and self.v and 160 or math.max(0,self.at.Z+(self.v or 0)*t-490*t^2)
         return {X=self.at.X,Y=self.at.Y,Z=z}
     end
     t.K2_TeleportTo=function(self,to,rot)
         did[#did+1]={at=now,what='teleport',c=self,to=to,rot=rot}
-        self.at,self.up,self.jumps=to,now,self.jumps+1
+        self.at,self.up,self.jumps,self.v=to,now,self.jumps+1,nil
         return true
+    end
+    t.LaunchCharacter=function(self,v,_,z)
+        assert(not self.hidden and z==true,'it leaps before it shows')
+        self.v,self.up,self.leapt=v.Z,now,now
     end
     t.CharacterMovement={IsFalling=function() return not t.hangs and t:K2_GetActorLocation().Z>0 end}
     if guid then foes[t.addr]={guid=guid,spawn=spawn or 0,index=0} end
@@ -150,16 +155,17 @@ for _,c in ipairs({hog,ant,ant2,lurk}) do
 end
 -- every mark goes once its gate is used
 assert(#stopped==4 and stopped[4].at<101.5,'marks stay: '..#stopped)
--- the shows: the class's row to its GUID, one frame before the body shows. The boar drops.
+-- the shows: the class's row to its GUID, one frame before the body shows. The boar leaps.
 local rows=all('row')
 assert(#rows==3 and rows[1].guid==13 and rows[1].id==9106001 and rows[3].guid==14 and rows[3].id==9106005,'wrong rows')
 for i,c in ipairs({ant2,ant,lurk}) do
     assert(rows[i].at<c.shown and c.shown-rows[i].at<0.06,'the row is not right before the reveal')
 end
-assert(#all('fx',A.burst)==1 and all('fx',A.burst)[1].at<hog.shown,'no sand before the drop shows')
+assert(#all('fx',A.burst)==1 and all('fx',A.burst)[1].at<hog.shown and all('fx',A.land)[1].at<hog.shown,'no sand before the leap shows')
+assert(hog.at.Z==0 and hog.leapt==hog.shown and hog.v==A.leap and not ant.leapt,'the boar does not leap from the ground')
 local thud=all('sound',A.landSound)
-assert(#thud==1 and thud[1].at>hog.shown+0.5 and thud[1].at<hog.shown+0.9 and thud[1].v==1,'no thud on landing')
-assert(#all('fx',A.land)==1 and all('fx',A.land)[1].loc.Z==-2 and env.shake and env.shake<=0.35,'no sand on landing')
+assert(#thud==1 and thud[1].at>hog.shown+1.1 and thud[1].at<hog.shown+1.3 and thud[1].v==1,'no thud on landing')
+assert(#all('fx',A.land)==2 and all('fx',A.land)[2].at>=thud[1].at and all('fx',A.land)[2].loc.Z==-2 and env.shake and env.shake<=0.35,'no sand on landing')
 -- each goes for EVE as its own arrival ends, the last within 1.1 s of today's 1.1 s
 local function first(c) for _,x in ipairs(aggro) do if x.c==c then return x.at end end end
 assert(first(ant2)>=ant2.shown+1.05 and first(ant2)<ant2.shown+1.2,'order at '..tostring(first(ant2)))
@@ -227,38 +233,44 @@ spread({b1})
 run(103)
 assert(a1.at.X~=b1.at.X or a1.at.Y~=b1.at.Y,'the second batch lands on the first')
 
--- a body just back from retirement: shown where it is, ordered at EVE like in today's arrival, its place kept free, so
--- the others stand where the other PC puts them
+-- a body just back from retirement: never teleported. Its mark and its burst come where it stands, none at its empty
+-- gate. Its place is kept free, so the others stand where the other PC puts them
 for held,back in pairs({[true]=2,[false]=3}) do
     local places={}
     for pc=1,2 do
         fresh()
         local list={}
-        for k=1,4 do list[k]=body(ANT,60,k,k) end
+        for k=1,4 do list[k]=body(k==back and HOG or ANT,60,k,k) end
         if pc==2 then
             env.rlUnretiredAt={[list[back].addr]=99}
             if held then env.rlHideHold(list[back],'seen') end
         end
         spread(list)
         if pc==2 then
-            assert(env.soon==1 and #env.soon_list==1 and env.soon_list[1]==list[back],'the body just back gets no order')
-            assert(not list[back].hidden and logged(' not moved'))
+            assert(list[back].hidden and logged(' not moved'),'it stands in the open before its turn')
         end
         run(103)
         places[pc]={}
         for k=1,4 do places[pc][k]=string.format('%.0f %.0f',list[k].at.X,list[k].at.Y) end
-        if pc==2 then assert(list[back].jumps==0,'a body just back from retirement is moved') end
+        if pc==2 then
+            local c,here=list[back],0
+            assert(c.jumps==0,'a body just back from retirement is moved')
+            assert(c.shown and c.shown<101.1 and c.leapt==c.shown and first(c) and logged(' where it stood'),'it does not break out')
+            for _,d in ipairs(all('fx',A.mark)) do if d.loc.X==2500 and d.loc.Y==0 then here=here+1 end end
+            assert(#all('fx',A.mark)==4 and here==1 and all('fx',A.burst)[1].loc.X==2500,'its mark or its burst is elsewhere')
+            one_a_frame()
+        end
     end
     for k=1,4 do assert(k==back or places[1][k]==places[2][k],'the gates after a body just back shift') end
 end
--- the whole batch is just back: ordered, no mark, its places used up
+-- the whole batch is just back: each breaks out where it stands, its places used up
 fresh()
 do
     local x,y=body(ANT,60,1),body(ANT,60,2)
     env.rlUnretiredAt={[x.addr]=99,[y.addr]=99}
     spread({x,y})
     run(103)
-    assert(env.soon==1 and #env.soon_list==2 and #did==0 and env.RL_ARRIVE.n==2,'a batch just back gets no order')
+    assert(x.shown and y.shown and first(x) and first(y) and #all('teleport')==0 and env.RL_ARRIVE.n==2,'a batch just back is not shown')
 end
 
 -- 3. today's arrival: another arena, the switch, a boss, a boss wave, a raid, the benches
@@ -353,7 +365,7 @@ run(101.5)
 assert(c.shown and #all('row')==0,'the run is over and the enemy hidden')
 
 -- 6. the forced kinds
-for kind,want in pairs({show={row=1,burst=1},drop={row=0,burst=2},plain={row=0,burst=0}}) do
+for kind,want in pairs({show={row=1,burst=1},leap={row=0,burst=2},plain={row=0,burst=0}}) do
     fresh()
     env.RL_ARRIVE_KIND=kind
     c,d=body(ANT,60,1),body(HOG,150,2)

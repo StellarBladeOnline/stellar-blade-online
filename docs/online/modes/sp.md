@@ -766,7 +766,7 @@ and shows it only once it stands at its gate or ring point, inside the arrival p
 
 An arena with an entry in `RL_ARRIVALS` (`legacy/main.lua`) has an arrival of its own. The Great Desert (`e05`,
 Difficulty 2) is the only one so far. A new arena needs one table entry: the mark, its sound, the burst, the landing
-effect, the thud, the height of the drop and the classes with a digging-out show. `core/keep.lua` loads them all at the
+effect, the thud, the speed of the leap and the classes with a digging-out show. `core/keep.lua` loads them all at the
 title off the frame. Without one in memory that effect or sound stays out. Nothing is loaded during a run.
 
 - 0 s: a mark in the sand at each gate the wave uses and one low sound. The wave's name shows for 1.0 s from the same
@@ -775,7 +775,8 @@ title off the frame. Without one in memory that effect or sound stays out. Nothi
 - 0.55 s: the first enemy appears, the others 0.12 s apart, all within 0.5 s. The small ones come first.
 - Antlions, Hydras, LesserLurkers and Lurkers dig themselves out. Each gets its row of the batch `arrive` by GUID and
   is shown a frame later. The row plays the class's own show. It holds the enemy's AI and all damage for 1.1 s.
-- Every other enemy drops 2.5 m into a burst of sand and lands with a thud. The last one of several lands harder.
+- Every other enemy shows on the ground inside a burst of sand, leaps 1.6 m up out of it and lands with a thud. The
+  last one of several lands harder.
 - With no row, no GUID or no show in memory the enemy is shown at its gate at once. A body still hidden 0.6 s after its
   turn is shown where it is. The log says so (`ARRIVE: <class> shown late`).
 - Each enemy faces EVE. It gets the order to go for her as its own arrival ends.
@@ -784,11 +785,12 @@ The first gate comes from the run's number and the wave, the next gates from the
 are ordered by size, class, spawn ID and spawn index. Both PCs of a Coop session read these alike, so they use the same
 gates. The spawn IDs come from the `spfoes` line, which can be 0.5 s old. `rlArrive` asks for missing ones every 50 ms
 for 0.3 s (`RL_ARRIVE_KEYS_S`). After that a body without one counts as 0. An enemy just back from retirement is not
-moved. It gets the order for EVE and keeps its place in the count, so the gates of the others stay the same.
+teleported. Its mark and its burst come where it stands. Its place in the count stays, so the gates of the others do
+not shift. A wave with such an enemy draws its marks once the order is known.
 At most one effect, teleport or row starts in a frame (`rlArriveTurn`). Boss waves, raids and the bench words
 `nogates` and `noarrivalfx` keep the arrival above. Split children keep their shimmer.
 
-`RL_ARRIVE_OFF = true` turns the arena's arrival off. `RL_ARRIVE_KIND = "show"`, `"drop"` or `"plain"` forces one kind.
+`RL_ARRIVE_OFF = true` turns the arena's arrival off. `RL_ARRIVE_KIND = "show"`, `"leap"` or `"plain"` forces one kind.
 Both are globals of SP's scripts for tests in the game. The log has one line a wave (`ARRIVE wave <n>: ...`) and one an
 enemy with its kind and GUID. The wave's line counts the missing spawn keys and names each enemy's class, key
 (`<spawn ID>.<spawn index>`) and gate, in order. That list must be the same on both
