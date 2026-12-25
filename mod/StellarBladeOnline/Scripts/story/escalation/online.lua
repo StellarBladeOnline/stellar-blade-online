@@ -94,7 +94,8 @@ end
 -- members={SteamID}} on its host, {host=false, id=the host's SteamID} on a member, nil outside one). The way home, each
 -- optional: home() online.entry's entry_home ({go(still, on), plays()}) or nil, quiet() true or false and what holds
 -- her, send(run) a WORD line to the session's members, heard() the WORD lines since the last call ({from=, text=}
--- each). shows(), optional: true while the results page can show.
+-- each). shows(), optional: true while the results page can show. raises(tier), optional: false while
+-- the enemies of that tier cannot be raised in this game: nobody is invited then.
 function Online.new(o)
     local self={}
     local state,of,at=nil,nil,nil -- The server's last Missions, its character, the clock of its read.
@@ -375,7 +376,7 @@ function Online.new(o)
     local function invite_members(c)
         local r=state and not member and not home and state.run
         local m=r and o.saved and o.saved()
-        local ids=m and m.playing and members()
+        local ids=m and m.playing and (not o.raises or o.raises(r.tier)) and members()
         for _,id in ipairs(ids or {}) do
             if not invited[r.run..id] then
                 return call('POST','/v1/me/missions/invite',{character=c,run=r.run,steamid=id},function(status,v)

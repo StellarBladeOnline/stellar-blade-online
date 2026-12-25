@@ -59,8 +59,8 @@ local g={
         if not M.link then return 'native' end
         local mode=M.link.mode()
         if mode=='guest' then return 'guest' end -- The host's game makes the extras of a Coop session.
+        if Link.solo((M.link.zone())) then return 'solo' end -- First: density.lua forgets the extras at it.
         if world.busy() then return 'busy' end
-        if Link.solo((M.link.zone())) then return 'solo' end
         if M.photo_state()~='0' then return 'photo' end
         if cutscene() then return 'cutscene' end
         return nil
@@ -75,13 +75,17 @@ local g={
         local _,linked=M.link.friend()
         return M.link.mode()=='host' and linked==true
     end,
-    -- The zone and our zone resets (camp rest, death) from the engine line, as online/group/group.lua reads them; nil
+    -- The world's address (a load can make a new one with the same zone and count), the zone and our zone resets (camp
+    -- rest, death) from the engine line, as online/group/group.lua reads them; nil
     -- with no area (no engine line, or the world and SB's logic name different zones).
     epoch=function()
         local _,area=M.link.zone()
         if not area then return nil end
         local resets=('\n'..(M.link.status() or '')):match('\nengine=[^\r\n]* rest=(%d+):')
-        return area..':'..(resets or '0')
+        local eve=Player.her()
+        local here=eve and U.valid(eve:GetWorld())
+        if not here then return nil end
+        return string.format('%x:%s:%s',U.address(here),area,resets or '0')
     end,
     eve=function()
         local eve=Player.her()

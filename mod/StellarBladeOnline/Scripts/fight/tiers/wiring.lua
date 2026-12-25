@@ -3,7 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The wiring of world tiers (fight/tiers/): SP's world tier lines on the open world's enemies, their kills paid in Beta
 -- Seeds through online.modes.sp's sp_world export. Without SP installed it opens no file and sends the native part
--- tiers off only, except on a guest of a Coop session: her game runs the host's group with no journal.
+-- tiers off only, except on a guest of a Coop session (her game runs the host's group with no journal) and in a
+-- mission of the Online save.
 -- story.escalation's tier, read through M.escalation, is the difficulty tier that the rolls and the raises follow. On
 -- the Online save it is the tier of the mission in play: her run's, or the host's run she joined. The lines there are
 -- raises.lua's, with or without SP's file.

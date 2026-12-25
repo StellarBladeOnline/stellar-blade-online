@@ -155,6 +155,19 @@ g.epoch_='Zone_A:1'
 ticks(d,g,4)
 assert(#g.created==2,'the same zone reset again: '..d.line())
 
+-- The hub (a solo area) or no run between two plays of a mission: its load built the world anew, so the extras come
+-- again, in the same zone reset too. Another hold keeps them.
+for how,want in pairs({solo=2,nosave=2,photo=1,busy=1}) do
+    d,g=new(),world(1,2)
+    ticks(d,g,2)
+    assert(#g.created==1,how)
+    if how=='nosave' then g.tier_=nil else g.why=how end
+    ticks(d,g,2)
+    g.why,g.tier_=nil,2
+    ticks(d,g,3)
+    assert(#g.created==want,how..': '..#g.created..' made, '..d.line())
+end
+
 -- Ground refused: tried once, not again in this zone reset.
 d,g=new(),world(1,2)
 g.no_ground=true

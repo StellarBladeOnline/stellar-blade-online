@@ -145,6 +145,10 @@ local online=require('story.escalation.online').new({api=require('main.loader').
     session=session,quiet=quiet,shows=function() local f=M.adam.shows_results return f and f() end,
     home=require('main.loader').get(M,'online.entry','entry_home'),
     send=function(run) return M.link.mode_line(WORD,run) end,
+    raises=function(t) -- After a fault of fight.tiers' native part the enemies stay plain until a restart.
+        local on=require('main.loader').get(M,'fight.tiers','tiers')()
+        return t<2 or on~=nil and on.state().native~='faulted'
+    end,
     heard=function() return M.link and M.link.take_mode(WORD) end})
 local function here() return M.off~=true and M.online()==true end
 local escalation={}

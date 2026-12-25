@@ -137,6 +137,13 @@ invite={run='00000000000000cc',mission=9,tier=3,host='76561198000000001'}
 ok,why=row('join').select()
 assert(ok==false and why==p.no_instance and joined==nil,'the host is ahead of this mod: not joined')
 invite.mission=11
+M.tiers={state=function() return {native='faulted'} end}
+ok,why=row('join').select()
+assert(ok==false and why==p.no_tier and joined==nil,'no enemies of the host\'s tier here: not joined')
+invite.tier=1
+ok,why=row('join').select()
+assert(ok and joined==invite.run,'Dawn needs no tier')
+M.tiers,invite.tier,joined={state=function() return {native='on'} end},3,nil
 ok,why=row('join').select()
 assert(ok and why==p.mid.join_asked:format(11) and joined==invite.run)
 open_run,invite=nil,nil

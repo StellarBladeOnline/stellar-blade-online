@@ -86,4 +86,20 @@ local called=false
 local gone={type=function() return 'AActor' end,IsValid=function() return false end,
     K2_GetActorLocation=function() called=true return {X=0,Y=0,Z=0} end,SpawnPointName='P1'}
 assert(g.point(gone,{X=0,Y=0,Z=0})==nil and not called,'a call on an object that went')
+-- A load builds a new world: another reset word at the same zone and count. No world yet: none.
+local function object(address,world)
+    return {type=function() return 'AActor' end,IsValid=function() return true end,GetAddress=function() return address end,
+        GetWorld=function() return world end}
+end
+local Player=require('core.player')
+local her=Player.her
+Player.her=function() return object(1,object(0xA0)) end
+local first=g.epoch()
+assert(first and first:find('^a0:Zone_WLAN_10:%d+$'),tostring(first))
+assert(g.epoch()==first,'the same world, the same word')
+Player.her=function() return object(1,object(0xB0)) end
+assert(g.epoch()~=first,'a new world')
+Player.her=function() return object(1,nil) end
+assert(g.epoch()==nil,'no world yet')
+Player.her=her
 io.stdout:write('fight.density wiring_test ok\n')

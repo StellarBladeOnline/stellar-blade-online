@@ -183,7 +183,7 @@ local function opts()
         keep=function(c,run,step,i) mid.keeps[#mid.keeps+1]=c..' '..run..' '..step..' '..i return true end,
         keep_off=function() mid.offs=mid.offs+1 return true end,
         load=function(i,on) mid.loads,mid.loaded,mid.later=mid.loads+1,i,on return mid.load,'said' end,
-        session=function() return mid.session end}
+        session=function() return mid.session end,raises=function(t) return not (mid.plain and t>1) end}
 end
 local function with(t)
     local v={} for k,x in pairs(MISSIONS) do v[k]=x end
@@ -213,7 +213,11 @@ answer(200,{run=RUN,step=3})
 assert(h.run().step==3)
 -- Her Coop session: one member past the handshake, invited once.
 mid.session={host=true,members={GUEST}}
+mid.plain=true
 g.clock=5030 h.tick()
+assert(not pending(),'the enemies of her tier are not raised: no invite')
+mid.plain=nil
+g.clock=5035 h.tick()
 c=pending()
 assert(c and c.path=='/v1/me/missions/invite' and c.body.steamid==GUEST and c.body.run==RUN)
 answer(200,{run=RUN,members={{steamid=GUEST,joined=false}}})

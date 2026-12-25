@@ -8,7 +8,7 @@
 -- stops after o.budget seconds a tick (os.clock).
 --
 -- g, the game side, at each tick: hold() why nothing runs (a word) or nil; tier() 1-6 or nil; coop() whether a guest
--- shares this game's world; epoch() the zone and its reset count as one word, or nil with no zone now; eve() her place or nil; names() the
+-- shares this game's world; epoch() the world, the zone and its reset count as one word, or nil with no zone now; eve() her place or nil; names() the
 -- EventSpawnTable row names; row(name) its plain values (rules.lua's R.kind), with point= its SpawnPointName and
 -- id= its Id;
 -- spawn_points() the spawn point objects of her world; point(object, eve) its name and place, or nil past SCAN_CM;
@@ -35,6 +35,11 @@ function Density.new(o)
         said={state=state,why=why,tier=tier or said.tier}
         -- The world may go meanwhile: a scan half read names its objects, so a new one starts after it.
         if state~='on' or why=='zone' then scan=nil end
+    end
+    -- The extras went with the world she left: the next tick that runs makes them anew, in the same zone reset too.
+    local function forget(why)
+        if epoch then log(string.format('%s: %d extras made in %s forgotten',why,made_n,epoch)) end
+        epoch=nil
     end
     function self.set(v) on=v==true end
     function self.on() return on end
@@ -84,9 +89,10 @@ function Density.new(o)
     function self.tick(g)
         if not on then return hold('off','word') end
         local tier=g.tier()
-        if not tier then return hold('held','nosave',0) end
+        if not tier then forget('nosave') return hold('held','nosave',0) end
         if tier<2 then return hold('held','dawn',tier) end
         local why=g.hold()
+        if why=='solo' then forget(why) end
         if why then return hold('held',why,tier) end
         local eve=g.eve()
         if not eve then return hold('held','load',tier) end

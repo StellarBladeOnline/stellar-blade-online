@@ -59,8 +59,9 @@ the tier of that run. It holds (status line `density=held why=<word>`) while:
    (`game/spawn_sync.h`), slot 4 (stage 4b uses 1 to 3). n counts up from a number taken from the clock at the Lua
    load. One create a tick at most. An anchor whose ground was refused is not tried again in this zone reset.
 
-The zone reset comes from the engine line: the area and the reset count of ` rest=<n>:`. A new one forgets the extras
-made. While the line has no area (no engine line, or the world and SB's logic name different zones) it waits with
+The zone reset is the world's address with the engine line's area and reset count of ` rest=<n>:`. A new one forgets
+the extras made. So does a solo area (the hub) or no difficulty tier (`nosave`): the next play of the mission loads the
+world anew, with the same area and count. While the line has no area (no engine line, or the world and SB's logic name different zones) it waits with
 `why=zone`, so that the same zone reset after it makes nothing again.
 
 ## Numbers
