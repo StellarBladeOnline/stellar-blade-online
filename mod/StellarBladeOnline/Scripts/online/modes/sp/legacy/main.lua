@@ -12795,6 +12795,7 @@ end
 -- (lua432) BOSS FROZEN under native phases: the boss bodies of the wave all fought and now stand still next to Eve -> kill them the
 -- game's way (RL_AE_KillMobs around Eve, after pulling them in), so the native phase clear comes. Royal Guards after 4 s, others 12 s.
 RL_BOSS_FROZEN_S, RL_BOSS_FROZEN_RG_S, RL_BOSS_FROZEN_TRIES = 12, 4, 3
+RL_BOSS_FROZEN_SKILL_S = 90   -- a boss that attacks from one spot is not frozen: this long before it counts as stuck in a skill
 rlBossFrozenTry, rlBossFrozenAt = {}, {}
 RL_BOSS_ROYAL_NUDGE_S = 30   -- (lua487) a Rael that never fought is nudged again at most once per 30 s
 function rlBossFrozenNative(w, bodies0, e)
@@ -12831,7 +12832,8 @@ function rlBossFrozenNative(w, bodies0, e)
             rlBfPos = rlBfPos or {}
             local p = rlBfPos[a]
             if not p or math.abs(p.l.X - l.X) + math.abs(p.l.Y - l.Y) > 150 then rlBfPos[a] = { l = { X = l.X, Y = l.Y }, t = os.clock() }; return end
-            if os.clock() - p.t < need then return end
+            if try(function() return c:IsRunningSkill() end) == true then p.skill = true end
+            if os.clock() - p.t < (p.skill and RL_BOSS_FROZEN_SKILL_S or need) then return end
         end
     end
     local key = tostring(rlLoopStartGen) .. ":" .. tostring(w)
