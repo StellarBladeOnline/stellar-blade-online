@@ -4941,8 +4941,12 @@ function rlArrive(newMobs, A, gates, r, center)
             said[i] = string.format("%s %s gate %s", e.cls:gsub("_Blue[Pp]rint_C$", ""),
                 e.spawn and e.spawn .. "." .. e.index or "no key", e.back and g .. " not moved" or g)
             local own = e.back and rlArriveLive(m) and try(function() return m:K2_GetActorLocation() end)
+            -- at the desert's spawn point, outside the arena: rlD2PlaceArrival would move it once it shows. So it goes to
+            -- its gate at its own turn, still hidden.
+            local out = own and rlD2Outside(own)
+            if out then own, said[i] = nil, said[i]:gsub(" not moved$", " from outside") end
             if own then at = { X = own.X, Y = own.Y, Z = own.Z }; floor = { X = own.X, Y = own.Y, Z = rlArena.floorZ or own.Z } end
-            if back > 0 and (e.back or not used[g]) then mark(i, at, due); used[g] = used[g] or not e.back end
+            if back > 0 and (own or not used[g]) then mark(i, at, due); used[g] = used[g] or not own end
             rlHidePlaced(m, due)
             if not e.back then
                 rlArriveTurn(20 * (#gates + i), "arrive place", function()
@@ -4953,7 +4957,7 @@ function rlArrive(newMobs, A, gates, r, center)
                 end)
                 rlGateCheck(m, at, r, center, due * 1000 + 2000)
             end
-            rlArriveTurn(due * 1000, "arrive body", function() rlArriveBody(m, A, at, floor, i > 1 and i == #list, e.back) end)
+            rlArriveTurn(due * 1000, "arrive body", function() rlArriveBody(m, A, at, floor, i > 1 and i == #list, e.back and not out) end)
             -- whatever went wrong on the way: shown 0.6 s after its turn
             rlArriveLater(due * 1000 + 600, "arrive late", function()
                 if rlHideHas(m) and rlHideReveal(m, "arrive late") then
@@ -12635,13 +12639,18 @@ function rlD2SafePoint(loc, radius)
     if d <= radius then return loc end
     return { X = centre.X + dx / d * radius, Y = centre.Y + dy / d * radius, Z = loc.Z }
 end
+-- at the desert's own spawn point, too far out to walk in from
+function rlD2Outside(l)
+    if not (rlArena and rlArena.key == "e05") then return false end
+    local d = math.sqrt((l.X - rlArena.centre.X)^2 + (l.Y - rlArena.centre.Y)^2)
+    return d > 2600 and d < 7000
+end
 function rlD2PlaceArrival(c)
     if not (rlArena and rlArena.key == "e05" and valid(c)) or c == rlBossActor or bossDef(c) or rlHid(c) == true or rlIsDeadNow(c) then return end
     if try(function() return c:IsBattle() end) == true or rlIsDowned(c) then return end
     local l = try(function() return c:K2_GetActorLocation() end)
     if not l then return end
-    local d = math.sqrt((l.X - rlArena.centre.X)^2 + (l.Y - rlArena.centre.Y)^2)
-    if d > 2600 and d < 7000 then
+    if rlD2Outside(l) then
         local to = rlD2SafePoint(l, 1900)
         local ok = rlMoveActor(c, to, nil, "D2 walkable arrival")
         log(string.format("D2 ARRIVAL %s X=%.0f Y=%.0f -> X=%.0f Y=%.0f moved=%s", className(c), l.X, l.Y, to.X, to.Y, tostring(ok)))

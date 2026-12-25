@@ -64,7 +64,7 @@ for _,pat in ipairs({'\n(RL_HIDE = {[^\n]+)','\n(RL_ARRIVALS = {.-\n})\n','\n(RL
 end
 for _,name in ipairs({'rlSeededPick','rlHideHas','rlHideHold','rlHidePlaced','rlHideReveal','rlHideInView','rlHideOrder',
     'rlHidePooled','rlHideTick','rlHideClear','rlGateCheck','rlArrivalOf','rlArriveLater','rlArriveTurn','rlArriveFx',
-    'rlArriveSound','rlArriveClear','rlArriveLive','rlArriveHow','rlArriveKeys','rlArriveOrder','rlArriveBody','rlArrive'}) do
+    'rlArriveSound','rlArriveClear','rlArriveLive','rlArriveHow','rlArriveKeys','rlArriveOrder','rlArriveBody','rlArrive','rlD2Outside'}) do
     assert(load(fn(name),name,'t',env))()
 end
 local spread=assert(load(fn('spread','local function ')..'return spread','spread','t',env))()
@@ -112,7 +112,7 @@ end
 local function fresh()
     now,timers,did,logs,aggro,missing,foes,rows_in,eve_gone,stopped=100,{}, {}, {}, {}, {}, {},true,false,{}
     env.wave,env.rlLoadCount,env.rlLoopStartGen,env.rlRunActive,env.rlRunOver,env.raid=3,1,1,true,false,nil
-    env.rlArena={key='e05',gateR=1900,floorZ=-2}
+    env.rlArena={key='e05',gateR=1900,floorZ=-2,centre={X=0,Y=0,Z=0}}
     env.rlCoop={run=77}
     env.soon,env.booms,env.puffs,env.cameras,env.shake,env.measured=nil,nil,nil,nil,nil,nil
     env.RL_ARRIVE_OFF,env.RL_ARRIVE_KIND,env.RL_BENCH,env.rlGoneAddr,env.rlRetired=nil,nil,nil,nil,nil
@@ -271,6 +271,33 @@ do
     spread({x,y})
     run(103)
     assert(x.shown and y.shown and first(x) and first(y) and #all('teleport')==0 and env.RL_ARRIVE.n==2,'a batch just back is not shown')
+end
+
+-- back at the desert's spawn point outside the arena: hidden until its turn, then moved once to the gate the other PC
+-- uses. Its mark and its burst are there.
+for back=1,4 do
+    local gate
+    for pc=1,2 do
+        fresh()
+        local list={}
+        for k=1,4 do list[k]=body(HOG,60,k,k) list[k].at={X=3000,Y=0,Z=0} end
+        local c=list[back]
+        if pc==2 then env.rlUnretiredAt={[c.addr]=99} end
+        spread(list)
+        run(100.4)
+        if pc==2 then assert(c.hidden and c.jumps==0 and c.at.X==3000 and logged(' from outside'),'it is moved before its turn') end
+        run(103)
+        if pc==1 then gate=c.at else
+            assert(c.jumps==1 and c.at.X==gate.X and c.at.Y==gate.Y,'not at its gate')
+            assert(c.shown and c.shown<101.1 and c.leapt==c.shown and first(c) and not logged(' where it stood'),'it does not leap at its gate')
+            local at={}
+            for _,p in ipairs({A.mark,A.burst}) do for _,d in ipairs(all('fx',p)) do
+                assert(d.loc.X<2600,'sand outside the arena')
+                if d.loc.X==gate.X and d.loc.Y==gate.Y then at[p]=(at[p] or 0)+1 end
+            end end
+            assert(at[A.mark]==1 and at[A.burst]==1 and #all('fx',A.mark)==4,'its mark or its burst is elsewhere')
+        end
+    end
 end
 
 -- 3. today's arrival: another arena, the switch, a boss, a boss wave, a raid, the benches

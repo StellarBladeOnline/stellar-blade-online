@@ -786,7 +786,9 @@ are ordered by size, class, spawn ID and spawn index. Both PCs of a Coop session
 gates. The spawn IDs come from the `spfoes` line, which can be 0.5 s old. `rlArrive` asks for missing ones every 50 ms
 for 0.3 s (`RL_ARRIVE_KEYS_S`). After that a body without one counts as 0. An enemy just back from retirement is not
 teleported. Its mark and its burst come where it stands. Its place in the count stays, so the gates of the others do
-not shift. A wave with such an enemy draws its marks once the order is known.
+not shift. A wave with such an enemy draws its marks once the order is known. In the desert the game brings most of them
+back at its own spawn point, 30 m from the arena's centre (`rlD2Outside`). Such an enemy moves to its gate at its own
+turn, still hidden. The wave's line says `from outside`.
 At most one effect, teleport or row starts in a frame (`rlArriveTurn`). Boss waves, raids and the bench words
 `nogates` and `noarrivalfx` keep the arrival above. Split children keep their shimmer.
 
