@@ -142,7 +142,10 @@ both of you play a coop save. That covers Coop and Survival Protocol with a frie
 linked once the friend's side is on. The guest counts the host's enemies her game paired with its own. These are the
 numbers of the `Shared enemies on: <n> enemies linked.` notice.
 
-While no enemy is linked, each game keeps its own slow motion. No enemy is linked before the first one pairs or on a
+A Survival Protocol run with two or more players stops it with shared enemies off too, for every player of the run. A
+pause and a cutscene keep their own time there as well.
+
+Everywhere else each game keeps its own slow motion while no enemy is linked. No enemy is linked before the first one pairs or on a
 map with no enemy of the shared kinds. On different maps the guest's game links none. With no session each game keeps
 it too: in solo play, in Online and in Coop with shared enemies off. A guest past the first in a Coop session of more
 than 2 players fights her own enemies, so she keeps it too. The probe, the recording, the replay and the PvP test keep

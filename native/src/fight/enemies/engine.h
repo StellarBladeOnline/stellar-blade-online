@@ -167,6 +167,11 @@ public:
   // linked, nothing is stopped: each game keeps its own slow motion. The host's side counts its own list only, so on
   // another map the host's game still stops it while her list holds a linked enemy (engine_lines.h, shared_).
   void no_slow(bool on) { no_slow_ = on; }
+  // Any thread, the worker each pass: on while a Survival Protocol run has two or more players (Link::party_shared()).
+  // slow() then stops SB's global slow motion too with the shared fight off or no enemy linked: every player of a run
+  // fights in the same waves. Never while SB is paused or a theater plays.
+  void group_slow(bool on) { group_slow_ = on; }
+  bool group_slow() const { return group_slow_; }
   // The game thread, right after arm, under its own guard (fight_game.inc's guarded_slow): end_slow once when this
   // frame's arm passed its latch, net-mode and pause returns. A fault in it never latches the shared fight.
   template <class Game> void slow(Game &g);
@@ -297,6 +302,8 @@ private:
   // motion stopped by SB's own call when it runs and no theater plays (story::kManagerAt's current theater,
   // push_game.inc's rule). Nothing without a world or an owner.
   // Plain reads, never get(): an unreadable one is the slow-motion stop's fault, never the shared fight's latch.
+  // slow_paused() is paused() read that way, for a run's group while the shared fight is off.
+  template <class Game> bool slow_paused(Game &g);
   template <class Game> void end_slow(Game &g);
 
   // Section 4.4's liveness test by direct reads, no SB call: a plausible pointer to a logic actor (its vtable) whose
@@ -787,7 +794,7 @@ private:
   std::atomic<bool> same_place_{false}, pilot_off_{false}, pilot_stopped_{false}, aggro_host_{false}, exec_test_{false};
   std::atomic<bool> same_spawns_{false}, filter_{false};
   std::atomic<bool> pvp_{false};
-  std::atomic<bool> no_slow_{false};
+  std::atomic<bool> no_slow_{false}, group_slow_{false};
   // publish()'s, each turn: an enemy linked between the two games (Snapshot::hosted or paired); set() clears it.
   std::atomic<bool> shared_{false};
   std::atomic<uint64_t> slow_stopped_{0};

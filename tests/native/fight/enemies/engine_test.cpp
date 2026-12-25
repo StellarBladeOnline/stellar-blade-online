@@ -6919,6 +6919,47 @@ int main() {
     frame(g, *e, t += 16);
     assert(g.stops == 1 && g.mem.get<uint8_t>(owner + kSlowActive));
   }
+  // A Survival Protocol run with two or more players (group_slow): stopped with the shared fight off and no enemy
+  // linked. A solo run, a paused world, a theater and an engine without the game's base: untouched.
+  {
+    Game g;
+    auto e = engine(true, true);
+    const uint64_t world = g.mem.alloc(0x200), owner = g.mem.alloc(0x500), mgr = g.mem.alloc(0x40);
+    const uint64_t tags = g.mem.alloc(0x220);
+    g.mem.regions[rebased(kGWorld)].assign(8, 0);
+    g.mem.regions[rebased(sbo::story::kManagerAt)].assign(8, 0);
+    g.slow_world = world, g.slow_owner = owner;
+    g.mem.put(rebased(kGWorld), world);
+    e->set(false, true);
+    uint64_t t = 0;
+    const auto turn = [&] {
+      g.mem.put<uint8_t>(owner + kSlowActive, 1);
+      assert(!e->arm(g, t += 16));
+      e->slow(g);
+      return g.stops;
+    };
+    assert(turn() == 0); // Alone.
+    e->group_slow(true);
+    assert(turn() == 1 && e->slow_stopped() == 1);
+    e->slow(g);
+    assert(g.stops == 1); // None running: no call.
+    g.mem.put(rebased(sbo::game::kGlobalsBlock) + kPauseAt, tags);
+    g.mem.put<int32_t>(tags + kTagsNum, 1);
+    assert(turn() == 1);
+    g.mem.put<int32_t>(tags + kTagsFree, 1);
+    assert(turn() == 2);
+    g.mem.put(rebased(sbo::story::kManagerAt), mgr);
+    g.mem.put<uint64_t>(mgr + sbo::story::kCurrent, g.mem.alloc(0x40));
+    assert(turn() == 2);
+    g.mem.put<uint64_t>(mgr + sbo::story::kCurrent, 0);
+    assert(turn() == 3 && !e->latched());
+    e->group_slow(false);
+    assert(turn() == 3);
+    Engine bare;
+    bare.group_slow(true);
+    bare.slow(g);
+    assert(g.stops == 3);
+  }
   // The stop needs an enemy linked between the two games at the last turn, not the session alone: Coop with no enemy
   // shared yet (different maps, none spawned, her side not on) keeps each game's slow motion. The host counts its
   // list once her side is on (Snapshot::hosted), the guest her pairs (Snapshot::paired).

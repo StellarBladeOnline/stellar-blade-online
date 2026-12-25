@@ -1978,6 +1978,7 @@ bool step() {
     const uint64_t partner = linked ? link->partner() : 0;
     const bool shared = partner != 0;
     const bool solo = linked && link->solo_pair(ours);
+    sbo::pose::set_sp_group(linked && link->party_shared());
     const uint64_t pair_now = solo ? 0 : partner;
     // A guest the let line names the pair: once the pair before her left, the host moved her ghost to slot 0, which
     // holds no table of hers yet, so ours goes to every member at once (at a session's start, one table more). Our

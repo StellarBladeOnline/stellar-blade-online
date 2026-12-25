@@ -345,6 +345,9 @@ std::string ask_sprun(const sbo::Request &request);
 // Worker thread, SP's run: our run's party id (Lua's sprun party, 0 for off), as the link's. fight_gate lets the shared
 // fight run on the Online save while it is not 0 (her decision F3 of 2026-12-08).
 void set_sp_party(uint32_t party);
+// Worker thread, each pass: whether another player is in our SP run (Link::party_shared()). SB's global slow motion is
+// then stopped with the shared fight off too (Engine::group_slow).
+void set_sp_group(bool on);
 // Worker thread, world tiers (fight/tiers/tiers.h): Lua's tiers on, off, seed, base, set and force, for the job on
 // SB's logic thread. Refused off the pinned build, after sbo off and after its latch. Returns the line for the log
 // (empty for an accepted on, off, seed, base or set).

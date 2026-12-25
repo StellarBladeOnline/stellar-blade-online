@@ -2549,19 +2549,24 @@ int main() {
       F.inbox.push_back({kFriend, vit_line(arena, 77)});
       w.tick();
       assert(w.link.solo_pair(1) && w.link.solo_pair(5)); // Ours is 0: no party.
+      assert(!w.link.party_shared());
       assert(w.status().find("\nmate=900 1600 0 50 5 200 1000 0 0 0 0 1 5 77\n") != std::string::npos);
       assert(w.status().find("\nvit=" + std::to_string(kFriend) + " 900 1600 0 50 5 200 1000 0 0 0 0 1 5 77\n") !=
              std::string::npos);
       w.link.set_party(77);
+      assert(w.link.party_shared());
       assert(!w.link.solo_pair(5) && !w.link.solo_pair(1));
       w.tick("", 0, 0, 200);
       w.link.vitals(mine);
       assert(sent_to(kFriend, vit_line(mine, 77)) == 1);
       w.link.set_party(78);
+      assert(!w.link.party_shared());
       assert(w.link.solo_pair(5) && w.link.solo_pair(1));
       w.link.set_party(77);
+      assert(w.link.party_shared());
       F.inbox.push_back({kFriend, vit_line(arena)}); // She left the run.
       w.tick();
+      assert(!w.link.party_shared());
       assert(w.link.solo_pair(1) &&
              w.status().find("\nmate=900 1600 0 50 5 200 1000 0 0 0 0 1 5\n") != std::string::npos);
       w.link.set_party(0);

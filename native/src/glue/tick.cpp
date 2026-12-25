@@ -1097,7 +1097,7 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // Its own latch: a ghost fault leaves the shared fight running, and the reverse. Once more after off: the arm rule
   // then forgets its last arm, so the next on arms at once.
   const bool fight_on = fight_engine.on();
-  if ((fight_on || fight_ticked) && !blocked)
+  if ((fight_on || fight_ticked || fight_engine.group_slow()) && !blocked) // A run's group: its slow motion stop.
     guarded_arm();
   fight_ticked = fight_on;
   // The photo pause's own latch, after sbo off too: its tag is released then, and nothing more is called.

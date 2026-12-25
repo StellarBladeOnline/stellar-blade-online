@@ -59,4 +59,5 @@ bool swap_slot(uint64_t at, uint64_t from, uint64_t to, uint64_t &held) {
 } // namespace
 // glue/tick.h's: our SP run's party id for fight_gate.
 void set_sp_party(uint32_t party) { fight_sp_party = party; }
+void set_sp_group(bool on) { fight_engine.group_slow(on); }
 } // namespace sbo::pose

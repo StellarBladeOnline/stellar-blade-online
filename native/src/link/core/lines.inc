@@ -296,6 +296,12 @@ public:
       }
     return solo_zone(ours);
   }
+  // Whether another member plays our Survival Protocol run: her last vit line carries our party id (set_party(), not
+  // 0). As of the last tick(), whatever the line's age while the session holds, as solo_pair() reads it.
+  bool party_shared() const {
+    return party_ && std::any_of(peers_.begin(), peers_.end(),
+                                 [this](const auto &p) { return p.has_vitals && p.party == party_; });
+  }
 private:
   // Her vitals while a session holds and they are under kMateMs old: those of the member with that SteamID, or with no
   // member linked ours back as hers in the loopback; null otherwise.

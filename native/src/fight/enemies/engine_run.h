@@ -112,13 +112,22 @@ template <class Game> bool Engine::arm(Game &g, uint64_t now_ms) {
 }
 
 template <class Game> void Engine::slow(Game &g) {
-  if (std::exchange(slow_due_, false))
+  if (std::exchange(slow_due_, false) || (group_slow_ && base_ && !slow_paused(g)))
     end_slow(g);
+}
+
+template <class Game> bool Engine::slow_paused(Game &g) {
+  uint64_t tags = 0;
+  int32_t count = 0, gaps = 0;
+  if (!g.read(base_ + (game::kGlobalsBlock + kPauseAt - kImageBase), &tags, sizeof tags))
+    return true;
+  return tags && (!plausible(tags) || !g.read(tags + kTagsNum, &count, sizeof count) ||
+                  !g.read(tags + kTagsFree, &gaps, sizeof gaps) || count > gaps);
 }
 
 template <class Game> void Engine::end_slow(Game &g) {
   uint64_t world = 0, mgr = 0, theater = 0;
-  if (!no_slow_ || !shared_ || !g.read(base_ + (kGWorld - kImageBase), &world, sizeof world) || !plausible(world))
+  if (!(group_slow_ || (no_slow_ && shared_)) || !g.read(base_ + (kGWorld - kImageBase), &world, sizeof world) || !plausible(world))
     return;
   // A cutscene keeps its own time: SB's sequence code only ever sets the scale to 1 there (FUN_1422ddbd0).
   if (g.read(base_ + (story::kManagerAt - kImageBase), &mgr, sizeof mgr) && plausible(mgr) &&
