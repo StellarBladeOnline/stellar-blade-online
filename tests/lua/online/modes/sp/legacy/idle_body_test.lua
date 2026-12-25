@@ -30,6 +30,7 @@ for _,name in ipairs({'bossDef','rlMobHook','rlAggro','rlIsDowned','rlRetireBody
 env.rlD2SafePoint=function(l) return l end
 env.rlWarpToEve=function(c) warps[#warps+1]=c return true end
 env.getPawn=function() return {K2_GetActorLocation=function() return {X=0,Y=0,Z=0} end} end
+env.rlHitchMs=25
 env.ARENA,env.ARENA_RADIUS_M={X=0,Y=0,Z=0},80
 env.rlRunActive,env.rlLoadCount,env.rlWaveLoad,env.wave=true,1,1,7
 for _,name in ipairs({'rlRescueBeside','rlRescueTick','rlAliveWaveBodies'}) do assert(load(fn(name),name,'t',env))() end
@@ -54,6 +55,15 @@ assert(idle(body(5,0),false,30)==0)
 -- 3. a body in the game's pool stays there
 local pooled=body(5,0) pooled.bCharacterHiddenInGame=true
 assert(idle(pooled,true,30)==0)
+
+-- 3b. the body whose part of the tick held the frame is named
+local wall,slow=0,body(5,3)
+env.os=setmetatable({clock=function() return wall end},{__index=os})
+slow.K2_GetActorLocation=function() wall=wall+0.030 return {X=100,Y=0,Z=0} end
+logs={}
+idle(slow,true,0)
+assert(#logs==1 and logs[1]=='HITCH in rescue: CH_M_NA_44_Type_B_Blueprint_C 30 ms',tostring(logs[1]))
+env.os=nil
 
 -- 4. a body on the wave's list twice is one enemy
 local a,b=body(5,3),body(6,3)

@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- Survival Protocol's hazards.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header, its comments (their version history, AI tool names and chat quotes removed), the edit marked (SBO port) and the edits marked (sp-coop-fixes). (SBO port): H.shot logs a line in place of the HighResShot console command. (sp-coop-fixes): the banner, the overlays and the warp mask step aside while an SB menu is held (H.held) as on a pause.
+-- Survival Protocol's hazards.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header, its comments (their version history, AI tool names and chat quotes removed), the edit marked (SBO port), the edits marked (sp-coop-fixes) and H.boomFx (SBO perf). (SBO port): H.shot logs a line in place of the HighResShot console command. (sp-coop-fixes): the banner, the overlays and the warp mask step aside while an SB menu is held (H.held) as on a pause.
 -- Version history: see Survival Protocol's repository at sp-port-base (2e9967b).
 --[[
   Survival Protocol wave hazards.

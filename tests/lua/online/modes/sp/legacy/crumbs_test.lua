@@ -65,4 +65,18 @@ crumbs={}
 g()
 safe('block',function() end)
 assert(#crumbs==0,'rlCrumbAll false writes none')
+
+-- a crumb write that held the frame is named
+local said,wall={},0
+env.print=function(l) said[#said+1]=l end
+env.os=setmetatable({clock=function() return wall end},{__index=os})
+env.RL_CRUMB_N,env.RL_CRUMB_ROT=0,40000
+local cost=0.001
+env.RL_CRUMB_F={write=function() end,flush=function() wall=wall+cost end}
+for _,name in ipairs({'rlWriteSlow','rlCrumb'}) do assert(load(fn(name),name,'t',env))() end
+env.rlCrumb('fast')
+assert(#said==0)
+cost=0.121
+env.rlCrumb('slow')
+assert(#said==1 and said[1]:find('HITCH crumb write 121 ms',1,true),tostring(said[1]))
 print('crumbs_test: ok')

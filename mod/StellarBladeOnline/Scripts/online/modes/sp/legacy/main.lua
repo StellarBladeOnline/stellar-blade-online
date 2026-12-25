@@ -295,7 +295,12 @@ local hasBaseTint = {   -- (lua254) known from the old material dumps (28 classe
 -- auto-test tick killed that loop: no more kills, wave 5 stalled for 6 min). UE4SS's print can throw from a callback;
 -- a log line must never stop a loop, so print is protected for this mod (main, hazards, spmenu share this state).
 do local rawPrint = print; print = function(...) local ok = pcall(rawPrint, ...); return ok end end
-local function log(msg) local s0 = tostring(msg); print(string.format("%s %s %s\n", os.date("%H:%M:%S"), MOD, s0)); if rlGapTap then pcall(rlGapTap, s0) end end   -- (lua316, laptop grind 18:45) WAVEGAP tags
+-- (SBO perf) a file write that held the frame is named: two blocks of 121 and 346 ms on 12-25 did next to nothing else
+function rlWriteSlow(what, t0)
+    local ms = (os.clock() - t0) * 1000
+    if ms >= 16 then print(string.format("%s [RoguelikeMode] HITCH %s write %.0f ms\n", os.date("%H:%M:%S"), what, ms)) end
+end
+local function log(msg) local s0, t0 = tostring(msg), os.clock(); print(string.format("%s %s %s\n", os.date("%H:%M:%S"), MOD, s0)); rlWriteSlow("log", t0); if rlGapTap then pcall(rlGapTap, s0) end end   -- (lua316, laptop grind 18:45) WAVEGAP tags
 -- (lua239, UE4SS 2952 crash hunt) on 2952 a Lua error raised INSIDE a UE4SS function (nullptr object, missing property,
 -- wrong argument) is the suspected crash path: unwinding it through UE4SS's C++ crashed LunnarTears' game (+0x910750).
 -- Every error swallowed by try() is now logged once per call site (TRYERR, with the line of the try() call) and counted.
@@ -596,12 +601,14 @@ function rlCrumb(tag)
         if not RL_CRUMB_F then RL_CRUMB_FAILED = true; return end
     end
     RL_CRUMB_N = RL_CRUMB_N + 1
+    local t0 = os.clock()
     RL_CRUMB_F:write(string.format("%s %.3f w%s %s\n", os.date("%H:%M:%S"), os.clock(), tostring(rlWaveNowG or "-"), tostring(tag)))
     RL_CRUMB_F:flush()
     if RL_CRUMB_N % RL_CRUMB_ROT == 0 then
         RL_CRUMB_F:close(); RL_CRUMB_F = nil
         pcall(os.remove, RL_MOD_DIR .. "\\crumbs_prev.txt"); pcall(os.rename, RL_MOD_DIR .. "\\crumbs.txt", RL_MOD_DIR .. "\\crumbs_prev.txt")
     end
+    rlWriteSlow("crumb", t0)
 end
 -- (lua256) moves an actor without K2_SetActorLocation: that call has an FHitResult OUT parameter the script filled from an
 -- empty Lua table ({}), one of the "struct built from a Lua table" patterns suspected for the heap corruption. TeleportTo
@@ -12120,6 +12127,7 @@ function rlRescueTick()
     local e=pawn:K2_GetActorLocation()
     if not RL_RESCUE or RL_RESCUE.load~=rlLoadCount then RL_RESCUE={load=rlLoadCount,bodies={}};rlUpSeen={} end   -- (lua479) rlUpSeen per load
     for a,c in pairs(registry) do
+        local t0=os.clock()
         if valid(c) and isEnemyClass(className(c) or "") and not bossDef(c) and rlHid(c)~=true then
             local l=try(function() return c:K2_GetActorLocation() end)
             if l and (l.X-ARENA.X)^2+(l.Y-ARENA.Y)^2<=(ARENA_RADIUS_M*100)^2 then
@@ -12185,6 +12193,8 @@ function rlRescueTick()
                 RL_RESCUE.bodies[a]=st
             end
         end
+        local ms=(os.clock()-t0)*1000   -- (SBO perf) names the body whose part of the tick held the frame
+        if ms>=rlHitchMs then log(string.format("HITCH in rescue: %s %.0f ms",tostring(try(function() return className(c) end)),ms)) end
     end
 end
 function rlRescuePump()
