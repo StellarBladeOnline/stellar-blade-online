@@ -798,7 +798,6 @@ The other arenas differ in the way in:
 - Each spread of a wave drops its capsule at the next gate, because the last capsule still stands when the extras come.
 - `floorZ` is the height of EVE's body centre. The marks lie `deep` (95 cm) under it. An enemy's own feet give the
   height of its burst and its dust.
-- An enemy just back from retirement leaps, climbs or appears where it stands.
 - The capsule is SB's own drop pod from the prologue, two actors without collision that only this PC sees. Without
   both meshes in memory the enemies leap at their gates.
 - Whatever cuts an arrival short (`rlArriveClear`) gives a half-built enemy its mesh place and its materials back and
@@ -809,11 +808,10 @@ The other arenas differ in the way in:
 The first gate comes from the run's number and the wave, the next gates from the enemy's place in the wave. The bodies
 are ordered by size, class, spawn ID and spawn index. Both PCs of a Coop session read these alike, so they use the same
 gates. The spawn IDs come from the `spfoes` line, which can be 0.5 s old. `rlArrive` asks for missing ones every 50 ms
-for 0.3 s (`RL_ARRIVE_KEYS_S`). After that a body without one counts as 0. An enemy just back from retirement is not
-teleported. Its mark and its burst come where it stands. Its place in the count stays, so the gates of the others do
-not shift. A wave with such an enemy draws its marks once the order is known. In the desert the game brings most of them
-back at its own spawn point, 30 m from the arena's centre (`rlD2Outside`). Such an enemy moves to its gate at its own
-turn, still hidden. The wave's line says `from outside`.
+for 0.3 s (`RL_ARRIVE_KEYS_S`). After that a body without one counts as 0. A re-used enemy, just
+back from retirement, is moved to its gate 1 s after its return (`RL_ARRIVE_BACK_S`), still hidden. The game crashed when
+such a body was moved in the frame of its return. It shows 0.1 s after its move at the earliest. The wave's line says
+`re-used`. In late waves this is almost every enemy.
 At most one effect, teleport, row, capsule or material change starts in a frame (`rlArriveTurn`). Boss waves, raids and the bench words
 `nogates` and `noarrivalfx` keep the arrival above. Split children keep their shimmer.
 

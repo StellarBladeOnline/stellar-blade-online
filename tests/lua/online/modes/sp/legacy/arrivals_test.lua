@@ -4,7 +4,7 @@
 -- online/modes/sp/legacy/main.lua: the arrivals matched to the arena (RL_ARRIVALS, rlArrive). The same gates on two PCs
 -- whatever order their bodies come in, marks before anybody shows, small ones first, a digging-out row by GUID a frame
 -- before its body shows, the leap out of the sand and the thud, today's arrival for every other arena, boss wave and raid, no
--- body left hidden whatever is missing, a body just back from retirement, at most one effect, teleport or row a frame, and the clears.
+-- body left hidden whatever is missing, a re-used body, at most one effect, teleport or row a frame, and the clears.
 -- Section 9 has the five other arenas: the fall, the capsule, the climb out of the ground and the build-up out of light. After
 -- each of them, whatever cuts it short, every body is shown, at its place, with its own look.
 -- main.lua runs only in game, so this test loads the functions it needs from the source with fakes and a fake clock.
@@ -254,70 +254,35 @@ spread({b1})
 run(103)
 assert(a1.at.X~=b1.at.X or a1.at.Y~=b1.at.Y,'the second batch lands on the first')
 
--- a body just back from retirement: never teleported. Its mark and its burst come where it stands, none at its empty
--- gate. Its place is kept free, so the others stand where the other PC puts them
-for held,back in pairs({[true]=2,[false]=3}) do
+-- re-used bodies, back from retirement 0.35 s ago: hidden, moved once and not before a second has passed since their
+-- return. They leap or show at the gate the other PC uses, wherever the game brought them back.
+for _,back in ipairs({{1},{3},{4},{1,2,3,4}}) do
     local places={}
     for pc=1,2 do
         fresh()
         local list={}
-        for k=1,4 do list[k]=body(k==back and HOG or ANT,60,k,k) end
+        for k=1,4 do list[k]=body(k%2==0 and HOG or ANT,60,k,k) list[k].at={X=3000,Y=0,Z=0} end
         if pc==2 then
-            env.rlUnretiredAt={[list[back].addr]=99}
-            if held then env.rlHideHold(list[back],'seen') end
+            env.rlUnretiredAt={}
+            for _,k in ipairs(back) do env.rlUnretiredAt[list[k].addr]=99.65 end
         end
         spread(list)
         if pc==2 then
-            assert(list[back].hidden and logged(' not moved'),'it stands in the open before its turn')
+            run(100.6)
+            for _,k in ipairs(back) do assert(list[k].hidden and list[k].jumps==0,'it is moved right after its return') end
+            assert(logged(' re-used'),'the log does not name it')
         end
-        run(103)
+        run(103.5)
         places[pc]={}
         for k=1,4 do places[pc][k]=string.format('%.0f %.0f',list[k].at.X,list[k].at.Y) end
-        if pc==2 then
-            local c,here=list[back],0
-            assert(c.jumps==0,'a body just back from retirement is moved')
-            assert(c.shown and c.shown<101.1 and c.leapt==c.shown and first(c) and logged(' where it stood'),'it does not break out')
-            for _,d in ipairs(all('fx',A.mark)) do if d.loc.X==2500 and d.loc.Y==0 then here=here+1 end end
-            assert(#all('fx',A.mark)==4 and here==1 and all('fx',A.burst)[1].loc.X==2500,'its mark or its burst is elsewhere')
-            one_a_frame()
+        for k=1,4 do
+            local c=list[k]
+            assert(c.shown and c.shown<101.3 and first(c) and (k%2==1 or c.leapt==c.shown),'it does not arrive')
+            assert(places[1][k]==places[pc][k],'not at the gate the other PC uses')
         end
-    end
-    for k=1,4 do assert(k==back or places[1][k]==places[2][k],'the gates after a body just back shift') end
-end
--- the whole batch is just back: each breaks out where it stands, its places used up
-fresh()
-do
-    local x,y=body(ANT,60,1),body(ANT,60,2)
-    env.rlUnretiredAt={[x.addr]=99,[y.addr]=99}
-    spread({x,y})
-    run(103)
-    assert(x.shown and y.shown and first(x) and first(y) and #all('teleport')==0 and env.RL_ARRIVE.n==2,'a batch just back is not shown')
-end
-
--- back at the desert's spawn point outside the arena: hidden until its turn, then moved once to the gate the other PC
--- uses. Its mark and its burst are there.
-for back=1,4 do
-    local gate
-    for pc=1,2 do
-        fresh()
-        local list={}
-        for k=1,4 do list[k]=body(HOG,60,k,k) list[k].at={X=3000,Y=0,Z=0} end
-        local c=list[back]
-        if pc==2 then env.rlUnretiredAt={[c.addr]=99} end
-        spread(list)
-        run(100.4)
-        if pc==2 then assert(c.hidden and c.jumps==0 and c.at.X==3000 and logged(' from outside'),'it is moved before its turn') end
-        run(103)
-        if pc==1 then gate=c.at else
-            assert(c.jumps==1 and c.at.X==gate.X and c.at.Y==gate.Y,'not at its gate')
-            assert(c.shown and c.shown<101.1 and c.leapt==c.shown and first(c) and not logged(' where it stood'),'it does not leap at its gate')
-            local at={}
-            for _,p in ipairs({A.mark,A.burst}) do for _,d in ipairs(all('fx',p)) do
-                assert(d.loc.X<2600,'sand outside the arena')
-                if d.loc.X==gate.X and d.loc.Y==gate.Y then at[p]=(at[p] or 0)+1 end
-            end end
-            assert(at[A.mark]==1 and at[A.burst]==1 and #all('fx',A.mark)==4,'its mark or its burst is elsewhere')
-        end
+        assert(#all('fx',A.mark)==4,'marks '..#all('fx',A.mark))
+        for _,p in ipairs({A.mark,A.burst}) do for _,d in ipairs(all('fx',p)) do assert(d.loc.X<2600,'sand where the game put it') end end
+        one_a_frame()
     end
 end
 
@@ -619,16 +584,19 @@ for _,key in ipairs({'e04','m11','s04','n05','nk'}) do
         seen=seen or got
         assert(seen==got,key..': two PCs place the wave differently')
     end
-    -- one just back from retirement leaps, climbs or is built up where it stands
+    -- one just back from retirement: moved to its gate a second after its return, then the arena's own arrival
     arena(key)
     local list=crowd(3)
-    env.rlUnretiredAt={[list[MID].addr]=99}
+    env.rlUnretiredAt={[list[MID].addr]=99.65}
     list[MID].at={X=700,Y=300,Z=list[MID].rest}
     spread(list)
+    run(100.6)
+    assert(list[MID].jumps==0 and list[MID].hidden,key..': it is moved right after its return')
     run(112)
     whole(list,key..' back')
-    assert(list[MID].jumps==0 and list[MID]:K2_GetActorLocation().X==700 and first(list[MID]) and (A.grow or list[MID].leapt),key..': a body just back is moved')
-    assert(#all('fx',A.mark)==(A.pod and 2 or 3),key..': marks '..#all('fx',A.mark))
+    local l=list[MID]:K2_GetActorLocation()
+    assert(math.abs(l.X-700)>100 and first(list[MID]) and (A.grow or list[MID].leapt),key..': a re-used body stays where it was')
+    assert(#all('fx',A.mark)==(A.pod and 1 or 3),key..': marks '..#all('fx',A.mark))
     -- it walks off its mark while it is hidden (the order to go for EVE reaches it there): it comes up on its mark
     arena(key)
     list=crowd(1)

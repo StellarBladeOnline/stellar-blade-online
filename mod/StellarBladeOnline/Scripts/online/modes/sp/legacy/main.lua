@@ -4829,6 +4829,7 @@ RL_ARRIVALS = {
 }
 RL_ARRIVE_FIRST_S, RL_ARRIVE_STEP_S, RL_ARRIVE_SPAN_S = 0.55, 0.12, 0.5   -- the first body, the beat, first to last at most
 RL_ARRIVE_ROW_S = 1.1                                    -- the rows' LifeTime
+RL_ARRIVE_BACK_S = 1.0                                   -- a re-used body is moved this long after it came back (lua138)
 RL_ARRIVE_KEYS_S = 0.3                                   -- how long the order waits for spawn keys (rlArriveKeys)
 RL_ARRIVE_BANNER_S = 1.0                                 -- the wave's name fades in its last 0.45 s: from the first reveal on
 RL_ARRIVE = { gen = 0, at = -100, n = 0, marks = {}, grow = {}, pods = {}, frame = {} }
@@ -5079,9 +5080,9 @@ function rlArrivePod(A, gate)
         return out(far), out(160)
     end
 end
--- one body's turn: at is its place, floor the ground there, heavy the last one of several. still: never teleported.
+-- one body's turn: at is its place, floor the ground there, heavy the last one of several.
 -- from: where it starts, else at or what the arena's up and out say.
-function rlArriveBody(m, A, at, floor, heavy, still, from)
+function rlArriveBody(m, A, at, floor, heavy, from)
     if not rlRunActive or rlRunOver then return end      -- the spawn hide's tick shows it
     if not rlArriveLive(m) or not rlHideHas(m) then return end
     local how, x, guid = rlArriveHow(m, A)
@@ -5091,13 +5092,12 @@ function rlArriveBody(m, A, at, floor, heavy, still, from)
         local l = try(function() return m:K2_GetActorLocation() end)
         if l and math.max(math.abs(l.X - at.X), math.abs(l.Y - at.Y), math.abs(l.Z - at.Z)) < 300 then
             -- only the height: the order to go for EVE reaches a hidden body too, so it can have walked off its mark
-            local on = still and l or at
-            floor = { X = on.X, Y = on.Y, Z = l.Z - half }
-            if how ~= "leap" then at = { X = on.X, Y = on.Y, Z = l.Z + 2 } end    -- shown standing, not falling
+            floor = { X = at.X, Y = at.Y, Z = l.Z - half }
+            if how ~= "leap" then at = { X = at.X, Y = at.Y, Z = l.Z + 2 } end    -- shown standing, not falling
         end
     end
-    local leap = still and 560 or A.leap or 560
-    if still or how ~= "leap" then from = at
+    local leap = A.leap or 560
+    if how ~= "leap" then from = at
     elseif A.up and not from then
         local dx, dy = at.X - ARENA.X, at.Y - ARENA.Y
         local k = (A.out or 0) / math.max(1, math.sqrt(dx * dx + dy * dy))
@@ -5105,13 +5105,12 @@ function rlArriveBody(m, A, at, floor, heavy, still, from)
     end
     from = from or at
     local function put(to)
-        if still then return end
         local yaw = math.deg(math.atan(ARENA.Y - to.Y, ARENA.X - to.X))
         pcall(function() local ep = getPawn():K2_GetActorLocation(); yaw = math.deg(math.atan(ep.Y - to.Y, ep.X - to.X)) end)
         return m:K2_TeleportTo({ X = to.X, Y = to.Y, Z = to.Z }, { Pitch = 0.0, Yaw = yaw, Roll = 0.0 })
     end
     try(function() put(from) end)
-    log(string.format("ARRIVE wave %d: %s %s%s", wave, className(m) or "?", how, (guid and " GUID " .. guid or "") .. (still and " where it stood" or "")))
+    log(string.format("ARRIVE wave %d: %s %s%s", wave, className(m) or "?", how, guid and " GUID " .. guid or ""))
     local function done() if rlArriveLive(m) and rlHid(m) ~= true then rlAggro(m) end end   -- it goes for EVE now
     if how == "show" then
         rlArriveTurn(17, "arrive show", function()
@@ -5142,7 +5141,7 @@ function rlArriveBody(m, A, at, floor, heavy, still, from)
     end
     -- the body shows on the ground inside the sand and leaps up out of it. One from above or out of the capsule has only
     -- its burst, where it starts.
-    if A.up and not still then
+    if A.up then
         rlArriveTurn(1, "arrive burst", function() burst(from) end)
     else
         if from == at then rlArriveTurn(1, "arrive cover", function() rlArriveFx(A.land, floor, A.coverScale) end) end
@@ -5170,15 +5169,16 @@ end
 -- the bodies of one spread through the gates (each {X, Y, Z}, r cm around the arena's centre). The first gate comes from
 -- the run and the wave, the next ones from the body's place in the wave, so both PCs of a Coop session pick alike.
 function rlArrive(newMobs, A, gates, r, center)
-    local S, list, back, t0 = RL_ARRIVE, {}, 0, os.clock()
+    local S, list, back, t0 = RL_ARRIVE, {}, nil, os.clock()
     for i, m in ipairs(newMobs) do
         -- its address, class and size are read now: the game may free a body before the order is known
         local e = { m = m, addr = try(function() return m:GetAddress() end), cls = className(m) or "?", size = try(function()
             return math.floor(m.CapsuleComponent:GetUnscaledCapsuleHalfHeight() * m.CapsuleComponent:GetUnscaledCapsuleRadius())
         end) or 0 }
         local ua = e.addr and rlUnretiredAt and rlUnretiredAt[e.addr]
-        -- just back from retirement: never teleported (lua138, a crash), it breaks out of the ground where it stands
-        if ua and os.clock() - ua < 3 then e.back, back = true, back + 1 end
+        -- just back from retirement: the game is still setting it up (lua138, a crash when it was moved in the same
+        -- frame). It is moved to its gate RL_ARRIVE_BACK_S after its return, still hidden.
+        if ua and ua + RL_ARRIVE_BACK_S > t0 then e.back = ua + RL_ARRIVE_BACK_S; back = math.max(back or 0, e.back) end
         rlHideHold(m, "gate")
         list[i] = e
     end
@@ -5186,28 +5186,30 @@ function rlArrive(newMobs, A, gates, r, center)
     if run == 0 then run = rlLoopStartGen or 0 end                      -- alone: another start each run
     local key = run .. ":" .. wave
     if S.key ~= key then S.key, S.n, S.spreads = key, 0, 0 end
-    -- a body just back takes its gate's turn too: the other PC may move it there
     local w, n0, _, _, pick = wave, S.n, rlSeededPick(run, wave, 0)
     S.n, S.spreads = n0 + #list, S.spreads + 1
     local step = #list > 1 and math.min(RL_ARRIVE_STEP_S, RL_ARRIVE_SPAN_S / (#list - 1)) or 0
     local first = A.first or RL_ARRIVE_FIRST_S
     local last, ends = first + (#list - 1) * step, {}
     local function gateOf(i) return (pick + n0 + i - 1) % #gates + 1 end
-    for i = 1, #list do ends[gateOf(i)] = first + (i - 1) * step end
+    -- a body moved late shows 0.1 s after its move
+    local wait = back and back - t0 + 0.1 or 0
+    last = math.max(last, wait)
+    for i = 1, #list do ends[gateOf(i)] = math.max(first + (i - 1) * step, wait) end
     -- a capsule has its own mark and its own places. Each spread of a wave takes the next gate: the last one still stands
     local podGate = (pick + S.spreads - 1) % #gates + 1
-    local pod = A.pod and back < #list and rlArrivePod(A, gates[podGate])
+    local pod = A.pod and rlArrivePod(A, gates[podGate])
     rlArriveSound(A.markSound, 1.0)
     local function mark(n, at, due)
         rlArriveTurn(20 * (n - 1) + 1, "arrive mark", function()
             rlArriveFxFor(A.mark, { X = at.X, Y = at.Y, Z = rlArriveGround(A) }, A.markScale, due * 1000 + 250)
         end)
     end
-    -- the gates' marks need only the number of bodies. With one just back they wait for the order: its gate stays empty.
-    if back == 0 and not pod then for g = 1, #gates do if ends[g] then mark(g, gates[g], ends[g]) end end end
+    -- the gates' marks need only the number of bodies
+    if not pod then for g = 1, #gates do if ends[g] then mark(g, gates[g], ends[g]) end end end
     local function place(missing)
         rlArriveOrder(list)
-        local late, said, used = os.clock() - t0, {}, {}
+        local late, said = os.clock() - t0, {}
         for i, e in ipairs(list) do
             local m, slot, due = e.m, n0 + i - 1, first + (i - 1) * step - late
             local g, k = pod and podGate or gateOf(i), slot // #gates + 1      -- the k-th body at gate g
@@ -5217,26 +5219,19 @@ function rlArrive(newMobs, A, gates, r, center)
             if pod then at, from = pod(i, #list) end
             local floor = { X = at.X, Y = at.Y, Z = rlArriveGround(A) }
             said[i] = string.format("%s %s gate %s", e.cls:gsub("_Blue[Pp]rint_C$", ""),
-                e.spawn and e.spawn .. "." .. e.index or "no key", e.back and g .. " not moved" or g)
-            local own = e.back and rlArriveLive(m) and try(function() return m:K2_GetActorLocation() end)
-            -- at the desert's spawn point, outside the arena: rlD2PlaceArrival would move it once it shows. So it goes to
-            -- its gate at its own turn, still hidden.
-            local out = own and rlD2Outside(own)
-            if out then own, said[i] = nil, said[i]:gsub(" not moved$", " from outside") end
-            if own then at = { X = own.X, Y = own.Y, Z = own.Z }; floor = { X = own.X, Y = own.Y, Z = rlArriveGround(A) } end
-            if back > 0 and (own or not pod and not used[g]) then mark(i, at, due); used[g] = used[g] or not own end
+                e.spawn and e.spawn .. "." .. e.index or "no key", e.back and g .. " re-used" or g)
+            local moved = math.max(0, (e.back or 0) - os.clock())
+            if e.back then due = math.max(due, moved + 0.1) end
             rlHidePlaced(m, due)
-            if not e.back then
-                rlArriveTurn(20 * (#gates + i), "arrive place", function()
-                    if rlArriveLive(m) and rlHideHas(m) then
-                        m:K2_TeleportTo(at, { Pitch = 0.0, Yaw = math.deg(math.atan(ARENA.Y - at.Y, ARENA.X - at.X)), Roll = 0.0 })
-                        rlSpreadTP = rlSpreadTP or {}; rlSpreadTP[m:GetAddress()] = os.clock()    -- for LIMBO DIAG
-                    end
-                end)
-                rlGateCheck(m, at, r, center, due * 1000 + 2000)
-            end
+            rlArriveTurn(math.max(20 * (#gates + i), moved * 1000), "arrive place", function()
+                if rlArriveLive(m) and rlHideHas(m) then
+                    m:K2_TeleportTo(at, { Pitch = 0.0, Yaw = math.deg(math.atan(ARENA.Y - at.Y, ARENA.X - at.X)), Roll = 0.0 })
+                    rlSpreadTP = rlSpreadTP or {}; rlSpreadTP[m:GetAddress()] = os.clock()    -- for LIMBO DIAG
+                end
+            end)
+            rlGateCheck(m, at, r, center, due * 1000 + 2000)
             local heavy = i > 1 and i == #list
-            local function body() rlArriveBody(m, A, at, floor, heavy, e.back and not out, from) end
+            local function body() rlArriveBody(m, A, at, floor, heavy, from) end
             -- outside the desert the heavy one waits until all others show: at 30 fps ten bodies wait for each other's
             -- turns. It waits without taking a turn itself.
             local function afterAll()
