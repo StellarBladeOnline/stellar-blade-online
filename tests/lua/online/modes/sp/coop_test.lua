@@ -493,6 +493,28 @@ hear('spstate','R21 away','11'); pass(1); assert(R.absent('11'))
 hear('spstate','R21 hold','11'); pass(1); assert(R.absent('11'))
 hear('spstate','R21 play','11'); pass(1); assert(not R.absent('11'))
 
+-- the_group: each member's last word for a run, whoever is host. The host sends his own: once at each change, again when
+-- a member links, none in a run for him alone. It never answers for a guest's.
+trip={phase='run',tier=3,run='R22',party='R22'}
+wave('R22',2,'run'); L._members={{id='11',linked=true}}; pass(2)
+local k=#states()
+assert(last()=='R22 play',last()); pass(3); assert(#states()==k)
+disk['SP\\sbo-wave.txt']='run=R22 wave=2 seq=1 state=run joined=1 away=1\n'; pass(1); assert(last()=='R22 away' and #states()==k+1)
+L._members={{id='11',linked=true},{id='22',linked=true}}; pass(1); assert(#states()==k+2 and last()=='R22 away')
+hear('spstate','R22 hold','22'); hear('spstate','R22 dance','11'); pass(1)
+assert(R.word('22','R22')=='hold' and R.word('22','R9')==nil and R.word('11','R22')==nil)
+idle('host',{{id='11',linked=true}}); k=#states()
+assert(R.start(2,'me')); trip.phase='run'; pass(3); assert(#states()==k,'he speaks in a run for him alone')
+idle('guest',{{id='7',linked=true},{id='22',linked=true}})
+hear('spstate','R23 play','22'); hear('spstate','R23 away','7'); pass(1)
+assert(R.word('22','R23')=='play' and R.word('7','R23')=='away','a guest does not hear the others')
+-- the_host_left: her session is over at once. After a lost link that did not come back it is not told as that.
+assert(not R.host_left()); L._mode,L._linked='none',false; pass(1); assert(R.host_left())
+idle('guest',{{id='7',linked=true}}); L.rejoining=function() return L._mode=='none' end
+L._mode,L._linked='none',false; pass(1); assert(not R.host_left())
+L.rejoining=nil; pass(1); assert(not R.host_left(),'a lost link reads as a host who left')
+idle('host')
+
 -- anyone: the same with C.PUBLIC on. The lobby is public, the players at the door are let in unasked and the offer
 -- says public. The list word holds the tier and the wave while the door is open.
 C.PUBLIC=true

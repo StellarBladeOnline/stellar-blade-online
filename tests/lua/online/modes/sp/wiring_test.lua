@@ -26,8 +26,13 @@ Economy.new=function(o)
     e.installed=function() return sp_here or installed() end
     return e
 end
+local Trip,Notice=require('online.modes.sp.run.run'),require('online.modes.sp.ui.notice')
+local trip_new,notice_new,trip,trip_o,notice_o=Trip.new,Notice.new,nil,nil,nil
+Trip.new=function(o) trip_o,trip=o,trip_new(o) return trip end
+Notice.new=function(o) notice_o=o return notice_new(o) end
 load_main(true)
 Host.start,Clerk.new,Picks.watcher,Economy.new=host_start,clerk_new,watcher,economy_new
+Trip.new,Notice.new=trip_new,notice_new
 -- wiring_sp_clerk_held: the clerk's page waits and its picks watcher looks as on a game screen while an SB menu is held
 -- with the world running on (no_pause), also with the kit off.
 do
@@ -215,6 +220,24 @@ M.off=true
 pcall(M.sp.tick)
 local ok,why=m.open('rewards')
 assert(m.is_open()==false and ok==false and why=='sbo off is active until the game restarts',tostring(why))
+-- wiring_the_group: in a run a linked member whose vitals carry its party id has a line on screen and a row on the end
+-- page.
+do
+    local was=M.off
+    M.off=false
+    local state,party,members,vitals,on=trip.state,trip.party,M.link.members,M.link.vitals,'run'
+    trip.state=function() return {phase=on,run='R1',party='R1'} end
+    trip.party=function() return on=='run' and 77 or 0 end
+    M.link.members=function() return {{id='11',slot=1,name='Ada',linked=true}} end
+    M.link.vitals=function() return {hp=50,max_hp=100,life=2,party=77} end
+    M.sp.tick()
+    local l=notice_o.party()
+    assert(#l==1 and l[1].name=='Ada' and l[1].hp==50 and trip_o.members()[1].key=='fight')
+    assert(trip_o.host_left()==not M.sp.status.linked)
+    on='idle'; M.sp.tick(); assert(#notice_o.party()==0)
+    trip.state,trip.party,M.link.members,M.link.vitals=state,party,members,vitals
+    M.off=was
+end
 -- wiring_public_runs_off: sbo sp find and quick are unknown words in Online and out of it. With C.PUBLIC on they answer
 -- in Online only. Find a run opens the Sessions screen with the public runs alone.
 do

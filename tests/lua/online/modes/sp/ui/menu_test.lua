@@ -645,6 +645,26 @@ f.won=WON
 f.now=f.now+0.3 f.menu.tick(f.now)
 assert(f.on_screen==1,'the switch in place did not tell the run')
 
+-- The end page of a group's run: a row for each other player, with a word for one who was not playing at the end. A lost
+-- run has the title RUN OVER, and says that the host left. A guest who only waited gets it too.
+f=fake()
+f.won={tier=2,name='Bring It On',waves=0,earned=0,new={},left=27,lost=true,gone=true,
+    members={{name='Ada',key='fight'},{name='',key='down'},{name='Cy',key='out'}}}
+f.now=1 f.menu.tick(f.now)
+assert(f.s.title==S.end_lost and f.s.subtitle==S.end_left and f.on_screen==1)
+assert(labels(f)==S.tier:format(2)..'=Bring It On|'..S.won_waves..'=0 / 20|'..S.won_seeds..'=+0|Ada|'..W.partner.partner..'='
+    ..W.partner.down..'|Cy='..W.sp.party.out..'|'..S.won_back,labels(f))
+assert(f.s.row_at==7,'Return is not focused')
+f.now=1.5 nav(f,'select'); assert(f.confirms==1 and not f.menu.is_open())
+f=fake()
+f.won=copy(WON) f.won.lost=true
+f.now=1 f.menu.tick(f.now); assert(f.s.title==S.end_lost and f.s.subtitle=='Bring It On')
+-- SB's death screen pauses a lost run: the page gives up after GIVE_UP s, so EVE goes back.
+f=fake()
+f.won=copy(WON) f.won.lost,f.paused=true,true
+f.now=1 f.menu.tick(f.now); f.now=2 f.menu.tick(f.now); assert(not f.confirms)
+f.now=4.1 f.menu.tick(f.now); assert(f.confirms==1,'a pause holds the way back of a lost run')
+
 -- sbo off: stop() and it never opens
 f=fake()
 f.menu.stop()

@@ -772,12 +772,20 @@ f.files[L]=nil
 f.wallet=40
 assert(#f.e.won('r1',before).new==3,'an unpaid run adds its seeds')
 -- not a win, another run: nil
-for _,t in ipairs({{ended='fail'},{ended='quit'},{ended='host',final='0'},{ended='left'}}) do
+for _,t in ipairs({{ended='quit'},{ended='left'},{ended='fail',kind='raid'}}) do
     f.files[R]=result(t)
     assert(f.e.won('r1',before)==nil,'won on '..t.ended)
 end
 f.files[R]=result()
 assert(f.e.won('r2',before)==nil,'another run')
+assert(not f.e.won('r1',before).lost)
+-- a lost run: the same summary, with what it pays. Also a guest's whose host's run ended, and one who only waited.
+f.files[R]=result({ended='fail',waves='7',subboss='0',final='0'})
+w=f.e.won('r1',before)
+assert(w.lost and w.waves==7 and w.earned==Rules.earned(Contract.result(f.files[R])),'lost summary')
+f.files[R]=result({ended='host',waves='7',subboss='0',final='0'}); assert(f.e.won('r1',before).lost)
+f.files[R]=result({ended='host',waves='0',subboss='0',final='0'})
+w=f.e.won('r1',before); assert(w.lost and w.waves==0 and w.earned==0,'a guest who only waited has no page')
 -- a guest whose host won: ended=host and final=1
 f.files[R]=result({ended='host',final='1'})
 assert(f.e.won('r1',before),'host won')

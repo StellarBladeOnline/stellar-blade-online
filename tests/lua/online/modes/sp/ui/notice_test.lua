@@ -10,14 +10,19 @@ local Notice=require('online.modes.sp.ui.notice')
 
 local function fake()
     local f={mode='host',linked=false,installed=true,off=false,door=true,world=true,paused=false,held=false,shown={},
-        groups={}}
+        groups={},places={},party={}}
     local kit={}
     function kit.add(name,place,build)
-        local b={text=function() return {set=function(t) f.line=t end,color=function() end} end}
-        f.place,f.view=place,build(b)
-        f.groups[name]=true
+        local b={text=function()
+            local t={}
+            t.set=function(s) t.text=s; if name=='sp_notice' then f.line=s end end
+            t.color=function(c) t.look=c end
+            return t
+        end}
+        f.places[name],f.groups[name]=place,build(b)
+        if name=='sp_notice' then f.place=place end
     end
-    function kit.view(name) return f.groups[name] and f.view or nil end
+    function kit.view(name) return f.groups[name] end
     function kit.show(name,on) f.shown[name]=on end
     function kit.paused() return f.paused end
     function kit.menu_held() return f.held end
@@ -25,7 +30,8 @@ local function fake()
     function kit.off() return false end
     f.notice=Notice.new({
         kit=function() return kit end,
-        theme={text=0},
+        theme={text=0,grey=1,error=2},
+        party=function() return f.party end,
         settings={ui_language='english'},
         cap=2,
         status=function() return {mode=f.mode,linked=f.linked} end,
@@ -71,6 +77,20 @@ f.off=true; f.notice.tick(); assert(f.shown.sp_notice==false)
 f=fake(); f.notice.tick(); assert(f.shown.sp_notice==true)
 f.linked=true; f.notice.tick(); assert(f.shown.sp_notice==false)
 f.linked=false; f.notice.tick(); assert(f.shown.sp_notice==true)
+-- the_group: under the waiting notice, above SP's roster (y 330), a line for each other player. A free line is empty.
+-- Hidden with no one, in a menu and after sbo off.
+f=fake(); f.linked=true; f.notice.tick()
+assert(f.shown.sp_party==false and f.shown.sp_notice==false)
+local at,line=f.places.sp_party,f.places.sp_notice
+assert(at.y>=line.y+line.h and at.y+at.h<=330 and at.x==line.x)
+f.party={{name='Ada',hp=82,key='fight'},{name='Bea',key='down'},{name='',key='back'}}; f.notice.tick()
+local rows=f.groups.sp_party
+assert(f.shown.sp_party==true and rows[1].text=='Ada \u{B7} 82 % \u{B7} fighting' and rows[1].look==0,rows[1].text)
+assert(rows[2].text=='Bea \u{B7} DOWN' and rows[2].look==2 and rows[3].text=='Partner \u{B7} reconnecting' and rows[3].look==1)
+f.party={{name='Ada',hp=5,key='wait'}}; f.notice.tick()
+assert(rows[1].text=='Ada \u{B7} 5 % \u{B7} waiting' and rows[2].text=='' and rows[3].text=='')
+f.held=true; f.notice.tick(); assert(f.shown.sp_party==false); f.held=false; f.notice.tick(); assert(f.shown.sp_party)
+f.off=true; f.notice.tick(); assert(f.shown.sp_party==false)
 -- Without a kit nothing is read.
 local g=Notice.new({kit=function() return nil end,status=function() error('read') end})
 g.tick()

@@ -24,7 +24,8 @@
 -- The win screen: while o.state().won is set (run/run.lua holds the way back after a won run) the menu opens itself
 -- (read every SLOW s, same guards; an open menu switches in place) on PROTOCOL COMPLETE: the tier, waves and Beta Seeds
 -- earned, the tiers the run opened, a Return row, the offers the run made buyable in the detail and the seconds left on
--- the status line. Each time it comes on screen it calls o.shown(). Only select and click (after ARM) do something
+-- the status line. A run of a group has a row for each other player. A lost run shows the same page as RUN OVER, after
+-- SP's fail screen. Each time it comes on screen it calls o.shown(). Only select and click (after ARM) do something
 -- there: o.confirm() and a close. back, menu and the tabs do nothing. won gone (the way back left, the run ended): the
 -- screen closes. A refusal is logged once a reason and never said.
 --
@@ -373,10 +374,15 @@ function Menu.new(o)
         if won.opened and #won.opened>0 then
             rows[#rows+1]={kind='option',label=s.won_open,value=table.concat(won.opened,', '),info=true}
         end
+        for _,m in ipairs(won.members or {}) do -- One who still played at the end needs no word.
+            rows[#rows+1]={kind='option',label=m.name~='' and m.name or w.partner.partner,info=true,
+                value=m.key=='down' and w.partner.down or m.key~='fight' and w.sp.party[m.key] or ''}
+        end
         rows[#rows+1]={kind='option',label=s.won_back,value='',info=false}
         local items={}
         for i,it in ipairs(won.new or {}) do items[i]=it.name..' ('..s.price:format(it.price)..')' end
-        return {tab=1,tabs={},title=s.won_title,subtitle=raid and s.won_raid or won.name or '',list={},rows=rows,
+        return {tab=1,tabs={},title=won.lost and s.end_lost or s.won_title,
+            subtitle=won.gone and s.end_left or raid and s.won_raid or won.name or '',list={},rows=rows,
             focus='rows',row_at=#rows,bg=won.tier,
             detail={title='',desc=#items>0 and s.won_new:format(table.concat(items,', ')) or '',
                 art={kind='tier',tier=won.tier}},
@@ -614,7 +620,8 @@ function Menu.new(o)
                         if why~=won_why then won_why=why; log('sp menu: win screen waits: '..tostring(why)) end
                         -- A pause or another screen ends by the player's hand. No world or a cutscene may last the
                         -- whole Run.HOLD with nothing on screen: then the way home goes as before the win screen.
-                        if why==WHY.paused[1] or why==WHY.busy[1] then won_since=nil
+                        -- After a lost run SB's own death screen may pause: no refusal holds that way home.
+                        if not w.lost and (why==WHY.paused[1] or why==WHY.busy[1]) then won_since=nil
                         elseif not won_since then won_since=now
                         elseif now-won_since>=Menu.GIVE_UP then
                             won_since=nil

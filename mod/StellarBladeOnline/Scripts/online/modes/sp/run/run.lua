@@ -58,7 +58,8 @@ end
 -- tables() nil, or what SP's data lacks (a list: its rows not all in, the condition pak's files missing, SP's
 -- old tables pak to set aside);
 -- me() EVE's {at, map} or nil (core/where.lua); economy (economy/economy.lua's, economy/online.lua's in Online);
--- tell(build) (optional: a notice, main/base.lua's M.tell); log(m); clock() in seconds. Online (DESIGN 2026-12-08, all
+-- tell(build) (optional: a notice, main/base.lua's M.tell); members() (optional:
+-- ui/party.lua's, for the end page); host_left() (optional: true on a guest whose host left); log(m); clock() in seconds. Online (DESIGN 2026-12-08, all
 -- optional): online() true in Online, where the SBO server makes the run id (the ask phase, economy.ask) and the way
 -- back ends in SBO Xion: home() asks world.maps.sboxion's warp (true, or false and why).
 function Run.new(o)
@@ -340,14 +341,17 @@ function Run.new(o)
         if t.phase=='run' and t.won then t.won.shown=true end
     end
     -- The trip for the page: {phase, tier, run, why, won} (why: the last trip's end or refusal, nil after a way home).
-    -- won while a won run waits for its confirm: {tier, name, waves, earned, kind, new, opened, left (whole seconds to
-    -- the way back)}, else nil. For coop.lua also role, party (the run id its players share), wait (a guest's trip
+    -- won while an ended run waits for its confirm: {tier, name, waves, earned, kind, new, opened, lost, gone (the host
+    -- left), members (ui/party.lua's members()), left (whole seconds to the way back)}, else nil.
+    -- For coop.lua also role, party (the run id its players share), wait (a guest's trip
     -- refused for now: the native part's word, or server), online, guest (the SteamID the host's start named) and ended
     -- (how SP's result ended the run, nil before one).
     function self.state()
         local w=t.won
-        if w and not w.ok and t.phase=='run' then
+        -- A lost run's page waits Run.WAIT s: SP's own fail screen shows first.
+        if w and not w.ok and t.phase=='run' and not (w.lost and o.clock()-t.seen<Run.WAIT) then
             w={tier=w.tier,name=w.name,waves=w.waves,earned=w.earned,kind=w.kind,new=w.new,opened=w.opened,
+                lost=w.lost,gone=w.gone,members=w.members,
                 left=math.ceil(Run.HOLD-(o.clock()-t.seen))}
         else
             w=nil
@@ -487,12 +491,17 @@ function Run.new(o)
             if not ended then return end
             t.seen,t.ended,drop=o.clock(),ended,true
             o.log('run '..t.run..': SP wrote its result ('..ended..'): the way back in '..Run.WAIT..' s')
-            -- A won run: the win screen (ui/menu.lua) shows until a confirm or Run.HOLD s. After a Lua reload t.shelf
+            -- A won or a lost run: the end page (ui/menu.lua) shows until a confirm or Run.HOLD s. After a Lua reload t.shelf
             -- is nil. shortcut: no shop line then; keep t.shelf on disk if reloads mid-run become common.
             local ok,w=pcall(o.economy.won,t.run,t.shelf,t.tiers)
             t.won=ok and w or nil
             if not ok then o.log('run '..t.run..': the win screen is skipped: '..tostring(w)) end
-            if t.won then o.log('run '..t.run..': won: the way back waits for a confirm or '..Run.HOLD..' s') end
+            if t.won then
+                t.won.members=o.members and o.members() or {}
+                t.won.gone=t.won.lost and ended=='host' and t.role=='guest' and o.host_left~=nil and o.host_left()
+                o.log('run '..t.run..': '..(t.won.lost and 'lost' or 'won')..': the way back waits for a confirm or '
+                    ..Run.HOLD..' s')
+            end
         end
         local held=o.clock()-t.seen
         if held<Run.WAIT then return end
@@ -512,7 +521,9 @@ function Run.new(o)
             if #names>0 then
                 o.log('run '..t.run..': no win screen showed: notice of the opened tiers '..table.concat(names,', '))
                 for _,name in ipairs(names) do o.tell(function(w) return w.spmenu.won_opened:format(name) end) end
-            elseif t.won or t.ended=='clear' then
+            elseif t.won and t.won.gone then
+                o.tell(function(w) return w.spmenu.end_left end)
+            elseif t.won and not t.won.lost or t.ended=='clear' then
                 o.log('run '..t.run..': no win screen showed: notice of the won run')
                 o.tell(function(w) return w.spmenu.won_done end)
             end

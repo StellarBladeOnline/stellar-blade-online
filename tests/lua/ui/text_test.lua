@@ -768,9 +768,15 @@ for name in pairs(CULTURES) do
     for _,k in ipairs({'verb_start','verb_buy','change','play','stop'}) do fits(name..'.spmenu.'..k,sp[k],HINT) end
     -- Its win screen after a won run: the title and the raid subtitle, row labels, the Return hint, the shop line
     -- (a 32-byte name) and the countdown on the status line.
-    for _,k in ipairs({'won_title','won_raid','won_waves','won_seeds','won_back'}) do
+    for _,k in ipairs({'end_lost','won_title','won_raid','won_waves','won_seeds','won_back'}) do
         assert(type(sp[k])=='string',name..'.spmenu.'..k..' is missing')
         fits(name..'.spmenu.'..k,sp[k],LABEL)
+    end
+    fits(name..'.spmenu.end_left',sp.end_left,78)
+    -- What another player of the run does: a value on the end page, the end of a group's line on screen.
+    for _,k in ipairs({'fight','wait','way','away','back','out'}) do
+        assert(type(w.sp.party[k])=='string',name..'.sp.party.'..k..' is missing')
+        fits(name..'.sp.party.'..k,w.sp.party[k],VALUE)
     end
     assert(type(sp.won_go)=='string',name..'.spmenu.won_go is missing')
     fits(name..'.spmenu.won_go',sp.won_go,HINT)

@@ -390,15 +390,18 @@ function Economy.new(o)
         end
         return names
     end
-    -- The win screen's summary of run when sbo-result.txt holds it won (a clear, or a guest's host that won):
-    -- {tier, name, waves, kind, earned (Rules.earned, the figure the payout pays), new, opened}, else nil. new: the
+    -- The end page's summary of run when sbo-result.txt holds it won (a clear, or a guest's host that won) or lost (a
+    -- fail, or a guest's host whose run ended), nil after a leave, a quit and a lost raid:
+    -- {tier, name, waves, kind, lost, earned (Rules.earned, the figure the payout pays), new, opened}, else nil. new: the
     -- offers shelf() sells now that before (shelf() at the start) did not, {name, price} sorted by price then name; empty
     -- for a raid or with no before. A run the ledger holds already has its seeds in the wallet: they are not added again.
     -- opened: opened(tiers), the tiers the clear opened.
     function self.won(run,before,tiers)
         local text=o.sp_folder and files.read(o.sp_folder..'\\sbo-result.txt')
         local r=text and Contract.result(text)
-        if not (r and r.run==run and (r.ended=='clear' or (r.ended=='host' and r.final))) then return nil end
+        if not (r and r.run==run and (r.ended=='clear' or r.ended=='host' or r.ended=='fail')) then return nil end
+        local lost=r.ended=='fail' or r.ended=='host' and not r.final
+        if lost and r.kind=='raid' then return nil end
         local earned,new=Rules.earned(r),{}
         if r.kind~='raid' and before then
             local id,index=self.ids()
@@ -411,7 +414,7 @@ function Economy.new(o)
         local name
         for _,t in ipairs(self.tiers() or {}) do if t.tier==r.tier then name=t.name end end
         -- The waves this player played, as Rules.earned counts them (a late joiner played fewer).
-        return {tier=r.tier,name=name,waves=math.max(0,r.waves-r.joined+1),kind=r.kind,earned=earned,new=new,
+        return {tier=r.tier,name=name,waves=math.max(0,r.waves-r.joined+1),kind=r.kind,lost=lost,earned=earned,new=new,
             opened=self.opened(tiers)}
     end
     -- sbo sp shop: one offer a line, <n> <name> (tier <t>) <price> and owned, locked or needs <names>. An offer with

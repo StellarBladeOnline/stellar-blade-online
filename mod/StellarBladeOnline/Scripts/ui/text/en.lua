@@ -894,7 +894,8 @@ return {
     -- hint bar's verbs, the rows that say why a tab is empty, its refusals to open.
     -- won_: its win screen after a won run (title, raid subtitle, rows, the tiers it opened, the Return hint, the shop
     -- line, the countdown). won_opened: the notice of a tier it opened when no win screen showed (one notice a tier).
-    -- won_done: the notice of a won run that opened no tier when no win screen showed.
+    -- won_done: the notice of a won run that opened no tier when no win screen showed. end_: the title of a lost run's
+    -- page, its subtitle when the host left.
     spmenu={jukebox='Jukebox',jukebox_why='Unlocks when you own every Survival Protocol reward. It plays every track anywhere.',
         runs='Runs',shop='Shop',open='Open',locked='Locked',
         locked_why='This tier is locked: clear the one before it in Survival Protocol.',back='Leave the run',
@@ -921,7 +922,8 @@ return {
         won_seeds='Beta Seeds earned',won_back='Return to Stellar Blade Online',won_go='Return',
         won_new='New in the shop: %s',
         won_open='Now open',won_opened='Survival Protocol: %s is now open.',won_done='Survival Protocol: protocol complete.',
-        quick='Quick join',find='Find a run',who_me='Only me',who_friends='Friends',who_public='Anyone',won_timer='Back to Stellar Blade Online in %d s'},
+        quick='Quick join',find='Find a run',end_lost='RUN OVER',end_left='The host left. The run is over.',
+        who_me='Only me',who_friends='Friends',who_public='Anyone',won_timer='Back to Stellar Blade Online in %d s'},
     -- World tiers (fight/tiers/tiers.lua): the page's rows (fight/tiers/ui/page.lua): this save's setting and its
     -- notes, the state, the open kills' seeds; the name of the module and of its page; paid, a batch of kills paid
     -- (the seeds, the new total, SP's name of the best kill); cap, the hourly cap of respawned enemies' seeds reached.
@@ -931,7 +933,10 @@ return {
     -- cannot join any more. online: SP in Online (online/modes/sp/economy/online.lua, run/run.lua): the server's refusal
     -- of a run (its word), no answer, a purchase done (the reward, the Beta Seeds left) or refused (its word), the way
     -- back that did not reach SBO Xion.
-    sp={notice={open='SP host · open to join (%d/%d)'},start={wait='Survival Protocol: you join as soon as the game can travel.',
+    -- party: what each other player of the run does, on the group's lines and the end page.
+    sp={party={fight='fighting',wait='waiting',way='on the way',away='away',
+        back='reconnecting',out='out of the run'},
+        notice={open='SP host · open to join (%d/%d)'},start={wait='Survival Protocol: you join as soon as the game can travel.',
         wait_theater='Survival Protocol: you join after the cutscene.',
         wait_photo='Survival Protocol: you join after photo mode.',
         version='Survival Protocol: you and the host need the same SBO version.',

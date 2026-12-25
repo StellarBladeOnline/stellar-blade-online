@@ -97,7 +97,8 @@ local function fake()
             return false,what..' runs only on a coop save'
         end,
         mode=function() return f.mode end,off=function() return f.off end,me=function() return f.me end,
-        tables=function() return f.notables end,
+        tables=function() return f.notables end,members=function() return f.members end,
+        host_left=function() return f.host_left end,
         economy=f.economy,log=function(m) f.logs[#f.logs+1]=m end,clock=function() return f.now end,
         online=function() return f.online end,
         home=function()
@@ -540,7 +541,7 @@ assert(#f.party==1 and f.party[1]=='sprun party '..Run.party_id('run1'))
 
 -- a won run: the way back waits for the win screen's confirm or Run.HOLD s (never before Run.WAIT); the shelf taken
 -- after the request goes to won; a game that leaves the run or sbo sp back during the wait end it as before
-local function won_trip()
+local function won_trip(ended)
     local w=fake()
     w.shelf={t1a={name='Open Acc',price=25}}
     w.won={tier=2,name='Two',waves=20,earned=67,new={{name='Open Acc',price=25}}}
@@ -551,7 +552,7 @@ local function won_trip()
     w.status=st({asks=1,tier='2',saved='1',start='1'})
     w.run.tick()
     w.now=10
-    w.result={run='run1',ended='clear'}
+    w.result={run='run1',ended=ended or 'clear'}
     w.run.tick()
     assert(w.won_before==w.shelf,'won was not given the shelf')
     assert(w.won_tiers==w.tiers,'won was not given the tiers from the start')
@@ -599,6 +600,30 @@ f.now=15
 assert(f.run.back())
 assert(phase(f)=='back' and f.run.state().won==nil)
 events(f,'request 2 solo','ask sprun start 2 Stage_b','unrequest','ask sprun back')
+-- a lost run: its page from Run.WAIT s on (SP's fail screen comes first), then a confirm or Run.HOLD as a won one. The
+-- members are those at the result. No notice of a won run comes.
+f=won_trip('fail')
+f.won.lost,f.won.members=true,{{name='Ada',key='down'}}
+f.now=12.9; assert(f.run.state().won==nil,'the page covers the fail screen')
+f.now=13 f.run.tick()
+s=f.run.state().won
+assert(s and s.lost and not s.gone and s.members[1].name=='Ada' and s.left==27 and phase(f)=='run')
+assert(f.run.confirm()); f.run.tick()
+assert(phase(f)=='back' and #f.told==0,tostring(f.told[1]))
+-- the_host_left: a guest reads it on her page, or as a notice with no page shown. ended=host with him still there is
+-- his run's end.
+for _,left in ipairs({true,false}) do
+    f=fake()
+    f.mode,f.members,f.host_left='guest',{{name='Host',key='fight'}},left
+    f.won={tier=2,name='Two',waves=0,earned=0,new={},lost=true}
+    f.run.tick(); assert(f.run.start(2,'guest',nil,'R9'))
+    f.status=st({asks=1,tier='2',saved='1',start='1'}); f.run.tick()
+    f.now=10; f.result={run='run1',ended='host'}; f.run.tick()
+    f.now=14; s=f.run.state().won
+    assert(s.gone==left and s.members[1].name=='Host',tostring(s.gone))
+    f.now=40; f.run.tick()
+    assert(phase(f)=='back' and f.told[1]==(left and T.spmenu.end_left or nil),tostring(f.told[1]))
+end
 -- won raises: no win screen, one log line, the way back at Run.WAIT as for a lost run
 f=fake()
 f.won_raise=true

@@ -108,7 +108,10 @@ local rows=require('online.modes.sp.rows.rows').new({
 })
 -- sbo sp start <tier> and sbo sp back: SP's run from the coop save through the native part's sprun words. Its tick
 -- runs the economy's payout only while no trip is on.
+local party -- ui/party.lua, made below.
 run=require('online.modes.sp.run.run').new({
+    members=function() return party.members() end, -- The end page's other players.
+    host_left=function() return M.sp.host_left() end,
     status=function() return M.link and M.link.status() end,
     ask=function(line) return M.ask(line)() end,
     slot=function(what) return M.sbo_slot(what,M.online()) end, -- slot=online passes in Online only.
@@ -147,7 +150,19 @@ run=require('online.modes.sp.run.run').new({
         return ok==true,why
     end,
 })
--- The waiting notice on the screen's right edge (ui/notice.lua): ticked with the relay below; its group joins the kit at
+-- The group of the run, for the lines on screen and the end page. Ticked with the relay below.
+party=require('online.modes.sp.ui.party').new({
+    clock=os.clock,
+    run=function()
+        local st=run.state()
+        if st.phase=='run' then return st.party end
+    end,
+    party=function() return run.party() end,
+    members=function() return M.link.members() end,
+    vitals=function(m) return M.sp.vitals(m) end,
+    word=function(id,shared) return M.sp.word(id,shared) end,
+})
+-- The waiting notice and the group's lines on the screen's right edge (ui/notice.lua): ticked with the relay below; its group joins the kit at
 -- the first tick (M.kit exists once main/ui.lua has run).
 local notice=require('online.modes.sp.ui.notice').new({
     kit=function() return M.kit end,
@@ -158,6 +173,7 @@ local notice=require('online.modes.sp.ui.notice').new({
     installed=economy.installed,
     off=function() return M.off==true end,
     door=function() return M.sp.open() end,
+    party=party.lines,
     world=function() return M.hud_shown==true end,
     log=log,
 })
@@ -178,7 +194,7 @@ M.sp=require('online.modes.sp.coop').new({
     invites=function() return M.online() and online_economy.invites() end,
     invite=online_economy.invite,
     online=function() return M.online() end,
-    after=function() run.tick(); find.tick(); notice.tick() end,
+    after=function() party.tick(); run.tick(); find.tick(); notice.tick() end,
     after_off=notice.tick, -- The pass after sbo off skips after(): the line must still go.
     installed=economy.installed, -- Without SP its two files are neither read nor written.
 })

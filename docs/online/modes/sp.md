@@ -211,7 +211,7 @@ refuses it like the other test words. The log lines start with
    starts SP's stage through SB's Boss Challenge entry. The game's own Boss Challenge screen never shows. SP arms the
    run from the request.
 5. SP writes `sbo-result.txt` at the end: a clear, a death or its own leave (ESC or its EXIT row, `ended=quit`). 3 s
-   later SBO asks `sprun back`. After a won run SBO first shows the win screen (see [The win screen](#the-win-screen))
+   later SBO asks `sprun back`. After a won or a lost run SBO first shows the end page (see [The end page](#the-end-page))
    and asks `sprun back` on its confirm, 3 s after the result at the earliest, or 30 s after the result. SB reloads the coop save as it was before the run. A way back that the game refuses
    for now (a cutscene, photo mode, the death screen past its prompt) is asked again every 2 s.
 6. The run's Beta Seeds are paid on that save once (see [Payout](#payout)).
@@ -232,7 +232,7 @@ the name on a dark plate, with a few words of the upside (green) and the downsid
 hazard banner, the wave counter, EVE's HP and the game's skill point gauge that shows after a kill (the second chip sits
 under it).
 
-### The win screen
+### The end page
 
 After a won run (`ended=clear`, or `ended=host` with `final=1` for a guest whose host won) SP's own menu opens by
 itself in the arena as PROTOCOL COMPLETE, before SBO sends EVE home. It is drawn with Stellar Blade's widgets like the
@@ -242,6 +242,14 @@ and Return to Stellar Blade Online. The detail pane reads
 `New in the shop: <name> (<price> Beta Seeds), …` for each reward the shop sells now that it did not sell at the start
 of the run, counting the run's seeds. With none the line is empty. A raid shows "Raid boss defeated" and only the tier,
 Now open (when the raid opened a tier) and Return rows. The status line counts the seconds to the way back.
+
+A lost run (`ended=fail`, or `ended=host` with `final=0`) shows the same page as RUN OVER, solo too. It opens 3 s after
+the result, once SP's own fail screen has shown. A guest who only waited gets it with 0 waves and 0 Beta Seeds. When the
+host left, the line under the title says so. Any refusal of the open that lasts 3 s sends EVE home, a pause too: Stellar
+Blade's death screen may pause the game. A leave, a quit and a lost raid have no page.
+
+After a run with other players each of them has a row before Return: her name and, when she was not playing at the end,
+her state (down, waiting, on the way, away, out of the run).
 
 Select (A or Cross on a pad, Enter on a keyboard) or a mouse click anywhere confirms. Back, the menu key and the tabs
 do nothing there. Without a confirm the way back goes 30 s after the result. The screen opens with the menu's own
@@ -254,7 +262,8 @@ Now open compares SP's tiers at the run's start (`run/run.lua` keeps the list) w
 (`economy.opened`). When no win screen came on screen before the way back (skipped, refused until the 30 s or no
 summary), the way back says each of those tiers in its own notice: `Survival Protocol: <name> is now open.` A won run
 that opened no tier gets `Survival Protocol: protocol complete.` in its place (`ended=clear` says won also when the
-summary could not be read). A lost run gets no notice. SP's own PROTOCOL COMPLETE splash, which named the tiers in a
+summary could not be read). A lost run gets no notice, except
+`The host left. The run is over.` on a guest whose page did not show. SP's own PROTOCOL COMPLETE splash, which named the tiers in a
 run outside SBO, does not show in an SBO run.
 
 ### The native part's words
@@ -1073,6 +1082,14 @@ come 10 s after the start: every 8 s, at most 4 times. After the 4th try it pick
 `tests/lua/online/modes/sp/legacy/boss_arena_test.lua` loads those functions from the source with fake bodies and a
 fake clock. It checks the bring at 45 s, the park at 90 s and a holder in battle left alone for 10 min, moving or still.
 
+### The group on screen
+
+In a run each other player has a line at the right edge, under the waiting notice (`ui/party.lua`, kit group
+`sp_party`): her name, her health and what she does, as `Ada · 82 % · fighting`. The states are fighting, DOWN,
+waiting, on the way, away and reconnecting. They come from her vitals and her last `spstate` word. The host sends his
+own `spstate` too. Everyone sends hers again when a player links. A member with a lost link reads reconnecting for 60 s,
+then her line goes. One who leaves the run loses her line at once. It is hidden when the waiting notice's menus are up.
+
 ### The waiting notice
 
 During a run you host with no one linked, one line sits on the right edge of the screen (`ui/notice.lua`, kit group
@@ -1087,7 +1104,9 @@ file.
 - Tested in game on 3 December 2026, solo by keyboard: SP's leave, a death paid once, the page's start and leave, no
   second payout, both spots in SBO Xion and the cabinet's start. Not tested yet: the way back from a clear, a buy, the
   pad, two players over the link.
-- No on-screen notice for a run's end, a refused start after the save or a refused guest start. They go to
+- Not tested in game: the group's lines, the page of a lost run over SP's fail screen and Stellar Blade's death screen,
+  a guest's return after a lost link.
+- No on-screen notice for a refused start after the save or a refused guest start. They go to
   `UE4SS.log`. The page does not show a run's last outcome.
 - The guest answers nothing to the host's start. Only SP's own lines tell the host the guest's state.
 - A start the native part refuses on the host (a cutscene, photo mode) never starts the guest.
@@ -1120,7 +1139,7 @@ Online outbox: a start refused twice and then accepted posts one result.
 Xion, the order of the request and `sprun start`, the result and the way back, the request's removal and a Lua
 reload mid-run. It also checks the hold after a won run: the confirm, the 30 s timeout and the trip's ends during it.
 It checks a guest's trip that waits: each word that passes, SBO Xion, Leave the run and the server's refusals.
-With no win screen shown it checks the notice of the opened tiers, the won notice when none opened and no notice
+It checks the page of a lost run and the host who left. With no win screen shown it checks the notice of the opened tiers, the won notice when none opened and no notice
 after a lost run.
 `tests/lua/online/modes/sp/run/find_test.lua` checks Quick join over a fake link: the row it picks, a failed join, no
 row, the cancel in each state.
@@ -1131,7 +1150,9 @@ leaves, another version and a guest who hears the other guests. It also checks t
 a late joiner's modifiers. It checks a lost link of 5, 45 and 61 s, a silent host, a run that ended meanwhile and
 wave 20.
 `tests/lua/online/modes/sp/ui/page_test.lua` checks the page's rows and selects.
-`tests/lua/online/modes/sp/ui/menu_test.lua` checks SP's menu and its win screen.
+`tests/lua/online/modes/sp/ui/party_test.lua` checks who has a line in the group, each state, a lost link and the end
+page's list.
+`tests/lua/online/modes/sp/ui/menu_test.lua` checks SP's menu and its end page.
 `tests/lua/online/modes/sp/xion/spots_test.lua` checks the spots with made-up places (in the test file only).
 `tests/lua/online/modes/sp/economy/` checks earning and prices (`rules_test`), the file formats (`contract_test`),
 the ledger (`ledger_test`), the shop (`shop_test`) and the payout, the console words' bodies, the request, the file

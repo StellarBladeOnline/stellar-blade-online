@@ -154,6 +154,10 @@ function C.new(o)
     -- On a guest who found a public run in the session list: {run, left (passes), came (into the arena), ended}.
     local stray=nil
     local who=nil -- Her choice for the menu's next run: nil until read, false for none kept.
+    local heard={} -- Each member's last spstate line, by SteamID: {run, word}.
+    local spoken=nil -- On the host: his own spstate line as his guests have it.
+    local known={} -- The members linked at the last pass, by SteamID.
+    local waited=false -- On a guest: her link was lost and is not back.
     local refused={} -- A member's offer or h line refused, by kind and SteamID: logged once.
 
     -- A file's text, or its .tmp's while the file is missing; nil when neither is there.
@@ -306,6 +310,14 @@ function C.new(o)
             mine.sent=word
         end
     end
+    -- The host's own word, for the group's lines on his guests' screens.
+    local function speak(s)
+        local st=o.run and o.run.state()
+        if s.mode~='host' or not s.linked or open_to=='me' or not st or st.phase~='run' then spoken=nil return end
+        local w=self.wave()
+        local line=st.run..' '..(not (w and w.run==st.run) and 'coming' or w.away and 'away' or 'play')
+        if line~=spoken and link.mode_line(C.STATE_WORD,line)~=false then spoken=line end
+    end
     -- She came into a public run by the session list and does not play it: she leaves the session, so another player
     -- can have her place. A run that ended without her leaving it keeps her there for the next one.
     local function vacate(s)
@@ -329,7 +341,7 @@ function C.new(o)
     -- The linked guests' SteamIDs now (link.members(): linked, not lost), or {} without the roster.
     local function guests()
         local t={}
-        for _,m in ipairs(link.members and link.members() or {}) do
+        for _,m in ipairs(link and link.members and link.members() or {}) do
             if m.linked and not m.lost then t[#t+1]=m.id end
         end
         return t
@@ -471,6 +483,8 @@ function C.new(o)
                 end
             end
             for _,m in ipairs(link.take_mode(C.STATE_WORD) or {}) do
+                local run,word=tostring(m.text):match('^(%S+) (%l+)[ %l]*$')
+                if WORDS[word]~=nil then heard[tostring(m.from)]={run=run,word=word} end
                 if s.mode=='host' then answered(m) end
             end
         end
@@ -542,7 +556,7 @@ function C.new(o)
     function self.absent(id) return answers[id]=='hold' or answers[id]=='away' end
     -- The players: in a run (run.party() not 0) with someone linked, 1 + the linked members whose vitals carry our
     -- party id (a member who left the run counts no more). Else 1 + the linked members (2 in the loopback, which has
-    -- none), else the fake count if one is set, else 1. A member's vitals as online.group reads them: link.mate() for slot 0, else link.vitals(id).
+    -- none), else the fake count if one is set, else 1.
     function self.n()
         local s=self.status
         if not (s.linked and s.mode~='none') then return fake or 1 end
@@ -553,11 +567,20 @@ function C.new(o)
             return math.max(2,n)
         end
         for _,m in ipairs(link.members and link.members() or {}) do
-            local v=m.linked and (m.slot==0 and link.mate and link.mate() or link.vitals and link.vitals(m.id))
+            local v=m.linked and self.vitals(m)
             if v and v.party==id then n=n+1 end
         end
         return n
     end
+    -- A member's vitals as online.group reads them: link.mate() for slot 0, else link.vitals(id). Nil without them.
+    function self.vitals(m) return m.slot==0 and link.mate and link.mate() or link.vitals and link.vitals(m.id) or nil end
+    -- A member's last spstate word for that run, or nil.
+    function self.word(id,run)
+        local h=heard[id]
+        if h and h.run==run then return h.word end
+    end
+    -- True on a guest whose session with the host is over and was not lost before: he left (or removed her).
+    function self.host_left() return not self.status.linked and not waited end
     -- sbo sp players: n 1 to 4 sets the fake count, nil clears it. Returns the count.
     function self.set_fake(n) fake=n return n end
     -- on true: every player of our run is down (online.group's read on the host); the head carries fail=alldown.
@@ -610,7 +633,15 @@ function C.new(o)
             outLast=nil -- Once SP is there, its first read takes none of its old lines.
         end
         incoming={}
+        if s.wait then waited=true elseif s.linked then waited=false end
+        local now={}
+        for _,id in ipairs(guests()) do
+            now[id]=true
+            if not known[id] then spoken=nil; if mine then mine.sent=nil end end -- She has not heard our word yet.
+        end
+        known=now
         if s.mode=='guest' or mine then guest(s) end
+        speak(s)
         for _,text in ipairs(offers) do offered(text,sp) end
         offers={}
         vacate(s)
