@@ -46,7 +46,8 @@
 -- The result of the mission she goes home from is kept as plain data for the results page (result()): what the done
 -- answer or, for a member, the record said. What the end opened shows against the last record read before it. It is
 -- dropped once seen, at another Play, for another character, at a Start and at a join. The notice of the done is said
--- only when no page will show it: she does not go home, or shows() is not true.
+-- only when no page will show it: she does not go home, or shows() is not true. A result dropped unseen at a Play of
+-- the same character, a Start or a join gets that notice at the next quiet pass, not behind the loading screen.
 -- A done may count and its answer get lost. The next record then has no open run and the mark, and it can come before
 -- the done is sent again: she goes home by that record, with a result whose XP is not known (dup). A mark that the
 -- mission had before the run proves nothing once the run was replaced: she goes home without a result.
@@ -128,6 +129,7 @@ function Online.new(o)
     local held_at=nil -- The clock when held() was first true, nil while it is not.
     local before={} -- By run: the last record read while it was open.
     local kept=nil -- result()'s, with the count of Plays she played the mission at.
+    local lost={} -- The results that no page can show any more, their notices not said yet.
     local host_home={} -- run..SteamID of the host whose game said that he went home from it.
     local said={}
     local function once(m) if not said[m] then said[m]=true o.log(m) end end
@@ -173,6 +175,20 @@ function Online.new(o)
         local h=o.home and o.home()
         return h and h.plays()
     end
+    -- The notice of a done, the member's or her own.
+    local function say_done(r)
+        r.told=true
+        o.tell(function(w)
+            local p=w.adam.page
+            return (r.host and p.mid.credited or p.server.done):format(r.mission,w.difficulty[r.tier],r.xp)
+        end)
+    end
+    -- The result is dropped before the page showed it: its notice is due. None for a dup, whose XP is not known, nor
+    -- for another character.
+    local function drop()
+        if kept and kept.verdict=='ok' and not kept.told and kept.character==character() then lost[#lost+1]=kept end
+        kept=nil
+    end
     -- Her way home from the mission in play starts to wait: r is its result ({run, mission, tier, verdict, first, xp,
     -- members, host the host's SteamID for a member}), count the count of Plays she played it at. True once she goes.
     -- Nothing when another Play took her out of it already, she is on her way or stands in SBO Xion.
@@ -181,6 +197,7 @@ function Online.new(o)
         if left==r.run and (o.missions() or ''):sub(r.mission,r.mission)=='0' then return false end
         local host,old=r.host,before[r.run]
         home={run=r.run,mission=r.mission,host=host,plays=count,wait=Online.CALM}
+        drop()
         kept=r
         r.character,r.plays,r.home,r.opened=of,count,false,{}
         for i=1,old and Missions.COUNT or 0 do
@@ -353,10 +370,7 @@ function Online.new(o)
                 -- Any other verdict (dup) says that an earlier post counted: its first and its XP are not known here.
                 if ok then result.verdict,result.first,result.xp='ok',v.first==true,xp end
                 local going=state and state.marks[t]:sub(r.mission,r.mission)=='1' and homeward(result,count)
-                if ok and not shown(going) then
-                    result.told=true
-                    o.tell(function(w) return w.adam.page.server.done:format(r.mission,w.difficulty[t],xp) end)
-                end
+                if ok and not shown(going) then say_done(result) end
                 if type(v.members)=='table' and #v.members>0 then
                     o.log(('run %s: %d members credited'):format(r.run,#v.members))
                 end
@@ -444,12 +458,8 @@ function Online.new(o)
         local result={run=j.run,mission=j.mission,tier=j.tier,verdict='ok',
             first=old and (old.marks[j.tier] or ''):sub(j.mission,j.mission)~='1',xp=j.xp,members={},host=m.host}
         if shown(j.credited and m.seen and homeward(result,m.plays)) then return end
-        result.told=true
-        o.tell(function(w)
-            local p=w.adam.page.mid
-            if j.credited then return p.credited:format(j.mission,w.difficulty[j.tier],j.xp) end
-            return p.ended:format(j.mission)
-        end)
+        if j.credited then return say_done(result) end
+        o.tell(function(w) return w.adam.page.mid.ended:format(j.mission) end)
     end
     -- The invite of the session's host, said once.
     local function invite_said()
@@ -467,7 +477,7 @@ function Online.new(o)
         local c=character()
         if not c then return end
         if c~=of then
-            of,state,at,fresh,won,member,home,ended,before=c,nil,nil,nil,nil,nil,nil,nil,{}
+            of,state,at,fresh,won,member,home,ended,before,lost=c,nil,nil,nil,nil,nil,nil,nil,{},{}
         end
         hear()
         arm(c)
@@ -476,6 +486,8 @@ function Online.new(o)
         leave()
         if home then homing() end
         invite_said()
+        self.result() -- Dropped at another Play while no page asks for it too.
+        if lost[1] and (not o.quiet or o.quiet()) then say_done(table.remove(lost,1)) end
         if done(c) or step(c) or invite_members(c) then return end
         -- A member reads again every POST seconds: the host's done comes from another game.
         if not at or t-at>=(member and Online.POST or Online.REFRESH) then refresh(c) end
@@ -534,7 +546,7 @@ function Online.new(o)
     -- each, the host's), host (a member's), told (true: the notice of the done was said), character, home}. verdict dup: first and xp are nil, not known. A member's
     -- first is nil when no record was read before the end.
     function self.result()
-        if kept and (kept.plays~=plays() or kept.character~=character()) then kept=nil end
+        if kept and (kept.plays~=plays() or kept.character~=character()) then drop() end
         return kept
     end
     -- The result of that run was shown: it is not given again.
@@ -563,6 +575,7 @@ function Online.new(o)
         local i,c=self.invite(),of
         if not i then return false,'no_invite' end
         local ok=call('POST','/v1/me/missions/join',{character=c,run=i.run},function(status,v)
+            if status==200 then drop() end -- The server took it.
             if status==200 and take(c,v) then
                 member,kept,ended=i,nil,nil
                 i.plays=plays()
@@ -606,7 +619,8 @@ function Online.new(o)
             local run=status==201 and type(v)=='table' and type(v.run)=='string' and v.run:match('^[0-9a-f]+$')
             if run then
                 -- over: the last mission may still be in play, the same one among them, until the start loads.
-                kept,ended,won=nil,nil,nil
+                drop()
+                ended,won=nil,nil
                 if state and c==of then
                     state.run,fresh,over,at={run=run,mission=i,tier=t},nil,run,nil
                     before[run]=state

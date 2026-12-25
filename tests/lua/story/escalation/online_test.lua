@@ -20,8 +20,9 @@
 -- his session's end), her own run left alone until she is home. The result kept for the results page: a first clear, one
 -- with 0 XP, a repeat, a dup and a lost answer (no XP, first not known), the missions opened, a raised tier, the credited
 -- members, home only in SBO Xion, a member's from the record; given until seen, dropped at another Play, for another
--- character, at a Start and at a join. The notice of a done: not said while the page can show, said when it cannot or
--- when she does not go home. The win kept until the server took its done.
+-- character, at a Start and at a join. One dropped unseen is said once as the notice of its done. The notice of a done:
+-- not said while the page can show, said when it cannot or when she does not go home. The win kept until the server
+-- took its done.
 -- After an ending (held()): home at the first quiet pass, then 10 and 30 s after refusals. With no done taken after
 -- LEAVE s home all the same: no notice, no result, the run open and its done posted from there. A credited member waits
 -- LEAVE s for her host, one credited later gets the notice only.
@@ -823,6 +824,18 @@ do
     way.plays=1 assert(x.result()==nil,'dropped for good')
     ends(57000,record({verdict='ok',mission=2,run_tier=2,xp=800,first=true,marks=M2}))
     arrive(57200) assert(x.result().home) way.plays=2 assert(x.result()==nil)
+    -- No page can show it any more: the notice of its done, once, not before a quiet pass (the load is over).
+    local WON=DONE:format(2,W.difficulty[2],800)
+    local function ticks(from)
+        for t=from,from+20,2 do go(t) if pending() then answer(200,record({marks=M2})) end end
+    end
+    way.quiet=false ticks(57300) assert(count(WON)==0)
+    way.quiet=true ticks(57400) assert(count(WON)==1,'the result of the page is said')
+    way.plays=1 -- The same with no page that asks for it. An answer sent again has no XP to say.
+    ends(57500,record({verdict='ok',mission=2,run_tier=2,xp=800,first=true,marks=M2}))
+    way.plays=2 ticks(57600) assert(count(WON)==1 and x.result()==nil)
+    ends(57700,record({verdict='dup',mission=2,run_tier=2,xp=0,marks=M2}))
+    way.plays=1 ticks(57800) assert(x.result()==nil and count(DONE:format(2,W.difficulty[2],0))==0)
     open(58000,true) way.plays=3
     answer(200,record({verdict='ok',mission=2,run_tier=2,xp=800,first=true,marks=M2}))
     assert(x.result()==nil and count(DONE:format(2,W.difficulty[2],800))==1)
@@ -831,12 +844,23 @@ do
     local character=api.character
     api.character=function() return 'fedcba9876543210' end
     assert(x.result()==nil) api.character=character assert(x.result()==nil)
+    ticks(59100) assert(count(WON)==0,'not said to another character')
     -- Another Start, once the server took it.
     assert(ends(60000,record({verdict='ok',mission=2,run_tier=2,xp=800,first=true,marks=M2})))
     arrive(60200)
     if pending() then answer(200,record({marks=M2})) end
     assert(x.start(9,2,function() end)==true) answer(409,{error='locked'}) assert(x.result())
     assert(x.start(1,2,function() end)==true) answer(201,{run=HRUN,mission=1,tier=2}) assert(x.result()==nil)
+    ticks(60300) assert(count(WON)==1,'a Start: said')
+    -- Said already, or shown on the page: not again.
+    open(60400,false)
+    answer(200,record({verdict='ok',mission=2,run_tier=2,xp=800,first=true,marks=M2}))
+    assert(x.start(1,2,function() end)==true) answer(201,{run=HRUN,mission=1,tier=2})
+    ticks(60500) assert(count(WON)==1)
+    ends(60600,record({verdict='ok',mission=2,run_tier=2,xp=800,first=true,marks=M2}))
+    x.result_seen(RUN)
+    assert(x.start(1,2,function() end)==true) answer(201,{run=HRUN,mission=1,tier=2})
+    ticks(60700) assert(count(WON)==0)
 
     -- A member: from the record. Her first clear by her marks before it. No notice of the credit with the page.
     local function member(t,had,xp,open)
@@ -857,16 +881,19 @@ do
     way.shows=false
     r=member(63000,{'100000000000000',Z,Z,Z,Z,Z},800,{1,2})
     assert(r.told==true and count(CREDIT:format(3,W.difficulty[2],800))==1)
-    -- A join drops the result.
+    -- A join drops the result. The credit is said then.
     way.shows=true
+    r=member(63300,{'100000000000000',Z,Z,Z,Z,Z},800,{1,2})
+    assert(r.told==nil)
     local iv={run='00000000000000dd',mission=1,tier=2,host=HOST}
-    for at=63070,63200,2 do
+    for at=63370,63500,2 do
         go(at)
         if pending() then answer(200,record({joined=jc,invite=iv})) break end
     end
     assert(x.result() and x.join()==true and x.result())
     answer(200,record({joined={run=iv.run,mission=1,tier=2,host=HOST,open=true,credited=false,xp=0}}))
-    assert(x.result()==nil)
+    assert(x.result()==nil and count(CREDIT:format(3,W.difficulty[2],800))==0)
+    ticks(63600) assert(count(CREDIT:format(3,W.difficulty[2],800))==1)
 end
 mid.session,mid.saved=nil,nil
 -- An SBO server without the routes.
