@@ -62,4 +62,23 @@ assert(#env.rlAliveWaveBodies()==2)
 a.dead=true
 assert(#env.rlAliveWaveBodies()==1 and env.rlAliveWaveBodies()[1]==b)
 
+-- 5. a body that reads as downed: left alone as long as a player can finish it, then up and brought to Eve. A dead one
+--    stays where it is.
+assert(load(fn('rlIsDowned'),'rlIsDowned','t',env))()
+local woken=0
+env.rlActivate=function(c) woken=woken+1 end
+env.RL_DOWN_UP_S=tonumber(s:match('\nRL_DOWN_UP_S = (%d+)'))
+env.rlEB={recs={}}
+env.rlEBRec=function(c) return env.rlEB.recs[c:GetAddress()] end
+local function down(secs,dead)
+    local d=body(5,3)
+    d.InteractionState,d.dead=1,dead
+    env.rlEB.recs[5]={aware=1}
+    woken=0
+    return idle(d,true,secs)
+end
+assert(down(18)==0 and woken==0,'a downed enemy was moved')
+assert(down(24)==1 and woken==1,'a lost enemy stays down')
+assert(down(24,true)==0 and woken==0)
+
 print('ok')

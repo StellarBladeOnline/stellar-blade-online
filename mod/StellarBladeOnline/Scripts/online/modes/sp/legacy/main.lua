@@ -12118,6 +12118,7 @@ end
 function rlNeedsRescue(still, attacking)
     return still >= 1.5 and not attacking
 end
+RL_DOWN_UP_S = 20   -- longer than any finisher window: an enemy still "down" then is a lost one
 function rlRescueTick()
     if not rlRunActive or rlRunOver or rlVictory or rlLoadInProgress or rlQuiesced
        or (rlWaveLoad or -1) ~= (rlLoadCount or 0) or wave < 1 then RL_RESCUE=nil;return end
@@ -12159,6 +12160,16 @@ function rlRescueTick()
                         if not rlUpSeen[a] then rlUpSeen[a]=true end
                     end
                     local down=rlIsDowned(c)
+                    -- A re-used body kept InteractionState 1 in its new life, 35 m from Eve. It read as downed, every rescue
+                    -- left it and the wave stood for 38 minutes. It gets up here. The rescue below then brings it.
+                    st.downAt=down and (st.downAt or now) or nil
+                    if down and now-st.downAt>=RL_DOWN_UP_S then
+                        local rec=rlEB and rlEB.recs[a]
+                        if rec then rec.aware=nil end
+                        rlUpSeen[a],st.downAt,down=nil,nil,false
+                        rlActivate(c,a,className(c),wave)
+                        log("RESCUE UP " .. className(c) .. ": down for " .. RL_DOWN_UP_S .. " s and alive")
+                    end
                     -- A re-used body can fight with CharacterObjectState 0 (None). A body counted in this wave is in play.
                     local spawned=objectState~=0 or (rlWaveSet and rlWaveSet[a])
                     local active=not pooled and spawned
