@@ -2304,7 +2304,7 @@ function rlQuiesce(why)
     log("QUIESCE: no more mod zone events (" .. tostring(why) .. ")")
 end
 -- (SBO port) the zone events SBO lets SP fire (matchmaking_scan_test; ESBZoneEventType and RunEvent read in Ghidra on
--- 26123051, the rows read in SP's installed pak): kind 2 AttachActorEffect on 88 of the effect rows SP's scripts name
+-- 26123051, the rows read in SP's installed pak): kind 2 AttachActorEffect on 89 of the effect rows SP's scripts name
 -- and on the game's heal row SE_10_E_ActorEff_011 (RL_AE_RavenPhase2, RL_AE_ScarletPhase2, RL_AE_ElderPhase2 and
 -- T_Item_RecoveryItems stay refused), kind 13 ItemAction on SP's refill and LP rows, kind 32 FinishBossChallenge on the
 -- six arenas' finish rows, kind 22 ZonePhaseEvent on SP's 318 RL phase rows (RL_ to RL6_: Phase_001..008,
@@ -2329,8 +2329,8 @@ for p in ("RL RL2 RL3 RL4 RL5 RL6"):gmatch("%S+") do   -- (SBO port) kind 0: GEN
     end
     RL_ZONE.ROWS[0][p .. "_TACHY_E_CharS_001"] = true
 end
-for r in ("RL_AE_Dmg10 RL_AE_KillMobs RL_AE_NoRevive RL_AE_Recover RL_HZ_E_Hurt05 RL_HZ_E_Hurt10 RL_HZ_E_Hurt20 RL_HZ_E_Slow "
-    .. "RL_HZ_E_Stun RL_HZ_M_Stun RL_TA_Tag RL_TA_Detect RL_MX_M_028 RL_MX_M_029 RL_MX_M_066 RL_MX_M_082"):gmatch("%S+") do
+for r in ("RL_AE_Aggro RL_AE_Dmg10 RL_AE_KillMobs RL_AE_NoRevive RL_AE_Recover RL_HZ_E_Hurt05 RL_HZ_E_Hurt10 RL_HZ_E_Hurt20 "
+    .. "RL_HZ_E_Slow RL_HZ_E_Stun RL_HZ_M_Stun RL_TA_Tag RL_TA_Detect RL_MX_M_028 RL_MX_M_029 RL_MX_M_066 RL_MX_M_082"):gmatch("%S+") do
     RL_ZONE.ROWS[2][r] = true
 end
 for n in ("002 003 004 005 006 007 008 009 010 011 012 013 014 015 016 017 018 019 020 021 022 023 024 025 026 027 030 "
@@ -3331,7 +3331,7 @@ function rlTierSplitChild(c)
         rlHidePlaced(c, due)
         local load = rlLoadCount
         ExecuteWithDelay(math.max(1, math.floor(due * 1000 + 0.5)), function() ExecuteInGameThread(function()
-            if load == rlLoadCount then rlHideReveal(c, "split child") end
+            if load == rlLoadCount and rlHideReveal(c, "split child") then rlAggroOrder("reveal") end
         end) end)
     elseif rlHideHas(c) then rlHideReveal(c, "no pending split")
     end
@@ -3647,6 +3647,7 @@ function rlWarpToEve(c, to, yaw, tag)
         local okf, r = pcall(hz.warpFx, to, from); fx = okf and r == true
     end
     rlWarpN = (rlWarpN or 0) + 1
+    if RL_ORDER and (tag == "track bring" or tag == "verified inactive rescue") then RL_ORDER.warps = RL_ORDER.warps + 1 end
     if not fx then rlWarpNoFx = (rlWarpNoFx or 0) + 1 end
     local load, generation = rlLoadCount, rlLoopStartGen
     ExecuteWithDelay(fx and RL_WARP_REVEAL_MS or 60, function() ExecuteInGameThread(function()
@@ -4226,6 +4227,108 @@ function rlLimboBrainResult(c, a, cn, now)
         log(string.format("LIMBO BRAIN result %s: active again %.1f s after the restart | run: %d within 6 s, %d later", cn, t, rlBrainWin, rlBrainLose))
     end
 end
+-- (sp aggro) THE AGGRO ORDER: SB's own aggro flag instead of the pushes of rlAggroNow, which never set the AI's target
+-- (runs 12 to 14: 117 of 127 teleported enemies stood out of battle with a live controller). RL_AE_Aggro puts the
+-- effect RL_E_Aggro on every RL_Mob with Eve as its constructor: the game targets her and starts the battle mode
+-- (native/src/online/modes/sp/aggro_rows.h). One order reaches the whole wave, so the orders are coalesced: at most one
+-- per RL_AGGRO_GAP_S. The keeper asks again for bodies still out of battle, RL_AGGRO_TRIES times a body and wave.
+RL_AGGRO_GAP_S, RL_AGGRO_KEEP_S, RL_AGGRO_TRIES = 0.25, 1.0, 6
+RL_TRACK_WARP_S = 12                         -- with the order, rlInsistTrack's bring next to Eve waits this long (4 s without)
+RL_ORDER = { at = -100, till = -100, keepAt = -100, warps = 0, tries = {}, said = {} }
+-- The order is the way to go: its rows are in and this game is no guest (the host's order counts; ToCaster Player is each
+-- game's own Eve). Never in a raid, a joined run or while held: the starter enemy carries RL_Mob too and must stay calm.
+function rlAggroRows()
+    return RL_SBO_AGGRO_READY ~= nil and RL_SBO_AGGRO_READY() == true and not rlTachyGuest()
+        and not rlStarterKept() and not rlJoinHeld()
+end
+function rlAggroMay()
+    return RL_AGGRO == true and rlRunActive == true and not rlRunOver and not rlVictory and wave >= 1 and rlAggroRows()
+end
+-- A new wave (or map load): the last wave's teleports are logged and the counts start over.
+function rlAggroWave()
+    local O = RL_ORDER
+    if O.wave == wave and O.load == rlLoadCount then return end
+    if O.told then log(string.format("AGGRO wave %d: over, %d teleported", O.wave, O.warps)) end
+    O.wave, O.load, O.told, O.warps, O.tries, O.said = wave, rlLoadCount, nil, 0, {}, {}
+end
+-- Ask for an order: true when one is on its way (this one or one already waiting), false when none may be sent.
+function rlAggroOrder(why)
+    if not rlAggroMay() then return false end
+    rlAggroWave()
+    local O, now, load, tries = RL_ORDER, os.clock(), rlLoadCount, 0
+    if O.pending == load and now < O.till then return true end
+    local ms = math.max(1, math.ceil((RL_AGGRO_GAP_S - (now - O.at)) * 1000))
+    O.pending, O.till = load, now + 15            -- past the 20 waits below: a timer lost to sbo off blocks no later order
+    local function fire()
+        safe("aggro order", function()
+            if load ~= rlLoadCount or not rlAggroMay() then O.pending = nil; return end
+            if rlLoopsHold() then                  -- paused: every 500 ms, at most 20 times
+                tries = tries + 1
+                if tries <= 20 then ExecuteWithDelay(500, function() ExecuteInGameThread(fire) end) else O.pending = nil end
+                return
+            end
+            O.pending, O.at = nil, os.clock()
+            rlCrumb("aggro order " .. why)
+            local sent = rlRunZoneEvent(2, "RL_AE_Aggro")
+            if why == "keep" or not O.said[why] then
+                O.said[why] = true
+                log(string.format("AGGRO wave %d: order RL_AE_Aggro (%s) %s", wave, why, sent and "sent" or "NOT SENT"))
+            end
+        end)
+    end
+    ExecuteWithDelay(ms, function() ExecuteInGameThread(fire) end)
+    return true
+end
+-- The wave's enemies that should fight: alive, shown, up and no boss. Gives the list and how many read battle.
+function rlAggroBodies()
+    local out, fighting = {}, 0
+    for _, c in ipairs(rlAliveWaveBodies()) do
+        if not bossDef(c) and rlHid(c) ~= true and not rlHideHas(c) and not rlIsDowned(c)
+            and try(function() return c.InteractionState end) == 0 then
+            local on = try(function() return c:IsBattle() end) == true
+            if on then fighting = fighting + 1 end
+            out[#out + 1] = { c = c, on = on }
+        end
+    end
+    return out, fighting
+end
+-- From rlRescuePump: one order while a body is out of battle and has tries left. A drawn copy in a shared fight may
+-- never read battle, so the tries end.
+function rlAggroKeep()
+    local O, now = RL_ORDER, os.clock()
+    if now - O.keepAt < RL_AGGRO_KEEP_S - 0.05 or (rlWaveLoad or -1) ~= (rlLoadCount or 0) or rlLoopsHold()
+        or not rlAggroMay() then return end
+    O.keepAt = now
+    rlAggroWave()
+    local ask = false
+    for _, b in ipairs(rlAggroBodies()) do
+        local a = try(function() return b.c:GetAddress() end)
+        if a and b.on then O.tries[a] = nil
+        elseif a then
+            O.tries[a] = (O.tries[a] or 0) + 1
+            if O.tries[a] <= RL_AGGRO_TRIES then ask = true end
+        end
+    end
+    if ask then rlAggroOrder("keep") end
+end
+-- The game test's measure, one line a wave: how many read battle 0.5 s after the last gate reveal (due in lastS).
+function rlAggroMeasure(lastS)
+    if not rlAggroMay() then return end
+    rlAggroWave()
+    local O, w, load = RL_ORDER, wave, rlLoadCount
+    if O.told ~= nil then return end
+    O.told = false
+    local function tell()
+        ExecuteInGameThread(function() safe("aggro measure", function()
+            if load ~= rlLoadCount or wave ~= w or not rlAggroMay() then return end
+            if rlLoopsHold() then ExecuteWithDelay(500, tell); return end
+            local list, fighting = rlAggroBodies()
+            O.told = true
+            log(string.format("AGGRO wave %d: %d of %d in battle at 0.5 s, %d teleported", w, fighting, #list, O.warps))
+        end) end)
+    end
+    ExecuteWithDelay(math.floor(lastS * 1000 + 500), tell)
+end
 RL_BURROWERS = RL_BURROWERS or {}
 function rlInsistTrack(c, w)
     if not (c and valid(c)) then return end
@@ -4239,6 +4342,8 @@ function rlInsistTrack(c, w)
             if not valid(c) or rlHid(c) == true or (rlIsDeadNow and rlIsDeadNow(c)) then return end
             if rlLoopsHold and rlLoopsHold() then ExecuteWithDelay(500, tick); return end
             local el = os.clock() - t0
+            local warpS, endS = 4, 8              -- (sp aggro) the order gets more time before the bring
+            if rlAggroRows() then warpS, endS = RL_TRACK_WARP_S, 14 end
             if RL_BURROWERS[cn] and el < 6 then ExecuteWithDelay(500, tick); return end
             local is = try(function() return c.InteractionState end)
             local bat = try(function() return c:IsBattle() end)
@@ -4265,7 +4370,7 @@ function rlInsistTrack(c, w)
             -- (lua328, active test 10-26 Omega, the first enemy took a long time to be teleported to Eve: the arrival came
             -- in unaware (is=1), TRACK skipped it, the limbo rules only brought it 34 s later): arrivals must track or be
             -- teleported to Eve - an unaware arrival (is=1) is brought at 4 s too and keeps getting pushed
-            if el >= 4 and not brought and not boss and (closing == 0 or (dNow and dNow > 12)) and (is == 0 or is == 1) then
+            if el >= warpS and not brought and not boss and (closing == 0 or (dNow and dNow > 12)) and (is == 0 or is == 1) then
                 brought = true
                 if e and l and dist3d(e, l) > 7 then
                     local d = math.max(1, math.sqrt((l.X - e.X) ^ 2 + (l.Y - e.Y) ^ 2))
@@ -4275,8 +4380,8 @@ function rlInsistTrack(c, w)
                     if brought then log(string.format("TRACK w%d %s: not fighting %.1f s after arrival (is=%s battle=%s ctl=%s) -> brought next to Eve", w or -1, cn, el, tostring(is), tostring(bat), tostring(ctl))) end
                 end
             end
-            if el < 8 then ExecuteWithDelay(500, tick)
-            else log(string.format("TRACK w%d %s: still not fighting after 8 s (%d pushes) - the limbo rules take over", w or -1, cn, pushes)) end
+            if el < endS then ExecuteWithDelay(500, tick)
+            else log(string.format("TRACK w%d %s: still not fighting after %d s (%d pushes) - the limbo rules take over", w or -1, cn, endS, pushes)) end
         end) end)
     end
     ExecuteWithDelay(600, tick)
@@ -4287,6 +4392,7 @@ function rlAggroNow(m)
     if rlIsDeadNow(m) or (rlIsDowned and rlIsDowned(m)) then return end
     if rlMobHook then rlMobHook(m) end
     if rlD2PlaceArrival then rlD2PlaceArrival(m) end
+    if not bossDef(m) and rlAggroOrder("push") then return end   -- (sp aggro) a boss keeps the pushes below
     local w = try(function() return pawn:GetWorld() end) or pawn
     local e, l = pawn:K2_GetActorLocation(), m:K2_GetActorLocation()
     if not m:IsValid() then return end
@@ -4372,11 +4478,13 @@ function rlAggroSoon(list, ms)
             end
             -- (lua272, laptop overnight: a mid-run freeze at 19:02 came right after aggro pushes to 4+ enemies in one frame)
             -- one enemy per 120 ms instead of all in the same frame (each push = perception stimuli + battle state + move)
-            local n = 0
-            for i, m in ipairs(list) do      -- (lua273) the rlAggro queue spaces them (120 ms each)
-                if valid(m) and rlHid(m) ~= true and not rlBodyGone(m) and not bossDef(m) then rlAggro(m); n = n + 1 end   -- (lua277i) unaware arrivals are aggroed too
+            local up = {}
+            for i, m in ipairs(list) do
+                if valid(m) and rlHid(m) ~= true and not rlBodyGone(m) and not bossDef(m) then up[#up + 1] = m end   -- (lua277i) unaware arrivals are aggroed too
             end
-            dlog(string.format("aggro on arrival: %d of %d enemies sent at Eve (staggered 120 ms)", n, #list))
+            if #up > 0 and rlAggroOrder("arrival") then return end   -- (sp aggro) one order for all of them
+            for _, m in ipairs(up) do rlAggro(m) end      -- (lua273) the rlAggro queue spaces them (120 ms each)
+            dlog(string.format("aggro on arrival: %d of %d enemies sent at Eve (staggered 120 ms)", #up, #list))
         end) end)
     end
     ExecuteWithDelay(ms or 600, go)
@@ -4408,7 +4516,7 @@ local function spread(newMobs)
     if RL_BENCH and RL_BENCH.nogates then
         if not rlNoGatesLogged then rlNoGatesLogged = true; log("BENCH nogates: arrivals stay where the game spawned them (no hide / gate teleport / burst)") end
         rlCrumb("spread skipped (bench nogates)")
-        for _, m in ipairs(newMobs) do if rlHideHas(m) then rlHideReveal(m, "nogates") end end   -- (sp-coop-fixes) spawn hide
+        for _, m in ipairs(newMobs) do if rlHideHas(m) then rlHideReveal(m, "nogates"); rlAggroOrder("reveal") end end   -- (sp-coop-fixes) spawn hide
         return
     end
     local locs = {}
@@ -4420,7 +4528,7 @@ local function spread(newMobs)
     local stacked = #newMobs == 1
     for i = 2, #locs do if dist3d(locs[i], locs[1]) < 1.5 then stacked = true end end
     if not stacked then
-        for _, m in ipairs(newMobs) do if rlHideHas(m) then rlHideReveal(m, "spread by the game") end end   -- (sp-coop-fixes) spawn hide
+        for _, m in ipairs(newMobs) do if rlHideHas(m) then rlHideReveal(m, "spread by the game"); rlAggroOrder("reveal") end end   -- (sp-coop-fixes) spawn hide
         log("wave already spread by the game, leaving it"); return
     end
     local center = locs[1]
@@ -4496,7 +4604,7 @@ local function spread(newMobs)
             end) end)
         end
         tq.bigpuff = os.clock() - tq0
-        local perGate = {}
+        local perGate, lastDue = {}, nil
         for i, m in ipairs(newMobs) do
             local ua = try(function() return m:GetAddress() end)
             -- bosses stay on the real spawn point (the boss watch looks for them there)
@@ -4520,6 +4628,7 @@ local function spread(newMobs)
                 safe("spread", function() okTp = m:K2_TeleportTo(dest, { Pitch = 0.0, Yaw = yaw, Roll = 0.0 }) and true or false end)
                 local due = 0.5 + (rank[i] or 0) * step
                 rlHidePlaced(m, due)
+                lastDue = math.max(lastDue or 0, due)
                 pcall(function() rlSpreadTP = rlSpreadTP or {}; rlSpreadTP[m:GetAddress()] = os.clock() end)   -- (lua277d) for LIMBO DIAG
                 local t3 = os.clock()
                 -- (lua278 P6, active test 2 C13 "no visible arrival effect"): one burst per gate that has arrivals,
@@ -4556,7 +4665,7 @@ local function spread(newMobs)
                         if ma and rlGoneAddr and rlGoneAddr[ma] then return end        -- (lua280 B4-a) tombstoned (freed) meanwhile: never touched again
                         if try(function() return mm:IsValid() end) ~= true then return end
                         rlCrumb("gate reveal " .. ms)
-                        rlHideReveal(mm, "gate")                                       -- retired meanwhile: stays hidden
+                        if rlHideReveal(mm, "gate") then rlAggroOrder("reveal") end    -- retired meanwhile: stays hidden
                     end) end) end)
                 end
                 -- safety: 2.5 s later, an enemy that fell through the floor or got stuck far off goes back to the spawn point
@@ -4584,6 +4693,10 @@ local function spread(newMobs)
                 end) end) end)
             elseif rlHideHas(m) then rlHideReveal(m, "not moved")          -- (sp-coop-fixes) a boss or a body just un-retired
             end
+        end
+        if lastDue then   -- (sp aggro) one more order after the last reveal, then the wave's measure
+            ExecuteWithDelay(math.floor(lastDue * 1000 + 400), function() ExecuteInGameThread(function() rlAggroOrder("last reveal") end) end)
+            rlAggroMeasure(lastDue)
         end
         log(string.format("spread %d enemies over %d gates (r=%.0fcm around the arena centre) | ms: big puff %.0f, gate puffs %.0f, teleports %.0f, hides %.0f, total %.0f",
             #newMobs, RL_GATES, r, tq.bigpuff * 1000, tq.puff * 1000, tq.tp * 1000, tq.hide * 1000, (os.clock() - tq0) * 1000))
@@ -12149,7 +12262,7 @@ function rlRescueTick()
 end
 function rlRescuePump()
     if not rlRunActive and RL_RESCUE == nil then ExecuteWithDelay(500,rlRescuePump) return end   -- (SBO perf) no run, state reset: no game-thread hop
-    ExecuteInGameThread(function() safe("inactive rescue",rlRescueTick) end)
+    ExecuteInGameThread(function() safe("inactive rescue",rlRescueTick);safe("aggro keeper",rlAggroKeep) end)
     ExecuteWithDelay(500,rlRescuePump)
 end
 ExecuteWithDelay(500,rlRescuePump)

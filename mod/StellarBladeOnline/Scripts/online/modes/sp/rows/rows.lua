@@ -31,7 +31,7 @@ function Rows.new(o)
     end
     local batches={}
     for i,b in ipairs(List) do batches[i]=batch(b) end
-    local aggro=batch(Aggro)
+    local aggro,aggro_in=batch(Aggro),false
     -- A batch's line, parsed: in when it reads rows with every row added.
     local function line(b) return Enemy.parse(o.status(),b.word) end
     local function is_in(b)
@@ -49,6 +49,7 @@ function Rows.new(o)
     function self.tick()
         for _,b in ipairs(batches) do b.e.tick() end
         aggro.e.tick()
+        aggro_in=aggro_in or is_in(aggro)
     end
     -- sbo off: the title's waits end (the rows already in stay for the game run).
     function self.stop()
@@ -65,8 +66,9 @@ function Rows.new(o)
         end
         return true
     end
-    -- true when the aggro order's rows are in.
-    function self.aggro_ready() return is_in(aggro) end
+    -- true once a tick saw the aggro order's rows in (they stay for the game run). SP asks for each enemy, outside the
+    -- 250 ms pass, where a status read is a file read.
+    function self.aggro_ready() return aggro_in end
     return self
 end
 return Rows

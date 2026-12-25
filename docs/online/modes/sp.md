@@ -38,7 +38,8 @@ build 26123051). They hold the stage rows `BC_RL_D1` to `BC_RL_D6`, the wave, ph
 items, conditions, turntable tracks and enemies. They also patch the 7 shipped boss rows SP changes. The rows nothing
 reaches stay out. `online/modes/sp/rows/rows.lua` asks the batches one after the other at the title on the coop save files while SP
 is installed, so the EventSpawn rows are in before `FSBGameWorld::Init` files them under their zones. Each batch reads
-`sp<n>=rows added=<n>/<n>` in `sbo-status.txt` once it is in.
+`sp<n>=rows added=<n>/<n>` in `sbo-status.txt` once it is in. The aggro order's two rows (see Enemies go for EVE at once)
+follow as their own batch `spaggro`. No start waits for that one.
 SB builds its Boss Challenge stage map (client `+0x3628`) once, at the client's init before the title, from the rows
 BossChallengeTable holds then. So the map has no SP stage. `sbo sp start` adds the asked one (`BC_RL_D1` to `BC_RL_D6`)
 when the map has no key of that name, with SB's own steps for a new stage (`online/modes/sp/run.h`). The other stages
@@ -629,7 +630,7 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
   coopmenu closes its session popup at once (`popup not built`). Its co-op line bridge (`rlCoop`) stays for SP's run sync.
 - A raise while SP loads stops the load there. `UE4SS.log` gets one line with the message.
 - SP's zone events pass `RL_ZONE.allowed` (`tests/tools/matchmaking_scan_test.py` holds the Ghidra proof and the
-  check of SP's installed pak): a fixed list of named rows. Kind 2 goes to 88 of the effect rows SP's scripts name and
+  check of SP's installed pak): a fixed list of named rows. Kind 2 goes to 89 of the effect rows SP's scripts name and
   to the heal row `SE_10_E_ActorEff_011`. `RL_AE_RavenPhase2`, `RL_AE_ScarletPhase2`, `RL_AE_ElderPhase2` and
   `T_Item_RecoveryItems` stay refused. The Raven and Scarlet rows attach game effect rows (`M_Raven_PhaseChange`
   and the three `M_Scarlet_` rows `RL_E_ScarletPhase2` chains). Those rows are in the game's paks, so Ghidra cannot
@@ -676,6 +677,26 @@ The starter's death starts the game's wave 2 (its row's ZonePhaseEvent). SP cann
 that still live when wave 2 is counted join wave 2 and fight on (`WAVE 2: <n> live enemies of wave 1 fight on in it`).
 The carryover sweep leaves them alone. So does the tentacle sweep at wave 2's start: SP reads the carried bodies before
 it, so a carried floor tentacle (`CH_M_NA_14`) stays.
+
+### Enemies go for EVE at once
+
+SP's older pushes (a damage and a noise stimulus, the battle state event, a move order) never set the target of an
+enemy's AI. SP now fires `RL_AE_Aggro` (zone event kind 2). It puts the effect `RL_E_Aggro` on every actor tagged
+`RL_Mob`, with EVE as its constructor. The effect carries SB's own `bAggroToConstructorActor`: the game targets her,
+holds that for 3 s and starts the enemy's battle mode. The rows are SBO's own (ID 9105001 in EffectTable and
+EventActorEffectTable, the native part's `spaggro` batch, `native/src/online/modes/sp/aggro_rows.h`).
+
+The order goes out as each enemy is shown at its gate and once more 0.4 s after the last one. One order reaches the
+whole wave, so SP sends at most one per 0.25 s (`rlAggroOrder`). Each second `rlAggroKeep` asks again while an enemy is
+out of battle, 6 times an enemy and wave. An enemy that still does not fight is brought next to EVE after 12 s. The
+teleport of a still enemy after about 8 s (`rlRescueTick`) stays. `UE4SS.log` has one line a wave:
+`AGGRO wave <w>: <x> of <y> in battle at 0.5 s, <z> teleported`. Then `AGGRO wave <w>: over, <z> teleported` comes with
+the next wave.
+
+SP keeps the older pushes for bosses, on a linked guest, in a raid, in a joined run and while the rows are not in. In a
+shared run the host's order sends every enemy at the host's EVE first. The effect works on the actor type Monster only,
+so SP's boss rows stay out. The Royal Guards are of that type and take an order sent for another enemy. An enemy still
+hidden before its reveal (1.1 s at most) takes one too. None of this has run in game yet.
 
 ### Extra enemies in a coop run
 

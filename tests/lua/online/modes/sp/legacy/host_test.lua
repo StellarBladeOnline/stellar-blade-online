@@ -960,8 +960,10 @@ assert(with_arrival.env.RL_SBO_ARRIVED==arrived,'RL_SBO_ARRIVED is not o.arrived
 -- logged with each part's time and the Lua heap, at most once in Host.SLOW_GAP_S seconds.
 t=500
 os.clock=function() return t end
-local timed,timed_logs=start((mods('RoguelikeMode : 0')),{actors=function() t=t+0.002 return {} end})
+local aggro=function() return true end
+local timed,timed_logs=start((mods('RoguelikeMode : 0')),{actors=function() t=t+0.002 return {} end,aggro=aggro})
 local te=timed.env
+assert(te.RL_SBO_AGGRO_READY==aggro and te.rlAggroRows()==true,'SP does not hear that the aggro rows are in')
 te.rlRunOver=true
 te.rlLoadCount,te.rlRunActive=1,true
 te.rlLuaBy={}
@@ -1000,7 +1002,7 @@ timed.frame()
 assert(slow_lines()==2,'a slow frame after Host.SLOW_GAP_S not logged')
 os.clock=real_clock
 
--- l. SP's zone events pass RL_ZONE.allowed before the one guarded call (matchmaking_scan_test): kind 2 on 88 of the
+-- l. SP's zone events pass RL_ZONE.allowed before the one guarded call (matchmaking_scan_test): kind 2 on 89 of the
 -- effect rows SP's scripts name and the game's heal row, 13 on SP's refill and LP rows, 32 on an arena's finish row, 22
 -- on SP's 318 RL phase rows, 0 on SP's 150 split and Tachy spawn rows. Kind 0 or 22 on any other name (the arena
 -- starter rows too), the matchmaking kinds and any other RL row never fire. RL_AE_RavenPhase2 and RL_AE_ScarletPhase2
@@ -1011,7 +1013,7 @@ local lib={IsValid=function() return true end,GetAddress=function() return nil e
     CreateSBZoneEvent=function(_,kind,name) fired[#fired+1]=kind..' '..tostring(name) end}
 env.RL_SFO_ORIG=function(path) if path=='/Script/SB.Default__SBBlueprintLibrary' then return lib end end
 env.rlQuiesced,env.rlLoadInProgress=false,false
-local want={{2,'SE_10_E_ActorEff_011'},{2,'RL_HZ_E_Hurt05'},{2,'RL_MX_P_002'},{2,'RL_MX_M_082'},{2,'RL_AE_KillMobs'},
+local want={{2,'SE_10_E_ActorEff_011'},{2,'RL_HZ_E_Hurt05'},{2,'RL_MX_P_002'},{2,'RL_MX_M_082'},{2,'RL_AE_KillMobs'},{2,'RL_AE_Aggro'},
     {2,'RL_TA_Tag'},{13,'RL_ItemA_Refill_001'},{13,'RL_ZE_Refill_012'},{13,'RL_ItemA_LP_omega_a'},
     {32,'NK_Boss_Scarlet_ZoneE_011'},{22,'RL_Phase_001'},{22,'RL2_PB1_Gigas'},{22,'RL6_Phase_018'},{22,'RL4_Phase_010'},
     {22,'RL3_PB2_RoyalGuards'},{22,'RL5_PB1_DoubleTrouble'},{0,'RL_SPLIT_01_E_CharS_001'},{0,'RL3_TACHY_E_CharS_001'},

@@ -111,6 +111,11 @@ end
 status_text=status_was..table.concat(lines)
 local said_ready=with_files(NEW)
 assert(not tostring(said_ready):find('data is not ready',1,true),tostring(said_ready))
+-- wiring_sp_aggro: SP's scripts hear that the aggro order's rows are in once a tick saw them.
+assert(legacy_o.aggro()==false,'the aggro order is on without its rows')
+status_text=status_text..'spaggro=rows added=2/2\n'
+M.sp.tick()
+assert(legacy_o.aggro()==true,'the aggro order never comes on')
 status_text=status_was
 -- wiring_exports_sp_party
 local p=M.sp_party
