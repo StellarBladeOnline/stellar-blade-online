@@ -44,6 +44,7 @@ return {
         pause_tab='ポーズメニューのオンラインタブ',
         hide_popups='オンライン中はポップアップを非表示',
         steam_presence='Steamのステータス',discord_presence='Discordのステータス',presence_join='Steamから参加 (Online)',
+        crash_reports='クラッシュレポート',
         spectate='倒れたら仲間を観戦',
         boss_finish='ボスのとどめ（ホスト設定）',
         reset_keys='すべてのキーを初期化'},
@@ -123,6 +124,14 @@ return {
             ..'元のセーブデータでプレイします。',
         manual='StellarBladeCoop0%s.savで協力プレイ中。ゲーム終了中は、StellarCoopSlot.txtと（コピー後に未プレイなら）'
             ..'StellarBladeSave0%s.savをフォルダから移動できます。'},
+    -- The question at the title (online/crash/ask.lua): each line wraps by itself, 10 rows of 78 columns in all.
+    crash={title='クラッシュレポート',lines={
+        'ゲームがクラッシュしたとき、SBOチームにレポートを送信しますか？',
+        '内容は、あなたのSteam ID、グラフィックボード、そのプレイのSBOログ、クラッシュの詳細です。',
+        'ログには、出会ったプレイヤーの名前が含まれることがあります。あなたのWindowsユーザー名とMODは取り除かれます。',
+        'SBOサーバーはレポートを90日間、バックアップをさらに30日間保存します。読むのはSBOチームだけです。',
+        '次にオンラインでプレイするときに送信されます。変更：ポーズメニュー、オンライン、セッション。',
+        },no='送信しない',yes='クラッシュレポートを送信'},
     summary={stopped='協力プレイ：Steam接続が停止。理由はsbo statusで確認できます。',
         waiting='協力プレイ：Steamを待機中。',held='協力プレイ：セーブのロード完了まで招待を保留中。',
         rejoin='協力プレイ：パートナーのゲームに再参加中（%s/3回目）。',
@@ -169,7 +178,8 @@ return {
         ['world.areas']='エリア',['world.markers']='クエストマーカー',['world.mapmarks']='マップマーク',
         ['world.residents']='ザイオンの住人',
         ['online.notices']='お知らせと通知',
-        ['online.presence']='ステータス表示'},
+        ['online.presence']='ステータス表示',
+        ['online.crash']='クラッシュレポート'},
     fight={on='敵の共有：オン。%d体の敵をリンク中。',one='敵の共有：オン。1体の敵をリンク中。',
         scale='敵のHP%d%%、バランス%d%%（ホストの設定）。',
         off='敵の共有：オフ。理由はsbo-link.logにあります。',

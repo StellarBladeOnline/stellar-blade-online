@@ -41,7 +41,7 @@ The Lua tests (`vehicles/bike/`: `commands`, `drive`, `drive_model`, `fetch`, `m
 `online/auth/`: `auth`, `off`; `online/mmo/`: `hash`, `mmo`, `off`; `online/mmo/bodies/`: `bodies`, `build`, `frame`, `load`, `outfit`, `ponytail`;
 `online/group/`: `group`, `off`, `region_tabs`, `travel`; `online/lobby/`: `arrival`, `commands`,
 `halls_rows`, `off`, `sbo`, `wiring`; `online/lobby/ui/`: `lobby`, `lobby_model`; `main/`: `bike`, `boot`, `collide`,
-`fishing`, `guide`, `gun`, `idle`, `input`, `keep`, `loader`, `lock`, `match`, `menu`, `pass`, `photohunt`,
+`crash`, `fishing`, `guide`, `gun`, `idle`, `input`, `keep`, `loader`, `lock`, `match`, `menu`, `pass`, `photohunt`,
 `race_match`, `renamed`, `rules`, `scoreattack`, `session_ui`, `settings`, `shops`;
 `world/maps/matrix13/`:
 `off`, `words`;
@@ -64,6 +64,7 @@ The Lua tests (`vehicles/bike/`: `commands`, `drive`, `drive_model`, `fetch`, `m
 `online/modes/sp/`: `coop`, `off`, `sp`; `online/modes/sp/economy/`: `contract`, `economy`, `ledger`, `rules`, `shop`;
 `online/modes/sp/legacy/`: `floor_log`, `fonts`, `host`, `loadin`, `menu_held`, `sbo`, `spmenu_outfits`,
 `spmenu_shop`, `title`, `words`;
+`online/crash/`: `ask`, `off`;
 `online/saves/`: `off`, `saves`; `online/session/`: `booth`, `chat`, `commands`, `join`, `nopause`,
 `off`, `shield`, `wiring_cycle`, `wiring_dlc`, `wiring_nopause`, `wiring_shield`; `online/session/chat/`: `keys`, `quick`; `online/session/ui/`: `create`, `create_model`, `sessions`, `sessions_model`;
 `world/daynight/`: `daynight`, `floodlight`, `off`, `rule`, `wiring`; `world/weather/`: `aurora`, `clouds`, `commands`,
@@ -83,6 +84,10 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
 - `online/modes/race/commands_test` covers `sbo race look on` refused while EVE rides the bike, with nothing asked of
   the Doro look, then started once she is off; `online/modes/race/drive_test` covers the races' drive probe and its off
   refused while she rides;
+- `online/crash/ask_test` covers the crash reports' question: when it shows, both answers by keys and by the mouse, the
+  one line each writes, the ends that write nothing, a write that fails and the order with the next question.
+  `main/crash_test` runs it through `main.lua` with `crash_reports=ask`: the guide, this question, then the coop saves'
+  question, answered by the pad, the keys and the mouse. The other `main/` tests run with `crash_reports=off`;
 - the copies' tests (`vehicles/bike/drive_test`, `vehicles/bike/drive_model_test`, `online/partner/doro_pick_test`,
   `fight/bosses/enemy_test`) hold their originals' cases for the module's own copy; `online/partner/bike_part_test`
   covers the tagged bike part found by EVE's address; nothing for another mesh, no tag or another EVE. The tests of the
@@ -1513,6 +1518,8 @@ stays in memory, never the server's. Run it again only to change a vector.
 - `online_entry_newest_test`: the pick of `0x141cf3750` (the larger of each entry's two times, a later entry only when
   strictly newer, the slot field and not the list index) and the `newestsave=` line over a fake memory image, with each
   failed read and each implausible list (`native/src/online/entry/newest.h`).
+- `online_crash_report_test`: the crash reports' logic (`native/src/online/crash/report.h`): the consent line, the run's
+  time window, the end of the log, what is taken out, the body and what each answer of the server does with the file;
 - `online_entry_api_test`: the Online flow's server calls (`native/src/online/entry/api.h`): only its routes pass (Survival
   Protocol's and online.notices' `GET /v1/announcements`, `GET /v1/notices` and `POST /v1/appeals` among them, each
   with its verb on the exact path), the body as hex, one call at a time, a first 401 that asks a fresh sign-in, the
@@ -2519,9 +2526,10 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   and gives the address read in Ghidra (FText constructor 0x142862fc0, GNatives 0x146f17900, GUObjectArray
   0x146ddd240). A PC without that file skips this part and says so. A port points `EXE` at the new build's copy (see
   [Porting](porting.md#the-port-step-by-step) and [SBO UE4SS](ue4ss.md#adding-a-build));
-- `auth_secrets_scan_test.py`: a scan of `native/src/glue/steam.cpp`, `native/src/glue/auth.h` and
-  `native/src/online/auth/` that fails when a call to `event(`, `append(`, `write_text(` or `notice(` names the SBO
-  login's Web API ticket, its API token or a peer proof. It first runs on a planted bad line and a planted good line;
+- `auth_secrets_scan_test.py`: a scan of `native/src/glue/steam.cpp`, `native/src/glue/auth.h`,
+  `native/src/glue/crash.h` and `native/src/online/auth/` that fails when a call to `event(`, `append(`, `write_text(`
+  or `notice(` names the SBO login's Web API ticket, its API token or a peer proof. It first runs on a planted bad line
+  and a planted good line;
 - `auth_local_scan_test.py`: no release path can make the local sign-in test build. It fails when a file under
   `.github/`, a file under `tools/` other than `install.py` or a file at the repository's root names `auth-local`,
   `auth_local` or `SBO_AUTH_LOCAL`, in any case. It first runs on a planted tree with a bad file and a good one;

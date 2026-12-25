@@ -46,6 +46,7 @@ return {
         hide_popups='Masquer les popups en ligne',
         steam_presence='Présence Steam',discord_presence='Présence Discord',
         presence_join='Rejoindre depuis Steam (Online)',
+        crash_reports='Rapports de plantage',
         spectate='Regarder un ami quand je tombe',
         boss_finish='Coup de grâce du boss (hôte)',
         reset_keys='Réinitialiser les touches'},
@@ -131,6 +132,14 @@ return {
             .."propres sauvegardes jusqu'à une mise à jour de SBO.",
         manual='Le coop utilise désormais StellarBladeCoop0%s.sav. Jeu fermé, vous pouvez sortir StellarCoopSlot.txt du '
             ..'dossier, et StellarBladeSave0%s.sav sauf si vous y avez joué après cette copie.'},
+    -- The question at the title (online/crash/ask.lua): each line wraps by itself, 10 rows of 78 columns in all.
+    crash={title='RAPPORTS DE PLANTAGE',lines={
+        "Envoyer un rapport à l'équipe SBO quand le jeu plante ?",
+        'Il contient votre identifiant Steam, votre carte graphique, le journal SBO de cette partie et les détails du plantage.',
+        "Le journal peut nommer des joueurs que vous avez croisés. Votre nom d'utilisateur Windows et vos mods en sont retirés.",
+        "Le serveur SBO garde un rapport 90 jours, et ses sauvegardes 30 jours de plus. Seule l'équipe SBO le lit.",
+        'Il est envoyé la prochaine fois que vous jouez en ligne. Pour changer ce choix : menu pause, En ligne, Session.',
+        },no='Ne pas envoyer',yes='Envoyer les rapports'},
     summary={stopped="Coop : le lien Steam s'est arrêté ; sbo status dit pourquoi.",
         waiting='Coop : en attente de Steam.',held='Coop : invitation en attente du chargement de votre sauvegarde.',
         rejoin='Coop : reconnexion à la partie de votre partenaire (essai %s/3).',
@@ -182,7 +191,8 @@ return {
         ['world.areas']='Zones',['world.markers']='Marqueurs de quête',['world.mapmarks']='Repères de carte',
         ['world.residents']='Habitants de Xion',
         ['online.notices']='Annonces et avis',
-        ['online.presence']='Présence'},
+        ['online.presence']='Présence',
+        ['online.crash']='Rapports de plantage'},
     fight={on='Ennemis partagés actifs : %d ennemis liés.',one='Ennemis partagés actifs : 1 ennemi lié.',
         scale="PV des ennemis %d %%, équilibre %d %% (réglage de l'hôte).",
         off='Ennemis partagés coupés. sbo-link.log dit pourquoi.',

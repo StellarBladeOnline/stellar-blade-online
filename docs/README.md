@@ -31,6 +31,7 @@ server decides.
 | [Realm bodies for modders](online/realm-bodies.md) | How other players are drawn in the shared world: the action and outfit records, the events, the rates, the body build, adding a move or a character, the debug words and status lines |
 | [Staff tools](online/staff.md) | `sbo gm` for staff: profiles, kick, mute, ban, warn, note, unban, name reset, weather, the hidden watch |
 | [Presence](online/presence.md) | What Steam and Discord friends see while you play: the settings, what each mode shows, Linux bridges, the files |
+| [Crash reports](online/crash.md) | The question on the title screen, what a report holds, when it is sent, what happens to its file |
 | [Online entry](online/entry.md) | The Online entry on SB's title menu (a probe in this build): what it shows, its hooks, the `newestsave=` status line, its log lines |
 | [Lily's guide](online/tour.md) | Lily in SBO Xion, her quests on the Online save, the page on the SBO menu's Modes tab, `sbo tour` (untested in game) |
 | [Announcements and notices](online/notices.md) | `sbo notices`, the SBO server's announcements over the game, the Notices page on the Online tab |

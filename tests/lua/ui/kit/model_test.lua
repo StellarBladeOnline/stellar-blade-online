@@ -264,7 +264,8 @@ assert(ids(menu,NONE)=='head:controls menu_key status_key leave_key follow_key r
     ..'boss_hp_scale kill_credit '
     ..'head:display '
     ..'status_overlay ui_scale ui_sounds ui_language daynight weather daynight_dark drone_light '
-    ..'head:presence steam_presence discord_presence presence_join head:chat chat',
+    ..'head:presence steam_presence discord_presence presence_join crash_reports '
+    ..'head:chat chat',
     ids(menu,NONE))
 -- The ones the mod takes at its next load only: the name tag is part of the ghost's build; gun mode reads gun_mode and
 -- gun_key when it starts (fight/gunmode/mode.lua). The shared enemies apply at once (main.lua asks sbo fight on or

@@ -7,7 +7,8 @@
 -- sign, %%, may stand anywhere, as Turkish puts it first); T.pick's choice (the game's culture through culture(),
 -- English with ui_language=english, for a culture with no table and for a word a table lacks); in every language, every
 -- notice within the feed's 200 bytes a line (Chat.clean) with a 32-byte name, every menu row, value and key hint within
--- its column, the coop saves' question, with its invite line, within its 5 rows (Chat.wrap), Night Operation's card
+-- its column, the coop saves' question, with its invite line, within its 5 rows (Chat.wrap), the crash reports'
+-- question within its 10 rows with the menu's own names for the setting's place, Night Operation's card
 -- and result panel within their columns, the challenges' words: a name for each of
 -- online/modes/nightop/challenges.lua's ids, as the card's title, the Best row and the lines under the heading within
 -- their columns, the notices with the longest name within 200 bytes (the coop one with a partner's 32-byte name too),
@@ -74,11 +75,11 @@ end end
 -- Every one of the 22 tables names the ghost's drone, sounds and faces rows.
 for culture,t in pairs(T) do if type(t)=='table' and t.row and t.row.dyes then
     assert(type(t.row.drone)=='string' and type(t.row.sounds)=='string' and type(t.row.faces)=='string',culture) end end
--- The modules' names for the off notice: exactly T.en's 50 keys in every table (tests/tools/modules_test.py checks
+-- The modules' names for the off notice: exactly T.en's 51 keys in every table (tests/tools/modules_test.py checks
 -- them against main.lua's MODULES).
 local MODULE_KEYS=0
 for _ in pairs(T.en.modules) do MODULE_KEYS=MODULE_KEYS+1 end
-assert(MODULE_KEYS==50,'T.en.modules: '..MODULE_KEYS..' names')
+assert(MODULE_KEYS==51,'T.en.modules: '..MODULE_KEYS..' names')
 for name,t in pairs(T) do
     if type(t)=='table' and next(t) then
         local n=0
@@ -332,6 +333,17 @@ for name in pairs(CULTURES) do
         for _,text in ipairs(texts) do rows=rows+#Chat.wrap(text,78) end
         assert(rows<=5,name..'.saves: '..rows..' rows, at most 5: '..texts[1])
     end
+    -- The crash reports' question (online/crash/ask.lua): the lines within its body rows, none empty; its choices
+    -- within a row's label, the first also within the third key hint's cell (400 units, 78 for the icon, about 17 a
+    -- column); its last line names the pause menu's tab and the page's category as those show.
+    local Ask=require('online.crash.ask')
+    local rows=0
+    assert(#w.crash.lines==5,name..'.crash.lines')
+    for _,text in ipairs(w.crash.lines) do rows=rows+#Chat.wrap(text,Ask.WIDE) end
+    assert(rows<=Ask.BODY,name..'.crash: '..rows..' rows, at most '..Ask.BODY)
+    fits(name..'.crash.no',w.crash.no,(400-78)//17); fits(name..'.crash.yes',w.crash.yes,LABEL)
+    assert(w.crash.lines[5]:find(w.pause_tab.tab,1,true) and w.crash.lines[5]:find(w.online_page.cat.session,1,true),
+        name..'.crash.lines.5: not the menu\'s own names')
     -- Night Operation's card (online/modes/nightop/run.lua: 1040 units wide, 24 in from each side; title Bold 36, its
     -- line Bold 40, about 23 units a column), with the longest numbers (Gauntlet's 12:00); its result panel: the
     -- heading Bold 56 (about 32 units a column), the line under it and the row labels Mideum 34 (18 units a column, as

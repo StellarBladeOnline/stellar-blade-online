@@ -46,6 +46,7 @@ return {
         pause_tab='Duraklatmada Çevrimiçi sekmesi',
         hide_popups='Çevrimiçi açılır pencereleri gizle',
         steam_presence='Steam durumu',discord_presence='Discord durumu',presence_join="Steam'den katıl (Online)",
+        crash_reports='Çökme raporları',
         spectate='Yere düşünce arkadaşımı izle',
         boss_finish='Baş düşman bitirişi (ev sahibi)',
         reset_keys='Tüm tuşları sıfırla'},
@@ -129,6 +130,14 @@ return {
             ..'kendi kayıtlarınla oynuyorsun.',
         manual='Coop artık StellarBladeCoop0%s.sav kullanıyor. Oyun kapalıyken StellarCoopSlot.txt ve, o kopyadan '
             ..'sonra oynamadıysan, StellarBladeSave0%s.sav dosyalarını kayıt klasöründen çıkarabilirsin.'},
+    -- The question at the title (online/crash/ask.lua): each line wraps by itself, 10 rows of 78 columns in all.
+    crash={title='ÇÖKME RAPORLARI',lines={
+        'Oyun çöktüğünde SBO ekibine bir rapor gönderilsin mi?',
+        "Rapor Steam kimliğini, ekran kartını, SBO'nun o oyun oturumuna ait günlüğünü ve çökme ayrıntılarını içerir.",
+        'Günlükte karşılaştığın oyuncuların adları olabilir. Windows kullanıcı adın ve modların çıkarılır.',
+        'SBO sunucusu bir raporu 90 gün, yedeklerini 30 gün daha saklar. Raporu yalnızca SBO ekibi okur.',
+        'Bir sonraki çevrimiçi oyununda gönderilir. Değiştirmek için: duraklatma menüsü, Çevrimiçi, Oturum.',
+        },no='Gönderme',yes='Çökme raporlarını gönder'},
     summary={stopped='Coop: Steam bağlantısı durdu, nedenini sbo status gösterir.',
         waiting='Coop: Steam bekleniyor.',held='Coop: davet, kaydın yüklenene dek bekletiliyor.',
         rejoin='Coop: arkadaşının oyununa yeniden bağlanılıyor (deneme %s/3).',
@@ -179,7 +188,8 @@ return {
         ['world.areas']='Bölgeler',['world.markers']='Görev işaretleri',['world.mapmarks']='Harita işaretleri',
         ['world.residents']='Xion sakinleri',
         ['online.notices']='Duyurular ve bildirimler',
-        ['online.presence']='Durum'},
+        ['online.presence']='Durum',
+        ['online.crash']='Çökme raporları'},
     fight={on='Ortak düşmanlar açık: %d düşman bağlandı.',one='Ortak düşmanlar açık: 1 düşman bağlandı.',
         scale='Düşman canı %%%d, denge %%%d (ev sahibinin ayarı).',
         off='Ortak düşmanlar kapandı. Nedeni sbo-link.log dosyasında.',

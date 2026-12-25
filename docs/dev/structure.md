@@ -69,6 +69,7 @@ category folders (`online/`, `online/modes/`, `fight/`, `world/`, `world/maps/`,
 | `world.mapmarks` | Map marks | `world/mapmarks/` | `world/mapmarks/` (`mapmarks.h` and its parts `mapmarks_game.inc` and `mapmarks_worker.inc`) | [Map marks](../world/mapmarks.md) | |
 | `world.residents` | Xion's residents | `world/residents/` | `world/residents/` (`salon.h` and its part `salon_game.inc`) | [Xion's residents](../world/residents.md) | `load.lua` and `gestures.lua`, its copies of story.adam's body files; `game.lua`, its copy of fight.classes' ground light; `salon.lua`, its copy of story.adam's spot |
 | `online.presence` | Presence | `online/presence/` | `online/presence/` (`presence.h`, `keys.h`, `follow.h`, `discord.h` and the Discord part `presence_worker.inc`, which runs the pipe on a thread of its own; its Steam keys and callback 337 in the shared `glue/steam.cpp`) | [Presence](../online/presence.md) | `online/presence/place.lua`, its copy of online.entry's place names; `discord.h`'s `quoted()`, its copy of online.staff's |
+| `online.crash` | Crash reports | `online/crash/` | `online/crash/report.h` (its Windows side is the shared `glue/crash.h`, which `glue/steam.cpp` calls) | [Crash reports](../online/crash.md) | `online/crash/ask.lua`, its copy of online.saves' question at the title (`online/saves/saves.lua`) and of the guide's `front` (`ui/kit/guide.lua`); `report.h`'s `quoted()`, its copy of online.staff's |
 
 ## Shared pieces
 

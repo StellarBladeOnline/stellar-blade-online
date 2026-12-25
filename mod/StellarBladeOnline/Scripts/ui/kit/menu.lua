@@ -51,7 +51,7 @@ function Menu.new(o)
     -- note in the player's words (the Create a session screen shows it too).
     local function set(key,text)
         -- Online: no player changes a setting (main/lock.lua), but what her friends see of her (the owner's decision of
-        -- 2026-12-08: a player can turn her presence off at any time).
+        -- 2026-12-08: a player can turn her presence off at any time) and her crash reports.
         if o.online and o.online() and not M.ONLINE_OPEN[key or ''] then
             note=words.not_saved:format('Online')
             o.log('menu: '..(key and key..'='..text or 'every key at its default')..' refused: no setting changes in '

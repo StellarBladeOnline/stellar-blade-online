@@ -299,6 +299,10 @@ photohunt=on
 # of a Coop session decides it for every player. In Online it is on and acts only while another
 # player is linked with you.
 no_pause=on
+# Crash reports: ask (a question on the title screen), on or off. On, after a crash the next start makes a report,
+# sbo-crash-report.json in the mod folder. SBO sends it to the SBO server once you play online. This also changes in
+# Online.
+crash_reports=ask
 # Presence: what your Steam and Discord friends see while you play, each on or off, on by default. steam_presence: on,
 # your Steam friends see you grouped with the other players of your Coop session (Public or Friends only).
 # discord_presence: on, Discord shows the mode you play, the player count and the time played, when Discord runs on
@@ -331,7 +335,7 @@ local DEFAULTS={menu_key='F5',host_key='none',status_key='F6',leave_key='F8',rac
     pause_tab='on',hide_popups='on',
     gun_mode='on',gun_key='F4',scoreattack='on',fishing='on',race_match='on',emote_key='F2',emote_pad='dpad_left',
     photohunt='on',no_pause='on',closet_key='F1',scaling_sp='on',scaling_online='off',steam_presence='on',
-    discord_presence='on',presence_join='on'}
+    discord_presence='on',presence_join='on',crash_reports='ask'}
 -- Gun mode's test lines (fight/gunmode/config.lua): no template line, no menu row. Kept as written, empty when absent;
 -- gun mode checks them and logs what it refuses.
 local GUN_TESTS={gun_aim_key=true,gun_zoom=true,gun_upper=true,gun_fire=true,gun_probe=true,gun_trace=true,
@@ -372,7 +376,7 @@ local CHOICES={photo_sync={'both','notice','off'},ui_language={'game','english'}
     kill_credit={'together','fought'},who_can_join={'public','friends','invitation','closed'},
     auto_coop_save={'ask','always','off'},aggro={'game','host'},photo_pause={'full','scenery'},
     follow_host={'ask','always','off'},status_overlay={'off','compact','detailed'},boss_finish={'first','host'},
-    bike_pose={'rig','hold'},emote_pad={'dpad_left','off'}}
+    bike_pose={'rig','hold'},emote_pad={'dpad_left','off'},crash_reports={'ask','on','off'}}
 -- The session list's rules word (the rules request, the sbo_rules lobby key the native part writes): a letter for each
 -- session rule on in the host's settings, in this order: e shared enemies, b shared bosses (with shared enemies only),
 -- w shared world, s shared story, q shared quests, r revive; then the boss HP scale in whole percent. ebwqr200: all
@@ -418,7 +422,8 @@ function Link.solo(type) return math.type(type)=='integer' and type>=2 and type<
 -- nil, name='Shift+F7'}; host_key none: no key); fight_chars a list of whole numbers (the native part takes at most 16,
 -- each from 1 to 2^32-1), empty for auto (every Monster, the native part's rule), which an empty value means too (a
 -- file written before auto); a choice (CHOICES: photo_sync, ui_language, guest_kills, kill_credit, who_can_join,
--- auto_coop_save, aggro, photo_pause, follow_host, status_overlay, boss_finish, bike_pose) one of its words;
+-- auto_coop_save, aggro, photo_pause, follow_host, status_overlay, boss_finish, bike_pose,
+-- crash_reports) one of its words;
 -- photo_freeze_max a whole number of seconds; ui_scale one of percent; daynight_dark a whole number from 0 to 100; max_players a whole number from 2 to 4; the
 -- scales a number from 1 to 4, digits with a decimal point or none
 -- (fight/enemies/commands.lua sends them in whole percents); quest_deny its text, letters, digits, '_', spaces and

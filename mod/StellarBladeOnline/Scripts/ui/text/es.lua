@@ -48,6 +48,7 @@ return {
         hide_popups='Ocultar pop-ups en línea',
         steam_presence='Presencia en Steam',discord_presence='Presencia en Discord',
         presence_join='Unirse desde Steam (Online)',
+        crash_reports='Informes de fallos',
         spectate='Ver a un amigo al caer',
         boss_finish='Remate de jefes (anfitrión)',
         reset_keys='Restablecer todas las teclas'},
@@ -131,6 +132,14 @@ return {
             ..'propias partidas hasta que SBO se actualice.',
         manual='El coop usa ahora StellarBladeCoop0%s.sav. Con el juego cerrado, puedes sacar StellarCoopSlot.txt de '
             ..'la carpeta, y StellarBladeSave0%s.sav salvo que hayas jugado esa partida después de la copia.'},
+    -- The question at the title (online/crash/ask.lua): each line wraps by itself, 10 rows of 78 columns in all.
+    crash={title='INFORMES DE FALLOS',lines={
+        '¿Enviar un informe al equipo de SBO cuando el juego se cierre por un fallo?',
+        'Contiene tu ID de Steam, tu tarjeta gráfica, el registro de SBO de esa partida y los detalles del fallo.',
+        'El registro puede nombrar a jugadores que has encontrado. Se quitan tu nombre de usuario de Windows y tus mods.',
+        'El servidor de SBO guarda un informe 90 días, y sus copias de seguridad 30 días más. Solo lo lee el equipo de SBO.',
+        'Se envía la próxima vez que juegues en línea. Cámbialo en: menú de pausa, En línea, Sesión.',
+        },no='No enviar',yes='Enviar informes de fallos'},
     summary={stopped='Coop: el enlace de Steam se ha detenido; sbo status indica el motivo.',
         waiting='Coop: esperando a Steam.',held='Coop: invitación en espera hasta que cargue tu partida.',
         rejoin='Coop: volviendo a la partida de tu compañero (intento %s/3).',
@@ -182,7 +191,8 @@ return {
         ['world.areas']='Zonas',['world.markers']='Marcadores de misión',['world.mapmarks']='Marcas del mapa',
         ['world.residents']='Residentes de Xion',
         ['online.notices']='Anuncios y avisos',
-        ['online.presence']='Presencia'},
+        ['online.presence']='Presencia',
+        ['online.crash']='Informes de fallos'},
     fight={on='Enemigos compartidos activados: %d enemigos vinculados.',
         one='Enemigos compartidos activados: 1 enemigo vinculado.',
         scale='PS de enemigos %d %%, equilibrio %d %% (ajuste del anfitrión).',

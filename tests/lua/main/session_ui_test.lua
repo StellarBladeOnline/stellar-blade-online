@@ -266,7 +266,7 @@ assert(table.concat(kit_order,' ')=='chat feed notice chat_quick chat_keys card 
     ..'aria_talk class_skills_hint adam_talk adam_missions adam_results '
     ..'character_creator character_creator_name character_creator_title_id '
     ..'character_creator_title_name character_creator_title_zones ask ask_popup entry_shade entry entry_note entry_text '
-    ..'badge saves notices_banner '
+    ..'crash badge saves notices_banner '
     ..'sanction sanction_popup',
     table.concat(kit_order,' '))
 in_world,kit_ready,chatting=true,true,true

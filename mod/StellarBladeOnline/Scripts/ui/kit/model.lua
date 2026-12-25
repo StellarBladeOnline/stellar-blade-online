@@ -29,8 +29,9 @@ local function none(c) return c.mode=='none' end
 -- menu's Online page keeps its own shorter list (ui/kit/online_page.lua's AWAY): it hosts and invites in place.
 M.AWAY={host=true,invite=true,find=true,join_code=true,chat=true,guide=true}
 -- The settings a player may still change in Online (the owner's decision of 2026-12-08): what her Steam and Discord
--- friends see of her (online/presence/). The menu writes them there; the Online page shows their rows.
-M.ONLINE_OPEN={steam_presence=true,discord_presence=true,presence_join=true}
+-- friends see of her (online/presence/), and her crash reports (online/crash/). The menu writes them there; the Online
+-- page shows their rows.
+M.ONLINE_OPEN={steam_presence=true,discord_presence=true,presence_join=true,crash_reports=true}
 M.MAIN={
     {head='session'},
     {id='host',show=none},
@@ -149,6 +150,8 @@ M.OPTIONS={
     -- At once: online/presence/presence.lua reads them every 250 ms. They also change in Online (ui/kit/menu.lua).
     {head='presence'},
     toggle('steam_presence','on'),toggle('discord_presence','on'),toggle('presence_join','on'),
+    -- At once: the native part reads it before it sends a report (glue/crash.h).
+    {key='crash_reports',values={'ask','on','off'},default='ask'},
     {head='chat'}, -- Last: the mute rows follow it.
     toggle('chat','on'),
 }

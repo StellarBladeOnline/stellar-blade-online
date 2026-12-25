@@ -47,6 +47,7 @@ return {
         hide_popups='Ukryj wyskakujące okna online',
         steam_presence='Obecność na Steam',discord_presence='Obecność na Discordzie',
         presence_join='Dołącz przez Steam (Online)',
+        crash_reports='Raporty o awariach',
         spectate='Oglądaj przyjaciela po upadku',
         boss_finish='Dobicie bossa (ustawia host)',
         reset_keys='Przywróć domyślne klawisze'},
@@ -130,6 +131,14 @@ return {
             ..'SBO nie zostanie zaktualizowany.',
         manual='Coop używa teraz StellarBladeCoop0%s.sav. Po zamknięciu gry możesz przenieść poza folder zapisów '
             ..'StellarCoopSlot.txt i StellarBladeSave0%s.sav, chyba że grano na nim po zrobieniu tej kopii.'},
+    -- The question at the title (online/crash/ask.lua): each line wraps by itself, 10 rows of 78 columns in all.
+    crash={title='RAPORTY O AWARIACH',lines={
+        'Wysyłać raport do zespołu SBO, gdy gra ulegnie awarii?',
+        'Zawiera twój identyfikator Steam, kartę graficzną, dziennik SBO z tej rozgrywki i szczegóły awarii.',
+        'Dziennik może zawierać nazwy napotkanych graczy. Twoja nazwa użytkownika Windows i twoje mody są usuwane.',
+        'Serwer SBO przechowuje raport przez 90 dni, a jego kopie zapasowe 30 dni dłużej. Czyta go tylko zespół SBO.',
+        'Zostanie wysłany, gdy następnym razem zagrasz online. Zmienisz to tutaj: menu pauzy, Online, Sesja.',
+        },no='Nie wysyłaj',yes='Wysyłaj raporty o awariach'},
     summary={stopped='Coop: połączenie Steam zatrzymane; sbo status podaje powód.',
         waiting='Coop: oczekiwanie na Steam.',held='Coop: zaproszenie czeka na wczytanie zapisu.',
         rejoin='Coop: ponowne dołączanie do gry partnera (próba %s/3).',
@@ -179,7 +188,8 @@ return {
         ['world.areas']='Obszary',['world.markers']='Znaczniki zadań',['world.mapmarks']='Znaki na mapie',
         ['world.residents']='Mieszkańcy Xionu',
         ['online.notices']='Ogłoszenia i powiadomienia',
-        ['online.presence']='Obecność'},
+        ['online.presence']='Obecność',
+        ['online.crash']='Raporty o awariach'},
     fight={on='Wspólni wrogowie: włączono, połączono %d wrogów.',one='Wspólni wrogowie: włączono, połączono 1 wroga.',
         scale='PŻ wrogów %d%%, równowaga %d%% (ustawienie hosta).',
         off='Wspólni wrogowie: wyłączono. sbo-link.log podaje powód.',

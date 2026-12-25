@@ -43,6 +43,7 @@ return {
         pause_tab='일시 정지 메뉴의 온라인 탭',
         hide_popups='온라인 중 팝업 숨기기',
         steam_presence='Steam 상태 표시',discord_presence='Discord 상태 표시',presence_join='Steam에서 참가 (Online)',
+        crash_reports='충돌 보고서',
         spectate='쓰러지면 친구 관전',
         boss_finish='보스 마무리 (호스트)',
         reset_keys='모든 키 초기화'},
@@ -121,6 +122,14 @@ return {
             ..'원래 세이브로 플레이합니다.',
         manual='이제 StellarBladeCoop0%s.sav로 코옵 플레이. 게임을 끄고 StellarCoopSlot.txt와, 사본을 만든 뒤 '
             ..'플레이하지 않은 StellarBladeSave0%s.sav는 폴더 밖으로 옮겨도 됩니다.'},
+    -- The question at the title (online/crash/ask.lua): each line wraps by itself, 10 rows of 78 columns in all.
+    crash={title='충돌 보고서',lines={
+        '게임이 충돌로 종료되면 SBO 팀에 보고서를 보내시겠습니까?',
+        '보고서에는 Steam ID, 그래픽 카드, 해당 플레이의 SBO 로그, 충돌 세부 정보가 들어 있습니다.',
+        '로그에 만났던 플레이어의 이름이 있을 수 있습니다. Windows 사용자 이름과 사용 중인 모드는 제거됩니다.',
+        'SBO 서버는 보고서를 90일, 백업을 30일 더 보관합니다. SBO 팀만 읽습니다.',
+        '다음에 온라인으로 플레이할 때 전송됩니다. 변경: 일시 정지 메뉴, 온라인, 세션.',
+        },no='보내지 않기',yes='충돌 보고서 보내기'},
     summary={stopped='코옵: Steam 연결 중단됨. 이유는 sbo status로 확인.',waiting='코옵: Steam 대기 중.',
         held='코옵: 세이브를 불러올 때까지 초대 보류 중.',rejoin='코옵: 친구 게임에 다시 참가 중 (시도 %s/3).',
         none='코옵: 세션 없음.',alone='코옵: 호스트 중, 아직 참가한 친구 없음.',connecting='코옵: %s 접속 중.',
@@ -166,7 +175,8 @@ return {
         ['world.areas']='지역',['world.markers']='퀘스트 마커',['world.mapmarks']='지도 표시',
         ['world.residents']='자이온 주민',
         ['online.notices']='공지와 알림',
-        ['online.presence']='상태 표시'},
+        ['online.presence']='상태 표시',
+        ['online.crash']='충돌 보고서'},
     fight={on='적 공유 켜짐: 적 %d마리 연결.',one='적 공유 켜짐: 적 1마리 연결.',
         scale='적 생명력 %d%%, 균형 %d%%(호스트 설정).',
         off='적 공유 꺼짐. 이유는 sbo-link.log 참고.',

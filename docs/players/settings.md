@@ -259,6 +259,10 @@ photohunt=on
 # of a Coop session decides it for every player. In Online it is on and acts only while another
 # player is linked with you.
 no_pause=on
+# Crash reports: ask (a question on the title screen), on or off. On, after a crash the next start makes a report,
+# sbo-crash-report.json in the mod folder. SBO sends it to the SBO server once you play online. This also changes in
+# Online.
+crash_reports=ask
 # Presence: what your Steam and Discord friends see while you play, each on or off, on by default. steam_presence: on,
 # your Steam friends see you grouped with the other players of your Coop session (Public or Friends only).
 # discord_presence: on, Discord shows the mode you play, the player count and the time played, when Discord runs on
@@ -358,6 +362,7 @@ presence_join=on
 | `photohunt` | `on` or `off`: the [photo hunt](../online/modes/photohunt.md), a mode of Coop sessions. On, you photograph the targets of each photo hunt the host of your Coop session starts with `sbo photohunt start`. Off refuses your own start as the host. A guest with it off sits out each round, with a notice. Settings tab, Modes, Photo hunt; read at each start | `on` |
 | `steam_presence` | `on` or `off`: [presence](../online/presence.md) on Steam. On, your Steam friends see you grouped with the other players of your Coop session, while it is Public or Friends only. Settings tab, Session, Steam presence (in Online, the pause menu's Online page, Session); it applies at once | `on` |
 | `discord_presence` | `on` or `off`: [presence](../online/presence.md) on Discord: the mode you play, the player count and the time played, in your language, when Discord runs on this PC. Settings tab, Session, Discord presence (in Online, the pause menu's Online page, Session); it applies at once | `on` |
+| `crash_reports` | `ask`, `on` or `off`: [crash reports](../online/crash.md) to the SBO server. `ask` shows the question on the title screen. Settings tab, Session, Crash reports (in Online, the pause menu's Online page, Session); off counts at once for a report that was not sent yet | `ask` |
 | `presence_join` | `on` or `off`: Join Game for your Steam friends while you play Online, once the SBO server hands out follow tokens (not built yet). Settings tab, Session, Join from Steam (Online) (in Online, the pause menu's Online page, Session); it applies at once | `on` |
 
 Rules:
@@ -447,16 +452,16 @@ Each change of the source logs one line with every value, for example
 
 ### Online locks the settings
 
-In Online a player changes no setting and no rule, except `steam_presence`, `discord_presence` and `presence_join`
-([Presence](../online/presence.md)): you can turn off at any time what your friends see. The mod counts as Online while
-the Online save is loaded or its name is in use (until the game restarts), while the title's Online flow is open and
-while the realm is joined.
+In Online a player changes no setting and no rule, except `steam_presence`, `discord_presence`, `presence_join`
+([Presence](../online/presence.md)) and `crash_reports` ([Crash reports](../online/crash.md)): you can turn off at any
+time what your friends see and what SBO sends after a crash. The mod counts as Online while the Online save is loaded or
+its name is in use (until the game restarts), while the title's Online flow is open and while the realm is joined.
 
 - The SBO menu shows no Settings tab and no Help tab. With `pause_tab=off` it keeps a Settings tab with the three
-  presence settings and, in a Coop session, the mute rows. The pause menu's Online page shows the session's rows (host,
-  find, join, invite, chat, leave), the three presence settings, its players and the SBO blocks (your character, your
-  SBO name). The Create a session screen shows Start and Back only. The SBO lobby's settings screen keeps its mute rows
-  and Report.
+  presence settings, `crash_reports` and, in a Coop session, the mute rows. The pause menu's Online page shows the
+  session's rows (host, find, join, invite, chat, leave), the three presence settings, `crash_reports`, its players and
+  the SBO blocks (your character, your SBO name). The Create a session screen shows Start and Back only. The SBO lobby's
+  settings screen keeps its mute rows and Report.
 - A change of any other setting from any screen is refused. `UE4SS.log` says `[SBO] menu: <setting>=<value>
   refused: no setting changes in Online`.
 - These console words are refused with a `[SBO] STOP: coop ... is refused in Online` line: `sbo keys`, `sbo look
@@ -500,6 +505,7 @@ Everything the mod writes stays in `Mods/StellarBladeOnline/`, apart from the sa
 | `sbo-link.log` | native | This run's header and numbered events, in UTC like `UE4SS.log`, repeats counted, capped at 1 MB |
 | `sbo-link.old.log` | native | The previous run's `sbo-link.log`, moved there at start |
 | `sbo-report.txt` | native | Written on `sbo report` |
+| `sbo-crash-report.json` | native, at start after a crash, with `crash_reports=on` | The [crash report](../online/crash.md) that waits to be sent. `sbo-crash-report.busy` exists only while it is made |
 | `sbo-record.bin` | native | The last recording (`sbo record`) |
 | `nightop-probe.txt` | native | The `sbo no` poller's lines, capped at 4 MB |
 | `nightop-probe.old.txt` | native | An earlier run's last probe file, moved there when the native part starts and finds one |

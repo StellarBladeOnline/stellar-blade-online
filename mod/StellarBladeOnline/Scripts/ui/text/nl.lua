@@ -46,6 +46,7 @@ return {
         hide_popups='Pop-ups online verbergen',
         steam_presence='Steam-aanwezigheid',discord_presence='Discord-aanwezigheid',
         presence_join='Meedoen via Steam (Online)',
+        crash_reports='Crashrapporten',
         spectate='Naar vriend kijken als ik val',
         boss_finish='Genadeslag bazen (host)',
         reset_keys='Alle toetsen herstellen'},
@@ -131,6 +132,14 @@ return {
             ..'opgeslagen games tot SBO is bijgewerkt.',
         manual='Coop gebruikt nu StellarBladeCoop0%s.sav. Met de game gesloten kun je StellarCoopSlot.txt uit de '
             ..'opslagmap halen, en StellarBladeSave0%s.sav als je er na die kopie niet op hebt gespeeld.'},
+    -- The question at the title (online/crash/ask.lua): each line wraps by itself, 10 rows of 78 columns in all.
+    crash={title='CRASHRAPPORTEN',lines={
+        'Een rapport naar het SBO-team sturen als de game crasht?',
+        'Het bevat je Steam-ID, je videokaart, het SBO-logboek van die speelsessie en de details van de crash.',
+        'Het logboek kan spelers noemen die je bent tegengekomen. Je Windows-gebruikersnaam en je mods worden eruit gehaald.',
+        'De SBO-server bewaart een rapport 90 dagen, de back-ups nog 30 dagen langer. Alleen het SBO-team leest het.',
+        'Het wordt verstuurd als je de volgende keer online speelt. Wijzigen in: pauzemenu, Online, Sessie.',
+        },no='Niet sturen',yes='Crashrapporten sturen'},
     summary={stopped='Coop: de Steam-verbinding is gestopt; sbo status zegt waarom.',
         waiting='Coop: wachten op Steam.',held='Coop: uitnodiging wacht tot je opgeslagen game is geladen.',
         rejoin='Coop: opnieuw meedoen met de game van je vriend (poging %s/3).',
@@ -179,7 +188,8 @@ return {
         ['world.areas']='Gebieden',['world.markers']='Missiemarkeringen',['world.mapmarks']='Kaartmarkeringen',
         ['world.residents']='Bewoners van Xion',
         ['online.notices']='Aankondigingen en berichten',
-        ['online.presence']='Aanwezigheid'},
+        ['online.presence']='Aanwezigheid',
+        ['online.crash']='Crashrapporten'},
     fight={on='Gedeelde vijanden aan: %d vijanden gekoppeld.',one='Gedeelde vijanden aan: 1 vijand gekoppeld.',
         scale='HP vijanden %d %%, balans %d %% (instelling van de host).',
         off='Gedeelde vijanden uit. sbo-link.log zegt waarom.',

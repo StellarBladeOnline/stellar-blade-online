@@ -44,6 +44,7 @@ return {
         pause_tab='Online tab in the pause menu',
         hide_popups='Hide popups online',
         steam_presence='Steam presence',discord_presence='Discord presence',presence_join='Join from Steam (Online)',
+        crash_reports='Crash reports',
         spectate='Watch a friend when I fall',
         boss_finish="Boss finisher (host's)",
         reset_keys='Reset all keys'},
@@ -135,6 +136,14 @@ return {
         -- The manual coop slot's digit, twice.
         manual='Coop now plays StellarBladeCoop0%s.sav. With the game closed, you can move StellarCoopSlot.txt out of '
             ..'the save folder, and StellarBladeSave0%s.sav unless you played it after that copy was made.'},
+    -- The question at the title (online/crash/ask.lua): each line wraps by itself, 10 rows of 78 columns in all.
+    crash={title='CRASH REPORTS',lines={
+        'Send a report to the SBO team when the game crashes?',
+        "It holds your Steam ID, your graphics card, SBO's log of that run and the crash details.",
+        'The log can name players you met. Your Windows user name and your mods are taken out.',
+        'The SBO server keeps a report 90 days, its backups 30 days more. Only the SBO team reads it.',
+        'It is sent the next time you play online. Change this in: pause menu, Online, Session.',
+        },no="Don't send",yes='Send crash reports'},
     -- The status line (core/link.lua's summary(): under the menu, and the status key's notice); %s: her Steam name, or
     -- friend.
     summary={stopped='Coop: the Steam link stopped; sbo status says why.',waiting='Coop: waiting for Steam.',
@@ -193,7 +202,8 @@ return {
         ['world.areas']='Areas',['world.markers']='Quest markers',['world.mapmarks']='Map marks',
         ['world.residents']="Xion's residents",
         ['online.notices']='Announcements and notices',
-        ['online.presence']='Presence'},
+        ['online.presence']='Presence',
+        ['online.crash']='Crash reports'},
     -- The shared enemies' notices (main.lua): on, off, stopped, and what keeps sbo fight on from sharing (%s: her
     -- name). The title question's buttons are saves.convert and saves.play.
     fight={on='Shared enemies on: %d enemies linked.',one='Shared enemies on: 1 enemy linked.',

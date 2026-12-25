@@ -46,6 +46,7 @@ return {
         hide_popups='Skjul popup-vinduer på nett',
         steam_presence='Steam-tilstedeværelse',discord_presence='Discord-tilstedeværelse',
         presence_join='Bli med via Steam (Online)',
+        crash_reports='Krasjrapporter',
         spectate='Se på en venn når jeg faller',
         boss_finish='Nådestøt på boss (vertens)',
         reset_keys='Tilbakestill alle taster'},
@@ -130,6 +131,14 @@ return {
             ..'lagringer til SBO er oppdatert.',
         manual='Coop bruker nå StellarBladeCoop0%s.sav. Med spillet lukket kan du flytte StellarCoopSlot.txt ut av '
             ..'lagringsmappen, og StellarBladeSave0%s.sav hvis du ikke har spilt på den etter kopieringen.'},
+    -- The question at the title (online/crash/ask.lua): each line wraps by itself, 10 rows of 78 columns in all.
+    crash={title='KRASJRAPPORTER',lines={
+        'Sende en rapport til SBO-teamet når spillet krasjer?',
+        'Den inneholder Steam-ID-en din, skjermkortet ditt, SBO-loggen fra den spilløkten og detaljer om krasjet.',
+        'Loggen kan nevne spillere du har møtt. Windows-brukernavnet ditt og moddene dine fjernes.',
+        'SBO-serveren beholder en rapport i 90 dager og sikkerhetskopiene i 30 dager til. Bare SBO-teamet leser den.',
+        'Den sendes neste gang du spiller online. Endre dette i: pausemenyen, Online, Økt.',
+        },no='Ikke send',yes='Send krasjrapporter'},
     summary={stopped='Coop: Steam-forbindelsen stoppet; sbo status sier hvorfor.',waiting='Coop: venter på Steam.',
         held='Coop: invitasjonen venter til lagringen din er lastet inn.',
         rejoin='Coop: kobler til vennens spill igjen (forsøk %s/3).',
@@ -179,7 +188,8 @@ return {
         ['world.areas']='Områder',['world.markers']='Oppdragsmarkører',['world.mapmarks']='Kartmerker',
         ['world.residents']='Xions innbyggere',
         ['online.notices']='Kunngjøringer og varsler',
-        ['online.presence']='Tilstedeværelse'},
+        ['online.presence']='Tilstedeværelse',
+        ['online.crash']='Krasjrapporter'},
     fight={on='Delte fiender slått på: %d fiender koblet sammen.',one='Delte fiender slått på: 1 fiende koblet sammen.',
         scale='Fiende-HP %d %%, balanse %d %% (vertens innstilling).',
         off='Delte fiender slått av. sbo-link.log sier hvorfor.',

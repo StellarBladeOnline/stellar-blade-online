@@ -772,14 +772,22 @@ assert(#notes==1 and notes[1]=="settings: line 1: 'maybe' is not allowed for rac
 assert(Link.parse_settings('').photohunt==true and Link.parse_settings('photohunt=OFF').photohunt==false
     and Link.DEFAULT:find('\nrace_match=on\n# Photo hunt: on or off, on by default.',1,true)
     and Link.DEFAULT:find('\nphotohunt=on\n# Keep the world running in menus: on or off, on by default.',1,true))
--- Presence: three switches, on by default, last in a new file, their comment right after no_pause
+-- Crash reports: ask by default (online/crash/ask.lua asks at the title), its comment right after no_pause.
+s,notes=Link.parse_settings('')
+assert(s.crash_reports=='ask' and #notes==0)
+assert(Link.parse_settings('crash_reports=ON').crash_reports=='on'
+    and Link.parse_settings('Crash_Reports=off').crash_reports=='off')
+assert(Link.DEFAULT:find('\ncrash_reports=ask\n# Presence: ',1,true))
+s,notes=Link.parse_settings('crash_reports=maybe')
+assert(s.crash_reports=='ask' and #notes==1
+    and notes[1]:find("'maybe' is not allowed for crash_reports (use ask, on or off)",1,true),notes[1])
+-- Presence: three switches, on by default, last in a new file, their comment right after crash_reports
 -- (online/presence/presence.lua reads them every 250 ms).
 s=Link.parse_settings('')
 assert(s.steam_presence==true and s.discord_presence==true and s.presence_join==true)
 s=Link.parse_settings('steam_presence=off\ndiscord_presence=OFF\npresence_join=off')
 assert(s.steam_presence==false and s.discord_presence==false and s.presence_join==false)
-assert(Link.DEFAULT:find('\nno_pause=on\n# Presence: ',1,true)
-    and Link.DEFAULT:find('\nsteam_presence=on\ndiscord_presence=on\npresence_join=on\n$'))
+assert(Link.DEFAULT:find('\nsteam_presence=on\ndiscord_presence=on\npresence_join=on\n$'))
 s,notes=Link.parse_settings('presence_join=maybe')
 assert(#notes==1 and notes[1]=="settings: line 1: 'maybe' is not allowed for presence_join (use on or off); "
     .."presence_join stays on" and s.presence_join==true,notes[1])
@@ -790,7 +798,7 @@ assert(#notes==1 and notes[1]=="settings: line 1: 'maybe' is not allowed for pho
 -- or off). The comment says who decides it: the host of a Coop session, on in Online while
 -- another player is linked. It says that it holds while another player linked with you stands on your map.
 assert(Link.parse_settings('').no_pause==true and Link.parse_settings('no_pause=OFF').no_pause==false
-    and Link.DEFAULT:find('\nno_pause=on\n# Presence: ',1,true))
+    and Link.DEFAULT:find('\nno_pause=on\n# Crash reports: ',1,true))
 assert(Link.DEFAULT:find('# of a Coop session decides it for every player. In Online it is on and acts only while '
     ..'another\n# player is linked with you.\nno_pause=on\n',1,true))
 assert(Link.DEFAULT:find('# another player linked with you stands on your map:',1,true))

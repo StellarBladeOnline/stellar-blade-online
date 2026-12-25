@@ -106,7 +106,7 @@ for _,cats in ipairs({solo,hosting}) do
     assert(Page.move(cur,cats,'select')==nil and Page.move(cur,cats,'left')==nil and not cur.list,
         'Select on another row and left do nothing')
     Page.move(cur,cats,'up'); Page.move(cur,cats,'up')
-    assert(id_at(cats,cur)=='presence_join','Up from the first row wraps to the last')
+    assert(id_at(cats,cur)=='crash_reports','Up from the first row wraps to the last')
     Page.move(cur,cats,'back')
     assert(Page.move(cur,cats,'back')=='close' and cur.list,'Back in the list closes the pause menu')
 end

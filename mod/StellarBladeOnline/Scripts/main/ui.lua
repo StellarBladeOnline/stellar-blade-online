@@ -201,8 +201,9 @@ if M.settings then
     require('main.loader').build(M,'story.adam','screens',Ui)
     require('main.loader').build(M,'characters','creator',Ui)
     require('main.loader').build(M,'online.session','create',Ui)
-    -- The title's Online flow, over the title menu; the coop saves' question over it.
+    -- The title's Online flow, over the title menu; the crash reports' and the coop saves' questions over it.
     require('main.loader').build(M,'online.entry','flow',Ui)
+    require('main.loader').build(M,'online.crash','ask',Ui) -- Before the saves' step, which reads its export.
     require('main.loader').build(M,'online.saves','saves',Ui)
     require('main.loader').build(M,'online.lobby','screens',Ui)
     require('main.loader').build(M,'online.notices','banner',Ui) -- The banner draws over every group of ours,

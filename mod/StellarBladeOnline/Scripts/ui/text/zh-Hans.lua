@@ -42,6 +42,7 @@ return {
         pause_tab='暂停菜单中的在线标签',
         hide_popups='在线时隐藏弹窗',
         steam_presence='Steam 状态',discord_presence='Discord 状态',presence_join='从 Steam 加入（Online）',
+        crash_reports='崩溃报告',
         spectate='倒地时观战队友',
         boss_finish='首领终结技（房主）',
         reset_keys='重置所有按键'},
@@ -118,6 +119,14 @@ return {
         build='合作存档已关闭：SBO不支持此版本的游戏。SBO更新前，你将使用自己的存档。',
         manual='合作现已使用StellarBladeCoop0%s.sav。关闭游戏后，你可以将StellarCoopSlot.txt移出存档文件夹，'
             ..'StellarBladeSave0%s.sav也可移出，除非你在该副本创建后玩过它。'},
+    -- The question at the title (online/crash/ask.lua): each line wraps by itself, 10 rows of 78 columns in all.
+    crash={title='崩溃报告',lines={
+        '游戏崩溃时，向SBO团队发送报告？',
+        '报告包含你的Steam ID、你的显卡、SBO在该次游戏中的日志以及崩溃详情。',
+        '日志中可能有你遇到过的玩家的名字。你的Windows用户名和你的模组会被去除。',
+        'SBO服务器保存报告90天，其备份再保存30天。只有SBO团队会阅读。',
+        '报告会在你下次在线游玩时发送。更改位置：暂停菜单、在线、房间。',
+        },no='不发送',yes='发送崩溃报告'},
     summary={stopped='合作：Steam连接已停止，原因见sbo status。',waiting='合作：正在等待Steam。',
         held='合作：邀请将在存档加载完成后处理。',rejoin='合作：正在重新加入好友的游戏（尝试%s/3）。',
         none='合作：未加入房间。',alone='合作：房间已创建，暂无好友加入。',connecting='合作：%s正在连接。',
@@ -161,7 +170,8 @@ return {
         ['world.areas']='区域',['world.markers']='任务标记',['world.mapmarks']='地图标记',
         ['world.residents']='希雍居民',
         ['online.notices']='公告与通知',
-        ['online.presence']='在线状态'},
+        ['online.presence']='在线状态',
+        ['online.crash']='崩溃报告'},
     fight={on='共享敌人已启用：已关联%d个敌人。',one='共享敌人已启用：已关联1个敌人。',
         scale='敌人生命%d%%，平衡%d%%（房主的设置）。',
         off='共享敌人已关闭。原因见sbo-link.log。',

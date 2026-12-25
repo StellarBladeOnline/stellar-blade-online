@@ -53,7 +53,7 @@ settings_text=''
 function pinned(text)
     for _,key in ipairs({'same_place','same_spawns','bosses','dyes','effects','spawn_filter','photo_name_tag',
             'shared_quests','shared_world','revive','collide','shortcut_load','pvp_spike','status_overlay',
-            'hit_reactions','stagger_resist'}) do
+            'hit_reactions','stagger_resist','crash_reports'}) do
         if not ('\n'..text):find('\n%s*'..key..'%s*=') then
             text=text..((text=='' or text:sub(-1)=='\n') and '' or '\n')..key..'=off\n'
         end

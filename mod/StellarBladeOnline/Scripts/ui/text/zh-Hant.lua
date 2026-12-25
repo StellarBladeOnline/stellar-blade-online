@@ -40,6 +40,7 @@ return {
         pause_tab='暫停選單中的線上分頁',
         hide_popups='線上時隱藏彈出視窗',
         steam_presence='Steam 狀態',discord_presence='Discord 狀態',presence_join='從 Steam 加入（Online）',
+        crash_reports='當機報告',
         spectate='倒地時觀戰隊友',
         boss_finish='頭目終結技（主機）',
         reset_keys='重設所有按鍵'},
@@ -116,6 +117,14 @@ return {
         build='合作存檔已關閉：SBO不支援此版本的遊戲。在SBO更新前，你會使用自己的存檔。',
         manual='合作模式現在使用StellarBladeCoop0%s.sav。遊戲關閉時，可將StellarCoopSlot.txt移出存檔資料夾；'
             ..'若建立該複本後未再玩過StellarBladeSave0%s.sav，也可將它移出。'},
+    -- The question at the title (online/crash/ask.lua): each line wraps by itself, 10 rows of 78 columns in all.
+    crash={title='當機報告',lines={
+        '遊戲當機時，要向SBO團隊傳送報告嗎？',
+        '報告包含你的Steam ID、你的顯示卡、SBO在該次遊戲中的記錄檔以及當機詳情。',
+        '記錄檔中可能有你遇過的玩家的名字。你的Windows使用者名稱和你的模組會被移除。',
+        'SBO伺服器會保存報告90天，其備份再保存30天。只有SBO團隊會閱讀。',
+        '報告會在你下次線上遊玩時傳送。變更位置：暫停選單、線上、房間。',
+        },no='不傳送',yes='傳送當機報告'},
     summary={stopped='合作：Steam連線已停止，原因請見sbo status。',waiting='合作：正在等待Steam。',
         held='合作：邀請已保留，待你的存檔載入後處理。',rejoin='合作：正在重新加入隊友的遊戲（嘗試%s/3）。',
         none='合作：目前未連線。',alone='合作：你是主機，尚無好友加入。',connecting='合作：%s正在連線。',
@@ -159,7 +168,8 @@ return {
         ['world.areas']='區域',['world.markers']='任務標記',['world.mapmarks']='地圖標記',
         ['world.residents']='曦安居民',
         ['online.notices']='公告與通知',
-        ['online.presence']='線上狀態'},
+        ['online.presence']='線上狀態',
+        ['online.crash']='當機報告'},
     fight={on='共享敵人已開啟：已連結%d個敵人。',one='共享敵人已開啟：已連結1個敵人。',
         scale='敵人生命值%d%%，平衡%d%%（主機設定）。',
         off='共享敵人已關閉。原因請見sbo-link.log。',

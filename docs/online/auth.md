@@ -111,8 +111,8 @@ A sign-in gives two credentials, both signed by the server with ES256 and valid 
 
 Both stay in the game's memory. They never go into a file, a log line, `sbo-status.txt` or Lua.
 `tests/tools/auth_secrets_scan_test.py` checks this in `native/src/glue/steam.cpp`, `native/src/glue/auth.h`,
-`native/src/online/auth/` and `native/src/link/`: no log, file or notice call there names the ticket, the token or a
-proof. A game restart forgets them: the next public request signs in again.
+`native/src/glue/crash.h`, `native/src/online/auth/` and `native/src/link/`: no log, file or notice call there names the
+ticket, the token or a proof. A game restart forgets them: the next public request signs in again.
 
 While you stay in public play (in a Public Coop session or a Public match lobby, as host or guest, or with a public
 request waiting), the mod signs in again 30 min before the proof ends. Outside public play it does not renew.

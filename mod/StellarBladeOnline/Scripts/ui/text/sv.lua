@@ -46,6 +46,7 @@ return {
         pause_tab='Online-flik i pausmenyn',
         hide_popups='Dölj popup-fönster online',
         steam_presence='Steam-närvaro',discord_presence='Discord-närvaro',presence_join='Gå med via Steam (Online)',
+        crash_reports='Kraschrapporter',
         spectate='Titta på en vän när jag faller',
         boss_finish='Nådastöt på boss (värdens)',
         reset_keys='Återställ alla tangenter'},
@@ -127,6 +128,14 @@ return {
             ..'sparfiler tills SBO uppdateras.',
         manual='Coop använder nu StellarBladeCoop0%s.sav. Med spelet stängt kan du flytta StellarCoopSlot.txt ur '
             ..'mappen med sparfiler, och StellarBladeSave0%s.sav om du inte har spelat på den sedan kopian gjordes.'},
+    -- The question at the title (online/crash/ask.lua): each line wraps by itself, 10 rows of 78 columns in all.
+    crash={title='KRASCHRAPPORTER',lines={
+        'Skicka en rapport till SBO-teamet när spelet kraschar?',
+        'Den innehåller ditt Steam-ID, ditt grafikkort, SBO-loggen från den spelomgången och detaljer om kraschen.',
+        'Loggen kan nämna spelare du har mött. Ditt Windows-användarnamn och dina moddar tas bort.',
+        'SBO-servern sparar en rapport i 90 dagar och säkerhetskopiorna i 30 dagar till. Bara SBO-teamet läser den.',
+        'Den skickas nästa gång du spelar online. Ändra detta i: pausmenyn, Online, Session.',
+        },no='Skicka inte',yes='Skicka kraschrapporter'},
     summary={stopped='Coop: Steam-länken stoppades; sbo status säger varför.',waiting='Coop: väntar på Steam.',
         held='Coop: inbjudan väntar tills din sparfil har laddats.',
         rejoin='Coop: ansluter igen till din väns spel (försök %s/3).',none='Coop: inte i någon session.',
@@ -174,7 +183,8 @@ return {
         ['world.areas']='Områden',['world.markers']='Uppdragsmarkörer',['world.mapmarks']='Kartmarkeringar',
         ['world.residents']='Xions invånare',
         ['online.notices']='Meddelanden och notiser',
-        ['online.presence']='Närvaro'},
+        ['online.presence']='Närvaro',
+        ['online.crash']='Kraschrapporter'},
     fight={on='Delade fiender på: %d fiender länkade.',one='Delade fiender på: 1 fiende länkad.',
         scale='Fiendernas hälsa %d %%, balans %d %% (värdens inställning).',
         off='Delade fiender av. sbo-link.log säger varför.',

@@ -29,8 +29,9 @@ application ID`.
 - Discord shows the activity only when your Discord privacy settings share your activity.
 
 The settings `steam_presence`, `discord_presence` and `presence_join` are on by default
-([Settings](../players/settings.md)), in the Session category. They are the only settings that still change in Online:
-the pause menu's Online page shows them there. With `pause_tab=off` the SBO menu's Settings tab shows them.
+([Settings](../players/settings.md)), in the Session category. They still change in Online, as does `crash_reports`
+([Crash reports](crash.md)). No other setting does: the pause menu's Online page shows them there. With `pause_tab=off`
+the SBO menu's Settings tab shows them.
 
 Whether a session counts as Public, Friends only, Invitation or Private comes from the lobby itself (the native link's
 `who=`), not from Who can join: that setting counts at your next host. A guest's game reads it from the lobby's data:

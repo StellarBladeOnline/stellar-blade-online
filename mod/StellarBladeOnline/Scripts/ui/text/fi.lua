@@ -46,6 +46,7 @@ return {
         hide_popups='Piilota ponnahdusikkunat verkossa',
         steam_presence='Steam-läsnäolo',discord_presence='Discord-läsnäolo',
         presence_join='Liity Steamin kautta (Online)',
+        crash_reports='Kaatumisraportit',
         spectate='Katso ystävää, kun kaadun',
         boss_finish='Pomon viimeistely (isännän)',
         reset_keys='Palauta kaikki näppäimet'},
@@ -130,6 +131,14 @@ return {
             ..'kunnes SBO päivitetään.',
         manual='Coop käyttää nyt tiedostoa StellarBladeCoop0%s.sav. Kun peli on suljettu, voit siirtää kansiosta pois '
             ..'StellarCoopSlot.txt:n ja StellarBladeSave0%s.sav:n, ellet pelannut sitä kopion jälkeen.'},
+    -- The question at the title (online/crash/ask.lua): each line wraps by itself, 10 rows of 78 columns in all.
+    crash={title='KAATUMISRAPORTIT',lines={
+        'Lähetetäänkö SBO-tiimille raportti, kun peli kaatuu?',
+        'Se sisältää Steam-tunnuksesi, näytönohjaimesi, SBO:n lokin siltä pelikerralta ja kaatumisen tiedot.',
+        'Lokissa voi olla tapaamiesi pelaajien nimiä. Windows-käyttäjänimesi ja modisi poistetaan.',
+        'SBO-palvelin säilyttää raportin 90 päivää ja sen varmuuskopiot vielä 30 päivää. Vain SBO-tiimi lukee sen.',
+        'Se lähetetään, kun seuraavan kerran pelaat verkossa. Muuta tätä: taukovalikko, Online, Istunto.',
+        },no='Älä lähetä',yes='Lähetä kaatumisraportit'},
     summary={stopped='Coop: Steam-yhteys pysähtyi; sbo status kertoo syyn.',waiting='Coop: odotetaan Steamia.',
         held='Coop: kutsu odottaa, kunnes tallennuksesi on latautunut.',
         rejoin='Coop: liitytään uudelleen kumppanisi peliin (yritys %s/3).',
@@ -178,7 +187,8 @@ return {
         ['world.areas']='Alueet',['world.markers']='Tehtävämerkit',['world.mapmarks']='Karttamerkit',
         ['world.residents']='Xionin asukkaat',
         ['online.notices']='Tiedotteet ja ilmoitukset',
-        ['online.presence']='Läsnäolo'},
+        ['online.presence']='Läsnäolo',
+        ['online.crash']='Kaatumisraportit'},
     fight={on='Jaetut viholliset päällä: %d vihollista yhdistetty.',
         one='Jaetut viholliset päällä: 1 vihollinen yhdistetty.',
         scale='Vihollisten HP %d %%, tasapaino %d %% (isännän asetus).',

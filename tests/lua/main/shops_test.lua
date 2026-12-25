@@ -64,7 +64,7 @@ local rows={}
 for _,cat in ipairs(require('ui.kit.hub_settings').categories(M.online_ctx())) do
     for _,sec in ipairs(cat.sections) do for _,row in ipairs(sec.rows) do rows[#rows+1]=row.key or row.id end end
 end
-assert(table.concat(rows,' ')=='steam_presence discord_presence presence_join',table.concat(rows,' '))
+assert(table.concat(rows,' ')=='steam_presence discord_presence presence_join crash_reports',table.concat(rows,' '))
 M.online,M.settings.pause_tab=online,pause_tab
 -- The wiring: the open waits while the SBO menu holds the input, then a refusal goes to M.say.
 local slot,say,holding=M.sbo_slot,M.say,M.kit.holding

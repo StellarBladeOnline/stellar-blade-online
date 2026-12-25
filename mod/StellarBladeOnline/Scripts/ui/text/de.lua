@@ -47,6 +47,7 @@ return {
         pause_tab='Online-Tab im Pausenmenü',
         hide_popups='Popups online ausblenden',
         steam_presence='Steam-Präsenz',discord_presence='Discord-Präsenz',presence_join='Über Steam beitreten (Online)',
+        crash_reports='Absturzberichte',
         spectate='Freund zuschauen, wenn ich falle',
         boss_finish='Gnadenstoß der Bosse (Host)',
         reset_keys='Alle Tasten zurücksetzen'},
@@ -134,6 +135,14 @@ return {
             ..'Speicherstände, bis SBO aktualisiert ist.',
         manual='Koop nutzt jetzt StellarBladeCoop0%s.sav. Bei geschlossenem Spiel kannst du StellarCoopSlot.txt aus '
             ..'dem Ordner nehmen, ebenso StellarBladeSave0%s.sav, außer du hast ihn nach dieser Kopie gespielt.'},
+    -- The question at the title (online/crash/ask.lua): each line wraps by itself, 10 rows of 78 columns in all.
+    crash={title='ABSTURZBERICHTE',lines={
+        'Einen Bericht an das SBO-Team senden, wenn das Spiel abstürzt?',
+        'Er enthält deine Steam-ID, deine Grafikkarte, das SBO-Protokoll dieser Spielsitzung und die Absturzdetails.',
+        'Das Protokoll kann Spieler nennen, die du getroffen hast. Dein Windows-Benutzername und deine Mods werden entfernt.',
+        'Der SBO-Server bewahrt einen Bericht 90 Tage auf, seine Sicherungen 30 Tage länger. Nur das SBO-Team liest ihn.',
+        'Er wird gesendet, wenn du das nächste Mal online spielst. Ändern unter: Pausemenü, Online, Sitzung.',
+        },no='Nicht senden',yes='Absturzberichte senden'},
     summary={stopped='Koop: Die Steam-Verbindung wurde gestoppt; sbo status nennt den Grund.',
         waiting='Koop: Warte auf Steam.',held='Koop: Die Einladung wartet, bis dein Speicherstand geladen ist.',
         rejoin='Koop: Erneuter Beitritt zum Spiel deines Partners (Versuch %s/3).',none='Koop: Keine Sitzung.',
@@ -183,7 +192,8 @@ return {
         ['world.areas']='Gebiete',['world.markers']='Questmarkierungen',['world.mapmarks']='Kartensymbole',
         ['world.residents']='Xions Bewohner',
         ['online.notices']='Ankündigungen und Hinweise',
-        ['online.presence']='Präsenz'},
+        ['online.presence']='Präsenz',
+        ['online.crash']='Absturzberichte'},
     fight={on='Gemeinsame Gegner aktiv: %d Gegner verbunden.',one='Gemeinsame Gegner aktiv: 1 Gegner verbunden.',
         scale='LP der Gegner %d %%, Gleichgewicht %d %% (Einstellung des Hosts).',
         off='Gemeinsame Gegner aus. Der Grund steht in sbo-link.log.',

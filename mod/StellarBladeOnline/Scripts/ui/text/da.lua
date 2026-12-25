@@ -47,6 +47,7 @@ return {
         hide_popups='Skjul popups online',
         steam_presence='Steam-tilstedeværelse',discord_presence='Discord-tilstedeværelse',
         presence_join='Deltag via Steam (Online)',
+        crash_reports='Nedbrudsrapporter',
         spectate='Se en ven, når jeg falder',
         boss_finish='Bossernes nådestød (værtens)',
         reset_keys='Nulstil alle taster'},
@@ -130,6 +131,14 @@ return {
             ..'egne gemte spil, indtil SBO er opdateret.',
         manual='Coop bruger nu StellarBladeCoop0%s.sav. Med spillet lukket kan du flytte StellarCoopSlot.txt ud af '
             ..'mappen med gemte spil, og StellarBladeSave0%s.sav, medmindre du har spillet den efter kopieringen.'},
+    -- The question at the title (online/crash/ask.lua): each line wraps by itself, 10 rows of 78 columns in all.
+    crash={title='NEDBRUDSRAPPORTER',lines={
+        'Send en rapport til SBO-teamet, når spillet går ned?',
+        'Den indeholder dit Steam-ID, dit grafikkort, SBO-loggen fra den spilsession og detaljer om nedbruddet.',
+        'Loggen kan nævne spillere, du har mødt. Dit Windows-brugernavn og dine mods fjernes.',
+        'SBO-serveren gemmer en rapport i 90 dage og sikkerhedskopierne i 30 dage mere. Kun SBO-teamet læser den.',
+        'Den sendes, næste gang du spiller online. Skift det i: pausemenuen, Online, Session.',
+        },no='Send ikke',yes='Send nedbrudsrapporter'},
     summary={stopped='Coop: Steam-forbindelsen stoppede; sbo status forklarer hvorfor.',
         waiting='Coop: venter på Steam.',held='Coop: invitationen venter, til dit gemte spil er indlæst.',
         rejoin='Coop: vender tilbage til din vens spil (forsøg %s/3).',none='Coop: ikke i en session.',
@@ -179,7 +188,8 @@ return {
         ['world.areas']='Områder',['world.markers']='Missionsmarkører',['world.mapmarks']='Kortmærker',
         ['world.residents']='Xions beboere',
         ['online.notices']='Meddelelser og underretninger',
-        ['online.presence']='Tilstedeværelse'},
+        ['online.presence']='Tilstedeværelse',
+        ['online.crash']='Nedbrudsrapporter'},
     fight={on='Delte fjender slået til: %d fjender forbundet.',one='Delte fjender slået til: 1 fjende forbundet.',
         scale='Fjendernes HP %d %%, balance %d %% (værtens indstilling).',
         off='Delte fjender slået fra. sbo-link.log forklarer hvorfor.',

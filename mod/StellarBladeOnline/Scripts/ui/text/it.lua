@@ -48,6 +48,7 @@ return {
         hide_popups='Nascondi i popup online',
         steam_presence='Presenza su Steam',discord_presence='Presenza su Discord',
         presence_join='Unisciti da Steam (Online)',
+        crash_reports='Segnalazioni di crash',
         spectate='Guarda un amico quando cado',
         boss_finish='Colpo di grazia ai boss (host)',
         reset_keys='Ripristina tutti i tasti'},
@@ -131,6 +132,14 @@ return {
             ..'salvataggi finché SBO non viene aggiornato.',
         manual='Ora il coop usa StellarBladeCoop0%s.sav. A gioco chiuso, puoi spostare StellarCoopSlot.txt fuori '
             ..'dalla cartella dei salvataggi, e StellarBladeSave0%s.sav se non ci hai giocato dopo quella copia.'},
+    -- The question at the title (online/crash/ask.lua): each line wraps by itself, 10 rows of 78 columns in all.
+    crash={title='SEGNALAZIONI DI CRASH',lines={
+        'Inviare una segnalazione al team SBO quando il gioco va in crash?',
+        'Contiene il tuo ID Steam, la tua scheda grafica, il registro SBO di quella partita e i dettagli del crash.',
+        'Il registro può contenere i nomi dei giocatori che hai incontrato. Il tuo nome utente di Windows e le tue mod vengono rimossi.',
+        'Il server SBO conserva una segnalazione per 90 giorni, i suoi backup per altri 30 giorni. La legge solo il team SBO.',
+        'Viene inviata la prossima volta che giochi online. Per cambiare: menu di pausa, Online, Sessione.',
+        },no='Non inviare',yes='Invia segnalazioni di crash'},
     summary={stopped='Coop: il collegamento Steam si è fermato; sbo status spiega il motivo.',
         waiting='Coop: in attesa di Steam.',held='Coop: invito in attesa del caricamento del salvataggio.',
         rejoin='Coop: rientro nella partita del tuo amico (tentativo %s/3).',
@@ -183,7 +192,8 @@ return {
         ['world.areas']='Aree',['world.markers']='Indicatori delle missioni',['world.mapmarks']='Segni sulla mappa',
         ['world.residents']='Abitanti di Xion',
         ['online.notices']='Annunci e avvisi',
-        ['online.presence']='Presenza'},
+        ['online.presence']='Presenza',
+        ['online.crash']='Segnalazioni di crash'},
     fight={on='Nemici condivisi attivi: %d nemici collegati.',one='Nemici condivisi attivi: 1 nemico collegato.',
         scale="PS dei nemici %d %%, equilibrio %d %% (impostazione dell'host).",
         off='Nemici condivisi disattivati. Il motivo è in sbo-link.log.',

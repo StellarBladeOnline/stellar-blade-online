@@ -41,8 +41,9 @@ M.CATEGORIES={
         -- Chat shows with no session too: the loopback, the SBO lobby.
         section('current',main('invite'),main('copy'),main('chat'),main('leave')),
         section('hosting',opt('who_can_join'),opt('friends_ask'),opt('max_players')),
-        -- What Steam and Discord friends see (online/presence/).
-        section('presence',opt('steam_presence'),opt('discord_presence'),opt('presence_join'))),
+        -- What Steam and Discord friends see (online/presence/) and the crash reports (online/crash/).
+        section('presence',opt('steam_presence'),opt('discord_presence'),opt('presence_join'),
+            opt('crash_reports'))),
     -- No blocked section: no row blocks a player today. Players only in a Coop session: its rows are the
     -- session's players. Shared world, Combat and Game modes show in solo too, as the SBO menu's Options page shows
     -- them: a host sets her rules before she hosts.
@@ -84,7 +85,7 @@ M.CATEGORIES={
 }
 -- In Online (ctx.online, her decision of 2026-12-05) the page shows only what serves play: the session's rows to play
 -- in a group with friends (host, find, join, invite, chat, leave), its players and the modules' blocks (the character,
--- the SBO name). No setting row but the presence ones (model.lua's ONLINE_OPEN): the SBO server decides play there.
+-- the SBO name). No setting row but the presence section's (model.lua's ONLINE_OPEN): the SBO server decides play there.
 M.ONLINE={session=true,players=true}
 -- The category of the modules' blocks (ui/kit/online_page.lua's Page.with_blocks): SBO's account, the staff tools.
 M.BLOCKS='sbo'
@@ -112,7 +113,7 @@ function M.new()
                     local rows={}
                     for _,row in ipairs(sec.rows) do
                         if made[row] then for _,r in ipairs(made[row]) do rows[#rows+1]=r end
-                        -- No setting row in Online, but the presence ones (model.lua's ONLINE_OPEN).
+                        -- No setting row in Online, but the presence section's (model.lua's ONLINE_OPEN).
                         elseif ctx.online and OPT[row.key or row.id]==row and not Model.ONLINE_OPEN[row.key] then
                         elseif not row.show or row.show(ctx) then rows[#rows+1]=row end
                     end

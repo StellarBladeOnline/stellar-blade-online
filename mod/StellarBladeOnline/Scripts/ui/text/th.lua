@@ -44,6 +44,7 @@ return {
         pause_tab='แท็บออนไลน์ในเมนูหยุดชั่วคราว',
         hide_popups='ซ่อนป๊อปอัปขณะออนไลน์',
         steam_presence='สถานะบน Steam',discord_presence='สถานะบน Discord',presence_join='เข้าร่วมจาก Steam (Online)',
+        crash_reports='รายงานเกมแครช',
         spectate='ดูเพื่อนเมื่อฉันล้ม',
         boss_finish='ปิดฉากบอส (โฮสต์)',
         reset_keys='รีเซ็ตปุ่มทั้งหมด'},
@@ -124,6 +125,14 @@ return {
         build='ปิดเซฟ coop: SBO ไม่รองรับเกมเวอร์ชันนี้ ใช้เซฟตัวเองจนกว่าม็อดจะอัปเดต',
         manual='Coop: StellarBladeCoop0%s.sav ปิดเกม เอา StellarCoopSlot.txt ออกได้ รวม StellarBladeSave0%s.sav '
             ..'เว้นแต่เล่นหลังคัดลอก'},
+    -- The question at the title (online/crash/ask.lua): each line wraps by itself, 10 rows of 78 columns in all.
+    crash={title='รายงานเกมแครช',lines={
+        'ส่งรายงานให้ทีม SBO เมื่อเกมแครชหรือไม่',
+        'รายงานมี Steam ID ของคุณ การ์ดจอของคุณ บันทึกของ SBO ในการเล่นครั้งนั้น และรายละเอียดของการแครช',
+        'บันทึกอาจมีชื่อผู้เล่นที่คุณเคยเจอ ชื่อผู้ใช้ Windows และม็อดของคุณจะถูกลบออก',
+        'เซิร์ฟเวอร์ SBO เก็บรายงานไว้ 90 วัน และข้อมูลสำรองอีก 30 วัน มีเพียงทีม SBO เท่านั้นที่อ่าน',
+        'รายงานจะถูกส่งเมื่อคุณเล่นออนไลน์ครั้งถัดไป เปลี่ยนได้ที่: เมนูหยุดเกม, ออนไลน์, เซสชัน',
+        },no='ไม่ส่ง',yes='ส่งรายงานเกมแครช'},
     summary={stopped='Coop: ลิงก์ Steam หยุดทำงาน ดูสาเหตุด้วย sbo status',waiting='Coop: กำลังรอ Steam',
         held='Coop: พักคำเชิญไว้จนกว่าเซฟจะโหลดเสร็จ',rejoin='Coop: เข้าเกมเพื่อนอีกครั้ง (%s/3)',
         none='Coop: ไม่ได้อยู่ในเซสชัน',alone='Coop: กำลังโฮสต์ ยังไม่มีเพื่อนเข้าร่วม',
@@ -169,7 +178,8 @@ return {
         ['world.areas']='พื้นที่',['world.markers']='เครื่องหมายเควสต์',['world.mapmarks']='เครื่องหมายบนแผนที่',
         ['world.residents']='ผู้อยู่อาศัยในไซโยน',
         ['online.notices']='ประกาศและแจ้งเตือน',
-        ['online.presence']='สถานะ'},
+        ['online.presence']='สถานะ',
+        ['online.crash']='รายงานเกมแครช'},
     fight={on='ศัตรูร่วมเปิดแล้ว: เชื่อมศัตรู %d ตัว',one='ศัตรูร่วมเปิดแล้ว: เชื่อมศัตรู 1 ตัว',
         scale='HP ศัตรู %d%% บาลานซ์ %d%% (ค่าของโฮสต์)',
         off='ปิดศัตรูร่วมแล้ว ดูสาเหตุใน sbo-link.log',
