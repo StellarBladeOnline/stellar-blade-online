@@ -264,12 +264,13 @@ M.nova_talk={is_open=function() return nova_box~=nil and nova_box.is_open() end,
 local get=require('main.loader').get
 local entry_home,sboxion=get(M,'online.entry','entry_home'),get(M,'world.maps.sboxion','sboxion')
 -- Whether nothing holds her for the way home (a copy of story.escalation's quiet(), its slot and SP reads left out).
-local function quiet()
+-- late: a fight no longer holds her.
+local function quiet(late)
     local engine=(M.link and M.link.status() or ''):match('\nengine=([^\r\n]*)') or ''
     if M.hud_shown~=true or not engine:find(' warp=idle',1,true) then return false,'a load or photo mode' end
     if away() then return false,'EVE is down or a scene plays' end
     if M.kit.paused(true) or M.kit.menu_held(true) or M.open_screen() then return false,'a menu is open' end
-    if fighting() then return false,'a fight' end
+    if not late and fighting() then return false,'a fight' end
     return true
 end
 local trip=require('world.raids.online.trip').new({api=get(M,'online.entry','entry_api'),
@@ -294,7 +295,9 @@ local trip=require('world.raids.online.trip').new({api=get(M,'online.entry','ent
     off=function() return M.off==true end,
     mode=function() return M.link and M.link.mode() end,
     blocked=function()
-        if M.hud_shown~=true then return 'a load' end
+        -- Just after the load the engine line still has SBO Xion's zone type. A boss asked then goes with the load's end.
+        local engine=(M.link and M.link.status() or ''):match('\nengine=([^\r\n]*)') or ''
+        if M.hud_shown~=true or not engine:find(' zonetype=1%f[%D]') then return 'a load' end
         if M.photo_state()~='0' then return 'photo mode is on' end
     end,
     elsewhere=function() -- A memory mission plays, or its end still brings her home (story.escalation's).

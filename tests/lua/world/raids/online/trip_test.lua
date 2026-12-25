@@ -48,7 +48,8 @@ local function world()
             return true
         end,
         online=function() return w.online end,off=function() return w.off end,mode=function() return w.mode end,
-        blocked=function() return w.loading end,elsewhere=function() return w.mission==true end,quiet=function() return w.quiet,not w.quiet and 'a fight' or nil end,
+        blocked=function() return w.loading end,elsewhere=function() return w.mission==true end,
+        quiet=function(late) return w.quiet or late and w.fighting==true,not w.quiet and 'a fight' or nil end,
         rows=function() return w.rows==true,w.rows end,ever=function(i) return w.ever and w.ever[i]==true end,
         title=function(n) w.titles[#w.titles+1]=n end,words=function() return W end,
         tell=function(f) w.told[#w.told+1]=f(W) end,log=function() end,clock=function() return w.clock end})
@@ -127,6 +128,10 @@ do
     w.quiet=false w.tick(20) assert(w.enters==e,'something holds her')
     w.quiet=true w.tick(8) assert(w.enters==e+1)
     w.tick(Trip.HOME*4+4) assert(w.enters==e+2,'asked again until she is there')
+    -- A fight that never ends holds her FIGHT s, not for good.
+    w=world() w.fight() w.quiet,w.fighting=false,true w.status='raid=killed why=none tier=1 killer=1' w.tick(2)
+    w.tick((Trip.REST+Trip.FIGHT)*4-8) assert(w.enters==0,'the fight holds her')
+    w.tick(16) assert(w.enters==1,'the fight held her for good')
     -- No answer at home: said once, and she can drop the kill.
     w=world() w.fight() w.status='raid=killed why=none tier=1 killer=1' w.tick(2)
     w.last().on(0) local n=#w.told assert(w.told[n]:find(W.adam.page.server.words.no_answer,1,true))

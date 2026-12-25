@@ -11,7 +11,8 @@
 --   spawn   the native part's answer, ANSWER s at most.
 --   up      the fight. Past LEASH m the boss goes and comes back whole at her next approach. After her death too: SB
 --           brings her back at a camp and she may walk to it again.
---   home    REST s after the kill SBO Xion's warp, again every HOME s, until she stands there.
+--   home    REST s after the kill SBO Xion's warp, again every HOME s, until she stands there. A fight holds her FIGHT s
+--           at most: the enemies of the open world can stay in a fight with her from 20 m away and never come.
 --   pay     only when she is home before the server answered.
 -- From the kill on POST /v1/me/raids/done {character, run} is sent until the server answers: ok or dup pays, too_soon,
 -- 429, 5xx and no answer are sent again after POST s, another refusal ends it.
@@ -25,7 +26,7 @@ local List=require('world.raids.online.list')
 local Z=require('world.raids.zones.rules')
 local Zones=require('world.raids.zones.list')
 local WORLDS=require('core.worlds')
-local Trip={OUT=90,ARRIVE=180,LOAD=5,ANSWER=10,RETRY=5,POST=10,REST=8,HOME=10,TITLE=1}
+local Trip={OUT=90,ARRIVE=180,LOAD=5,ANSWER=10,RETRY=5,POST=10,REST=8,HOME=10,FIGHT=15,TITLE=1}
 
 local function word(v) return type(v)=='table' and type(v.error)=='string' and v.error or nil end
 -- The native raid line as fields (a copy of zones/flow.lua's parse), or nil.
@@ -41,9 +42,9 @@ end
 -- once asked, or false and why; on(true) once SB reloads, or on(false, why)); enter() SBO Xion's warp (ok, why); xion
 -- its map; me() EVE's {map, at={X,Y,Z}} or nil; status(), ask(line) the native part's; online() the Online save in play;
 -- off() after sbo off; mode() none, host, guest or nil (not read); blocked() why no
--- boss may come (a load, photo mode) or nil; elsewhere() true once a mission plays or waits to bring her home; quiet() true, or false and
--- what holds her; rows() true, or false and the raids word of why the bosses cannot come (missing, no_rows); ever(i)
--- whether mission i was done at any tier; title(name) the boss bar's name; words(); tell(f) a notice, f(words) its
+-- boss may come (a load, photo mode) or nil; elsewhere() true once a mission plays or waits to bring her home;
+-- quiet(late) true, or false and what holds her (late: a fight no longer does); rows() true, or false and the raids
+-- word of why the bosses cannot come (missing, no_rows); ever(i) whether mission i was done at any tier; title(name) the boss bar's name; words(); tell(f) a notice, f(words) its
 -- text; log(m); clock() in seconds; list (tests only).
 function Trip.new(o)
     local self={}
@@ -315,7 +316,8 @@ function Trip.new(o)
         local me=o.me()
         if me and me.map==o.xion then return to('pay') end
         if o.clock()<t.at then return end
-        local calm,why=o.quiet()
+        t.hold=t.hold or o.clock()+Trip.FIGHT
+        local calm,why=o.quiet(o.clock()>=t.hold)
         if calm then calm,why=o.enter() end
         if why~=t.said then t.said=why o.log('raid '..t.raid.id..': way home: '..tostring(why)) end
         t.at=o.clock()+(calm and Trip.HOME or 1)

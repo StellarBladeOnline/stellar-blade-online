@@ -28,6 +28,9 @@ end}
 local Raid,raid_sp=require('world.raids.raid'),nil
 local raid_new=Raid.new
 Raid.new=function(o) raid_sp=o.sp return raid_new(o) end
+local Trip,trip_of=require('world.raids.online.trip'),nil
+local trip_new=Trip.new
+Trip.new=function(o) trip_of=o return trip_new(o) end
 load_main(true)
 assert(M.raid.title=='the rows\' title')
 assert(not M.off_modules['world.raids'],'world.raids is off')
@@ -102,6 +105,21 @@ for _=1,3 do pass('raid=asked why=none tier=3') end
 pass('raid=up why=none tier=3 guid=5'); pass('raid=up why=none tier=3 guid=5')
 assert(words[1]=='near' and words[2]=='gap2' and #asked==0,table.concat(words,' '))
 rows_in=true; pass('raid=up why=none tier=3 guid=5'); assert(#asked==0)
+-- The Online raids: no boss while the engine line still has SBO Xion's zone type. A fight holds the way home until late.
+do
+    local Player=require('core.player')
+    local kept,photo,hud,open,held,engaged=status,M.photo_state,M.hud_shown,M.open_screen,M.kit.menu_held,Player.engaged
+    local her=Player.her
+    M.photo_state,M.hud_shown,M.open_screen,M.kit.menu_held=function() return '0' end,true,function() end,function() end
+    local function engine(type) status='x\nengine=on warp=idle me=1 zonetype='..type..' area=none theater=none\n' end
+    engine(5) assert(trip_of.blocked()=='a load')
+    engine(1) assert(trip_of.blocked()==nil,trip_of.blocked())
+    Player.her,Player.engaged=function() return {} end,function() return true end
+    local calm,why=trip_of.quiet(false) assert(calm==false and why=='a fight',tostring(why))
+    assert(trip_of.quiet(true)==true)
+    status,M.photo_state,M.hud_shown,M.open_screen,M.kit.menu_held,Player.engaged=kept,photo,hud,open,held,engaged
+    Player.her=her
+end
 target=nil
 pass('raid=up why=none tier=3 guid=5')
 assert(table.concat(asked,',')=='pc 77 9103004,pc 77 9103005,pc 77 9103006',table.concat(asked,','))
