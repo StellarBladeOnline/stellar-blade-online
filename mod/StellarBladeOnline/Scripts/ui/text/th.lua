@@ -1132,6 +1132,7 @@ return {
                 tier='ระดับนี้ยังไม่เปิดให้คุณ',too_soon='ภารกิจจบเร็วเกินไป',no_run='ไม่มีรอบที่เปิดอยู่',
                 rate_limited='คำขอมากเกินไป ลองอีกครั้งในอีกสักครู่'}},
         no_instance='ยังเริ่มภารกิจนี้ไม่ได้',
+        no_tier='ตอนนี้โหลดศัตรูที่แข็งแกร่งขึ้นของระดับนี้ไม่ได้ เริ่มเกมใหม่แล้วลองอีกครั้ง',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
         -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).

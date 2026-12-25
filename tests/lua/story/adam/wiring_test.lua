@@ -59,6 +59,15 @@ starts=''
 ok,why=row('start').select()
 assert(ok==false and why==p.no_instance and #asked==0,'an older native part: no run opened')
 starts=had
+-- The enemies of a tier above Dawn need fight.tiers: after a fault of it, or with it off, no run is opened.
+M.tiers={state=function() return {native='faulted'} end}
+ok,why=row('start').select()
+assert(ok==false and why==p.no_tier and #asked==0,tostring(why))
+M.tiers={state=function() return {native='off'} end}
+M.off_modules['fight.tiers']='a fault'
+ok,why=row('start').select()
+assert(ok==false and why==p.no_tier and #asked==0,tostring(why))
+M.off_modules['fight.tiers']=nil
 ok,why=row('start').select()
 assert(ok==true and why==p.server.asked:format(1) and asked[1][1]==1 and asked[1][2]==2,tostring(why))
 -- The run started: story.replay's Online start of that mission is asked; its refusal says it did not load.
@@ -112,6 +121,10 @@ ok,why=row('resume').select()
 assert(not ok and why==p.mid.no_resume:format(9) and #told==n+1)
 load_ok=true
 kept=true
+M.tiers={state=function() return {native='faulted'} end}
+ok,why=row('resume').select()
+assert(ok==false and why==p.no_tier and resumes==0,tostring(why))
+M.tiers={state=function() return {native='on'} end}
 ok,why=row('resume').select()
 assert(ok and why==p.mid.resumed:format(9,W.difficulty[2]) and resumes==1 and resumed==9,tostring(why))
 assert(played==2,'the start again and the resume are told to the record, the refused ones not')

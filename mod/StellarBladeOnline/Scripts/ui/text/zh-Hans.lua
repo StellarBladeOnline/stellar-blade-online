@@ -1008,6 +1008,7 @@ return {
                 tier='该难度尚未对你开放。',too_soon='任务结束得太早。',no_run='没有进行中的挑战。',
                 rate_limited='请求过多。请稍后再试。'}},
         no_instance='此任务暂时无法开始。',
+        no_tier='此难度的强化敌人现在无法加载。请重启游戏后再试。',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
         -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).

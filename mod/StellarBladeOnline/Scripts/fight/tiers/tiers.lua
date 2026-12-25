@@ -27,6 +27,7 @@
 -- kills pay nothing here. The switches of `sbo tiers bosshp` and `sbo tiers remix` count on a coop save only. A member who plays the host's mission follows his line. Each other game uses its own run.
 -- SP's names stay here: the native part gets numbers only.
 local Pay=require('fight.tiers.pay')
+local RAISES=require('fight.tiers.raises') -- The lines of the Online save.
 -- BATCH: seconds between two batches; TIERS: SP's tiers; WORD: the mode word of the host's line; EVERY: seconds
 -- between two sends of the same line.
 local Tiers={BATCH=30,TIERS=6,WORD='tiers',EVERY=5}
@@ -139,7 +140,8 @@ end
 -- o: status() the native part's status text; ask(line) true, or false and why; world (online.modes.sp's sp_world:
 -- installed(), lines(), tiers(), busy(), pay(key, amount)); runs, a list of functions giving why another mode's run is
 -- on (nil when none); base() this save's difficulty tier (nil with none); run() (optional) nil off the Online save,
--- there {id, tier 1-6, joined true for the host's mission} of the mission in play or false with none; mode() the link mode
+-- there {id, tier 1-6, joined true for the host's mission} of the mission in play or false with none (its lines are
+-- raises.lua's, never world's); mode() the link mode
 -- (none, host, guest, nil before the Steam link); off() true after sbo off;
 -- files (core/link.lua's read, write, remove, rename); folder (the mod's); optional for a Coop session: pair() true
 -- while the pair is linked, host() the session's host's SteamID (nil outside one), send(text) mode word tiers's line
@@ -249,10 +251,13 @@ function Tiers.new(o)
             if not host_plan then return false,'waiting for the line of the host of the Coop session' end
             if host_plan=='off' then return false,'off on the host of the Coop session' end
         else
-            w,why=lines()
-            if not w then return false,why end
-            if not run then p,why=journal() end
-            if not run and not p then return false,why end
+            if run then w=RAISES
+            else
+                w,why=lines()
+                if not w then return false,why end
+                p,why=journal()
+                if not p then return false,why end
+            end
             if p and not p.on() and base==0 then return false,'off on this save' end
         end
         why=o.world.busy()

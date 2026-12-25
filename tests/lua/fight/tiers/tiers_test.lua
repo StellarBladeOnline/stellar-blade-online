@@ -798,9 +798,14 @@ end
 do
     local ONLINE='slot=online index=0\nmod=x steamid=42\n'
     local FIELD='tiers=on why=none run=5 seen=1 raised=1 kept=1 tk='
-    local function at(n,open)
-        local out=GROUP:gsub('tiers seed %d+','tiers seed '..Tiers.seed_of('run'..n)):gsub('(tiers seed [^\n]*)','%1\ntiers base '..n)
-        return open and out or out:gsub('\ntiers set 8 1 1 5 0 0','')
+    -- SP's numbers, whatever its file says: tiers 1 to 6, then the bosses up to the run's tier.
+    local PLAIN={'0.5 0.2','1 0.35','1.5 0.5','2 0.65','3 0.8','4 1'}
+    local BOSS={'0.25 0.1','0.5 0.2','0.75 0.3','1 0.4','1.25 0.5','1.5 0.6'}
+    local function at(n)
+        local out={'tiers seed '..Tiers.seed_of('run'..n),'tiers base '..n}
+        for i,l in ipairs(PLAIN) do out[#out+1]='tiers set '..i..' '..l..' 0 0 0' end
+        for i=1,n do out[#out+1]='tiers set '..6+i..' '..BOSS[i]..' 0 0 0' end
+        return table.concat(out,'\n')..'\ntiers on'
     end
     s=world(SLOT..FIELD..'1.1.0.700.0\n')
     tick(s)
@@ -815,7 +820,7 @@ do
     assert(asks(s)==at(1) and s.tiers.base()==1)
     s.online={id='run2',tier=2,joined=false}
     tick(s)
-    assert(asks(s)==at(2,true) and s.tiers.base()==2 and s.tiers.line():find('^tiers: on Online, difficulty tier 2,'))
+    assert(asks(s)==at(2) and s.tiers.base()==2 and s.tiers.line():find('^tiers: on Online, difficulty tier 2,'))
     -- the switches of a coop save's rules change nothing here
     s.tiers.boss_hp(false)
     s.tiers.remix(false)
@@ -836,10 +841,11 @@ do
     s.online={id='other',tier=2,joined=false}
     tick(s)
     assert(asks(s):find('^tiers seed '..Tiers.seed_of('other')..'\n'))
-    s.lines=false
+    -- Survival Protocol's file is not needed in Online: a missing or older one changes nothing
+    s.lines,s.installed=false,false
     tick(s)
-    assert(asks(s)=='tiers off' and s.tiers.state().why=='no world lines')
-    s.lines=nil
+    assert(asks(s)=='' and s.tiers.state().want=='on')
+    s.lines,s.installed=nil,nil
     -- back on the coop save: the kill of the mission (2) is skipped, a new one (3) counts
     s.status,s.online=SLOT..FIELD..'1.1.0.700.0;2.1.0.701.0;3.1.0.702.0\n',nil
     s.status=s.status:gsub(';3[^\n]*','')

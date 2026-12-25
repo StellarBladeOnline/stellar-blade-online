@@ -1215,6 +1215,7 @@ return {
                 tier='ten poziom nie jest dla ciebie otwarty.',too_soon='misja skończyła się za wcześnie.',no_run='brak otwartego podejścia.',
                 rate_limited='za dużo zapytań. Spróbuj ponownie za chwilę.'}},
         no_instance='Tej misji nie można jeszcze rozpocząć.',
+        no_tier='Silniejsi wrogowie tego poziomu nie mogą się teraz wczytać. Uruchom grę ponownie i spróbuj jeszcze raz.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
         -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).

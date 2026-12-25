@@ -1160,6 +1160,7 @@ return {
                 tier='هذا المستوى غير مفتوح لك.',too_soon='انتهت المهمة مبكرًا جدًا.',no_run='لا توجد جولة مفتوحة.',
                 rate_limited='طلبات كثيرة جدًا. حاول مرة أخرى بعد لحظة.'}},
         no_instance='لا يمكن بدء هذه المهمة بعد.',
+        no_tier='لا يمكن تحميل أعداء هذا المستوى الأقوى الآن. أعد تشغيل اللعبة ثم حاول مجددًا.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
         -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).

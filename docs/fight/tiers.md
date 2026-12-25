@@ -21,7 +21,7 @@ difficulty tier the line also has [it](#the-difficulty-tier). A guest's game run
 setting and her SP lines, so the same enemy gets the same tier and the same raise on every PC. It waits off until his
 line comes and refuses that word from any other member. They stay off while:
 
-- SP is not installed or has no world tier lines (on the host, or solo: a guest runs the host's lines);
+- on a coop save, SP is not installed or has no world tier lines (on the host, or solo: a guest runs the host's lines);
 - Night Operation's run is on, its shop screen is open or an SP trip is on;
 - a race is armed;
 - EVE is on neither a coop save nor in a memory mission of the [Online save](#the-online-save);
@@ -87,6 +87,11 @@ A member who leaves the host's session, or whose host's run ends without her cre
 tiers are off for her there, also with an open run of her own. They come back when she resumes it, starts or joins a
 mission or presses Play.
 
+The HP and attack of a tier come from `fight/tiers/raises.lua` there, the same numbers as SP's world lines. So a missing
+or older `sbo-catalogue.txt` never leaves the enemies plain. After a fault of the native part they stay plain until the
+game restarts. Adam then refuses Start, Resume and Join above Dawn and asks for a restart, because a mission counts for
+the tier it was started at.
+
 The kills pay no Beta Seeds: the SBO server decides the pay in Online. No journal is opened. A coop save opened later in
 the same game run skips the kills made in Online. With no open run the tiers are off. SBO Xion is not a public zone, so
 no enemy is raised there with a run open.
@@ -139,7 +144,7 @@ A tier enemy gets its tier's raise on top of [enemy scaling](scaling.md)'s playe
 | 5 Nightmare Descent | +300 % | +80 % | gold | 5 |
 | 6 Omega | +400 % | +100 % | orange | 10 |
 
-The HP and attack come from SP's world lines (`online/modes/sp/legacy/spmenu.lua` writes them in `sbo-catalogue.txt`).
+On a coop save the HP and attack come from SP's world lines (`online/modes/sp/legacy/spmenu.lua` writes them in `sbo-catalogue.txt`).
 SP's boss lines go on by the same steps: +25 % HP and +10 % attack a tier, so boss tier 6 is +150 % HP and +60 %
 attack. A boss gets the HP of its line from Dusk on only, with the rules of [Story bosses](#story-bosses). With no
 difficulty tier (base 0) a boss gets its line's attack raise only.

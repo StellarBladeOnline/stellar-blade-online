@@ -22,7 +22,7 @@
 -- stands in.
 local screens -- new's: makes his talk box and his missions screen with their kit groups, for the build step.
 return {
-uses={'fight.classes','online.entry','online.lobby','online.notices','online.saves','online.session','story.escalation',
+uses={'fight.classes','fight.tiers','online.entry','online.lobby','online.notices','online.saves','online.session','story.escalation',
     'story.replay'},
 exports={'adam','adam_talk','adam_page','adam_spot'},
 new=function(M)
@@ -186,6 +186,13 @@ local function has_start(i)
     local replay=story_replay()
     return replay~=nil and replay.has_start(i)
 end
+local tiers=require('main.loader').get(M,'fight.tiers','tiers')
+-- Why a mission cannot be played at tier t now, else nil: the enemies of every tier above Dawn need fight.tiers. After
+-- a fault of it they would stay plain until the game restarts while the mission counts for its tier.
+local function no_tier(t)
+    local on=tiers()
+    if t>1 and not (on and on.state().native~='faulted') then return M.words().adam.page.no_tier end
+end
 local calls={
     hidden=function() return M.off==true or M.online()~=true end, -- Adam is Online's (Q113).
     members=function() return {M.escalation.top(),n=1} end,
@@ -200,6 +207,7 @@ local calls={
         local p=M.words().adam.page
         if not M.classes.state() then return false,p.no_class end
         if not has_start(i) then return false,p.no_instance end -- Before the server opens a run (MIS-1).
+        if no_tier(t) then return false,no_tier(t) end
         local ok,why=M.escalation.start(i,t,function(run)
             if not run then return end -- The refusal is said by story.escalation.
             local function loads(went,said)
@@ -224,6 +232,7 @@ local calls={
         local p=w.adam.page
         local r=M.escalation.run()
         if not r then return false,p.mid.no_run end
+        if no_tier(r.tier) then return false,no_tier(r.tier) end
         local replay=story_replay()
         if not replay then return false,'story.replay is off' end
         local kept=M.escalation.resumable()
@@ -258,6 +267,7 @@ local calls={
         local p=M.words().adam.page
         local i=M.escalation.invite()
         if i and not has_start(i.mission) then return false,p.no_instance end -- Before the join: it could not load.
+        if i and no_tier(i.tier) then return false,no_tier(i.tier) end
         local ok,why=M.escalation.join()
         if ok then return true,p.mid.join_asked:format(i.mission) end
         return false,why=='wait' and p.server.wait or p.server.refused:format(p.mid.words.no_invite)

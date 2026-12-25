@@ -1209,6 +1209,7 @@ return {
                 tier='dette nivået er ikke åpent for deg.',too_soon='oppdraget sluttet for tidlig.',no_run='ingen åpen runde.',
                 rate_limited='for mange kall. Prøv igjen om et øyeblikk.'}},
         no_instance='Dette oppdraget kan ikke startes ennå.',
+        no_tier='De sterkere fiendene på dette nivået kan ikke lastes nå. Start spillet på nytt, og prøv igjen.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
         -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).

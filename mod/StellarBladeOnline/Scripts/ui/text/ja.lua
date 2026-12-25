@@ -1093,6 +1093,7 @@ return {
                 tier='この難易度はまだ開いていません。',too_soon='ミッションの終了が早すぎます。',no_run='進行中の挑戦がありません。',
                 rate_limited='通信が多すぎます。少し待ってからもう一度試してください。'}},
         no_instance='このミッションはまだ開始できません。',
+        no_tier='この段階の強い敵を今は読み込めません。ゲームを再起動してから、もう一度お試しください。',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
         -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).

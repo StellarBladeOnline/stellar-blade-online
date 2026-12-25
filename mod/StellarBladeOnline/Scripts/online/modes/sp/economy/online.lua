@@ -23,7 +23,7 @@ Online.EVERY=2     -- Seconds between two works (each sends one call at most).
 Online.REFRESH=60  -- Seconds between two reads of the server's state.
 Online.POST=30     -- Seconds between two posts of one pending result.
 Online.STATE='sbo-sp-online.txt'
--- What Online leaves out (DESIGN 5.10): world.raids' arena, the pay of fight.tiers' kills and the local wallet.
+-- What Online leaves out (DESIGN 5.10): world.raids' arena, fight.tiers' world batches and the local wallet.
 Online.NOT_HERE='not in Online: the SBO server keeps Survival Protocol\'s Beta Seeds there'
 local NO_ENTRY='Survival Protocol in Online needs the Online entry (online.entry is off until the mod reloads)'
 local NO_STATE='the SBO server has not sent Survival Protocol\'s state yet: try again in a moment'
@@ -349,7 +349,6 @@ function Online.new(o)
     function self.ended(run) return o.local_.ended(run) end
     function self.unrequest() return o.local_.unrequest() end
     function self.installed() return o.local_.installed() end
-    function self.world() return o.local_.world() end -- The enemies' raises of fight.tiers: numbers, no pay.
     function self.shelf() return {} end
     -- The win screen's summary (as the local economy's won): earned is SP's rule, which the server's port pays unless
     -- the day's cap holds; new stays empty.

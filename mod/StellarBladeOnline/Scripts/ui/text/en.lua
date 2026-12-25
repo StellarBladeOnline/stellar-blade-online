@@ -1367,6 +1367,7 @@ return {
                 tier='this tier is not open for you.',too_soon='the mission ended too soon.',no_run='no open run.',
                 rate_limited='too many calls. Try again in a moment.'}},
         no_instance='This mission cannot start yet.',
+        no_tier='The stronger enemies of this tier cannot load now. Restart the game, then try again.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
         -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).

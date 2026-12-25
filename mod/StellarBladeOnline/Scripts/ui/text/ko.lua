@@ -1096,6 +1096,7 @@ return {
                 tier='이 단계는 아직 열리지 않았습니다.',too_soon='미션이 너무 일찍 끝났습니다.',no_run='진행 중인 도전이 없습니다.',
                 rate_limited='요청이 너무 많습니다. 잠시 후 다시 시도하세요.'}},
         no_instance='이 임무는 아직 시작할 수 없습니다.',
+        no_tier='이 단계의 더 강한 적을 지금 불러올 수 없습니다. 게임을 다시 시작한 뒤 다시 시도하세요.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
         -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).

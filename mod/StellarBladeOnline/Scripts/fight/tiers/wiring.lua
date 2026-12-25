@@ -5,7 +5,8 @@
 -- Seeds through online.modes.sp's sp_world export. Without SP installed it opens no file and sends the native part
 -- tiers off only, except on a guest of a Coop session: her game runs the host's group with no journal.
 -- story.escalation's tier, read through M.escalation, is the difficulty tier that the rolls and the raises follow. On
--- the Online save it is the tier of the mission in play: her run's, or the host's run she joined.
+-- the Online save it is the tier of the mission in play: her run's, or the host's run she joined. The lines there are
+-- raises.lua's, with or without SP's file.
 -- main/pass.lua ticks M.tiers every 250 ms, also after sbo off (the tick then takes the kills it saw and asks
 -- nothing; its first tick after sbo off gives the raised enemies their own look back). The page (ui/page.lua,
 -- export tiers_page) is a page on the SBO menu's Modes tab while SP is installed. sbo tiers is commands.lua's.

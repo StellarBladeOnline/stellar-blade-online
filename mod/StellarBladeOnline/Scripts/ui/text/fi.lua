@@ -1225,6 +1225,7 @@ return {
                 tier='tämä taso ei ole sinulle auki.',too_soon='tehtävä päättyi liian aikaisin.',no_run='ei avointa kierrosta.',
                 rate_limited='liian monta kutsua. Yritä hetken päästä uudelleen.'}},
         no_instance='Tätä tehtävää ei voi vielä aloittaa.',
+        no_tier='Tämän tason vahvempia vihollisia ei voi ladata nyt. Käynnistä peli uudelleen ja yritä sitten uudelleen.',
         -- Mid-mission play (story/escalation/online.lua). resume, giveup and join: rows; their values name the mission
         -- and the tier's name. invited, joined and no_load: the mission, the tier's name. credited: the same, then the
         -- class XP. ended, left, home, given_up, resumed and restarted: the mission (the last two: then the tier).
