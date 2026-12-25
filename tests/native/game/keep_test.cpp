@@ -37,9 +37,9 @@ int main() {
   l.settle(2, 1);
   assert(line(l) == "keep=2 2 1" && l.settled() == 2 && l.in() == 1);
   assert(l.add("/Game/A/D.D") == Add::added && l.batch(first) == 1 && first == 2);
-  // 3. 300 paths all kept (about 280 asked today); kMaxPaths (384) at most; a path already in stays "again" when full. In a file, a new path past the limit counts as
+  // 3. 300 paths all kept (about 280 asked today); kMaxPaths (512) at most; a path already in stays "again" when full. In a file, a new path past the limit counts as
   //    refused (the log line names both causes), one already in does not.
-  static_assert(kMaxPaths == 384);
+  static_assert(kMaxPaths == 512);
   for (int i = l.asked(); i < 300; ++i)
     assert(l.add("/Game/N/P" + std::to_string(i) + ".P" + std::to_string(i)) == Add::added);
   assert(l.asked() == 300);

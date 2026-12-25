@@ -8,7 +8,7 @@
 -- soft path is not proven; a held object that changed identity dropped and found again; a path missing on this PC
 -- logged once, never looked up again; a want after it settled waits again; off for the Lua load on keep=fault, on an
 -- engine line that says off or sbo off and after 40 passes with no progress, so every module loads as before; the
--- mount roots /Game/, /Engine/ and /SkyCreatorPlugin/ only; 300 paths all kept, 384 at most; LoadAsset and
+-- mount roots /Game/, /Engine/ and /SkyCreatorPlugin/ only; 300 paths all kept, 512 at most; LoadAsset and
 -- StaticFindObject never called.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 LoadAsset=function() error('LoadAsset called',0) end
@@ -117,7 +117,7 @@ assert(logged('keep: off for this Lua load (the native part is off: engine off: 
 assert(not off_after('engine=off reason=not checked yet',30) and off_after('engine=off reason=not checked yet',45))
 assert(not off_after('engine=on keep=1 0 0',30) and off_after('engine=on keep=1 0 0',45) and #lines==1)
 assert(off_after('engine=on',45))
--- 10. 300 paths all kept (about 280 asked today); 384 at most, the next one refused with one line.
+-- 10. 300 paths all kept (about 280 asked today); 512 at most, the next one refused with one line.
 Keep.reset()
 lines={}
 setup()
@@ -125,9 +125,9 @@ status='engine=on keep=0 0 0'
 for i=1,300 do Keep.want({'/Game/N/P'..i..'.P'..i}) end
 for i=1,300 do assert(Keep.wanted('/Game/N/P'..i..'.P'..i),i) end
 assert(#lines==0)
-for i=301,384 do Keep.want({'/Game/N/P'..i..'.P'..i}) end
-assert(Keep.wanted('/Game/N/P384.P384') and #lines==0)
+for i=301,512 do Keep.want({'/Game/N/P'..i..'.P'..i}) end
+assert(Keep.wanted('/Game/N/P512.P512') and #lines==0)
 Keep.want({'/Game/N/Q.Q'})
-assert(not Keep.wanted('/Game/N/Q.Q') and logged('keep: 384 paths kept already; /Game/N/Q.Q not kept'))
+assert(not Keep.wanted('/Game/N/Q.Q') and logged('keep: 512 paths kept already; /Game/N/Q.Q not kept'))
 Keep.reset()
 print('core/keep_test ok')
