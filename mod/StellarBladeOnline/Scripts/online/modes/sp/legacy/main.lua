@@ -2290,6 +2290,9 @@ local function isMob(c)
     return true                                     -- (state 3 bodies outside the rule above = parked spares)
 end
 rlIsMobBody = function(c) return isMob(c) and not bossDef(c) end   -- (lua237) wave watchdog: regular enemies only
+-- Every wave row gives its enemies the RL_Mob tag. An enemy that splits off another one has no tag. Arena 4 took such a one
+-- for the next wave while an enemy of wave 16 still stood: the counter ran one ahead and the run was one wave short.
+function rlFromWaveRow(c) return try(function() return c:ActorHasTag(FName("RL_Mob")) end) == true end
 
 -------------------------------------------------------------------------------
 -- running the game's own data events from script (v17.5)
@@ -10779,7 +10782,7 @@ local function rlWaveWatch()
                        return type(is) == "number" and s ~= nil and os.clock() - s < 15
                    end)()
                    and not (rlPickedAt and rlPickedAt[a] and rlPickedAt[a] > since)
-                   and rlIsMobBody and rlIsMobBody(c) and not className(c):find("^CH_M_NA_14_")
+                   and rlIsMobBody and rlIsMobBody(c) and rlFromWaveRow(c) and not className(c):find("^CH_M_NA_14_")
                    and (try(function() return dist3d(c:K2_GetActorLocation(), ARENA) end) or 1e9) <= ARENA_RADIUS_M then
                     strag[#strag + 1] = c
                 end
@@ -10815,7 +10818,7 @@ local function rlWaveWatch()
                        return type(is) == "number" and since ~= nil and os.clock() - since < 15
                    end)()
                    and not (rlPickedAt and rlPickedAt[a] and rlPickedAt[a] > since) and not (rlBossActor == c)
-                   and rlIsMobBody and rlIsMobBody(c) and not className(c):find("^CH_M_NA_14_")
+                   and rlIsMobBody and rlIsMobBody(c) and rlFromWaveRow(c) and not className(c):find("^CH_M_NA_14_")
                    and (try(function() return dist3d(c:K2_GetActorLocation(), ARENA) end) or 1e9) <= ARENA_RADIUS_M then
                     strag[#strag + 1] = c
                 end
@@ -12482,8 +12485,9 @@ end
 -- is left and the game still waits, such a body gets the event it missed: it is listed, brought to Eve and sent at her.
 -- Wave 16 met the second form: a new body at the address of a destroyed one. valid() and the name list still knew the old
 -- one, so both are left out here: every body of the game's own list exists.
+-- The guard also looks once per wave, RL_STALL_LOOK_S after its count, so such an enemy attacks with the others.
 -- A body that fell less than RL_STALL_CORPSE_S ago can read as standing until the game hides it, so it is left alone.
-RL_STALL_CORPSE_S = 15
+RL_STALL_CORPSE_S, RL_STALL_LOOK_S = 15, 3
 function rlStallFindLost(now)
     local found = 0
     for _, c in ipairs(FindAllOf("SBCharacter") or {}) do
@@ -12492,7 +12496,7 @@ function rlStallFindLost(now)
         local cn = a and className(c) or ""
         local life = a and RL_MOB_LIFE[a]
         if a and isEnemyClass(cn) and not bossDef(c) and not (rlRetired and rlRetired[a])
-           and not (life and life.dead and now - life.at < RL_STALL_CORPSE_S)
+           and (not rlRegistry[a] or life and life.dead) and not (life and life.dead and now - life.at < RL_STALL_CORPSE_S)
            and try(function() return c.bHidden end) == false and try(function() return c.bCharacterHiddenInGame end) ~= true
            and try(function() return c.InteractionState end) == 0 and valid(try(function() return c.Controller end)) then
             local l = try(function() return c:K2_GetActorLocation() end)
@@ -12519,10 +12523,11 @@ function rlStallTick()
         if S.w ~= w or S.load ~= rlLoadCount then
             -- (lua487) retryAt replaces done; the straggler records and the last-body clock start again each wave
             S.w, S.load, S.since, S.emptySince, S.isSince, S.brought, S.broughtAt, S.retryAt = w, rlLoadCount, now, nil, {}, {}, {}, nil
-            S.strag, S.last, S.untaggedAt = {}, nil, nil
+            S.strag, S.last, S.untaggedAt, S.looked = {}, nil, nil, nil
         end
         local pawn = getPawn(); local e = pawn and try(function() return pawn:K2_GetActorLocation() end)
         if not e then return end
+        if not S.looked and now - S.since >= RL_STALL_LOOK_S then S.looked = true rlStallFindLost(now) end
         local alive = rlStallBodies()
         S.untagged = false
         if #alive == 0 then   -- (lua487) G07 fix 3: no tagged body left, so look for untagged ones (squid summons, cause 6)

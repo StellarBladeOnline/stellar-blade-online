@@ -129,6 +129,17 @@ reset(stands(91),stands(92,{bHidden=true}),stands(93,{bCharacterHiddenInGame=tru
     stands(95,{Controller=false}),stands(96,{x=9000}),stands(97,{boss=true}),stands(99),stands(100,{freed=true}),eve)
 env.RL_MOB_LIFE[91]={dead=true,at=290}
 env.rlRetired={[99]=true}
-assert(env.rlStallFindLost(300)==0 and #ticks==0,'fresh corpses, hidden, downed, far, boss and retired bodies are left alone')
+local known=stands(101)
+live[#live+1],env.rlRegistry[101],env.RL_MOB_LIFE[101]=known,known,{dead=false,at=1}
+assert(env.rlStallFindLost(300)==0 and #ticks==0,'fresh corpses, hidden, downed, far, boss, retired and counted bodies are left alone')
 assert(select(2,fn('rlStallTick'):gsub('rlStallFindLost%(now%) > 0 then S%.emptySince = nil return end',''))==1,'the guard asks before it gives up')
+assert(fn('rlStallTick'):find('S.looked = true rlStallFindLost(now)',1,true),'and looks once early in each wave')
+
+-- 7. an enemy that split off another one is not the next wave: both counts of the watchdog ask for the wave rows' tag
+assert(load(fn('rlFromWaveRow'),'rlFromWaveRow','t',env))()
+env.FName=function(n) return n end
+assert(env.rlFromWaveRow({ActorHasTag=function(_,n) return n=='RL_Mob' end}))
+assert(not env.rlFromWaveRow({ActorHasTag=function() return false end}) and not env.rlFromWaveRow({}))
+assert(select(2,s:gsub('strag%[#strag %+ 1%] = c',''))==2)
+assert(select(2,s:gsub('rlIsMobBody%(c%) and rlFromWaveRow%(c%)',''))==2)
 print('online/modes/sp/legacy/body_again_test ok')
