@@ -82,6 +82,22 @@ for _,x in ipairs(Ground.PROPS) do
 end
 assert(blocks==3 and by.bench==Ground.PROPS[1] and by.bench.solid and by['sword 1'].pitch==88 and by['sword 1'].parts[1].key=='sword')
 assert(not by['sword 1'].parts[1].asset,'a skinned mesh waits for its Skeleton')
+-- On the floor: the deck is 4.6 cm above the floor under Aria, the grate by the first form is not. foot: the mesh's
+-- lowest point (the game's pak, build 26123051).
+for key,e in pairs({stool={deck=4.6,foot=0},compressor={deck=4.6,foot=3.4},['case 1']={deck=4.6,foot=0},
+    ['form 1']={deck=0,foot=0}}) do
+    assert(math.abs(by[key].up+e.foot-e.deck)<0.5,key..' floats or sinks')
+end
+assert(math.abs(by['case 2'].up-by['case 1'].up-41)<0.01,'one case on the other')
+-- The first form is in front of the thick pipe at Aria.AT. The pipe's near face is at Y 18355 for X -12100 and rises
+-- 0.76 cm a cm of X. The form's light still hangs where it was set in game.
+local Aria=require('fight.classes.trainer.aria')
+local form=by['form 1']
+local w,turn=Ground.world(Aria.AT,0,form)
+assert(w.Y-26>18355+0.76*(w.X+12100),'the form stands in the pipe')
+local r,l=math.rad(turn),form.light.at
+local lx,ly=w.X+form.scale*(l.X*math.cos(r)-l.Y*math.sin(r)),w.Y+form.scale*(l.X*math.sin(r)+l.Y*math.cos(r))
+assert(math.abs(lx+12351.2)<1 and math.abs(ly-18552.4)<1 and math.abs(w.Z+form.scale*l.Z-290.8)<1,lx..' '..ly)
 -- the foe's slots, whatever case the engine gives the name in; another mod's material has none
 local t=Ground.textures('MI_M_NA_17_Body')
 assert(t.BaseColor=='/Game/Art/Character/Monster/CH_M_NA_17/Textures/CH_M_NA_17_Body_A.CH_M_NA_17_Body_A')

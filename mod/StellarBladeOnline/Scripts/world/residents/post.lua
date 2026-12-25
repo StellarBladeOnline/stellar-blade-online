@@ -8,7 +8,7 @@
 local Post={}
 local function named(path) return path..'.'..path:match('[^/]+$') end
 -- A place's own axes: x to the right along it, y toward the one who looks at it, z up from its floor, turn on its yaw.
-local FRAME={X=-12170,Y=18790,Z=-12,yaw=105}
+local FRAME={X=-12156,Y=18772,Z=-12,yaw=105} -- no leg of the frame in SB's thick pipe
 local DESK={X=-12270,Y=19030,Z=-12,yaw=112}
 local TABLE={X=-12430,Y=18828,Z=-12,yaw=112}
 local function put(o,x,y,z)
@@ -47,7 +47,7 @@ Post.PARTS={
     prop(DESK,'Deco/Furniture_003/090_A',-60,-75,216,-90),
     prop(DESK,'Deco/Furniture_003/053_A',20,-80,216),
     prop(DESK,'Interaction/ControlMachine/002_B',-215,-150,0,0,{scale=1.2}),
-    prop(DESK,'Interaction/Camp/001_U',-120,-190,0),
+    prop(DESK,'Interaction/Camp/001_U',-120,-190,-17.2), -- the mesh's foot is 12 cm up
     -- beside it: cases, cable drum, folding chair, crate with two shells
     prop(DESK,'Deco/Equipment/058_A',-225,-60,0,-90),
     prop(DESK,'Deco/Equipment/058_B',-225,-60,61,-85,{scale=0.6}),
@@ -56,8 +56,8 @@ Post.PARTS={
     prop(DESK,'Deco/Box/028_A',330,60,0,-80,{scale=0.8,solid=true}),
     prop(DESK,'Deco/Equipment/022_A',230,70,56,-14,{scale=0.9}),
     -- on the frame: posters, lamps, string lights, tarps, antennas
-    prop(DESK,'Deco/Poster/003_A',-178,-10,395,0,{scale=0.9}),
-    prop(DESK,'Deco/Poster/004_A',175,-60,395,0,{scale=0.9}),
+    prop(DESK,'Deco/Poster/003_A',-200,-16,395,0,{scale=0.9}),
+    prop(DESK,'Deco/Poster/004_A',153,-66,395,0,{scale=0.9}),
     prop(FRAME,'Deco/Lamp/020_A',-230,-60,320,0,{scale=1.4}),
     prop(FRAME,'Deco/Lamp/020_A',250,-60,320,0,{scale=1.4}),
     prop(FRAME,'Deco/Wire/031_A',-250,215,300,0,{scale=1.6}),

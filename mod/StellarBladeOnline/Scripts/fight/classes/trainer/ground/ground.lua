@@ -61,14 +61,16 @@ Ground.PROPS={
     bench('reel','Deco/Equipment/002_A',70,5,93),
     bench('tool chest','Deco/Furniture_003/070_A',-215,20,0,95,{solid=true, -- its light hangs over her
         light={at={X=107,Y=8,Z=350},cd=450,reach=900,cone=55,color={R=1,G=0.74,B=0.45,A=1}}}),
-    bench('stool','Deco/Furniture_003/088_A',40,95,0),
-    bench('compressor','Deco/Equipment/035_A',235,-40,0),
-    bench('case 1','Deco/Box/014_A',250,60,0,80,{solid=true}),
-    bench('case 2','Deco/Box/014_A',252,60,41,70,{scale=0.95}),
+    -- The deck here is 4.6 cm above the floor under Aria. The compressor's foot is 3.4 cm up in its mesh.
+    bench('stool','Deco/Furniture_003/088_A',40,95,-2.4),
+    bench('compressor','Deco/Equipment/035_A',235,-40,-5.8),
+    bench('case 1','Deco/Box/014_A',250,60,-2.5,80,{solid=true}),
+    bench('case 2','Deco/Box/014_A',252,60,38.5,70,{scale=0.95}),
     sword('great sword','Monster/CH_M_NA_31/CH_M_NA_31_Sword_B',-250,-70,60,0,{scale=0.8,pitch=-12}),
     -- two forms to train cuts on. The first carries the light in front of her (at is that place seen from the form).
-    bench('form 1','Deco/Furniture_002/013_A',-335,45,0,60,{scale=1.1,
-        light={at={X=316,Y=-37,Z=258},cd=70,reach=520,cone=62,color={R=1,G=0.76,B=0.5,A=1}}}),
+    -- It stands clear of SB's thick pipe and hose.
+    bench('form 1','Deco/Furniture_002/013_A',-292.8,78.5,-7.2,60,{scale=1.1,
+        light={at={X=270.4,Y=-19,Z=264.5},cd=70,reach=520,cone=62,color={R=1,G=0.76,B=0.5,A=1}}}),
     bench('form 2','Deco/Furniture_002/013_A',275,165,0,60,{scale=1.1}),
     -- far enough from the thick pipe behind them that neither touches it
     {key='plate',parts={mesh('Interaction/Camp/001_A_SM')},ahead=55,right=245,up=0,turn=0,scale=0.34,

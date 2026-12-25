@@ -84,6 +84,18 @@ for _,p in ipairs(Post.PARTS) do
         assert(math.sqrt((a.X-nova.X)^2+(a.Y-nova.Y)^2)>120,p.mesh)
     end
 end
+-- The level's own pieces, read from the game's pak (E04_Area03_Architecture_A_01, build 26123051): the Tetrapod's front
+-- landing leg stands on (-12491, 19450), 234 cm round. The terminal is 62 cm from its middle to a corner.
+local terminal=Cast.of('raid terminal').at
+assert(math.sqrt((terminal.X+12491)^2+(terminal.Y-19450)^2)>234+62,'the terminal stands in the landing leg')
+local function part(name) for _,p in ipairs(Post.PARTS) do if p.mesh and p.mesh:find(name,1,true) then return p.at end end end
+-- The frame's leg by Aria: its near corner is 90 cm and 531 cm off the frame's middle. The pipe's face there is at
+-- Y 18164 for X -12230 and rises 0.67 cm a cm of X.
+local frame=part('Crane/005_A')
+local x,y=frame.X-89.7,frame.Y-530.8
+assert(y<18164+0.67*(x+12230),'a leg of the frame stands in the pipe')
+-- The pole's mesh starts 12.4 cm above its place. The deck is at Z -16.8.
+assert(math.abs(part('Camp/001_U').Z+12.4+16.8)<0.5,'the pole stands on the deck')
 -- a part that is missing and one that raises: each said once, the others stand, both asked for again; gone with the post
 f.me=nil; run(1); f.me={map=Cast.MAP,at={X=-12000,Y=18965,Z=87}}
 f.parts,f.missing[Post.PARTS[2].mesh],f.no_part={},true,Post.PARTS[5]
