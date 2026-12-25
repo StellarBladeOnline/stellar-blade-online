@@ -85,9 +85,10 @@ for _,p in ipairs(Post.PARTS) do
     end
 end
 -- The level's own pieces, read from the game's pak (E04_Area03_Architecture_A_01, build 26123051): the Tetrapod's front
--- landing leg stands on (-12491, 19450), 234 cm round. The terminal is 62 cm from its middle to a corner.
+-- landing leg stands behind the terminal. The terminal's mesh is clear of it at (-12412, 19191) and cuts it 5 cm further
+-- along Y or 10 cm further along X.
 local terminal=Cast.of('raid terminal').at
-assert(math.sqrt((terminal.X+12491)^2+(terminal.Y-19450)^2)>234+62,'the terminal stands in the landing leg')
+assert(terminal.X<=-12412 and terminal.Y<=19191,'the terminal stands in the landing leg')
 local function part(name) for _,p in ipairs(Post.PARTS) do if p.mesh and p.mesh:find(name,1,true) then return p.at end end end
 -- The frame's leg by Aria: its near corner is 90 cm and 531 cm off the frame's middle. The pipe's face there is at
 -- Y 18164 for X -12230 and rises 0.67 cm a cm of X.

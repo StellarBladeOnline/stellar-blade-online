@@ -49,13 +49,11 @@ Post.PARTS={
     prop(DESK,'Deco/Furniture_003/053_A',20,-80,216),
     prop(DESK,'Interaction/ControlMachine/002_B',-215,-150,0,0,{scale=1.2}),
     prop(DESK,'Interaction/Camp/001_U',-120,-190,-17.2), -- the mesh's foot is 12 cm up
-    -- beside it: cases, cable drum, folding chair, crate with two shells
+    -- beside it: cases, cable drum, folding chair
     prop(DESK,'Deco/Equipment/058_A',-225,-60,0,-90),
     prop(DESK,'Deco/Equipment/058_B',-225,-60,61,-85,{scale=0.6}),
     prop(DESK,'Interaction/Camp/001_N',-260,60,0,20),
     prop(DESK,'Deco/Furniture_003/092_A',-190,120,0,200),
-    prop(DESK,'Deco/Box/028_A',330,60,0,-80,{scale=0.8,solid=true}),
-    prop(DESK,'Deco/Equipment/022_A',230,70,56,-14,{scale=0.9}),
     -- on the frame: posters, lamps, string lights, tarps, antennas
     prop(DESK,'Deco/Poster/003_A',-200,-16,395,0,{scale=0.9}),
     prop(DESK,'Deco/Poster/004_A',153,-66,395,0,{scale=0.9}),

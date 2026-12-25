@@ -23,7 +23,7 @@ line that names it.
 The raid post is the raid captain's command post: a console in two parts, a table with a hologram of the Behemoth, old
 monitors, radio sets, cases and posters. A yellow steel frame spans it and
 [Lieutenant Aria's training ground](../fight/classes.md#lieutenant-arias-training-ground) beside it. The console, the table, the
-terminal, one crate and the frame's legs block EVE. She walks through the small parts.
+terminal and the frame's legs block EVE. She walks through the small parts.
 
 The hair salon needs EVE in the world with no menu open. When the game refuses, a notice says so. The changes made there
 are the game's own.
