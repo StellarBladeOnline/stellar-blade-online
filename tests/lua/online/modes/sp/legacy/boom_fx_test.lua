@@ -39,4 +39,10 @@ loaded['/G/missile2.missile2']=nil
 assert(boom()==nil)
 now,loaded['/G/missile1.missile1']=2000,true
 assert(boom()=='/G/missile1.missile1')
+-- 5. the choice is made at the prewarm, one search a step. No other place searches for the barrel's explosion.
+local steps=part('function H.prewarm(')
+local first=assert(steps:find('findObj(H.BOOM_LIST[1])',1,true),'the first missile has no step')
+assert(steps:find('H.boomFx()',first,true),'the explosion is not chosen at the prewarm')
+local _,searches=s:gsub('findObj%(H%.BOOM_FX%)','')
+assert(searches==1,'the barrel is searched for in '..searches..' places')
 print('online/modes/sp/legacy/boom_fx_test ok')

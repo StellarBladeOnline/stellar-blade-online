@@ -1032,7 +1032,7 @@ function H.puffAt(loc, withSound, k)
     -- when the arena has it loaded. The lightning, warp-in shimmer and spawn effect below still mark the arrival.
     -- (Hazards that ARE explosions - powder kegs, volatile foes, orbital strike - keep theirs.)
     local ring = (k >= 4.0) and 5 or 2
-    local barrel = valid(findObj(H.BOOM_FX)) and H.BOOM_FX or nil
+    local barrel = H.boomFx() == H.BOOM_FX and H.BOOM_FX or nil     -- (SBO perf) chosen once a map: no search in a fight
     -- (v40, active test 2 10-23 "the enemy entry explosion effects never trigger"): the small GATE bursts (withSound
     -- false, k 2.4) get an explosion back - the missile explosion when the barrel isn't loaded - but small: one centre
     -- blast at scale <= 2.5, no ring. All 4 laptop freezes were in the BIG centre burst (scale ~6.5-8.6, up to 7 at once),
@@ -1883,6 +1883,9 @@ function H.prewarm()
         function() nearLights(LIGHT_CLASSES) end,
         function() loadAny(H.BOOM_FX) end,
         function() loadAny(H.BLINK_FX) end,
+        -- (SBO perf) the explosion of this map is chosen here. The first one of a fight searched for 120 ms.
+        function() findObj(H.BOOM_LIST[1]) end,
+        function() H.boomFx() end,
     }
     local i = 0
     local function nxt()
