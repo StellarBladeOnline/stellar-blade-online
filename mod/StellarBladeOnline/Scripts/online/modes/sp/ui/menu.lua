@@ -354,7 +354,7 @@ function Menu.new(o)
         for i,it in ipairs(won.new or {}) do items[i]=it.name..' ('..s.price:format(it.price)..')' end
         return {tab=1,tabs={},title=s.won_title,subtitle=raid and s.won_raid or won.name or '',list={},rows=rows,
             focus='rows',row_at=#rows,bg=won.tier,
-            detail={title=won.name or '',desc=#items>0 and s.won_new:format(table.concat(items,', ')) or '',
+            detail={title='',desc=#items>0 and s.won_new:format(table.concat(items,', ')) or '',
                 art={kind='tier',tier=won.tier}},
             status={text=s.won_timer:format(won.left or 0),tone='teal'},
             hints={[2]={s.won_go,SELECT_ACTIONS[1]}}} -- Slot 2: SB's hint shows A/Cross or Enter by device.

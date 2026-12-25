@@ -102,6 +102,16 @@ assert(hz.paused==false and env.rlGamePausedNow==false,'held menu: the world wai
 held=false; run(0.5)
 assert(ann.paused==false,'SP\'s HUD stays hidden after the menu closed')
 
+-- a2. An SBO run that is won: SP's HUD steps aside for SBO's win screen. SP on its own keeps it.
+begin()
+env.rlSboRun,env.rlVictory=true,true; run(0.5)
+assert(ann.paused==true,'won: SP\'s HUD shines through the win screen')
+env.rlSboRun=false; run(0.5)
+assert(ann.paused==false,'SP on its own lost its HUD')
+env.rlSboRun,env.rlVictory=true,false; run(0.5)
+assert(ann.paused==false,'the next run starts without its HUD')
+env.rlSboRun=nil
+
 -- b. The same sequence in a real pause: the run goes on.
 begin()
 paused=true
