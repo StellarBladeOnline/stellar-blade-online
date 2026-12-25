@@ -15,7 +15,7 @@ local function fn(name,head)
     return s:sub(at+1,stop+4)
 end
 
-local now,timers,orders,logs,pushes,moved
+local now,timers,orders,logs,pushes,moved,walks
 local env=setmetatable({},{__index=_G})
 env.os=setmetatable({clock=function() return now end},{__index=os})
 env.log=function(l) logs[#logs+1]=l end
@@ -53,7 +53,7 @@ env.BOSSES={}
 env.RL_GATES,env.RL_AGGRO=4,true
 env.FName=function(n) return n end
 env.StaticFindObject=function() return {ReportDamageEvent=function(_,_,m) pushes[#pushes+1]=m end,
-    ReportNoiseEvent=function() end,SimpleMoveToActor=function() end} end
+    ReportNoiseEvent=function() end,SimpleMoveToActor=function(_,ctrl) walks[#walks+1]=ctrl end} end
 env.rlMobHook=function() env.hooked=(env.hooked or 0)+1 end
 for _,pat in ipairs({'\n(RL_AGGRO_GAP_S, [^\n]+)','\n(RL_TRACK_WARP_S = [^\n]+)','\n(RL_ORDER = [^\n]+)','\n(RL_HIDE = {[^\n]+)',
     '\n(RL_BURROWERS = [^\n]+)'}) do
@@ -101,7 +101,7 @@ local function run(to)
 end
 local function fresh()
     now=100
-    timers,orders,logs,pushes,moved={}, {}, {}, {}, {}
+    timers,orders,logs,pushes,moved,walks={}, {}, {}, {}, {}, {}
     env.bodies={}
     env.wave,env.rlWaveLoad,env.rlLoadCount,env.rlLoopStartGen=1,1,1,1
     env.rlRunActive,env.rlRunOver,env.rlVictory,env.rlJoined=true,false,nil,nil
@@ -246,6 +246,18 @@ for _,case in ipairs({{true,12,14},{false,4,8}}) do
     assert(at>=case[2] and at<case[2]+0.6,'brought after '..at)
     assert(logged('still not fighting after '..case[3]..' s'),table.concat(logs,' | '))
 end
+-- an enemy that fights from 20 m: no order for the whole wave, only its own focus and move. Out of battle it asks again.
+fresh()
+local gunner=body{battle=true}
+local ctrl={focus=0,K2_SetFocus=function(self) self.focus=self.focus+1 end}
+gunner.GetController=function() return ctrl end
+env.rlInsistTrack(gunner,1)
+run(105)
+assert(#orders==0,'orders for an enemy in battle: '..#orders)
+assert(ctrl.focus>0 and #walks>0 and walks[1]==ctrl,'the enemy in battle got no focus and move of its own')
+gunner.battle=false
+run(106)
+assert(#orders>0,'no order once it left the battle')
 
 -- 7. the keeper, called each 0.5 s: an order a second while a body is out of battle, 6 at most, again at the next wave
 local function keep(seconds)

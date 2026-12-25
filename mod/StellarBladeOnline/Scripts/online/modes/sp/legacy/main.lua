@@ -4392,7 +4392,9 @@ function rlAggroNow(m)
     if rlIsDeadNow(m) or (rlIsDowned and rlIsDowned(m)) then return end
     if rlMobHook then rlMobHook(m) end
     if rlD2PlaceArrival then rlD2PlaceArrival(m) end
-    if not bossDef(m) and rlAggroOrder("push") then return end   -- (sp aggro) a boss keeps the pushes below
+    -- (sp aggro) a boss keeps the pushes below. So does a body in battle: the order reaches the whole wave and
+    -- would pull enemies off the other players.
+    if not bossDef(m) and try(function() return m:IsBattle() end) ~= true and rlAggroOrder("push") then return end
     local w = try(function() return pawn:GetWorld() end) or pawn
     local e, l = pawn:K2_GetActorLocation(), m:K2_GetActorLocation()
     if not m:IsValid() then return end

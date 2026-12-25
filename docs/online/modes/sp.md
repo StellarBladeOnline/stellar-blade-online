@@ -693,9 +693,9 @@ teleport of a still enemy after about 8 s (`rlRescueTick`) stays. `UE4SS.log` ha
 `AGGRO wave <w>: <x> of <y> in battle at 0.5 s, <z> teleported`. Then `AGGRO wave <w>: over, <z> teleported` comes with
 the next wave.
 
-SP keeps the older pushes for bosses, on a linked guest, in a raid, in a joined run and while the rows are not in. In a
-shared run the host's order sends every enemy at the host's EVE first. The effect works on the actor type Monster only,
-so SP's boss rows stay out. The Royal Guards are of that type and take an order sent for another enemy. An enemy still
+SP keeps the older pushes for bosses, for a single enemy already in battle, on a linked guest, in a raid, in a joined
+run and while the rows are not in. In a shared run the host's order sends every enemy at the host's EVE first. The
+effect works on the actor type Monster only, so SP's boss rows stay out. The Royal Guards are of that type and take an order sent for another enemy. An enemy still
 hidden before its reveal (1.1 s at most) takes one too. None of this has run in game yet.
 
 ### Extra enemies in a coop run
