@@ -75,6 +75,7 @@
 #include "world/raids/gap_rows.h"
 #include "online/modes/sp/aggro_rows.h"
 #include "online/modes/sp/strain_rows.h"
+#include "online/modes/sp/arrive_rows.h"
 #include "world/maps/outlands/outlands_rows.h"
 
 #include <algorithm>
@@ -232,6 +233,7 @@ struct Game {
     donor_rows(kRaidgap);
     donor_rows(kSpaggro);
     donor_rows(kStrains);
+    donor_rows(kArrive);
   }
   uint64_t vtable_at = 0;
 
@@ -1872,6 +1874,18 @@ int main() {
     assert(Game::field<float>(g.adds[0], 0x174) == -30 && g.adds[0].block[0x164] == g.adds[0].donor[0x164] &&
            g.list_field(g.adds[1], 0x428, Kind::names) == "SBOStrain_Frost" && g.adds[5].block[0x164] == 31);
     assert(describe(kStrains, a) == "strains rows: 6/6 added through SB's AddRow 0x1441815b0, 0 refused");
+  }
+  {
+    // arrive_rows_build: SP's arrival effects, five rows of one table from one template. Its actor states stay.
+    Game g;
+    Builder rb(kArrive);
+    const Answer a = rb.run(g, kBase, g.tables, g.block);
+    assert(a.state == State::rows && a.why == Why::none && a.added == 5 && g.adds.size() == 5 && g.puts.empty());
+    verify(g, rb, kArrive, 0);
+    for (const Game::Add &add : g.adds)
+      assert(add.table == size_t(Table::effect) &&
+             std::equal(add.block.begin() + 0x2c8, add.block.begin() + 0x2d2, add.donor.begin() + 0x2c8));
+    assert(describe(kArrive, a) == "arrive rows: 5/5 added through SB's AddRow 0x1441815b0, 0 refused");
   }
   {
     // outlands_rows_build: Outlands' batch (world/maps/outlands/outlands_rows.h) on its own Builder adds its world row,

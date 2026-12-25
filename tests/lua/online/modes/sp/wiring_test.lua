@@ -118,7 +118,7 @@ M.sp.tick()
 assert(legacy_o.aggro()==true,'the aggro order never comes on')
 -- wiring_sp_foes: the enemies by address with their GUID, charId and half health and EVE's frost, once the strains'
 -- rows are in. Nothing while the native part reads none and after sbo off.
-status_text=status_text..'spfoes=in frost=1 7ff61000.4294967295.985040102.1 1a0.12.9.0\n'
+status_text=status_text..'spfoes=in frost=1 7ff61000.4294967295.985040102.1.1593020001.2 1a0.12.9.0.0.0\n'
 M.sp.tick()
 assert(legacy_o.foes()==nil,'the strains are on without their rows')
 status_text=status_text..'strains=rows added=6/6\n'
@@ -126,6 +126,13 @@ M.sp.tick()
 local seen=legacy_o.foes()
 assert(seen and seen.frost==true and seen.foes[0x7ff61000].guid==4294967295 and seen.foes[0x7ff61000].char==985040102
     and seen.foes[0x7ff61000].low==true and seen.foes[0x1a0].guid==12 and seen.foes[0x1a0].low==false,'the enemies are misread')
+-- wiring_sp_arrive: the same enemies with their EventSpawnId and SpawnIndex, only once the arrivals' rows are in.
+assert(legacy_o.arrive()==nil,'the arrivals are on without their rows')
+status_text=status_text..'arrive=rows added=5/5\n'
+M.sp.tick()
+seen=legacy_o.arrive()
+assert(seen and seen.foes[0x7ff61000].guid==4294967295 and seen.foes[0x7ff61000].spawn==1593020001
+    and seen.foes[0x7ff61000].index==2 and seen.foes[0x1a0].spawn==0,'the spawn keys are misread')
 status_text=status_text:gsub('spfoes=in[^\n]*','spfoes=in frost=0')
 M.sp.tick()
 seen=legacy_o.foes()

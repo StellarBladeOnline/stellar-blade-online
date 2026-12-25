@@ -960,11 +960,12 @@ assert(with_arrival.env.RL_SBO_ARRIVED==arrived,'RL_SBO_ARRIVED is not o.arrived
 -- logged with each part's time and the Lua heap, at most once in Host.SLOW_GAP_S seconds.
 t=500
 os.clock=function() return t end
-local aggro,foes=function() return true end,function() end
-local timed,timed_logs=start((mods('RoguelikeMode : 0')),{actors=function() t=t+0.002 return {} end,aggro=aggro,foes=foes})
+local aggro,foes,arrive=function() return true end,function() end,function() end
+local timed,timed_logs=start((mods('RoguelikeMode : 0')),{actors=function() t=t+0.002 return {} end,aggro=aggro,foes=foes,arrive=arrive})
 local te=timed.env
 assert(te.RL_SBO_AGGRO_READY==aggro and te.rlAggroRows()==true,'SP does not hear that the aggro rows are in')
 assert(te.RL_SBO_FOES==foes,'SP does not get the enemies of the native line')
+assert(te.RL_SBO_ARRIVE==arrive,'SP does not get the enemies for its arrivals')
 te.rlRunOver=true
 te.rlLoadCount,te.rlRunActive=1,true
 te.rlLuaBy={}

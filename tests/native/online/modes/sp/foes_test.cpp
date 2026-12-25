@@ -68,7 +68,8 @@ int main() {
     if (i != 9) // A freed slot keeps its old actor.
       m.used(i);
   const uint64_t eve = m.actor(0, 1, fight::kTypePc, 100, 100);
-  m.actor(1, 50, fight::kTypeMonster, 51, 100, 985040102);
+  const uint64_t first = m.actor(1, 50, fight::kTypeMonster, 51, 100, 985040102);
+  m.put(first + fight::kSpawnId, uint32_t(1593020001)), m.put(first + fight::kSpawnIndex, uint8_t(2));
   m.actor(2, 51, fight::kTypeMonster, 50, 100);
   m.actor(3, 52, fight::kTypeBoss, 1, 100);
   m.actor(4, 53, uint8_t(2), 1, 100);
@@ -82,6 +83,7 @@ int main() {
   Look l = look(m);
   assert(l.foes.size() == 3 && !l.frost);
   assert(l.foes[0].guid == 50 && l.foes[0].chr == 985040102 && !l.foes[0].low);
+  assert(l.foes[0].spawn == 1593020001 && l.foes[0].index == 2 && l.foes[1].spawn == 0);
   assert(l.foes[1].guid == 51 && l.foes[1].low && l.foes[2].guid == 52 && l.foes[2].low);
   // EVE's list with the frost second. Another actor's frost is not hers.
   m.put(eve + fight::kEffects, kList), m.put(eve + fight::kEffectCount, int32_t(2));
@@ -94,7 +96,7 @@ int main() {
   assert(!look(m).frost);
   // The line.
   l.foes[0].address = 0x1f4a2b3c1f00, l.foes[1].address = 0x20, l.foes.resize(2), l.frost = true;
-  assert(status_line(spfoes::State::in, l) == "spfoes=in frost=1 1f4a2b3c1f00.50.985040102.0 20.51.7.1");
+  assert(status_line(spfoes::State::in, l) == "spfoes=in frost=1 1f4a2b3c1f00.50.985040102.0.1593020001.2 20.51.7.1.0.0");
   assert(status_line(spfoes::State::in, Look()) == "spfoes=in frost=0");
   assert(status_line(spfoes::State::idle, l) == "spfoes=idle" && status_line(spfoes::State::off, l) == "spfoes=off" &&
          status_line(spfoes::State::fault, l) == "spfoes=fault");

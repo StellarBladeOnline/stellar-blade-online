@@ -122,6 +122,7 @@ patches, its recipes, its counts and its `Batch` constants):
 | `world/raids/gap_rows.h` | `raidgap` | hand |
 | `online/modes/sp/aggro_rows.h` | `spaggro` | hand |
 | `online/modes/sp/strain_rows.h` | `strains` | hand |
+| `online/modes/sp/arrive_rows.h` | `arrive` | hand |
 
 `rows/rows.h` keeps the engine, the generated `kTables` and one line per batch word naming its header. `glue/tick.cpp`
 includes these headers right after `rows/rows.h`. The Lua read-back lists follow the code that asks: the lion, bolt

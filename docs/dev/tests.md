@@ -1100,7 +1100,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   `native/src/online/modes/sp/sp_rows.h`, then the title's asks: none while SP is not installed, none on your own
   saves, then the batches `sp1` to `sp7` one at a time on the coop save files, each with only its tables, read back
   by name and ID; `ready()` names the first batch not in; a shut gate's refusal is asked again; the aggro order's
-  batch `spaggro` and the strains' batch `strains` come last and a refusal of either leaves `ready()` true;
+  batch `spaggro`, the strains' batch `strains` and the arrivals' batch `arrive` come last. A refusal of any of them
+  leaves `ready()` true;
 - `online/modes/sp/rows/frost_glow_test` builds the frost glow's Show once the keep has the potion's Show and the blue
   material: its own keys are set, the row names it, the potion's Show stays as it was and a shared key stops it;
 - `world/teamshop/shop_test` checks that every row of `world/teamshop/rows.lua` goes into ItemTable, ShopItemTable or
@@ -1731,8 +1732,10 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   its effect row and its zone event row, with the template's StatType left alone;
 - `online_modes_sp_strain_rows_test`: the six effect rows of Survival Protocol's strains
   (`online/modes/sp/strain_rows.h`): every field, a Flag of its own for each stat and every life at most 2.5 s;
+- `online_modes_sp_arrive_rows_test`: the five effect rows of Survival Protocol's arrivals
+  (`online/modes/sp/arrive_rows.h`): the show of each class, Monsters only, the show kept and a life of at most 1.1 s;
 - `online_modes_sp_foes_test`: the walk behind the `spfoes=` line (`online/modes/sp/foes.h`) over fake memory: living
-  enemies only, half health, EVE's frost, the cap of 64, a broken map refused, then the line's text;
+  enemies only, half health, the spawn key, EVE's frost, the cap of 64, a broken map refused, then the line's text;
 - `rows_rows_test`: the Lion's, the Gardener's, the Tendril's, the Shock Bolt's, Matrix XIII's and the Night Operation
   shop's rows against fake memory laid out like the pinned build, each batch over its own module header's patches:
   - the recipes:

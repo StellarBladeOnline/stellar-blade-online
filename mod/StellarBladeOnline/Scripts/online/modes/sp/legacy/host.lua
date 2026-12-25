@@ -316,6 +316,8 @@ function Host.start(o)
     env.RL_SBO_AGGRO_READY=o.aggro
     -- SP's strains give their effects by GUID (main.lua's rlStrainRead). Without it frost, rage and shield stay off.
     env.RL_SBO_FOES=o.foes
+    -- SP's arrivals give their digging-out shows by GUID (main.lua's rlArriveBody). Without it no enemy digs itself out.
+    env.RL_SBO_ARRIVE=o.arrive
     -- SP's load calls math.randomseed(os.time()): that would reseed the generator every module shares. Lua 5.4 seeds it
     -- at random when it starts, so SP's numbers stay random.
     env.math=setmetatable({randomseed=function() end},{__index=math})

@@ -3,12 +3,14 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The living enemies of a Survival Protocol run for SP's strains (legacy/main.lua's rlStrainRead): each one's
 // character address, GUID, charId and whether its HP is at or below half, and whether EVE carries the Rushers' frost
-// (strain_rows.h's 9104001). Read only. SP needs the GUID for SB's effect call and Lua reads neither it nor HP.
+// (strain_rows.h's 9104001). Its EventSpawnId and SpawnIndex are the same on both PCs of a Coop session: SP's arrivals
+// order a wave's bodies by them. Read only. SP needs the GUID for SB's effect call and Lua reads neither it nor HP.
 //
 // The walk is online.modes.sp's copy of fight/tiers/tiers_game.inc's census over SB's logic actor map (game/types.h's
 // offsets, read again in Ghidra on build 26123051: the map at logic +0x170 as FindActor 0x141ad7cf0 searches it, an
 // actor's FSBActor +0x60 and pending death +0x414 as ApplyStat 0x141ba9960 reads them, its charId +0x618 as
-// 0x141ba7f60 writes it, HP and MaxHP at FSBActor +0x118 + 4 * stat as SetStat 0x141a68770 stores them, the actor type
+// 0x141ba7f60 writes it, EventSpawnId +0x61c and SpawnIndex +0x620 as the same function writes them at 0x141ba8738
+// and 0x141ba874b, HP and MaxHP at FSBActor +0x118 + 4 * stat as SetStat 0x141a68770 stores them, the actor type
 // +0x368 as 0x141bd0810 reads it, the effect list +0x170 as 0x141ba7560 walks it). It runs on the game thread. The
 // caller asks pilot::logic_busy first: with no logic task in flight nothing else changes the map in that frame.
 #pragma once
@@ -32,6 +34,8 @@ constexpr int kHp = 1, kMaxHp = 2;     // ESBActorStatType
 struct Foe {
   uint32_t guid = 0, chr = 0;
   bool low = false;     // HP at or below half of MaxHP
+  uint32_t spawn = 0;   // EventSpawnId
+  uint8_t index = 0;    // SpawnIndex
   uint64_t address = 0; // Its ASBCharacter, what Lua's GetAddress() gives. The caller finds it.
 };
 struct Look {
@@ -78,7 +82,8 @@ template <class Read> void actor(Read &&read, uint64_t base, uint64_t la, uint32
       !read(fsb + fight::kLife, &life, sizeof life) || (life >= 3 && life <= 5) || // Dead, Despawn, Destroy
       !read(fsb + fight::kStatBase + 4 * kHp, &hp, sizeof hp) ||
       !read(fsb + fight::kStatBase + 4 * kMaxHp, &max, sizeof max) || !(hp > 0) || !(max > 0) ||
-      !read(la + fight::kCharId, &f.chr, sizeof f.chr))
+      !read(la + fight::kCharId, &f.chr, sizeof f.chr) || !read(la + fight::kSpawnId, &f.spawn, sizeof f.spawn) ||
+      !read(la + fight::kSpawnIndex, &f.index, sizeof f.index))
     return;
   f.low = hp * 2 <= max;
   out.foes.push_back(f);
@@ -112,17 +117,18 @@ template <class Read> bool walk(Read &&read, uint64_t base, uint64_t logic, uint
   return true;
 }
 
-// sbo-status.txt's line: the state, EVE's frost, then "address.guid.charId.low" for each foe, the address in hex.
+// sbo-status.txt's line: the state, EVE's frost, then "address.guid.charId.low.spawnId.spawnIndex" for each foe, the
+// address in hex.
 // idle: no look of the last kStaleMs (SP's host does not ask, the map loads or the rest of SP's native part is off).
 enum class State : uint8_t { in, idle, off, fault };
 inline std::string status_line(State s, const Look &look) {
   if (s != State::in)
     return s == State::off ? "spfoes=off" : s == State::fault ? "spfoes=fault" : "spfoes=idle";
   std::string line = look.frost ? "spfoes=in frost=1" : "spfoes=in frost=0";
-  char one[64];
+  char one[80];
   for (const Foe &f : look.foes) {
-    std::snprintf(one, sizeof one, " %llx.%u.%u.%d", static_cast<unsigned long long>(f.address), f.guid, f.chr,
-                  f.low ? 1 : 0);
+    std::snprintf(one, sizeof one, " %llx.%u.%u.%d.%u.%u", static_cast<unsigned long long>(f.address), f.guid, f.chr,
+                  f.low ? 1 : 0, f.spawn, unsigned(f.index));
     line += one;
   }
   return line;

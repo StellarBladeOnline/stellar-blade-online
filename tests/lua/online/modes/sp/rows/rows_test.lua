@@ -9,7 +9,8 @@
 -- back; ready() false with the first batch's line that is not in, true once all seven are; a shut gate's refusal asked
 -- again later; sbo off ends the wait. Then the aggro order's batch spaggro (rows/aggro.lua against aggro_rows.h): asked
 -- after sp7, never part of ready(), a refusal of it stops no run. Then the strains' batch strains (rows/strains.lua
--- against strain_rows.h): asked last, also after a refused spaggro, never part of ready().
+-- against strain_rows.h): asked next, also after a refused spaggro, never part of ready(). Then the arrivals' batch
+-- arrive (rows/arrive.lua against arrive_rows.h) in the same way after the strains.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=100
 os.clock=function() return clock end
@@ -66,6 +67,10 @@ do
     src=f:read('a')
     f:close()
     same('Strains',Rows.STRAINS,6)
+    f=assert(io.open('native/src/online/modes/sp/arrive_rows.h'))
+    src=f:read('a')
+    f:close()
+    same('Arrive',Rows.ARRIVE,5)
 end
 
 -- The tables, each row as the native part writes it (the read-back checks names and IDs only).
@@ -73,6 +78,7 @@ local tables={}
 local ALL={table.unpack(Rows.LIST)}
 ALL[#ALL+1]=Rows.AGGRO
 ALL[#ALL+1]=Rows.STRAINS
+ALL[#ALL+1]=Rows.ARRIVE
 for _,b in ipairs(ALL) do
     for _,r in ipairs(b.rows) do
         tables[r[1]]=tables[r[1]] or object({rows={},IsA=function(_,c) return c.path=='/Script/Engine.DataTable' end,
@@ -161,9 +167,15 @@ clock=clock+0.5
 r.tick()
 assert(r.ready()==true and r.strains_ready()==false,'A refused strains batch stops the runs')
 r.title(true,true)
-assert(#asked==9,'A taken ID comes back the same')
+assert(#asked==10 and asked[10]==words_of(Rows.ARRIVE),'The arrivals wait for a refused strains batch: '..tostring(asked[10]))
+lines[10]='arrive=refused added=0/5 asks=1 spawns=? why=id table=EffectTable row=SBOArrive_Antlion'
+clock=clock+0.5
+r.tick()
+assert(r.ready()==true and r.arrive_ready()==false,'A refused arrivals batch stops the runs')
+r.title(true,true)
+assert(#asked==10,'A taken ID comes back the same')
 -- Rows in: read back, aggro_ready() true.
-lines[8],lines[9]=nil,nil
+lines[8],lines[9],lines[10]=nil,nil,nil
 r=new()
 r.title(true,true)
 assert(#asked==1 and asked[1]==words_of(Rows.AGGRO))
@@ -178,8 +190,15 @@ lines[9]=line_in(9,1)
 clock=clock+0.5
 r.tick()
 assert(r.strains_ready()==true and logged('strains rows read back through FindRow: 6/6 authored rows'),logs[#logs])
+assert(r.arrive_ready()==false)
 r.title(true,true)
-assert(#asked==2,'Once a game run')
+assert(#asked==3 and asked[3]==words_of(Rows.ARRIVE),'The arrivals after the strains')
+lines[10]=line_in(10,1)
+clock=clock+0.5
+r.tick()
+assert(r.arrive_ready()==true and logged('arrive rows read back through FindRow: 5/5 authored rows'),logs[#logs])
+r.title(true,true)
+assert(#asked==3,'Once a game run')
 -- A Lua reload with the rows in: ready() from the lines, nothing asked.
 r=new()
 r.title(true,true)

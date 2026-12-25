@@ -435,6 +435,7 @@
 #include "world/raids/gap_rows.h"
 #include "online/modes/sp/aggro_rows.h"
 #include "online/modes/sp/strain_rows.h"
+#include "online/modes/sp/arrive_rows.h"
 #include "rows/shock.h"
 #include "online/modes/nightop/guard_text.h"
 #include "online/modes/nightop/probe.h"
