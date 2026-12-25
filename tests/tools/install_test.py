@@ -407,7 +407,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/modes/sp/legacy/sbonet', 'online/modes/sp/legacy/spaudio',
                               'online/modes/sp/legacy/spmenu',
                               'fight/tiers/body', 'fight/tiers/commands', 'fight/tiers/hurt', 'fight/tiers/paint',
-                              'fight/tiers/pay', 'fight/tiers/rows', 'fight/tiers/split', 'fight/tiers/tiers',
+                              'fight/tiers/pay', 'fight/tiers/raises', 'fight/tiers/rows', 'fight/tiers/split', 'fight/tiers/tiers',
                               'fight/tiers/traits',
                               'fight/tiers/ui/page',
                               'world/raids/clock', 'world/raids/commands',
