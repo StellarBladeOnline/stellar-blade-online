@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Enemy density's rules without a game call: what each EventSpawnTable row is to it, which anchors get an extra on a
--- tier, the four places around an anchor, the places it refuses and the keys of its create calls.
+-- tier, the eight places around an anchor, the places it refuses and the keys of its create calls.
 -- tests/lua/fight/density/rules_test.lua covers it with lua5.4 alone.
 --
 -- Game facts (build 26123051, read in Ghidra on 14 December 2026; the row struct is SBZoneEventSpawnTableProperty,
@@ -36,8 +36,8 @@ R.NEAR_CM=12000
 -- (facts_density.md, check 1), so the call itself costs a logic actor only.
 R.RING_MIN,R.RING_MAX=2500,4000
 R.EVE_MIN,R.EVE_MAX=6000,11000
--- cm. A place is refused within ANY of another row's spawn point, within SCRIPTED of a scripted, event, save or NPC
--- row's point, within BOSS of a boss row's point or a raid spot, or RISE higher or lower than its anchor.
+-- cm. A place is refused within ANY of another row's spawn point, within SCRIPTED of a scripted, quest or NPC row's
+-- point, within BOSS of a boss row's point or a raid spot, or RISE higher or lower than its anchor.
 R.ANY,R.SCRIPTED,R.BOSS,R.RISE=2000,5000,10000,300
 -- cm. An anchor counts as alive in this zone reset once a standing character stood this near its spawn point.
 R.ALIVE=1500
@@ -64,14 +64,15 @@ end
 -- {spawn_type, save_type, keep (bResetZoneKeepObject), events (EventOnSpawning, EventOnDead, EventOnBattle,
 -- EventFirstTimeOnBattle and ConditionsTrigger entries), achievements (CheckAchievements entries), tag (TagName is
 -- not None), effects (the SpawnEffectList names), alias (the first CharacterAlias), chr (its CharacterTable Id),
--- type (its ActorType), rank (its Rank name)}. A row the game side could not read fully is scripted.
+-- type (its ActorType), rank (its Rank name)}. A row the game side could not read fully is scripted. A Monster of a
+-- zone event, with a save of its own or with a spawn effect is plain. CheckAchievements ties a row to the state of the
+-- story: density.lua makes an extra only once it saw the anchor alive, so such a row can be an anchor.
 function R.kind(row)
     if not row or row.unread then return 'scripted' end
     if row.type==4 or row.rank=='Boss' then return 'boss' end
-    local event=row.spawn_type~=0 or (row.save_type~=0 and row.save_type~=2) or row.keep or (row.events or 0)>0
-        or (row.achievements or 0)>0 or row.tag or row.type~=3
-    for _,e in ipairs(row.effects or {}) do event=event or e~='LV_MetaAction' end
-    if event then return 'scripted' end
+    if row.type~=3 or row.keep or (row.events or 0)>0 or row.tag or row.spawn_type>1 then return 'scripted' end
+    if row.spawn_type~=0 or (row.save_type~=0 and row.save_type~=2) then return 'plain' end
+    for _,e in ipairs(row.effects or {}) do if e~='LV_MetaAction' then return 'plain' end end
     if NO_RANK[row.rank] or not row.alias or stationary(row.alias) or not math.tointeger(row.chr) or row.chr<=0 then
         return 'plain'
     end
@@ -93,10 +94,11 @@ function R.picked(id,t)
     local share=R.SHARE[t] or 0
     return share>0 and R.hash(id,1)%1000<share
 end
--- The k-th place (0 to 3) around a spawn point at: an angle from the row's hash, then 90 degrees on each k, at a
+-- The k-th place (0 to PLACES-1) around a spawn point at: an angle from the row's hash, then 45 degrees on each k, at a
 -- distance from RING_MIN to RING_MAX by hash, at the point's height.
+R.PLACES=8
 function R.place(at,id,k)
-    local a=math.rad(R.hash(id,2)%360+90*k)
+    local a=math.rad(R.hash(id,2)%360+360/R.PLACES*k)
     local d=R.RING_MIN+R.hash(id,3)%(R.RING_MAX-R.RING_MIN+1)
     return {X=at.X+d*math.cos(a),Y=at.Y+d*math.sin(a),Z=at.Z}
 end

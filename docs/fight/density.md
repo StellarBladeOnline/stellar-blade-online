@@ -35,29 +35,30 @@ the tier of that run. It holds (status line `density=held why=<word>`) while:
 1. **Index.** Once a Lua load it reads every EventSpawnTable row (`ForEachRow`, then `FindRow` by name), a share each
    tick within 2 ms. Each row's spawn point gets one kind. Of two rows on one point the stronger kind counts.
    - **anchor**: SpawnType EnterZone, SaveType None or ResetZone, not `bResetZoneKeepObject`, no entry in
-     EventOnSpawning, EventOnDead, EventOnBattle, EventFirstTimeOnBattle, ConditionsTrigger or CheckAchievements, no
-     TagName, no SpawnEffectList entry other than `LV_MetaAction`, a character (the first CharacterAlias) whose
+     EventOnSpawning, EventOnDead, EventOnBattle, EventFirstTimeOnBattle or ConditionsTrigger, no TagName, no SpawnEffectList entry other than `LV_MetaAction`, a character (the first CharacterAlias) whose
      CharacterTable ActorType is Monster (3), whose Rank is not Animal, Boss or Elite and whose name is not a stationary
      kind (`DroidTurret`, `TurretLaser`, `Ground`, `SunFlower`, `Statue`, `Barnacle`).
    - **boss**: a BossMonster (4) or a Boss rank. No extra within 100 m of its point.
-   - **scripted**: any other event, save, quest or NPC row. A row that could not be read is scripted too. No extra
-     within 50 m.
-   - **plain**: animals, Elites, stationary kinds. No extra within 20 m.
+   - **scripted**: an NPC, a quest event's row, a row with an entry in one of those lists, a TagName or
+     `bResetZoneKeepObject`. A row that could not be read is scripted too. No extra within 50 m.
+   - **plain**: any other Monster: of a zone event, with a save of its own, with a spawn effect, animals, Elites,
+     stationary kinds. No extra within 20 m.
 2. **Spawn points.** Every 5 s it lists the spawn points (`SBSpawnPoint`) of EVE's world. Those within 250 m of her
    whose `SpawnPointName` names a row of the index count, with their place.
 3. **Alive.** Once a second it reads the standing characters near EVE. An anchor point with one within 15 m counts as
    alive for this zone reset. SB makes a body only within about 60 m of EVE, so an anchor is seen alive when she passes
-   it. A living anchor proves SB spawns it in this state of the story.
+   it. A living anchor proves SB spawns it in this state of the story, so a row with CheckAchievements can be one.
 4. **Draw.** An anchor gets an extra when the FNV-1a hash of its row Id falls under the tier's share. The same draw
    serves every tier, so a higher tier keeps the anchors of the lower ones.
-5. **Place.** Four places 25 to 40 m from the point, a quarter turn apart, angle and distance by hash. The first one
+5. **Place.** Eight places 25 to 40 m from the point, an eighth of a turn apart, angle and distance by hash. The first one
    60 to 110 m from EVE (on the ground) that no rule refuses is settled on the navmesh (`settle.lua`, a copy of Night
    Operation's `W.settle`), then checked again. Refused: more than 3 m above or below the anchor's point, the limits
    of step 1, within 100 m of a raid spot (`rules.lua`'s copy of the 12 spots), within 20 m of another extra.
 6. **Create.** `ServerRequest_CreateActor(<the anchor's CharacterTable Id>, place, yaw facing the point, false, true, 0,
    key, 4, None, false)`. The key is `0xE0000000 | n << 8 | 4`: the range of the shared enemies' extras
    (`game/spawn_sync.h`), slot 4 (stage 4b uses 1 to 3). n counts up from a number taken from the clock at the Lua
-   load. One create a tick at most. An anchor whose ground was refused is not tried again in this zone reset.
+   load. One create a tick at most. A place whose ground was refused is not tried again in this zone reset. The anchor's
+   next place comes on a later tick.
 
 The zone reset is the world's address with the engine line's area and reset count of ` rest=<n>:`. A new one forgets
 the extras made. So does a solo area (the hub) or no difficulty tier (`nosave`): the next play of the mission loads the

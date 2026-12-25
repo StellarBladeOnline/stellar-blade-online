@@ -14,13 +14,14 @@ end
 assert(R.kind(row())=='anchor','A plain EnterZone Monster row is an anchor')
 assert(R.kind(row({save_type=2}))=='anchor','SaveType ResetZone is an anchor')
 assert(R.kind(row({effects={'LV_MetaAction'}}))=='anchor','LV_MetaAction alone is an anchor')
-for what,t in pairs({zoneevent={spawn_type=1},questevent={spawn_type=2},save={save_type=1},
-    transform={save_type=3},keep={keep=true},events={events=1},achievements={achievements=1},tag={tag=true},
-    effect={effects={'LV_MetaAction','BlockAI_Infinite'}},npc={type=2},none={type=0}}) do
+assert(R.kind(row({achievements=1}))=='anchor','A row of a state of the story: made only beside a living one')
+for what,t in pairs({questevent={spawn_type=2},keep={keep=true},events={events=1},tag={tag=true},npc={type=2},
+    none={type=0},both={spawn_type=1,events=1}}) do
     assert(R.kind(row(t))=='scripted',what..' is scripted')
 end
 assert(R.kind(row({type=4}))=='boss' and R.kind(row({rank='Boss'}))=='boss','A BossMonster or a Boss rank is a boss')
-for what,t in pairs({animal={rank='Animal'},elite={rank='Elite'},turret={alias='WLB_M_DroidTurret_01'},
+for what,t in pairs({zoneevent={spawn_type=1},save={save_type=1},transform={save_type=3},
+    effect={effects={'LV_MetaAction','BlockAI_Infinite'}},animal={rank='Animal'},elite={rank='Elite'},turret={alias='WLB_M_DroidTurret_01'},
     ground={alias='M_LurkerAUnderGround'},nochr={chr=false},zero={chr=0},noalias={alias=false}}) do
     assert(R.kind(row(t))=='plain',what..' is plain')
 end
@@ -45,14 +46,15 @@ for t=2,6 do
 end
 assert(R.hash(1234,1)==R.hash(1234,1) and R.hash(1234,1)~=R.hash(1234,2),'The hash is fixed and salted')
 
--- Four places 25 to 40 m from the point, a quarter turn apart.
+-- Eight places 25 to 40 m from the point, an eighth of a turn apart.
 local P={X=1000,Y=-500,Z=300}
 local first=R.place(P,777,0)
-for k=0,3 do
+assert(R.PLACES==8)
+for k=0,R.PLACES-1 do
     local q=R.place(P,777,k)
     local d=R.ground(q,P)
     assert(d>=R.RING_MIN-0.01 and d<=R.RING_MAX+0.01 and q.Z==P.Z,'place '..k..' at '..d)
-    local turn=(math.deg(math.atan(q.Y-P.Y,q.X-P.X))-math.deg(math.atan(first.Y-P.Y,first.X-P.X))-90*k)%360
+    local turn=(math.deg(math.atan(q.Y-P.Y,q.X-P.X))-math.deg(math.atan(first.Y-P.Y,first.X-P.X))-45*k)%360
     assert(turn<0.01 or turn>359.99,'place '..k..' turns '..turn)
 end
 assert(R.eve_band({X=0,Y=0,Z=0},{X=6000,Y=0,Z=900}) and R.eve_band({X=0,Y=0,Z=0},{X=0,Y=11000,Z=0}))

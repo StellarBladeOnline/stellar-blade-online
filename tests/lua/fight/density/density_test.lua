@@ -112,13 +112,13 @@ assert(#g.created==1,'then made: '..d.line())
 
 -- A scripted row's point beside the anchor (within 50 m of every place): none, the ground never asked.
 d,g=new(),world(1,6)
-g.rows.zz={point='S',id=5,spawn_type=1,type=3}
+g.rows.zz={point='S',id=5,spawn_type=2,type=3}
 g.spots.S={X=T0,Y=0,Z=0}
 ticks(d,g,6)
 assert(#g.created==0 and g.settles==0,'near a scripted point: '..d.line())
 -- The same point holding a scripted row besides the anchor row: the point is scripted, no anchor.
 d,g=new(),world(1,6)
-g.rows.zz={point='P1',id=5,spawn_type=1,type=3}
+g.rows.zz={point='P1',id=5,spawn_type=2,type=3}
 ticks(d,g,6)
 assert(#g.created==0 and d.line():find('anchors=0/0 '),d.line())
 
@@ -168,11 +168,23 @@ for how,want in pairs({solo=2,nosave=2,photo=1,busy=1}) do
     assert(#g.created==want,how..': '..#g.created..' made, '..d.line())
 end
 
--- Ground refused: tried once, not again in this zone reset.
+-- Ground refused: each place in reach is tried once, one a tick, not again in this zone reset.
 d,g=new(),world(1,2)
 g.no_ground=true
-ticks(d,g,8)
-assert(#g.created==0 and g.settles==1 and select(2,d.state())=='wait','tried once: '..d.line())
+local reach=0
+for k=0,R.PLACES-1 do reach=reach+(R.eve_band(R.place(g.spots.P1,ids[1],k),g.eve_) and 1 or 0) end
+assert(reach>=2,'places in reach: '..reach)
+ticks(d,g,1)
+assert(g.settles==1 and select(2,d.state())=='ground','one a tick')
+ticks(d,g,12)
+assert(#g.created==0 and g.settles==reach and select(2,d.state())=='wait','each tried once: '..d.line())
+-- The first place refused, the next one takes the extra.
+d,g=new(),world(1,2)
+g.no_ground=true
+ticks(d,g,1)
+g.no_ground=nil
+ticks(d,g,3)
+assert(#g.created==1 and g.settles==2,'the next place: '..d.line())
 
 -- An unreadable row: its point is scripted.
 d,g=new(),world(1,6)

@@ -28,7 +28,7 @@ function Density.new(o)
     local scan,points=nil,nil -- The scan under way ({list, i, found}); the last one done.
     local next_scan,next_bodies=-math.huge,-math.huge
     local epoch=nil
-    local made,made_n,alive,tried={},0,{},{} -- This zone reset's extras by point name, anchors seen alive, tried.
+    local made,made_n,alive,tried={},0,{},{} -- This zone reset's extras by point name, anchors seen alive, places tried by name..k.
     local n=o.first or 1 -- The next key's number.
     local said={state='off',why='start',tier=0}
     local function hold(state,why,tier)
@@ -131,12 +131,12 @@ function Density.new(o)
         if near>=cap then return hold('on','full',tier) end
         if n>R.MAX_N then return hold('on','keys',tier) end
         for _,p in ipairs(points) do
-            if p.kind=='anchor' and alive[p.name] and not made[p.name] and not tried[p.name] and R.picked(p.id,tier)
-                then
-                for k=0,3 do
+            if p.kind=='anchor' and alive[p.name] and not made[p.name] and R.picked(p.id,tier) then
+                for k=0,R.PLACES-1 do
                     local raw=R.place(p.at,p.id,k)
-                    if R.eve_band(raw,eve) and not R.refused(raw,p,points,made) then
-                        tried[p.name]=true
+                    local spot=p.name..':'..k
+                    if not tried[spot] and R.eve_band(raw,eve) and not R.refused(raw,p,points,made) then
+                        tried[spot]=true
                         local place,no=g.settle(p.at,raw)
                         no=no or (not R.eve_band(place,eve) and 'eve') or R.refused(place,p,points,made)
                         if no then
