@@ -690,6 +690,16 @@ end
 -- explosions: the barrel's own explosion effect + a camera kick; Eve inside BOOM_R takes a hit
 H.BOOM_FX = "/Game/Art/FX/Destructible/BP/PropType/Barrel/NS_A_BarrelExplosion.NS_A_BarrelExplosion"
 RESIDENT_ONLY[H.BOOM_FX] = true
+-- (SBO perf) the first loaded explosion, kept for the map while it stays loaded. The barrel's and the first missile one
+-- are often not loaded. Each miss was looked up again every 120 s, 44 to 55 ms apiece in the middle of a fight.
+function H.boomFx()
+    local kept = H.boomKept
+    if not (kept and H.boomGen == fxGen and valid(findObj(kept))) then
+        kept = valid(findObj(H.BOOM_FX)) and H.BOOM_FX or pickFx(H.BOOM_LIST, "explosion")
+        H.boomKept, H.boomGen = kept, fxGen
+    end
+    return kept
+end
 H.BOOM_R = 380
 local SHAKES = {
     "/Game/Art/FX/Destructible/BP/PropType/Barrel/CS_Env_BarrelExp_01.CS_Env_BarrelExp_01_C",
@@ -842,7 +852,7 @@ local function shake(scale)
 end
 local function explode(loc, hurtRow)
     -- (v15) the first loaded explosion of H.BOOM_LIST (the missile / explosive-slug blasts are always in memory)
-    local bp = (valid(findObj(H.BOOM_FX)) and H.BOOM_FX) or pickFx(H.BOOM_LIST, "explosion")
+    local bp = H.boomFx()
     if bp then
         local blast=niagara(bp, loc, bp == H.BOOM_FX and 1.0 or 1.8)
         H.blastFx=H.blastFx or {};H.blastFx[#H.blastFx+1]=blast
@@ -985,7 +995,7 @@ function H.warpFx(loc, from)
         comps[#comps + 1] = niagara(H.BLINK_FX, { X = from.X, Y = from.Y, Z = from.Z + 10 }, 2.4)
         comps[#comps + 1] = niagara(H.BLINK_FX, { X = from.X, Y = from.Y, Z = from.Z + 120 }, 1.8)
         -- a small smoke burst at the arrival, the same effect the gate bursts use every wave
-        local boom = valid(findObj(H.BOOM_FX)) and H.BOOM_FX or pickFx(H.BOOM_LIST, "explosion")
+        local boom = H.boomFx()
         if boom then niagara(boom, { X = loc.X, Y = loc.Y, Z = loc.Z + 60 }, 1.6) end
     end
     blinkHold(comps, 1800)
@@ -1059,7 +1069,7 @@ function H.bossPuff(loc)
     if not loc then return false end
     crumb("boss puff")
     local got = {}
-    local boom = valid(findObj(H.BOOM_FX)) and H.BOOM_FX or pickFx(H.BOOM_LIST, "explosion")
+    local boom = H.boomFx()
     if boom then
         if niagara(boom, { X = loc.X, Y = loc.Y, Z = loc.Z + 60 }, 3.0) then got[#got + 1] = "explosion" end
         for r = 1, 3 do
@@ -1084,7 +1094,7 @@ function H.gatePuff(loc)
     if not loc then return false end
     crumb("gate smoke")
     local n = 0
-    local boom = valid(findObj(H.BOOM_FX)) and H.BOOM_FX or pickFx(H.BOOM_LIST, "explosion")
+    local boom = H.boomFx()
     if boom and niagara(boom, { X = loc.X, Y = loc.Y, Z = loc.Z + 60 }, 3.0) then n = n + 1 end
     local b = valid(findObj(H.BLINK_FX)) and niagara(H.BLINK_FX, { X = loc.X, Y = loc.Y, Z = loc.Z + 20 }, 2.4)
     if b then n = n + 1; local g = fxGen; later(1400, function() if g == fxGen then killComp(b) end end) end
@@ -1599,7 +1609,7 @@ H.LIST = {
               shake(2.5); later(250, function() shake(2.0) end); later(500, function() shake(1.5) end)
               ze("RL_HZ_E_Slow"); ze("RL_HZ_E_Hurt05"); flash("hazard_flash.png", 0.12)
               local e = eveLoc()
-              local bp = e and ((valid(findObj(H.BOOM_FX)) and H.BOOM_FX) or pickFx(H.BOOM_LIST, "explosion"))
+              local bp = e and H.boomFx()
               if bp then for i = 1, 3 do local p = randomPoint(e, 250, 700); later(i * 120, function() niagara(bp, p, 1.4) end) end end
           end
       end },
