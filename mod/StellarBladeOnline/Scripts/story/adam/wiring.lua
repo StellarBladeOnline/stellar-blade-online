@@ -209,7 +209,7 @@ local calls={
             end
             local replay=story_replay()
             local asked,why=false,'story.replay is off'
-            if replay then asked,why=replay.online(i,loads) end
+            if replay then asked,why=replay.online(i,loads,run) end
             if not asked then loads(false,why) end
         end)
         if ok then return true,p.server.asked:format(i) end
@@ -240,7 +240,7 @@ local calls={
             went,said=replay.online(r.mission,function(ok,why)
                 loads(ok,why)
                 if not ok then M.tell(function(v) return v.adam.page.mid.no_resume:format(r.mission) end) end
-            end)
+            end,r.run)
         end
         if kept or not went then loads(went,said) end
         if not went then return false,p.mid.no_resume:format(r.mission) end

@@ -1318,7 +1318,7 @@ and `tools/install.py` names its program after that path (`tests/native/game/cod
   `popups on` and `popups off`; `nopause on` and `nopause off`; `closet on` and `closet off`; `loading lift`;
   `saves online hub <index> <number>` (a zone's whole FName: no number, a third word or a value over 32 bits refused);
   `replay eidos7 online` and `resume` with that FName and a mission (1 to 15; without the number or the mission
-  refused);
+  refused), `online` with a run of 16 hex digits after them (none or another one refused, `resume` with one too);
   `saves online kick` and `saves online dim <A> <B> <C> <D>` (four u32: three or five words, a value over 32 bits, a
   sign or a letter refused); `sky off`, `sky hold`, `sky cycle <hz> <H>` and `sky hour <minute> <hz> <H>` with their
   ranges; `world` and `scenes` with `on`, `off` or `status`; `nightshop`, `roxanne`, `lily`, `guardtext`

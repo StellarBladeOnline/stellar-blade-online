@@ -119,11 +119,11 @@ outfit in SBO Xion since. So `online(mission, on)` asks `online.entry` first to 
 did not load. Resume tries again. The mission save of an open run is not made from that file: it holds what she wore
 when the game saved it.
 
-Each request ends with the mission's number, 1 to 15:
+Each request names the mission by its number, 1 to 15:
 
 | Request | What it writes |
 |---|---|
-| `replay eidos7 online <index> <number> <mission>` | The character's shell made into that mission's start |
+| `replay eidos7 online <index> <number> <mission> <run>` | The character's shell made into that mission's start. `run` is her run or, after a join, the host's |
 | `replay eidos7 resume <index> <number> <mission>` | The mission save of her open run (below) |
 | `replay eidos7 keep <character> <run> <step> <mission>` | Nothing yet: it arms the copies of that run (below) |
 
@@ -137,7 +137,7 @@ The status line `mission_starts=<15 digits>` tells Lua which missions can start:
 [finale](#the-finales) reads `0` too while its guard is not in. The export's `has_start(mission)` reads it. Adam refuses a mission without a start before the SBO server opens a run.
 
 The Lua part and the DLL of two different versions do not start a mission together. A DLL without the status line has no
-start for Lua. A request without the mission or without the zone's number, as an older Lua sends it, is no request for
+start for Lua. A request without the mission, the zone's number or the run, as an older Lua sends it, is no request for
 the DLL. Nothing is written in these cases.
 
 ## The quest
@@ -241,9 +241,10 @@ from there ([Difficulty](escalation.md#mid-mission-play-in-online)). The paused 
 ## The mission save of an Online run
 
 Story.escalation arms it for her open run in Online (`replay eidos7 keep <character> <run> <step> <mission>`, both ids
-16 hex digits). While the start of that mission plays on the Online save, each finished write of
+16 hex digits). While the start written for that run plays on the Online save, each finished write of
 `StellarBladeOnln00.sav` is copied into the mod folder as `sbo-mission-<character>.sav`. The save of another mission is
-never copied for that run. A write is finished once its size and time held for one pass of 5 s.
+never copied for that run. Neither is the save of another run of the same mission. That can be the run of a host she
+left or the one before a new Start. A write is finished once its size and time held for one pass of 5 s.
 `sbo-mission-<character>.txt` beside it is the mark: `sbo-mission 1 <character> <run> <step> <size>`. The step goes on
 from the server's. The copy is written beside itself and renamed. The mod folder keeps it out of SB's slot list.
 
@@ -253,7 +254,7 @@ run, an older step than the server's or another size. `replay eidos7 keep off` e
 host's run).
 
 The status line: `mission_save=<run|-> <step> <0|1> <0|1>`. The first digit is 1 when the copy resumes. The second is 1
-while the start of the run's mission played at the last pass. The host invites members only then. The export's `saved()`
+while that run's own mission played at the last pass. The host invites members only then. The export's `saved()`
 reads it. No game address is used: the copy reads and writes files only. Nothing of this is tested in the game yet.
 
 `sbo replay` and `sbo replay off` belong to the [ghost](../online/partner.md), which hands `eidos7` to this module.

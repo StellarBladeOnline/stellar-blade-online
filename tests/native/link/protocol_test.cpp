@@ -937,7 +937,7 @@ int main() {
   assert(parse_request("saves online hub 77 0").index == 77 && parse_request("saves online play 77").number == 0);
   // The zone as the game holds it: Zone_WLA_10's number is 11. Without it the reload's guard refuses every such zone.
   assert(hub.fname() == (77 | uint64_t(11) << 32) && parse_request("saves online play 77").fname() == 77);
-  for (const char *word : {"replay eidos7 online 77 11 10", "replay eidos7 resume 77 11 10"})
+  for (const char *word : {"replay eidos7 online 77 11 10 5be07a91c3d2f460", "replay eidos7 resume 77 11 10"})
     assert(parse_request(word).fname() == hub.fname());
   for (const char *bad : {"saves online hub", "saves online hub 77", "saves online hub 0 11", "saves online hub 77 x",
                           "saves online hub 77 4294967296", "saves online hub 4294967296 0", "saves online hub 77 11 1"})
@@ -1256,24 +1256,32 @@ int main() {
                           "replay eidos7 0 now", "replay Eidos7 0", "replay eidos8 0", "replay eidos7  0"})
     assert(parse_request(bad).command == Command::none);
   // A mission's start on the Online save: the zone's FName, its index not 0, its number 0 for a name with none, each at
-  // most 32 bits. Then the mission, 1 to 15; no coop save. The resume of its mission save (story/replay/keep.h) takes
-  // the same three.
-  sc = parse_request("replay eidos7 online 70123 0 1\r\n");
+  // most 32 bits. Then the mission, 1 to 15, and the SBO server's run; no coop save. The resume of its mission save
+  // (story/replay/keep.h) takes the same without the run.
+  sc = parse_request("replay eidos7 online 70123 0 1 5be07a91c3d2f460\r\n");
   assert(sc.command == Command::story_replay && sc.slot == -1 && sc.index == 70123 && sc.number == 0 &&
-         sc.mission == 1 && sc.keep == 0);
-  sc = parse_request("replay eidos7 online 4294967295 4294967295 15");
+         sc.mission == 1 && sc.keep == 0 && sc.line == "5be07a91c3d2f460");
+  sc = parse_request("replay eidos7 online 4294967295 4294967295 15 00000000000000e1");
   assert(sc.command == Command::story_replay && sc.index == 4294967295u && sc.number == 4294967295u &&
          sc.mission == 15);
   sc = parse_request("replay eidos7 resume 70123 11 9\r\n");
   assert(sc.command == Command::story_replay && sc.index == 70123 && sc.number == 11 && sc.mission == 9 &&
-         sc.keep == 1);
+         sc.keep == 1 && sc.line.empty());
+  const std::string run = " 5be07a91c3d2f460";
+  // A lambda: each Request of main's own takes room on the stack, which is 1 MB on Windows.
+  const auto refused = [](const std::string &words) {
+    return parse_request("replay eidos7 " + words).command == Command::none;
+  };
   for (const std::string word : {"online", "resume"})
     // " 5" and " 5 1": the words of the Lua before the mission and before the zone's number. They are refused.
     for (const char *bad : {"", " ", " 5", " 5 1", " 0 0 1", " 4294967296 0 1", " x 0 1", " 5 x 1", " 5 4294967296 1",
                             " 5 -1 1", " 5 0 0", " 5 0 16", " 5 0 -1", " 5 0 x", " 5 0 ", " 5 0 1 2", "  5 0 1"})
-      assert(parse_request("replay eidos7 " + word + bad).command == Command::none);
-  assert(parse_request("replay eidos7 Online 5 0 1").command == Command::none &&
-         parse_request("replay eidos8 online 5 0 1").command == Command::none);
+      assert(refused(word + bad) && refused(word + bad + run));
+  for (const char *bad : {"online 5 0 1", "online 5 0 1 5BE07A91C3D2F460", "online 5 0 1 5be07a91c3d2f46",
+                          "online 5 0 1 5be07a91c3d2f460 1", "resume 5 0 1 5be07a91c3d2f460"})
+    assert(refused(bad));
+  assert(refused("Online 5 0 1" + run) &&
+         parse_request("replay eidos8 online 5 0 1" + run).command == Command::none);
   // The mission save's arm (character, run, the server's step, mission) and its end.
   sc = parse_request("replay eidos7 keep 00000000000000e1 5be07a91c3d2f460 4294967295 15");
   assert(sc.command == Command::story_replay && sc.keep == 2 && sc.line == "00000000000000e1 5be07a91c3d2f460" &&

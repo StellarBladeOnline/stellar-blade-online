@@ -24,13 +24,13 @@ local new,given=Online.new,nil
 Online.new=function(o) given=o return new(o) end
 load_main(true)
 assert(not M.off_modules['story.escalation'],tostring(M.off_modules['story.escalation']))
--- The mission's number reaches story.replay: the mission save's arm and the load after a join.
+-- The mission's number and the run reach story.replay: the mission save's arm and the load after a join.
 do
     local got={}
     local had=M.story_replay
-    M.story_replay={online=function(i,on) got[1]=i on(true) return true end,
+    M.story_replay={online=function(i,on,run) got[1]=i..' '..run on(true) return true end,
         keep=function(...) got[2]=table.concat({...},' ') return true end}
-    assert(given.load(11,function(ok) got[3]=ok end)==true and got[3]==true and given.keep('c','r',4,11)==true and got[1]==11 and got[2]=='c r 4 11',got[2])
+    assert(given.load(11,function(ok) got[3]=ok end,'h')==true and got[3]==true and given.keep('c','r',4,11)==true and got[1]=='11 h' and got[2]=='c r 4 11',got[2])
     M.story_replay=had
 end
 assert(type(M.commands.difficulty)=='function' and M.commands.escalation==nil)

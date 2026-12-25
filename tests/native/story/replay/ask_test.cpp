@@ -310,10 +310,10 @@ int main() {
     // A reload's load (no world for a while) and a name not read keep it.
     assert(!start.in_play(Saves::online, false) && !start.in_play(Saves::unread, true) &&
            !start.in_play(Saves::off, true) && start.in_play(Saves::online, true) == 9);
-    start.written(1);
-    assert(start.in_play(Saves::online, true) == 1);
+    start.written(1, "5be07a91c3d2f460");
+    assert(start.in_play(Saves::online, true) == 1 && start.run() == "5be07a91c3d2f460");
     start.written(0);
-    assert(!start.in_play(Saves::online, true));
+    assert(!start.in_play(Saves::online, true) && start.run().empty());
     for (Saves other : {Saves::main, Saves::coop}) { // Her own or the coop saves' name: forgotten for good.
       start.written(1);
       assert(!start.in_play(other, true) && !start.in_play(Saves::online, true));

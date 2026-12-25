@@ -6,13 +6,14 @@
 -- write and the quest it asks for once EVE stands in the mission's area (native/src/story/replay/).
 -- story.escalation and fight.classes read M.story_replay.source(): the coop save (0 to 3) the replay save in play came
 -- from. false while that is not known, so it counts for nobody. nil when no replay save is in play.
--- story.adam asks M.story_replay.has_start(mission) before it starts or joins one. It calls online(mission, on) once
--- the SBO server started the run: her state read again (online.entry's entry_home), then the Online save written again
--- as that mission's start and reloaded from the zone EVE stands in (the link's engine line names it). story.escalation
--- arms the mission save of her open run (keep, keep_off, saved) and loads the host's mission after a join
--- (online(mission, on)). Adam's Resume calls resume(mission). held() is true while SB's ending screen is over on the
--- Online save and the native part holds the game there (native/src/story/replay/ending_guard.h): she goes home from it.
--- credits() lets SB's own close work on the credits after an ending (credits.lua): story.escalation's tick calls it.
+-- story.adam asks M.story_replay.has_start(mission) before it starts or joins one. It calls online(mission, on, run)
+-- once the SBO server started the run: her state read again (online.entry's entry_home), then the Online save written
+-- again as that mission's start and reloaded from the zone EVE stands in (the link's engine line names it).
+-- story.escalation arms the mission save of her open run (keep, keep_off, saved) and loads the host's mission after a
+-- join (online(mission, on, run)). Adam's Resume calls resume(mission). held() is true while SB's ending screen is over
+-- on the Online save and the native part holds the game there (native/src/story/replay/ending_guard.h): she goes home
+-- from it. credits() lets SB's own close work on the credits after an ending (credits.lua): story.escalation's tick calls
+-- it.
 return {
 uses={'online.entry'},
 exports={'story_replay'},

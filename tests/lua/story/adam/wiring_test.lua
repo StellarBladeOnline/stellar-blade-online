@@ -61,14 +61,14 @@ ok,why=row('start').select()
 assert(ok==true and why==p.server.asked:format(1) and asked[1][1]==1 and asked[1][2]==2,tostring(why))
 -- The run started: story.replay's Online start of that mission is asked; its refusal says it did not load.
 local loads,load_ok,loaded=0,true,nil
-local later=nil -- on() of a start asked: it reads her state from the server first.
-M.story_replay.online=function(i,on)
-    loads,loaded,later=loads+1,i,on
+local later,of=nil,nil -- on() of a start asked: it reads her state from the server first. Then the run it is for.
+M.story_replay.online=function(i,on,run)
+    loads,loaded,later,of=loads+1,i,on,run
     return load_ok,not load_ok and 'no zone' or nil
 end
 local n=#told
 answer('00000000000000aa')
-assert(loads==1 and loaded==1 and #told==n,'nothing is said before the start is asked')
+assert(loads==1 and loaded==1 and of=='00000000000000aa' and #told==n,'nothing is said before the start is asked')
 later(true,'asked')
 assert(#told==n+1 and told[#told]==p.server.started:format(1,W.difficulty[2]),told[#told])
 answer('00000000000000aa')
@@ -101,7 +101,7 @@ assert(ok==false and why==p.server.wait and loads==3 and resumes==0,tostring(why
 kept,open_run.mission=false,9
 M.story_replay.resume=function(i) resumes,resumed=resumes+1,i return true,'asked' end
 ok,why=row('resume').select()
-assert(ok and why==p.mid.restarted:format(9,W.difficulty[2]) and loads==4 and loaded==9 and resumes==0,tostring(why))
+assert(ok and why==p.mid.restarted:format(9,W.difficulty[2]) and loads==4 and loaded==9 and of==open_run.run and resumes==0,tostring(why))
 n=#told
 later(true,'asked') assert(#told==n)
 later(false,'no zone') assert(#told==n+1 and told[#told]==p.mid.no_resume:format(9),'its refusal comes as a notice')

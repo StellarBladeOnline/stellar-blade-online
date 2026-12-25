@@ -59,9 +59,10 @@ local n=#asked
 local went,word
 local function on(...) went,word=... end
 -- Asked, answered: what on() heard.
+local RUN='5be07a91c3d2f460'
 local function start(mission)
     went,word=nil,nil
-    assert(R.online(mission,on)==true and went==nil)
+    assert(R.online(mission,on,RUN)==true and went==nil)
     read(true)
     return went,word
 end
@@ -79,18 +80,19 @@ zone=nil
 says('the zone EVE stands in is not known',R.online(1))
 assert(#asked==n and read==nil,'a start refused at once reads nothing')
 zone=70123; answer=true
-fresh=false says('another call runs',R.online(1,on)) fresh=true
-assert(R.online(1,on)==true and #asked==n and went==nil,'nothing is asked before the state is there')
+fresh=false says('another call runs',R.online(1,on,RUN)) fresh=true
+says('a run not 16 hex digits',R.online(1,on))
+assert(R.online(1,on,RUN)==true and #asked==n and went==nil,'nothing is asked before the state is there')
 read(false,'the SBO server gave no state (http 0)')
 assert(went==false and word:find('gave no state',1,true) and #asked==n)
-assert(R.online(1,on)==true) zone=nil read(true) -- She left the zone while the server answered.
+assert(R.online(1,on,RUN)==true) zone=nil read(true) -- She left the zone while the server answered.
 says('the zone EVE stands in is not known',went,word)
 assert(#asked==n)
 zone=70123
 ok,why=start(1)
-assert(ok==true and why=='said' and #asked==n+1 and asked[n+1]=='replay eidos7 online 70123 0 1',tostring(why))
+assert(ok==true and why=='said' and #asked==n+1 and asked[n+1]=='replay eidos7 online 70123 0 1 '..RUN,tostring(why))
 zone_number=11
-assert(start(11) and #asked==n+2 and asked[n+2]=='replay eidos7 online 70123 11 11')
+assert(start(11) and #asked==n+2 and asked[n+2]=='replay eidos7 online 70123 11 11 '..RUN)
 answer=false
 ok,why=start(1); assert(ok==false and why=='said' and #asked==n+3)
 -- The mission save of an Online run: armed with the SBO server's step, off, resumed from the zone EVE stands in.

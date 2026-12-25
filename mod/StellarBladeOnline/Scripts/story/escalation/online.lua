@@ -96,8 +96,8 @@ end
 -- o: api() online.entry's entry_api ({call, busy, ready, character}) or nil; missions() the status line's 15 reads or
 -- nil; tell(build) a notice; log(m); clock() in seconds. Mid-mission play, each optional: saved() story.replay's
 -- saved() ({run, step, resumable, playing} or nil), keep(character, run, step, mission) and keep_off() its asks (true
--- or false and why), load(mission, on) that mission's start in this game (story.replay's online(): true once asked,
--- then on(true) or on(false, why); or false and why with no on()), session() the Coop session ({host=true,
+-- or false and why), load(mission, on, run) that mission's start in this game (story.replay's online(): true once
+-- asked, then on(true) or on(false, why); or false and why with no on()), session() the Coop session ({host=true,
 -- members={SteamID}} on its host, {host=false, id=the host's SteamID} on a member, nil outside one). The way home, each
 -- optional: home() online.entry's entry_home ({go(still, on), plays()}) or nil, quiet() true or false and what holds
 -- her, send(run) a WORD line to the session's members, heard() the WORD lines since the last call ({from=, text=}
@@ -577,7 +577,7 @@ function Online.new(o)
                     end)
                 end
                 local asked,why=false,'no load'
-                if o.load then asked,why=o.load(i.mission,loads) end
+                if o.load then asked,why=o.load(i.mission,loads,i.run) end
                 if not asked then loads(false,why) end
                 if done_ then done_(true) end
                 return

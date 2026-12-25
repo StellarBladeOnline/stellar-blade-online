@@ -926,17 +926,18 @@ struct OnlineView {
   }
   std::string list() { return sbo::pose::ask_online_list(); }
 };
-// replay eidos7 online <zone> <number> <mission>: online_request's play with the shell made into the mission's start
-// before its write. A mission without a start writes nothing, nor does a finale without ending_guard_on().
+// replay eidos7 online <zone> <number> <mission> <run>: online_request's play with the shell made into the mission's
+// start before its write. A mission without a start writes nothing, nor does a finale without ending_guard_on().
 struct OnlineStartView : OnlineView {
   int mission = 0;
+  std::string run;
   std::string put(const std::string &shell) {
     std::string start;
     std::string why = sbo::replay::OnlineStart::shape(shell, start, mission, sbo::pose::ending_guard_on());
     if (why.empty())
       why = sbo::online_shell::put(*::account, start);
     if (why.empty())
-      online_start.written(mission);
+      online_start.written(mission, run);
     return why;
   }
 };
@@ -953,7 +954,7 @@ struct OnlineResumeView : OnlineView {
     if (why.empty())
       why = sbo::online_shell::put(*::account, save);
     if (why.empty())
-      online_start.written(mission); // The mission save is the mission's start played on.
+      online_start.written(mission, mission_keep.run()); // The mission save is the mission's start played on.
     return why;
   }
 };
@@ -1548,7 +1549,7 @@ bool step() {
           event("mission " + std::to_string(ask.mission) + " resumed in Online: " + line);
       } else if (ask.index) { // The Online save written again as the mission's start, then SB's reload from that zone.
         OnlineStartView view;
-        view.mission = ask.mission;
+        view.mission = ask.mission, view.run = ask.line;
         for (const std::string &line : online_request.play(view, ask.fname()))
           event("mission " + std::to_string(ask.mission) + " in Online: " + line);
       } else {
@@ -1792,7 +1793,9 @@ bool step() {
       next_keep = GetTickCount64() + 5000;
       const int in_play = online_start.in_play(saves_state, sbo::pose::lua_state().world);
       const int start = switched_off ? 0 : in_play;
-      if (const std::string line = mission_keep.pass(*account, sbo::online_shell::kShell, mission_files(), start); !line.empty())
+      if (const std::string line = mission_keep.pass(*account, sbo::online_shell::kShell, mission_files(), start,
+                                                     online_start.run());
+          !line.empty())
         event(line);
     }
     if (loaded) { // Before ready(): a +connect_lobby there is held until a world loads.

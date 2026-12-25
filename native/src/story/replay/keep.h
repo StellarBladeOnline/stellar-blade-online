@@ -61,13 +61,15 @@ public:
   void off() { character_.clear(), run_.clear(), resumable_ = false, seen_ = copied_ = {}; }
   bool armed() const { return !run_.empty(); }
   bool resumable() const { return resumable_; }
+  const std::string &run() const { return run_; }
 
   // Each watcher pass: online, the Online save's file name in shell; in_play, the mission whose start is the save in
-  // play, 0 for none. Another mission's save is never copied for the armed run. Its line when a copy was made or
+  // play, 0 for none; run, the run that start was written for. The save of another mission or of another run of it (a
+  // host's she left, the one before a new Start) is never copied for the armed run. Its line when a copy was made or
   // failed, else empty.
   template <class Shell, class Mod>
-  std::string pass(Shell &shell, const std::string &online, Mod &mod, int in_play) {
-    playing_ = in_play && (!armed() || in_play == mission_);
+  std::string pass(Shell &shell, const std::string &online, Mod &mod, int in_play, const std::string &run) {
+    playing_ = in_play && (!armed() || (in_play == mission_ && run == run_));
     if (!armed() || !playing_) {
       seen_ = {};
       return {};
@@ -116,7 +118,8 @@ public:
   }
 
   // sbo-status.txt's mission_save= line: the run ("-" unarmed), its step, 1 when its copy resumes, then 1 while the
-  // start of its mission (unarmed: any mission's) played at the last pass. A host invites into her mission only then.
+  // start of that run's mission (unarmed: any mission's) played at the last pass. A host invites into her mission only
+  // then.
   std::string status() const {
     return "mission_save=" + (armed() ? run_ : std::string("-")) + " " + std::to_string(armed() ? step_ : 0) +
            (resumable_ ? " 1" : " 0") + (playing_ ? " 1" : " 0");

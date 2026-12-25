@@ -73,20 +73,21 @@ assert(M.story_replay.online(1)==false and #asked==3) -- No FName in this Lua: n
 EFindName={FNAME_Find=0}
 FName=function(alias) return {ToString=function() return alias end,GetComparisonIndex=function() return 4242 end} end
 assert(M.story_replay.online(9)==false and #asked==3)
-assert(M.story_replay.online(1,on)==true and asked[4]=='replay eidos7 online 4242 0 1' and reads==1,tostring(asked[4]))
+local RUN='5be07a91c3d2f460'
+assert(M.story_replay.online(1,on,RUN)==true and asked[4]=='replay eidos7 online 4242 0 1 '..RUN and reads==1,tostring(asked[4]))
 -- SB keeps the last _<digits> of a zone's name in the FName's number, 1 more than them (0x142953420).
 for _,z in ipairs({{'Zone_SE_10',11},{'Zone_WLA_10',11},{'Zone_SE_1',2},{'Zone_X_0',1},{'Zone_SE_01',0},{'Zone_DED20',0},
     {'Zone_X_12345678901',0}}) do
     area=z[1]
     for _,word in ipairs({'online','resume'}) do
-        assert(M.story_replay[word](1,on)==true)
-        assert(asked[#asked]=='replay eidos7 '..word..' 4242 '..z[2]..' 1',z[1]..': '..asked[#asked])
+        assert(M.story_replay[word](1,on,RUN)==true)
+        assert(asked[#asked]=='replay eidos7 '..word..' 4242 '..z[2]..' 1'..(word=='online' and ' '..RUN or ''),z[1]..': '..asked[#asked])
     end
 end
 -- online.entry off: no state, so no start.
 M.off_modules['online.entry']='off'
 n=#asked
-ok,why=M.story_replay.online(1,on)
+ok,why=M.story_replay.online(1,on,RUN)
 assert(ok==false and why=='online.entry is off' and #asked==n)
 M.off_modules['online.entry']=nil
 FName,EFindName=nil,nil

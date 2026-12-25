@@ -185,7 +185,7 @@ local function opts()
         saved=function() return mid.saved end,
         keep=function(c,run,step,i) mid.keeps[#mid.keeps+1]=c..' '..run..' '..step..' '..i return true end,
         keep_off=function() mid.offs=mid.offs+1 return true end,
-        load=function(i,on) mid.loads,mid.loaded,mid.later=mid.loads+1,i,on return mid.load,'said' end,
+        load=function(i,on,run) mid.loads,mid.loaded,mid.later,mid.of=mid.loads+1,i,on,run return mid.load,'said' end,
         session=function() return mid.session end}
 end
 local function with(t)
@@ -293,7 +293,7 @@ c=pending()
 assert(c.path=='/v1/me/missions/join' and c.body.run==HRUN)
 local jn={run=HRUN,mission=11,tier=2,host=HOST,open=true,credited=false,xp=0}
 answer(200,with({run={run=RUN,mission=1,tier=2,started_at=1,step=0},joined=jn}))
-assert(mid.joined and mid.offs==1 and mid.loads==1 and mid.loaded==11 and m.member().run==HRUN and m.run()==nil and m.invite()==nil)
+assert(mid.joined and mid.offs==1 and mid.loads==1 and mid.loaded==11 and mid.of==HRUN and m.member().run==HRUN and m.run()==nil and m.invite()==nil)
 assert(#told==n_told,'the start is asked once the server gave her state: nothing is said before')
 mid.later(true,'asked')
 assert(#told==n_told+1 and told[#told]==W.adam.page.mid.joined:format(11,W.difficulty[2]),told[#told])
