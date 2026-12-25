@@ -75,6 +75,16 @@ assert(rescued[a] and rescued[b] and not rescued[old],'wave 20 rescues its two g
 local list=env.rlTestBossBodies()
 assert(#list==2 and list[1]~=old and list[2]~=old,'the test kit counts the wave 10 boss at wave 20')
 
+-- The guards are CH_NPC_Rael in every arena. A Revenant left over from wave 17 was brought to wave 20's guards from
+-- 704 m away in the arena of difficulty 3, because its class is still in the RoyalGuards entry.
+w20.match={'^CH_NPC_Rael_','^CH_M_NA_41_Blueprint'}
+env.rlBossPick,env.rlBossStarted,env.rlArena={[2]={key='RoyalGuards'}},{[2]=true},{key='m11'}
+local revenant=body('CH_M_NA_41_Blueprint_C',70400)
+watch()
+assert(not rescued[revenant],'a Revenant counts as a Royal Guard')
+assert(env.rlBossOfWave(body('CH_NPC_Rael_Blueprint_C',0),'new',20),'a guard is no guard any more')
+env.rlBossPick,env.rlBossStarted,env.rlArena=nil,nil,nil
+
 -- The same class in both waves is still wave 20's boss before it is marked.
 w20.match={'^CH_M_NA_07_02'}
 assert(env.rlBossOfWave(old,tostring(old),20),'the class of wave 20 is not matched')
