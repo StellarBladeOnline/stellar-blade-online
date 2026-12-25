@@ -2004,6 +2004,7 @@ assert(fresh.chatting()==true and fresh.mate()==nil,'Lost but linked: the sessio
 files[STATUS]='mod=v steam=ready\nlink=none lobby=0 rejoin=1/3\n'
 fresh.changes()
 assert(fresh.chatting()==true,'A rejoin keeps the session')
+assert(fresh.rejoining()==true,'A rejoin is not told')
 -- Back in her lobby, rejoin= is gone before the handshake: the session holds until she is linked, then as any link.
 local GUEST='mod=v steam=ready\nlink=guest lobby=7000\n'
 for _,step in ipairs({{nil,nil},{GUEST,true},{GUEST..'friend=0 0 Host\n',true},{GUEST..'friend=1 0 Host\n',true},

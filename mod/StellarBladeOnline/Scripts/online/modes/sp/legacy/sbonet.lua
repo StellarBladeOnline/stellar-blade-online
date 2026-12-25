@@ -39,10 +39,11 @@ function S.parse(raw)
     local p = { linked = false, role = "none", top = 0, lines = {} }
     for line in tostring(raw or ""):gmatch("[^\r\n]+") do
         local up, role, pn, rest = line:match("^link=(%a+) role=(%a+) n=(%d+)(.*)$")
-        local fail, rev = nil, nil
+        local fail, rev, wait = nil, nil, nil
         for w in tostring(rest or ""):gmatch("%S+") do   -- (v2) fail=alldown, (v3) rev=<k>
             if w == "fail=alldown" then fail = "alldown"
             elseif w:match("^rev=%d+$") then rev = math.tointeger(tonumber(w:sub(5)))
+            elseif w == "wait=1" then wait = true   -- (v5) a guest's lost link may come back
             else up = nil end
         end
         if not up then up, role = line:match("^link=(%a+) role=(%a+)$") end
@@ -50,7 +51,7 @@ function S.parse(raw)
         n = n and math.tointeger(tonumber(n))
         if up then p.linked, p.role = up == "up", ROLE[role] and role or "none"
             p.n = pn and math.tointeger(tonumber(pn)) -- 1-4, checked below
-            p.fail, p.rev = fail, rev or 0   -- (v2) (v3)
+            p.fail, p.rev, p.wait = fail, rev or 0, wait   -- (v2) (v3) (v5)
         elseif n then
             p.lines[#p.lines + 1] = { seq = n, text = text }
             if n > p.top then p.top = n end
@@ -62,8 +63,8 @@ function S.parse(raw)
 end
 
 -- spnet's state (spnet.lua parse) with the fields coop.lua reads
-local function state(loaded, linked, role, n, fail, rev)
-    return { fail = fail, rev = rev or 0, loaded = loaded, steam = loaded and "ready" or "off", role = role or "none", mode = "none", members = n or (linked and 2 or 1),
+local function state(loaded, linked, role, n, fail, rev, wait)
+    return { fail = fail, rev = rev or 0, wait = wait == true, loaded = loaded, steam = loaded and "ready" or "off", role = role or "none", mode = "none", members = n or (linked and 2 or 1),
         max = 2, linked = linked == true, search = "idle", games = {}, ingame = {}, online = {}, notices = {}, msgs = {} }
 end
 
@@ -127,7 +128,7 @@ function S.new(o)
                 else log("SBONET: line " .. l.seq .. " has no sender: not read") end
             end
             self.last = math.max(self.last, p.top)
-            s = state(true, p.linked, p.role, p.n, p.fail, p.rev)
+            s = state(true, p.linked, p.role, p.n, p.fail, p.rev, p.wait)
         else
             s = state(false)
         end

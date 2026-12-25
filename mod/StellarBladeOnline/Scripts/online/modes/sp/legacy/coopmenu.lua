@@ -122,6 +122,7 @@ function M.init(L)
         followOn = function() return (RL_FLAGS and RL_FLAGS.coopfollow) or not (RL_FLAGS and RL_FLAGS.nocoopfollow) end,   -- (v15) on by default
         joinAtWave = function(w) return rlJoinAtWave(w) end,   -- (v18) drop-in: main moves the counter and names the phase to start
         held = function() if rlWaveFile then rlWaveFile("hold") end end,   -- (v18) sbo-wave.txt says hold while she waits
+        back = function() if rlWaveFile then rlWaveFile("run") end end,   -- (v24) her link came back in the same wave
         revived = function(k) if rlRevived then rlRevived(k) end end,   -- (v22) SBO's group revived us (coop v13)
         allDown = function() if rlAllDown then rlAllDown() end end,         -- (v19) SBO's fail=alldown fails the host's run
         hostEnded = function(won) if rlHostEnded then rlHostEnded(won) end end,   -- (v19) the host's end ends hers (ended=host); (v20) won: the host cleared wave 20
@@ -546,7 +547,7 @@ function M.init(L)
             return false
         end
         local r = baseZE(t, alias, ...)
-        if r and phase and rlCoop and rlCoop.role() == "host" and rlCoop.linked() then rlCoop.mark(t, a) end
+        if r and phase and rlCoop and rlCoop.role() == "host" then rlCoop.mark(t, a) end   -- (v24) also with no one linked: a guest may come back
         return r
     end
     -- (SBO perf) inside SBO with no partner linked, no run, SP's menu down and no popup or lock up, the step runs at most
@@ -564,7 +565,7 @@ function M.init(L)
             stepAt = os.clock()
             safe("coop", function()
                 C.step(rlCoop, env)
-                if rlCoopBossKeys and not (rlCoop.role() == "guest" and rlCoop.linked()) then rlCoopBossKeys = nil end
+                if rlCoopBossKeys and not rlCoop.away and not (rlCoop.role() == "guest" and rlCoop.linked()) then rlCoopBossKeys = nil end
             end)
             safe("coop menu", menuTag)
         end)

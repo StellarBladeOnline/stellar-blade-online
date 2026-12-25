@@ -28,6 +28,7 @@ C.TICK_MS = 250
 C.HEARTBEAT_S = 2.0
 C.STALE_S = 8.0
 C.EVENTS = 3   -- (v20) phase events in the state line
+C.WAIT_S = 60  -- (v21) a guest whose link to the host is lost waits this long for it
 
 local HOST_STATES = { idle = true, ask = true, arena = true, run = true, ["end"] = true, win = true }
 local GUEST_STATES = { idle = true, menu = true, loading = true, arena = true, run = true, ["end"] = true, refuse = true }
@@ -120,6 +121,7 @@ function C.fromNet(n, available)
     s.loopback = n.loopback
     s.fail = n.fail   -- (v8) sbonet: SBO's fail=alldown on the host
     s.rev = n.rev     -- (v13) sbonet: how many times SBO's group revived us in this run
+    s.wait = n.wait == true   -- (v21) sbonet: a guest's lost link may come back
     local last = n.notices[#n.notices]
     if last then s.noticeN, s.noticeText = last.n, last.text end
     s.ingame = {}
@@ -258,6 +260,46 @@ function C.new(o)
     function self.lobbyData(key, value)
         if net and self.status.mode == "host" then net.cmd("data " .. key .. " " .. tostring(value)) end
     end
+    -- (v21) a guest in the host's run whose link is lost for now: she is held at her wave (no wave of her own, a death is
+    -- down) for C.WAIT_S. Back in his run she plays on when he is still in her wave. Else she is held until his next wave,
+    -- as a late joiner. True while she waits. gone(why) ends her run.
+    function self.waitLink(s, p, env, gone)
+        local now, w = self.clock(), self.away
+        local mine = self.inHost ~= nil and self.inHost == self.run and self.hostEnd ~= self.run and self.role() ~= "host"
+        if not mine then self.away = nil; return false end   -- her run is over, off or not his
+        if s.wait and not w then
+            w = { at = now, held = self.hold ~= nil }
+            self.away, self.hold, self.joinNow = w, self.hold or (env.wave and env.wave()) or 0, nil
+            self.log(string.format("COOP: the link to the host is lost - held at wave %d for %d s at most", self.hold, C.WAIT_S))
+        end
+        if not w then return false end
+        if s.wait then w.last = now end
+        local fresh = not s.wait and self.linked() and p and not p.bad and p.at > w.last
+        if not fresh and now - w.at >= C.WAIT_S then
+            self.away = nil
+            gone(string.format("no way back to the host in %d s", C.WAIT_S))
+            return false
+        end
+        if not fresh then
+            if not s.wait and not self.linked() then self.away = nil; return false end   -- no rejoin any more: he is gone
+            if env.held then env.held(self.hold) end
+            return true
+        end
+        self.away, self.joinNow = nil, nil
+        if p.state ~= "arena" and p.state ~= "run" or p.run ~= self.run then   -- his end is read from his line, with her hold
+            if p.state ~= "win" and p.state ~= "end" then gone("the host is in another run") end
+            return false
+        end
+        if not w.held and p.wave == (env.wave and env.wave()) then
+            self.hold = nil
+            self.log("COOP: back with the host in the same wave")
+            if env.back then env.back() end
+        else
+            self.hold, self.applied = p.wave, p.mk
+            self.log(string.format("COOP: back with the host at wave %d - held until his next wave", p.wave))
+        end
+        return false
+    end
     -- the host's phase events (wave / boss phases), for the guest's follower mode
     function self.mark(zeType, alias)
         if self.role() ~= "host" or self.state == "idle" then return end
@@ -282,6 +324,7 @@ end
 --   notice(big, small, key)  a message on screen (v5: key = which notice, e.g. r3menu);  followOn() follower mode allowed (debugflag coopfollow)
 --   joinAtWave(w)  (v7) the counter goes to w-1; gives the phase event (type, alias) that spawns wave w;  held(w) (v7) held at host wave w
 --   revived(k)  (v13) SBO's revive count of this run rose to k
+--   back()  (v21) guest: her link came back while the host is still in her wave: she plays on
 --   allDown()  (v8) host: every player of the run is down (SBO);  hostEnded(won)  (v8) guest: the host's run ended
 --              (v9: or he left; won = he cleared the last wave)
 function C.step(self, env)
@@ -312,6 +355,7 @@ function C.step(self, env)
     end
     -- (v11) her run is over or off: she is in no host run any more (N1)
     if not (env.inRun and env.inRun()) or (env.over and env.over()) then self.inHost, self.hostEnd = nil, nil end
+    if self.waitLink(s, p, env, hostGone) then return end
     if not role or not self.linked() then
         hostGone("the link to the host dropped")
         -- (v10) the host down when the guest's link dropped: SBO's fail=alldown still fails his run
@@ -321,6 +365,8 @@ function C.step(self, env)
         end
         if self.follower then self.follower = false; self.log("COOP follower mode off (no link)") end
         self.hold, self.joinNow = nil, nil
+        -- (v21) a host whose last guest is gone keeps his run's number and its phase marks: she may come back to it
+        if role == "host" and self.state ~= "idle" and env.inRun and env.inRun() then return end
         if self.state ~= "idle" or self.gstate ~= "idle" then self.state, self.gstate = "idle", "idle"; forget("") end
         return
     end

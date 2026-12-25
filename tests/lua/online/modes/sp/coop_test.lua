@@ -395,6 +395,15 @@ trip.phase='run'
 disk['SP\\sbo-wave.txt']='run=R2 wave=6 seq=1 state=run joined=1 away=1\n'
 pass(2); assert(last()=='G6 away',last())
 wave('R2',6,'run'); pass(2); assert(last()=='G6 play')
+-- back_after_a_loss: the host dropped her word with the link. She says it again. His spnext to her, sent before he read
+-- it, shows no notice in her own run.
+do
+    local k,told=#states(),#said
+    pass(4); assert(#states()==k)
+    L._linked=false; pass(2); L._linked=true; pass(2)
+    assert(#states()==k+1 and last()=='G6 play','her word is not said again')
+    hear('spnext','G6 1'); pass(2); assert(#states()==k+2 and #said==told,'she reads that she waits for the next run')
+end
 -- closed_door_word: a run with no place for her is told once.
 trip={phase='idle'}; pass(1)
 before=#said
@@ -695,6 +704,20 @@ party=88; vits.host.party=88; P.tick(); assert(lines(disk[IN])[1]=='link=up role
 party=99; vits.host.party=99; P.revived(); P.tick(); assert(lines(disk[IN])[1]=='link=up role=guest n=2 rev=1',disk[IN])
 party=0; P.tick(); assert(lines(disk[IN])[1]=='link=up role=guest n=2',disk[IN])
 run.party,L.vitals,L.mate,L._members=nil,nil,nil,nil
+L._mode,L._linked='none',false
+P.poll()
+-- head_wait: a guest whose link is lost for now reads wait=1: a rejoin is under way (no lobby then) or the host is
+-- silent. A host never waits.
+L.rejoining=function() return L._rejoin==true end
+L._mode,L._linked,L._rejoin='none',false,true
+P.tick(); assert(lines(disk[IN])[1]=='link=down role=none n=1 wait=1',disk[IN])
+L._mode='guest'; P.tick(); assert(lines(disk[IN])[1]=='link=down role=guest n=1 wait=1',disk[IN])
+L._linked,L._rejoin=true,false; P.tick(); assert(lines(disk[IN])[1]=='link=up role=guest n=2',disk[IN])
+local friend=L.friend
+L.friend=function() local name,linked=friend() return name,linked,true end
+P.tick(); assert(lines(disk[IN])[1]=='link=up role=guest n=2 wait=1',disk[IN])
+L._mode='host'; P.tick(); assert(lines(disk[IN])[1]=='link=up role=host n=2',disk[IN])
+L.friend,L.rejoining=friend,nil
 L._mode,L._linked='none',false
 P.poll()
 -- wave_file_parse

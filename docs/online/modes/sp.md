@@ -329,6 +329,23 @@ in unasked and the session list says nothing of a run. With it on:
   leaves the session (`leave`) once she left the run. She leaves too when she is not in the arena 90 s after her first
   offer. The time of a travel under way does not count. A run that ended for everyone keeps her there.
 
+### Back after a lost link
+
+A guest whose link to the host is lost has 60 s to come back (`C.WAIT_S` in `legacy/coop.lua`). The native part's
+rejoin does the work: 3 tries in 60 s. A host who is silent while the link still stands counts as a lost link too.
+
+- `sbo-sp-link-in.txt` then has ` wait=1`. SP holds her at her wave: no wave starts on her side and a death leaves her
+  down (`waitLink`).
+- She waits until the first line of the host after her return. In the wave she left she plays on. In a later wave she is
+  held until his next wave, as a player who joins late.
+- Her run ends with `ended=host` when 60 s pass, when the rejoin fails or when the host is in another run by then. A
+  host who left on purpose ends it at once, as before.
+- The host's run keeps its number and its phase marks while no one is linked.
+- The waves she missed are not paid: they count into `joined`. When the team wins while she is held, wave 20 is missed
+  too. `waves` and `final` stay true. The sub-boss bonus is lost once `joined` passes 10.
+
+Not tested in the game: her enemies of the wave she left, after her return.
+
 ### Find a run and Quick join
 
 Both are behind the same constant `C.PUBLIC`. With it off neither row shows. `sbo sp find` and `sbo sp quick` then
@@ -416,12 +433,13 @@ The relay's files:
   before the Lua load, or that come while no one is linked, are not sent. The file is not read while no one is linked.
 - SBO writes `sbo-sp-link-in.txt` in `Mods\StellarBladeOnline\`: first
   `link=<up|down> role=<host|guest|none> n=<players>` with ` rev=<k>` (online.group's revives of us in this run, none
-  while 0) and ` fail=alldown` when they apply, then `<seq>|<steamid>|<line>` for each `sp` line heard, with its
+  while 0) ` fail=alldown` and ` wait=1` (below) when they apply, then `<seq>|<steamid>|<line>` for each `sp` line heard, with its
   sender's SteamID, the newest 64. The seq only rises. The first pass, the session's end and `sbo off` write `link=down`. Without SP installed the file is not
   written. `n` is 1 + the linked members, in a run 1 + the linked members of that run. With no one linked it is the
   fake count of `sbo sp players`, or 1.
 - SP writes `sbo-wave.txt` in its folder: `run=<id> wave=<n> seq=<k> state=<hold|run|end> joined=<n>`, with
-  ` down=1` while she is down at a wave start and ` away=1` while she is away. `joined` is the first wave the player plays. The
+  ` down=1` while she is down at a wave start and ` away=1` while she is away. `joined` is the first wave the player plays
+  plus the waves she missed after a lost link ([Back after a lost link](#back-after-a-lost-link)). The
   `sp_party` export (`n()`, `in_run()`, `wave()`) hands the player count, the run's phase (`in_run()` is true while
   the phase is `run`) and that line (`{run, wave, seq, state, joined, down, away}`, the last two booleans, nil when the file is missing
   or bad) to `online.group`. Its `tier()` is the run's tier while `in_run()`, nil otherwise, for `fight.classes`.
@@ -1110,7 +1128,8 @@ row, the cancel in each state.
 copy of the SBO server's rule.
 `tests/lua/online/modes/sp/legacy/coop_guests_test.lua` checks SP's own lines with three guests: the count, one who
 leaves, another version and a guest who hears the other guests. It also checks the state line, a missed phase event and
-a late joiner's modifiers.
+a late joiner's modifiers. It checks a lost link of 5, 45 and 61 s, a silent host, a run that ended meanwhile and
+wave 20.
 `tests/lua/online/modes/sp/ui/page_test.lua` checks the page's rows and selects.
 `tests/lua/online/modes/sp/ui/menu_test.lua` checks SP's menu and its win screen.
 `tests/lua/online/modes/sp/xion/spots_test.lua` checks the spots with made-up places (in the test file only).

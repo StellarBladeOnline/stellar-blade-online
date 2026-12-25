@@ -711,7 +711,7 @@ function rlSboResult(ended, waves, subboss, final)   -- (online) final: the host
     ended, waves, subboss, final = RL_SBO.settle(a, ended, waves, subboss, final, rlPlayed, rlShared)   -- (online) the words the SBO server takes
     if rlWaveFile then rlWaveFile("end") end   -- (online) sbo-wave.txt: the run ended
     rlSbo = nil
-    local ok, w = pcall(function() return RL_SBO.write("sbo-result.txt", RL_SBO.result_text(RL_SBO.result_for(a, ended, waves, subboss, final, rlJoined))) end)   -- (online) joined= the first wave played
+    local ok, w = pcall(function() return RL_SBO.write("sbo-result.txt", RL_SBO.result_text(RL_SBO.result_for(a, ended, waves, subboss, final, rlJoinedNow(final)))) end)   -- (online) joined= the first wave played
     log("SBO mode: result " .. a.run .. " " .. ended .. (a.why and (" (" .. a.why .. ")") or "") .. ((ok and w) and "" or (" NOT WRITTEN: " .. tostring(w))))   -- (lua491) why=waves: a raid lost to the waves
 end
 -- (lua491) an SBO raid (kind=raid) is armed and has no result yet: the tier's final boss alone, no wave may start
@@ -6034,16 +6034,27 @@ end
 function rlJoinHeld() return rlCoop ~= nil and rlCoop.hold ~= nil and rlRunActive == true and not rlRunOver end
 -- (online) she joins at the host's wave w: the counter goes to w-1, so the phase that spawns wave w (RL_Phase_(w-1)) counts
 -- as wave w. Gives that phase event (type, alias) for coop.lua to start. rlJoined keeps the first wave she played.
+-- A player who played waves before keeps it: the waves she missed after a lost link are counted in rlMissed.
 function rlJoinAtWave(w)
     if not (rlRunActive and not rlRunOver) or w < 2 or w >= WAVES_TO_WIN then return nil end
+    local before = wave
     wave = w - 1; rlWaveNow = wave; rlWaveNowG = wave; rlRunLastWave = wave
     rlWaveCountedAt = os.clock(); rlLastWaveAt = os.clock(); rlWaveLoad = rlLoadCount or 0
     rlWaveBodies = {}; rlWaveSet = {}; aliveCount = 0
     if not rlPlayed and not rlJoined then safe("join catch-up", function() rlJoinCatchUp(w) end) end
-    rlJoined = rlJoined or w
+    if rlPlayed then rlMissed = (rlMissed or 0) + math.max(0, w - 1 - before)   -- back after a lost link
+    else rlJoined = w end
     local ph = rlPh(string.format("RL_Phase_%03d", w - 1))
-    log(string.format("JOIN: wave %d with the host (counter at %d, phase %s, joined %d)", w, wave, ph, rlJoined))
+    log(string.format("JOIN: wave %d with the host (counter at %d, phase %s, joined %d)", w, wave, ph, rlJoinedNow()))
     return rlPhaseType or 22, ph
+end
+-- (online) joined= for SBO, which pays waves - joined + 1: the first wave she plays plus the waves she missed after a lost
+-- link, 20 at most. won: the host won. Still held then, she missed the waves up to 20 too.
+-- Known cost: the sub-boss bonus goes once the sum passes 10.
+function rlJoinedNow(won)
+    local missed = rlMissed or 0
+    if won and rlPlayed and rlCoop and rlCoop.hold then missed = missed + WAVES_TO_WIN - wave end
+    return math.min(WAVES_TO_WIN, (rlJoined or 1) + missed)
 end
 -- (online) sbo-wave.txt for SBO while an SBO run is armed: run=<id> wave=<n> seq=<k> state=<hold|run|end>
 -- joined=<n>[ down=1][ away=1], written whole through a .tmp (RL_SBO.write). seq rises at each wave start (rise); a held guest writes hold and her seq stays.
@@ -6055,7 +6066,7 @@ function rlWaveFile(state, rise)
     if rise then rlPlayed = true; rlShared = rlShared or rlOnlinePlayers() >= 2 end
     if rise then rlWaveSeq = (rlWaveSeq or 0) + 1; if rlDown then rlDownAsk = true end end   -- (online) down: SBO respawns her at this wave start
     rlWaveState = state
-    local line = string.format("run=%s wave=%d seq=%d state=%s joined=%d%s%s\n", tostring(rlSbo.run), wave, rlWaveSeq or 0, state, rlJoined or 1, rlDownAsk and " down=1" or "", rlAway and " away=1" or "")
+    local line = string.format("run=%s wave=%d seq=%d state=%s joined=%d%s%s\n", tostring(rlSbo.run), wave, rlWaveSeq or 0, state, rlJoinedNow(), rlDownAsk and " down=1" or "", rlAway and " away=1" or "")
     if line == rlWaveLine then return end
     rlWaveLine = line
     local ok, w = pcall(RL_SBO.write, "sbo-wave.txt", line)
@@ -8281,7 +8292,7 @@ function rlOnClientRestart(self, NewPawn, why)   -- (lua487) why = "respawn" fro
     rlLoopStartGen = (rlLoopStartGen or 0) + 1
     rlBossStarted = {}; rlClearGen = (rlClearGen or 0) + 1; rlCoopPBAt = {}   -- (lua487) the host's PB stamps of an earlier run never count in this one
     rlDown, rlDownAsk = nil, nil   -- (online) nobody is down in a new run
-    rlJoined, rlPlayed, rlShared = nil, nil, nil   -- (online) the first wave this player plays in the new run (nil = present from the start, joined=1); rlWaveFile's marks of the run
+    rlJoined, rlPlayed, rlShared, rlMissed = nil, nil, nil, nil   -- (online) the first wave this player plays in the new run (nil = present from the start, joined=1); rlWaveFile's marks of the run
     if runMap then safe("choose bosses", rlChooseBosses) end
     if runMap then
         local myGen = rlLoopStartGen

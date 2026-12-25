@@ -1349,6 +1349,8 @@ function Link.new(folder,fs)
         if not listed then return nil end
         return mode~=nil and ((friend~=nil and friend[2]) or self.others()>0 or rejoin~=nil or rejoined or loopback)
     end
+    -- True from the loss of a guest's lobby until she is linked again or the native part gave up (its 60 s, 3 tries).
+    function self.rejoining() return rejoin~=nil or rejoined==true end
     -- The shared fight's line ("fight=on mode=on role=host enemies=3 ...", "fight=off why=..."; native fight_status());
     -- nil without one.
     function self.fight() return fight end

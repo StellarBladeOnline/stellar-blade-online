@@ -45,9 +45,9 @@ local function run(role,kind)
         rlOnlinePlayers=function() return players end,rlPh=function(p) return p end,rlRefilled=false},{__index=_G})
     env.RL_SBO=dofile(DIR..'sbo.lua')
     env.RL_SBO.init({dir='SP',io=fs})
-    for _,name in ipairs({'rlSboResult','rlJoinHeld','rlJoinAtWave','rlWaveFile','rlAwayWatch'}) do assert(load(fn(name),name,'t',env))() end
+    for _,name in ipairs({'rlSboResult','rlJoinHeld','rlJoinAtWave','rlJoinedNow','rlWaveFile','rlAwayWatch'}) do assert(load(fn(name),name,'t',env))() end
     env.safe,env.rlJoinCatchUp=function(_,run) run() end,function() end -- Checked in shared_picks_test.lua.
-    env.rlPlayed,env.rlShared,env.rlJoined=true,true,9 -- The last run's marks.
+    env.rlPlayed,env.rlShared,env.rlJoined,env.rlMissed=true,true,9,3 -- The last run's marks.
     assert(load(reset,'reset','t',env))()
     env.rlSbo={run='sp-3',steamid='7656',slot=0,tier=1,role=role,open=true,kind=kind}
 end
@@ -92,6 +92,30 @@ assert(Rules.earned(r)==0,'a player who played no wave is paid')
 -- host_won_never_counted: the host won before her first wave was counted.
 run('guest'); env.rlJoinAtWave(19)
 is(result('host',18,true,true),'host',0,false,19)
+-- back_after_a_loss: she played 1 to 6, was gone for 7 to 9 and played 10 to 20. The three missed waves are not paid. The
+-- sub-boss bonus goes once the sum passes 10 (known cost).
+run('guest'); waves(1,6,2); env.rlJoinAtWave(10); waves(10,19,2)
+r=result('host',19,env.rlRefilled,true)
+is(r,'host',20,true,4)
+assert(Rules.earned(r)==Rules.earned({tier=1,waves=20,subboss=true,final=true,joined=4,ended='host'}))
+-- after_two_losses: 4 and 5 missed, then 8 to 10. Also a late joiner's first wave stays.
+run('guest'); waves(1,3,2); env.rlJoinAtWave(6); waves(6,7,2); env.rlJoinAtWave(11); waves(11,12,2)
+is(result('host',12,true),'host',12,false,6)
+run('guest'); env.rlJoinAtWave(4); waves(4,5,2); env.rlJoinAtWave(8); waves(8,9,2)
+assert(files['SP/sbo-wave.txt']:find('joined=6',1,true),files['SP/sbo-wave.txt'])
+is(result('host',9,false),'host',9,false,6)
+-- nothing_missed: back in the wave she left.
+run('guest'); waves(1,6,2); env.rlJoinAtWave(7); waves(7,8,2)
+is(result('left',8,false),'left',8,false,1)
+-- lost_in_19_back_in_20: held through the boss fight. The team's win is hers, wave 20 is not paid. A lost team pays her
+-- the waves she played.
+run('guest'); waves(1,19,2); env.rlCoop={hold=20}
+is(result('host',19,true,true),'host',20,true,2)
+run('guest'); waves(1,19,2); env.rlCoop={hold=20}
+is(result('host',19,true),'host',19,false,1)
+-- lost_before_her_first_wave: she joined at 4, dropped out before it counted and joins again at 7.
+run('guest'); env.rlJoinAtWave(4); env.rlJoinAtWave(7); waves(7,8,2)
+is(result('host',8,false),'host',8,false,7)
 -- guest_quit
 run('guest'); waves(1,7,2)
 is(result('quit',7,false),'left',7,false,1)

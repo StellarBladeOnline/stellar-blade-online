@@ -61,7 +61,7 @@ local function game(o)
     end
     for _,name in ipairs({'rlRunId','rlRunRandom','rlModSlowsGroup','rlModsCompatible','rollModifier','rlModMobKnobs',
         'rlArriveKeys','rlArriveOrder','rlArriveLive','rlBodyKeys','rlBodyRandom','tierRange','shuffle','promoteWave',
-        'rlHzTierUp','rlOmegaSpeed','rlJoinCatchUp','onWaveCounted','rlJoinAtWave','rlPh','taSplit','rlExtraCount','rlWaveSize','rlWaveExtras','rlWaveTopUp'}) do
+        'rlHzTierUp','rlOmegaSpeed','rlJoinCatchUp','onWaveCounted','rlJoinedNow','rlJoinAtWave','rlPh','taSplit','rlExtraCount','rlWaveSize','rlWaveExtras','rlWaveTopUp'}) do
         assert(load(fn(name),name,'t',g))()
     end
     -- The size part of the real one needs a real body.

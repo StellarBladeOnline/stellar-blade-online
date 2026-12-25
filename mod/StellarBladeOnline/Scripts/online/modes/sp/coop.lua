@@ -8,8 +8,9 @@
 -- The first read of a Lua load takes none: they are from before it (SP sends its newest line again every 2 s). A line
 -- that comes while no one is linked is not sent.
 -- In: the members' sp lines and the link state go to sbo-sp-link-in.txt in Mods\StellarBladeOnline\: first
--- link=<up|down> role=<host|guest|none> n=<players>[ rev=<k>][ fail=alldown] (rev: online.group's revives of us in
--- this run, none while 0; fail: online.group's all_down() on the host), then
+-- link=<up|down> role=<host|guest|none> n=<players>[ rev=<k>][ fail=alldown][ wait=1] (rev: online.group's revives of us
+-- in this run, none while 0; fail: online.group's all_down() on the host; wait: a guest's lost link may come back: a
+-- rejoin is under way or the host is silent), then
 -- <seq>|<steamid>|<line> with the sender's SteamID, the newest 64. The seq only rises: a Lua load goes on after the old
 -- file's highest. The first pass, the session's end and sbo off write link=down, so SP never takes an old
 -- file's link=up for a session.
@@ -97,13 +98,24 @@ function C.lineOk(text)
     return #text<=C.MAX and text:match('^[hg] [\32-\126]*$')~=nil
 end
 
--- Status from core/link.lua: mode(), friend(), loopback().
+-- On a guest: her link to the host is lost for now. A rejoin is under way, or he is silent (the native part keeps him
+-- linked then). A host who left is neither: her session ends.
+function C.waits(link)
+    if link.rejoining and link.rejoining() then return true end
+    if link.mode()~='guest' then return false end
+    local h=link.host and link.host()
+    for _,m in ipairs(link.members and link.members() or {}) do
+        if h and m.id==h.id then return m.linked and m.lost==true end
+    end
+    return select(3,link.friend())==true
+end
+-- Status from core/link.lua: mode(), friend(), loopback(), waits().
 function C.fromLink(link)
     if not link then return {online=false,mode='none',linked=false} end
     local mode=link.mode()
     local name,linked=link.friend()
     return {online=true,steam=mode~=nil and 'ready' or 'off',mode=(mode=='host' or mode=='guest') and mode or 'none',
-        linked=linked==true or (link.loopback and link.loopback()==true) or false,friend=name}
+        linked=linked==true or (link.loopback and link.loopback()==true) or false,friend=name,wait=C.waits(link)}
 end
 
 -- The words of spstate: true while she holds a place in the run.
@@ -289,6 +301,7 @@ function C.new(o)
             end
             mine.word=word
         end
+        if s.wait or not s.linked then mine.sent=nil end -- He dropped it with the link: said again once she is back.
         if mine.sent~=word and s.linked and s.mode=='guest' and link.mode_line(C.STATE_WORD,mine.run..' '..word)~=false then
             mine.sent=word
         end
@@ -296,7 +309,7 @@ function C.new(o)
     -- She came into a public run by the session list and does not play it: she leaves the session, so another player
     -- can have her place. A run that ended without her leaving it keeps her there for the next one.
     local function vacate(s)
-        if not stray then return end
+        if not stray or s.wait then return end -- A lost link is no goodbye.
         if s.mode~='guest' then stray=nil return end
         local st=o.run.state()
         local trip=st.party==stray.run and st.phase~='idle' and st.phase~='home'
@@ -451,7 +464,10 @@ function C.new(o)
             for _,m in ipairs(link.take_mode(C.NEXT_WORD) or {}) do
                 local run,ids=tostring(m.text):match('^(%S+) ([%d,]+)$')
                 if run and host(m,'next') and names_us(ids) and not over[run] then
-                    tell(run,'next',function(w) return w.sp.start.next end)
+                    local st=o.run and o.run.state()
+                    if mine and mine.run==run and st and st.phase~='idle' then
+                        mine.sent=nil -- She is back in it after a lost link. He has not heard it yet.
+                    else tell(run,'next',function(w) return w.sp.start.next end) end
                 end
             end
             for _,m in ipairs(link.take_mode(C.STATE_WORD) or {}) do
@@ -578,8 +594,8 @@ function C.new(o)
         local up=s.linked and s.mode~='none'
         if sp then
             local k=revs()
-            head(string.format('link=%s role=%s n=%d%s%s',up and 'up' or 'down',s.mode,self.n(),
-                k>0 and ' rev='..k or '',alldown and ' fail=alldown' or ''))
+            head(string.format('link=%s role=%s n=%d%s%s%s',up and 'up' or 'down',s.mode,self.n(),
+                k>0 and ' rev='..k or '',alldown and ' fail=alldown' or '',s.wait and ' wait=1' or ''))
             for _,text in ipairs(incoming) do
                 if up and not text:find('[\r\n]') then
                     inSeq,self.heard=inSeq+1,self.heard+1

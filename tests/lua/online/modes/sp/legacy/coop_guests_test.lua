@@ -15,7 +15,7 @@ local function game(role)
     local files,now,seq,lines={},100,0,{}
     local fs={read=function(p) return files[p] end,write=function(p,t) files[p]=t return true end,
         remove=function(p) files[p]=nil end,rename=function(a,b) files[b]=files[a] files[a]=nil return true end}
-    local g={logs={},run=false,arena=false,wave=0,ended=nil,notes={},linked=true,mods={},phases={}}
+    local g={logs={},run=false,arena=false,wave=0,ended=nil,notes={},linked=true,mods={},phases={},files={}}
     local log=function(m) g.logs[#g.logs+1]=m end
     local clock=function() return now end
     g.coop=C.new({net=SN.new({dir='SP',sbo_dir='SBO',log=log,io=fs,clock=clock}),clock=clock,log=log})
@@ -23,12 +23,14 @@ local function game(role)
         runDiff=function() return 2 end,over=function() return g.ended~=nil end,followOn=function() return true end,
         mods=function() return g.mods end,runPhase=function(t,a) g.phases[#g.phases+1]=t..' '..a return true end,
         joinAtWave=function(w) g.joined={w,g.coop.hostMod(5)} return 22,'join_phase' end,
+        held=function(w) g.files[#g.files+1]='hold '..w end,back=function() g.files[#g.files+1]='run' end,
         hostEnded=function(won) g.ended=won and 'won' or 'lost' end,
         notice=function(big,_,key) g.notes[#g.notes+1]=tostring(key):match('%a+$')..' '..big end}
     function g.hear(from,text) seq=seq+1 lines[#lines+1]=seq..'|'..from..'|'..text end
     function g.step(dt)
         now=now+(dt or 0.25)
-        files[IN]=(g.linked and 'link=up role='..role..' n=2' or 'link=down role=none n=1')..'\n'..table.concat(lines,'\n')
+        files[IN]=(g.linked and 'link=up role='..role..' n=2' or 'link=down role='..(g.kept or 'none')..' n=1')
+            ..(g.wait and ' wait=1' or '')..'\n'..table.concat(lines,'\n')
             ..'\n'
         C.step(g.coop,env)
     end
@@ -170,4 +172,71 @@ g.hear('7',hosts(6,'f',7)); g.step(); g.step()
 assert(g.joined[1]==7 and g.joined[2]==12,'she does not know the modifier of wave 5')
 assert(table.concat(g.phases,', ')=='22 join_phase',table.concat(g.phases,', '))
 assert(C.decodeState('h spst 020 0 - -')==nil and C.decodeState('h spst 020 3')==nil)
+
+-- the_wait_word: read with the head's other words. An unknown word still refuses the head.
+assert(SN.parse('link=down role=none n=1 wait=1').wait==true and SN.parse('link=up role=guest n=2 rev=1 wait=1').linked)
+assert(SN.parse('link=up role=guest n=2').wait==nil and SN.parse('link=up role=guest n=2 wait=2').linked==false)
+-- A guest in the host's run 3, both in wave w. lose(s): the link lost for s seconds. gone(s): so, then back up with no
+-- line of his yet.
+local function playing(w)
+    local x=game('guest')
+    x.run,x.arena,x.wave=true,true,0
+    x.hear('7',hosts(0,nil,0)); x.step()
+    x.wave=w; x.hear('7',hosts(w,'p'..w,w)); x.step()
+    assert(x.coop.hold==nil and x.ended==nil and x.coop.follower)
+    x.phases={}
+    return x
+end
+local function lose(x,s) x.linked,x.wait=false,true; for _=1,s*4 do x.step() end end
+local function back(x) x.linked,x.wait=true,nil; x.step(); x.step() end
+-- lost_5_same_wave: held at her wave meanwhile. The link alone does not end the wait: his next line does. She plays on
+-- with nothing missed.
+g=playing(6); lose(g,5)
+assert(g.coop.hold==6 and g.ended==nil and g.files[1]=='hold 6','she is not held at her wave')
+back(g); assert(g.coop.hold==6 and g.ended==nil,'the link alone ended the wait')
+g.hear('7',hosts(6,'p6',6)); g.step()
+assert(g.coop.hold==nil and g.joined==nil and g.files[#g.files]=='run' and g.coop.follower and #g.phases==0)
+g.hear('7',hosts(7,'p7',7)); g.step(); assert(table.concat(g.phases)=='22 p7',table.concat(g.phases))
+-- lost_45_two_waves_on: she is held at his wave and joins at his next one. The phases she missed do not run.
+g=playing(6); lose(g,45); assert(g.ended==nil); back(g)
+g.hear('7',hosts(8,'p8',8)); g.step(); g.step()
+assert(g.coop.hold==8 and g.joined==nil and #g.phases==0)
+g.hear('7',hosts(9,'p9',9)); g.step()
+assert(g.joined[1]==9 and g.coop.hold==nil and table.concat(g.phases)=='22 join_phase',table.concat(g.phases,','))
+-- lost_61: no rejoin came. Her run ends as the host's, once.
+g=playing(6); lose(g,59); assert(g.ended==nil); lose(g,2); assert(g.ended=='lost','she waits for ever')
+-- the_rejoin_failed: the native part gave up, he left or removed her. The run ends at once.
+g=playing(6); lose(g,5); g.wait=nil; g.step(); assert(g.ended=='lost')
+g=playing(6); g.linked=false; g.step(); assert(g.ended=='lost','a host who left ends the run at once')
+-- the_host_is_silent: still linked. The same wait, his old line counts for nothing.
+g=playing(6); g.wait=true; for _=1,40 do g.step() end
+assert(g.coop.hold==6 and g.ended==nil)
+g.wait=nil; g.step(); g.step(); assert(g.coop.hold==6,'his old line ended the wait')
+g.hear('7',hosts(6,'p6',6)); g.step(); assert(g.coop.hold==nil and g.ended==nil)
+-- back after the link, and no line of his in 60 s: the run ends.
+g=playing(6); lose(g,5); back(g); for _=1,60 do g.step(1) end; assert(g.ended=='lost')
+-- his_run_ended_meanwhile: won, lost, idle or another run.
+local function after(line) local x=playing(19); lose(x,10); back(x); x.hear('7',line); x.step(); return x.ended,x.coop.hold end
+local function hostline(state,run,w) return C.encodeHost({state=state,run=run,diff=2,wave=w or 20,players=1}) end
+assert(after(hostline('win',3))=='won'); assert(after(hostline('end',3))=='lost')
+assert(after(hostline('idle',0,0))=='lost'); assert(after(hostline('run',4,1))=='lost')
+-- lost_in_19_back_in_20: held through the boss fight, the team's win is hers.
+g=playing(19); lose(g,10); back(g); g.hear('7',hosts(20,'pb1',20)); g.step(); g.step()
+assert(g.coop.hold==20 and g.joined==nil and g.ended==nil)
+g.hear('7',hostline('win',3)); g.step(); assert(g.ended=='won')
+-- held_when_lost: a late joiner who has not played stays held, also in the same wave.
+g=game('guest'); g.run,g.arena=true,true; g.hear('7',hosts(5,'e',6)); g.step(); assert(g.coop.hold==6)
+lose(g,5); back(g); g.hear('7',hosts(5,'e',6)); g.step(); assert(g.coop.hold==6 and g.ended==nil)
+g.hear('7',hosts(6,'f',7)); g.step(); assert(g.joined[1]==7)
+-- not_in_his_run: her own run is not held by a lost link.
+g=game('guest'); g.run,g.arena,g.wave=true,true,3; lose(g,5); assert(g.coop.hold==nil and #g.files==0)
+-- the_host_alone: his only guest drops out and comes back. The run keeps its number, the phases of the time between
+-- count. The next run has a new number.
+h=game('host'); h.kept='host'
+h.run,h.arena,h.wave=true,true,4; h.hear('11',guest('run',1,4)); h.step(); h.coop.mark(22,'a')
+h.linked=false; h.step(); h.coop.mark(22,'b'); for _=1,20 do h.step() end
+h.linked=true; h.wave=5; h.step(1.1); h.step(); h.step() -- With no one linked SP reads the file once a second.
+assert(h.coop.run==1 and h.coop.mk==2 and C.decode(h.out()).wave==5,h.out())
+h.linked=false; h.step(); h.run=false; h.step(1.1); h.run=true; h.linked=true; h.step(1.1); h.step()
+assert(h.coop.run==2 and h.coop.mk==0,'a new run keeps the old number')
 print('online/modes/sp/legacy/coop_guests_test ok')
