@@ -599,6 +599,7 @@ function C.new(o)
     function self.n()
         local s=self.status
         if not (s.linked and s.mode~='none') then return fake or 1 end
+        if open_to=='me' then return 1 end
         local id=o.run and o.run.party and o.run.party() or 0
         local n=1
         if id==0 then
@@ -657,7 +658,7 @@ function C.new(o)
             return flush()
         end
         local s=self.poll()
-        local up=s.linked and s.mode~='none'
+        local up=s.linked and s.mode~='none' and open_to~='me' -- Only me: SP plays with no one linked.
         if sp then
             local k=revs()
             head(string.format('link=%s role=%s n=%d%s%s%s',up and 'up' or 'down',s.mode,self.n(),

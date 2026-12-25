@@ -314,7 +314,7 @@ The row Who can join stands above Start run on SP's menu. The focus starts on St
 
 | Choice | Word | What Start does |
 | --- | --- | --- |
-| Only me | `me` | No one is offered the run. With no session it is a solo run |
+| Only me | `me` | No one is offered the run. With no session it is a solo run. In a session SP reads no one linked until it is over |
 | Friends | `friends` | The linked guests are offered the run. With no session SBO opens a Friends only one for `C.CAP` players, waits for it, then starts the run |
 | Anyone | `public` | Off, see below |
 

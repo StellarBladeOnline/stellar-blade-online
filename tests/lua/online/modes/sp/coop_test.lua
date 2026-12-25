@@ -448,8 +448,16 @@ assert(R.start(2,'me') and starts[#starts]=='2 host',starts[#starts])
 trip.phase='run'
 sent=#offers(); local told=#nexts(); pass(3*C.EVERY)
 assert(#offers()==sent and not R.open() and #nexts()==told)
+-- SP reads no one linked in it, so it waits for no partner. Its lines stay here. The guest's go nowhere.
+assert(lines(disk[IN])[1]=='link=down role=host n=1' and R.n()==1,lines(disk[IN])[1])
+do
+    local k=#L._sent
+    disk[OUT]='900|h sp alone\n'; hear('sp','g sp to a run for him alone','11'); pass(3)
+    assert(#L._sent==k and not disk[IN]:find('alone\n'),L._sent[#L._sent])
+end
 -- The next run has a word of its own.
 idle('host',{{id='11',linked=true}})
+assert(lines(disk[IN])[1]=='link=up role=host n=2',lines(disk[IN])[1])
 assert(R.start(2,'friends') and starts[#starts]=='2 host with 11')
 trip.phase='run'; pass(C.EVERY); assert(#offers()>sent and R.open() and not R.public())
 -- friends_opens_a_session: with none open the run waits for it. A refusal comes before the session opens. The server
