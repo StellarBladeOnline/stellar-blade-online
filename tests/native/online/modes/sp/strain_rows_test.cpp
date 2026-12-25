@@ -1,8 +1,9 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// SP's strain effects (online/modes/sp/strain_rows.h): every patched field of the six rows, a Flag of its own for each
-// stat (a shared one would end the others), a life of at most 2.5 s for each and every patch used once.
+// SP's strain effects (online/modes/sp/strain_rows.h): every patched field of the seven rows, a Flag of its own for
+// each stat (a shared one would end the others), a life of at most 2.5 s for each that is given again and every patch
+// used once.
 #include "online/modes/sp/strain_rows.h"
 
 #include <cassert>
@@ -36,14 +37,14 @@ bool row(const Row &r, const char *name, const char *donor, uint32_t id, size_t 
   return r.table == Table::effect && !std::strcmp(r.name, name) && !std::strcmp(r.donor, donor) && r.id == id &&
          r.count == count;
 }
-constexpr size_t kFlag = 0x14, kStat = 0x164, kValue = 0x174, kOverlap = 0x193, kLifeType = 0x198, kLifeTime = 0x19c,
+constexpr size_t kFlag = 0x14, kAttribute = 0x50, kStat = 0x164, kValue = 0x174, kOverlap = 0x193, kLifeType = 0x198, kLifeTime = 0x19c,
                  kDelay = 0x1a0, kTargets = 0x428;
 } // namespace
 
 int main() {
-  assert(!std::strcmp(kStrains.word, "strains") && kStrains.count == 6 && kStrainsRows == 6);
+  assert(!std::strcmp(kStrains.word, "strains") && kStrains.count == 7 && kStrainsRows == 7);
   const Row &frost = kStrainsRecipe[0], &hit = kStrainsRecipe[1], &rage = kStrainsRecipe[2], &hp = kStrainsRecipe[3],
-            &shield = kStrainsRecipe[4], &range = kStrainsRecipe[5];
+            &shield = kStrainsRecipe[4], &range = kStrainsRecipe[5], &third = kStrainsRecipe[6];
   assert(row(frost, "SBOStrain_Frost", "T_Buff_CharacterMoveSpeedRate_StaticPercentRate", 9104001, 4));
   assert(number(frost, kValue, Kind::f32, -30) && number(frost, kLifeTime, Kind::f32, 2) &&
          number(frost, kOverlap, Kind::u8, 1)); // The template adds up: two hits would slow by half.
@@ -58,11 +59,18 @@ int main() {
   for (const Row *r : {&hp, &shield})
     assert(number(*r, kValue, Kind::f32, 60) && number(*r, kLifeType, Kind::u8, 2) &&
            number(*r, kOverlap, Kind::u8, 1));
+  // A Splitter's copy keeps a third. It acts once: its template's LifeTime 0 stays.
+  assert(row(third, "SBOStrain_Third", "HPPercentRateDamage70", 9104006, 2) &&
+         number(third, kValue, Kind::f32, -66.667f));
+  const Patch *attribute = patch(third, kAttribute);
+  assert(attribute && attribute->kind == Kind::u8 && attribute->f == 0);
   std::set<std::string> flags;
   size_t next = 0;
   for (const Row &r : kStrainsRecipe) {
     assert(r.first == next);
     next += r.count;
+    if (&r == &third)
+      continue;
     const Patch *life = patch(r, kLifeTime);
     assert(life && life->f > 0 && life->f <= 2.5f);
     if (const Patch *flag = patch(r, kFlag))

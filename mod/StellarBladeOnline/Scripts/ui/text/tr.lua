@@ -804,7 +804,7 @@ return {
         strains={'Sürü avcıları: düşen her biri diğerlerini hızlandırır. Sonuncusu zehir bırakır',
             'Dondurucu darbeler: bir isabet seni 2 saniye yavaşlatır',
             'Yakından yere vurur. Canı yarıya inince öfkelenir',
-            'Düşünce ikiye bölünebilir',
+            'Kendisinin iki küçük kopyasına bölünebilir',
             'Yakınındaki düşmanları korur. Önce onu öldür',
             'Parıldar, sonra arkandan saldırır'},
         hazards={heavy_gravity={name='AĞIR YERÇEKİMİ',desc='Yarı yükseklikte zıplama, hızlı düşüş'},low_gravity={name='DÜŞÜK YERÇEKİMİ',desc='Süzülen zıplamalar'},time_warp={name='ZAMAN BÜKÜLMESİ',desc='Zaman hızlanıp yavaşlar'},combat_stims={name='SAVAŞ UYARICILARI',desc='%%20 daha hızlısın. Acıtıyor'}}},

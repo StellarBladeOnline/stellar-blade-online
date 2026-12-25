@@ -822,7 +822,7 @@ return {
         strains={'Cacciano in branco: ogni caduto accelera gli altri. L\'ultimo lascia veleno',
             'Colpi gelidi: un colpo ti rallenta per 2 secondi',
             'Pestone da vicino. S\'infuria a metà salute',
-            'Può dividersi in due quando cade',
+            'Può dividersi in due copie più piccole di sé',
             'Protegge i nemici vicini. Uccidilo per primo',
             'Luccica, poi colpisce alle tue spalle'},
         hazards={heavy_gravity={name='GRAVITÀ PESANTE',desc='Salti a metà altezza, cadute rapide'},low_gravity={name='GRAVITÀ RIDOTTA',desc='Salti fluttuanti'},time_warp={name='DISTORSIONE TEMPORALE',desc='Il tempo accelera e rallenta'},combat_stims={name='STIMOLANTI DA COMBATTIMENTO',desc='Ti muovi il 20%% più veloce. Fa male'}}},

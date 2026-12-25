@@ -785,7 +785,7 @@ return {
         strains={'Flockjägare: faller en blir resten snabbare. Den sista lämnar gift',
             'Isande slag: en träff saktar ner dig i 2 sekunder',
             'Stampar i marken på nära håll. Blir rasande vid halv hälsa',
-            'Kan dela sig i två när den faller',
+            'Kan dela sig i två mindre kopior av sig själv',
             'Skyddar fiender i närheten. Döda den först',
             'Skimrar och slår sedan till bakifrån'},
         hazards={heavy_gravity={name='TUNG GRAVITATION',desc='Halvhöga hopp, snabba fall'},low_gravity={name='LÅG GRAVITATION',desc='Svävande hopp'},time_warp={name='TIDSFÖRVRÄNGNING',desc='Tiden går fortare och långsammare'},combat_stims={name='STRIDSSTIMULANTIA',desc='Du rör dig 20%% snabbare. Det gör ont'}}},

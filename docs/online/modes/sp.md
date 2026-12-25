@@ -39,7 +39,7 @@ items, conditions, turntable tracks and enemies. They also patch the 7 shipped b
 reaches stay out. `online/modes/sp/rows/rows.lua` asks the batches one after the other at the title on the coop save files while SP
 is installed, so the EventSpawn rows are in before `FSBGameWorld::Init` files them under their zones. Each batch reads
 `sp<n>=rows added=<n>/<n>` in `sbo-status.txt` once it is in. The aggro order's two rows (see Enemies go for EVE at once)
-follow as their own batch `spaggro`, then the strains' six effects (see The strains) as `strains`. No start waits for
+follow as their own batch `spaggro`, then the strains' seven effects (see The strains) as `strains`. No start waits for
 those two.
 SB builds its Boss Challenge stage map (client `+0x3628`) once, at the client's init before the title, from the rows
 BossChallengeTable holds then. So the map has no SP stage. `sbo sp start` adds the asked one (`BC_RL_D1` to `BC_RL_D6`)
@@ -833,12 +833,42 @@ and held by `core/keep.lua`. `rlStrainClear` ends everything at a run's start an
   and shield (`SBOStrain_GuardHP`, `SBOStrain_GuardShield`). Never a boss or another Juggernaut. Two Juggernauts in
   reach count once. A protected body turns half gold. Every 0.8 s three shimmers run from the Juggernaut to it. It
   gets its own colour back when the shield ends, at most 2.5 s before the rows run out. The shockwave is gone.
+- **Purple, Splitter** (`rlStrainSplitter`, `rlStrainCopies`): one in five that dies leaves two smaller copies of itself
+  (`RL_SPLIT_CHANCE`). Not tested in the game yet. See the next part.
 
 The rows go to an enemy by its GUID (`core/effect.lua`), at most 8 requests a look. Each lasts 2.5 s, so nothing takes
-one off. None goes to a boss, to a dead or downed enemy, while paused or after the run. Without the native part's
-`spfoes` line these effects stay off.
+one off. The Splitter's `SBOStrain_Third` is the exception: it acts once. None goes to a boss, to a dead or downed
+enemy, while paused or after the run. Without the native part's `spfoes` line these effects stay off.
 
 `tests/lua/online/modes/sp/legacy/strains_test.lua` loads those functions from the source with fake bodies.
+
+### The Splitter's copies
+
+Nothing in this part was tested in the game. Two things are open. No one has seen the create request work with the ID
+of one of SP's own enemies. No one has seen a wave end with a copy left alive.
+
+- **The split.** A Splitter's death is SP's zero-health notice, so a downed one does not split. SP asks for two enemies
+  with the dead one's CharacterTable ID (`ServerRequest_CreateActor`, as `fight/tiers/split.lua` does), 1.5 m to each
+  side of where it last stood. No split for a boss, after a win or within 3 s of a kill SP sent itself.
+- **A copy** is the next living body of the same class within 5 m that was not there at the request
+  (`rlStrainCopyClaim`). It is purple at 0.75 of the normal size. A Splitter has 1.15. It never splits. No hazard
+  gives it another strain.
+- **Its health.** It stays hidden until `SBOStrain_Third` has taken two thirds of its HP and `spfoes=` shows it at half
+  or less. The row is asked for again after 1.5 s without that answer, 3 times at most. The copy shows after 2 s in any
+  case. Its shield stays full. A Juggernaut does not protect it before the health is settled.
+- **The wave.** A copy joins the wave that is on. It never starts one, never counts as an arrival of the game and does
+  not raise the extra enemies of a run with several players. It drops and pays what its kind does. The waves' Beta
+  Seeds stay the same. The game's phase counts only bodies of its own zone event (`0x141fd8af0`), so by that reading
+  the next wave does not wait for a copy.
+- **A copy left alone.** The last straggler rules bring it to EVE. A last one that has not fought for 10 s after that,
+  or held the wave far from her for 60 s, gets SB's own `M_Common_DeadDamage` (EffectTable
+  240). Every `RL_AE_KillMobs` and a win do the same to all copies, since that event reaches only bodies with the tag
+  `RL_Mob`.
+- **The end of a run and `sbo off`** show a hidden copy where it stands. It stays an ordinary enemy.
+- **Two or more players.** The copies exist only in the game where the Splitter died. No message is sent.
+- **The fallback.** Without a controller, without the native part's line or when the request raises an error, two
+  Swarmers come as before. So they do for the rest of a run once no copy arrived within 8 s. `STRAIN purple:` lines in
+  the log tell which one happened.
 
 ### Boss waves
 

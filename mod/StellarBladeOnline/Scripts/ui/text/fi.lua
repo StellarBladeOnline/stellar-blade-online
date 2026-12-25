@@ -808,7 +808,7 @@ return {
         strains={'Laumasaalistajat: jokainen kaatunut nopeuttaa muita. Viimeinen jättää myrkkyä',
             'Jäätävät iskut: osuma hidastaa sinua 2 sekuntia',
             'Tömistää maata lähellä. Raivostuu puolessa terveydessä',
-            'Voi jakautua kahtia kaatuessaan',
+            'Voi jakautua kahdeksi pienemmäksi kopioksi itsestään',
             'Suojaa lähellä olevia vihollisia. Tapa se ensin',
             'Välkehtii ja iskee sitten selkäsi takaa'},
         hazards={heavy_gravity={name='RASKAS PAINOVOIMA',desc='Puolikorkeat hypyt, nopeat putoamiset'},low_gravity={name='KEVYT PAINOVOIMA',desc='Leijuvat hypyt'},time_warp={name='AIKAVÄÄRISTYMÄ',desc='Aika nopeutuu ja hidastuu'},combat_stims={name='TAISTELUPIRISTEET',desc='Liikut 20%% nopeammin. Se sattuu'}}},

@@ -38,6 +38,7 @@ env.bossDef=function(c) return c.boss and {} or nil end
 env.rlHid=function(c) return c.pooled==true end
 env.rlIsDeadNow=function(c) return c.dead==true end
 env.onSpawnPoint=function(c) return c.far~=true end
+env.rlStrainCopyJob=function(c) return c.copy end
 env.rlRecountable=function(a) return not (env.counted and env.counted[a]) end
 env.rlRaidLive=function() return env.raid==true end
 env.rlRunActive,env.rlRunOver,env.wave=true,false,1
@@ -68,6 +69,10 @@ env.raid=true
 assert(env.rlHideOnSight(late)==false,'no hide in a raid')
 env.raid=false
 assert(H.n==1,'only the enemy arrival is registered')
+-- a Splitter's copy comes off the spawn point: hidden at first sight too
+local copy=body{far=true,copy={}}
+assert(env.rlHideOnSight(copy,'new body')==true and copy.hidden==true)
+env.rlHideReveal(copy,'test')
 -- a pooled body handed out again: seen through its new controller's pawn
 local pooled=body{}
 assert(env.rlHideController({Pawn=pooled})==true and pooled.hidden==true,'the new controller\'s pawn is hidden')

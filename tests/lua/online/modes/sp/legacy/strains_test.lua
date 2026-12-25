@@ -50,6 +50,7 @@ local function body(x,z)
     t.addr=tostring(t)
     t.GetAddress=function(self) return self.addr end
     t.K2_GetActorLocation=function(self) return self.at end
+    t.K2_GetActorRotation=function() return {Yaw=0} end
     t.CapsuleComponent={GetScaledCapsuleHalfHeight=function() return t.half end}
     t.CharacterMovement={IsFalling=function() return t.flung==true end}
     return t
@@ -57,14 +58,15 @@ end
 local eve=body()
 env.taEve=function() return eve.at,eve end
 -- The constants and TA, then the functions, all as globals of env.
-local at=assert(s:find('\nRL_POOL_S, ',1,true))
+local at=assert(s:find('\nRL_SPLIT_CHANCE = ',1,true))
 local stop=assert(s:find('\nlocal function taEve',at,true))
 assert(load((s:sub(at+1,stop):gsub('\nlocal TA = ','\nTA = ')),'strains','t',env))()
 assert(load(fn('taDist','local function ')..'\nreturn taDist','taDist','t',env))
 env.taDist=load(fn('taDist','local function ')..'\nreturn taDist','taDist','t',env)()
 for _,name in ipairs({'rlSplitIncoming','rlStrainFx','rlStrainLater','rlStrainFoot','rlStrainPoolEnd','rlStrainPool',
     'rlStrainGreen','rlStrainRead','rlStrainFrost','rlStrainGive','rlStrainRage','rlStrainGuard','rlStrainGold','rlStrainEach',
-    'rlStrainForget','rlStrainClear'}) do
+    'rlStrainForget','rlStrainClear','rlStrainSplitter','rlStrainCopies','rlStrainIsCopy','rlStrainCopyJob',
+    'rlStrainCopyClaim','rlStrainCopyTick','rlStrainCopyEnd','rlStrainCopiesEnd','rlSplitPending','rlTierSplitChild'}) do
     assert(load(fn(name),name,'t',env))()
 end
 local function run(to)
@@ -474,6 +476,181 @@ do
     env.rlStrainForget(first[1])
     assert(env.TA.guard[first[1]]==nil and next(tint)==nil)
 end
+-- Purple: one Splitter in five leaves two copies of its own kind. Each is found by class and place, loses two thirds of
+-- its health once while hidden, joins the wave and never splits.
+do
+    local made,swarm,held_,shown,looks,ends,orders
+    local kind='CH_M_NA_05_Blueprint_C'
+    env.className=function(c) return c.class or kind end
+    env.FName=function(n) return n end
+    env.bossDef=function(c) return c.boss end
+    env.rlShownInArena=function(c) return c.inArena==true end
+    local pc={ServerRequest_CreateActor=function(_,...)
+        assert(select('#',...)==10,'the request takes 10 values')
+        if env.refuse then error('refused') end
+        made[#made+1]={...}
+    end}
+    env.rlGetPC=function() return pc end
+    local effect={apply=function(p,guid,id) assert(p==pc) asks[#asks+1]={guid=guid,id=id,at=now} end}
+    local before=env.require
+    env.require=function(name) if name=='core.effect' then return effect end return before(name) end
+    env.taSplit=function(c) swarm[#swarm+1]=c end
+    env.rlHideHold=function(c) held_[c]=true end
+    env.rlHideHas=function(c) return held_[c]==true end
+    env.rlHideReveal=function(c) if held_[c] then held_[c]=nil shown[c]=now return true end end
+    env.rlHideOnSight=nil
+    env.resetLook=function(c) env.rlStrainForget(c.addr) end
+    env.applyTier=function(c,t,scale) looks[c]={t=t,scale=scale} end
+    env.rlAggro=function() end
+    env.rlAggroOrder=function(why) orders[#orders+1]=why end
+    env.rlForceKill=function(c,_,inRun) assert(inRun==true) ends[#ends+1]=c end
+    env.taSfx=function() end
+    env.hz.warnFx=function() end
+    local tick=assert(load(fn('taTick','local function ')..'\nreturn taTick','taTick','t',env))()
+    local roll=0
+    env.math=setmetatable({random=function() return roll end},{__index=math})
+    -- guid: its number in the native line. A dead body is not in it.
+    local function see(list)
+        local t={}
+        for _,c in ipairs(list) do if not c.dead and c.guid then t[c.addr]={guid=c.guid,char=c.char or 985040102,low=c.low==true} end end
+        env.RL_SBO_FOES=function() return {frost=false,foes=t} end
+    end
+    local function start()
+        made,swarm,held_,shown,looks,ends,orders={}, {}, {}, {}, {}, {}, {}
+        local g=fresh(4,2)
+        env.TA.copy,env.TA.noCopies,env.TA.copyAt={}, nil, nil
+        env.rlPickedAt,env.rlWaveBodies,env.rlWaveSet,env.rlWaveCarryN={}, {g[1],g[2]}, {}, 0
+        env.rlSpawnAskedAt,env.refuse,roll=nil,nil,0.19
+        for i,c in ipairs(g) do c.guid=i end
+        see(g)
+        tick()
+        return g
+    end
+    local function die(g) g[1].dead=true see(g) now=now+0.4 tick() end
+    local function come(x,guid)
+        local c=body(x) c.guid=guid
+        env.rlRegistry[c.addr]=c
+        return c
+    end
+    -- 0.21 does not split. A downed one, a pooled one, a boss and SP's own kill neither.
+    local g=start() roll=0.21 die(g)
+    assert(#made==0 and #swarm==0 and logs[#logs]:find('died without splitting',1,true))
+    g=start() g[1].downed=true tick() assert(#made==0,'a downed one splits')
+    g=start() g[1].pooled=true tick() g[1].dead=true tick() assert(#made==0)
+    g=start() g[1].boss=true die(g) assert(#made==0)
+    g=start() env.bossBodies[g[1].addr]=true die(g) assert(#made==0)
+    g=start() env.rlCleanUpAt=now die(g) assert(#made==0)
+    g=start() env.rlVictory=true die(g) assert(#made==0)
+    -- 0.19 asks for two of its own ID, 1.5 m to each side of where it last stood on the ground.
+    g=start()
+    g[1].flung,g[1].at=true,{X=100,Y=0,Z=900}
+    tick() die(g)
+    assert(#made==2 and #swarm==0 and made[1][1]==985040102 and made[2][1]==985040102)
+    assert(made[1][2].Z==90 and math.abs(made[1][2].X-100)<1e-6 and math.abs(made[1][2].Y-150)<1e-6 and math.abs(made[2][2].Y+150)<1e-6)
+    assert(made[1][3].Yaw==0 and made[1][4]==false and made[1][5]==true and made[1][6]==0 and made[1][7]==0
+        and made[1][8]==0 and made[1][9]=='None' and made[1][10]==false)
+    assert(env.rlSpawnAskedAt==now and env.rlSplitIncoming(now)==true)
+    tick() assert(#made==2,'one death, one split')
+    -- It leaves the split rows' own children alone.
+    assert(env.rlSplitPending(true)==false)
+    -- Not the corpse, one that stood there before, another class, one 6 m away or a boss.
+    local far,other,boss=come(701,11),come(100,12),come(100,13)
+    other.class,boss.boss='CH_M_NA_03_Blueprint_C',true
+    tick()
+    assert(next(env.TA.copy)==nil and #env.rlWaveBodies==2)
+    env.rlRegistry[far.addr],env.rlRegistry[other.addr],env.rlRegistry[boss.addr]=nil,nil,nil
+    -- Two come. A third is an ordinary enemy.
+    local a,b=come(100),come(120)
+    see({g[2]}) tick()
+    local third=come(110,9)
+    tick()
+    assert(env.rlStrainIsCopy(a.addr) and env.rlStrainIsCopy(b.addr) and not env.rlStrainIsCopy(third.addr))
+    assert(held_[a] and held_[b] and looks[a].t==4 and looks[a].scale==0.75 and env.lastTier[a.addr]==4)
+    assert(#env.rlWaveBodies==4 and env.rlWaveSet[a.addr] and env.rlWaveCarryN==2 and env.rlPickedAt[a.addr]==now)
+    assert(env.rlSplitIncoming(now)==false and #asks==0)
+    -- The health: once the native part lists it, one row. Shown once it reads half or less.
+    a.guid,b.guid=21,22
+    see({g[2],a,b}) now=now+0.4 tick()
+    assert(#asks==2 and asks[1].id==9104006 and asks[2].id==9104006 and held_[a])
+    now=now+0.9 tick()
+    assert(#asks==2,'a second hit before the answer')
+    a.low=true see({g[2],a,b}) now=now+0.1 tick()
+    assert(shown[a]==now and held_[b] and #asks==2 and orders[1]=='reveal')
+    -- No answer: asked again after 1.5 s, shown after 2 s, three tries at most.
+    now=now+0.5 tick()
+    assert(#asks==3 and asks[3].guid==22)
+    now=now+0.2 tick()
+    assert(shown[b]==now)
+    for _=1,9 do now=now+0.8 tick() end
+    assert(#asks==4,'tries '..#asks)
+    -- A copy's death never rolls, also when the corpse stays.
+    made={} a.dead=true tick() tick()
+    assert(#made==0)
+    -- Its body goes back to the pool. The next enemy in it may split.
+    a.pooled=true tick()
+    assert(not env.rlStrainIsCopy(a.addr))
+    a.dead,a.pooled,a.low=nil,nil,nil see({a}) tick() a.dead=true tick()
+    assert(#made==2)
+    -- A reused address loses the flag with its look.
+    env.rlStrainForget(b.addr)
+    assert(not env.rlStrainIsCopy(b.addr))
+    -- No shield before the health is settled.
+    g=start() die(g)
+    a=come(100,21) env.lastTier[g[2].addr]=5 tick() see({g[2],a}) now=now+0.1 tick()
+    assert(not env.TA.guard[a.addr])
+    a.low=true see({g[2],a}) now=now+0.1 tick() now=now+0.1 tick()
+    assert(env.TA.guard[a.addr])
+    -- SP takes every enemy out: SB's own death row by GUID, without one the engine's damage. Not on a dead one.
+    b=come(120) tick() asks={}
+    env.rlStrainCopiesEnd()
+    assert(#asks==1 and asks[1].guid==21 and asks[1].id==240 and #ends==1 and ends[1]==b)
+    a.dead,b.dead=true,true env.rlStrainCopiesEnd()
+    assert(#asks==1 and #ends==1)
+    -- A win while one is on its way: it goes as it comes.
+    g=start() die(g) env.rlVictory=true
+    a=come(100,21) tick() see({a}) tick()
+    assert(#ends==1 and ends[1]==a and asks[1].id==240,'a copy outlives the win')
+    -- A pause does not use the 8 s up. Without any arrival the rest of the run gets the Swarmers.
+    g=start() die(g)
+    now=now+60 tick()
+    assert(env.rlSplitIncoming(now)==true and not env.TA.noCopies)
+    for _=1,20 do now=now+0.4 tick() end
+    assert(env.TA.noCopies and env.rlSplitIncoming(now)==false)
+    g[2].dead=true see({}) tick()
+    assert(#swarm==1 and swarm[1]==g[2] and #made==2)
+    -- No ID, no controller, a refused request: the Swarmers.
+    g=start() env.RL_SBO_FOES=nil env.TA.self[g[1].addr].char=nil g[1].dead=true tick() assert(#swarm==1 and #made==0)
+    g=start() env.rlGetPC=function() end die(g) assert(#swarm==1 and #made==0) env.rlGetPC=function() return pc end
+    g=start() env.refuse=true die(g) assert(#swarm==1 and #env.TA.pending==0)
+    -- The wave count: a copy is neither a new wave body nor a sign that the wave is still up. No hazard changes it.
+    g=start() die(g) a=come(100,21) tick()
+    for _,name in ipairs({'rlHzTierUp','rlNativeBatchTarget','rlNativeCountable'}) do assert(load(fn(name),name,'t',env))() end
+    env.rlHzTierUp(a)
+    assert(env.lastTier[a.addr]==4 and looks[a].scale==0.75)
+    env.WAVES_TO_WIN,env.rlWaveCountedAt,env.RL_NATIVE_CLEARED=20,now-20,{}
+    env.rlIsBossWave=function() return false end
+    env.rlAliveWaveBodies=function() return {g[2],a} end
+    assert(env.rlNativeBatchTarget(4,nil,false)==5,'a copy hides a missed notice')
+    env.rlAliveWaveBodies=function() return {g[2],body(1)} end
+    assert(env.rlNativeBatchTarget(4,nil,false)==nil)
+    env.rlIsMobBody,env.dist3d,env.ARENA_RADIUS_M=function() return true end,function() return 1 end,40
+    a.InteractionState,third.InteractionState,env.rlWaveSet=0,0,{}
+    assert(env.rlNativeCountable(third)==true and env.rlNativeCountable(a)==false)
+    env.require,env.math=before,nil
+end
+-- The copies' wiring: the batch asks before anything else counts, a new body is hidden at first sight, SP's kill-all and
+-- the last straggler reach them, a map load forgets them.
+do
+    local add=s:match('\n    local function add%(c, why%).-\n    end\n')
+    local mine=assert(add:find('if rlStrainIsCopy(a) or rlStrainCopyClaim(c) then',1,true))
+    assert(mine<add:find('spawnWaveOf(c)',1,true) and add:find('if why == "new" then rlSplitArrivals',mine,true))
+    assert(fn('rlHideOnSight'):find('not onSpawnPoint(c) and not rlStrainCopyJob(c)',1,true))
+    assert(fn('runZoneEvent','local function '):find('safe("strain copies end", rlStrainCopiesEnd)',1,true))
+    local _,n=fn('rlStallTick'):gsub('if copy then rlStrainCopyEnd%(a%)','')
+    assert(n==2 and fn('rlStallTick'):find('and S.last.skill and not copy then',1,true))
+    assert(fn('rlForgetBodies'):find('TA.copy, TA.pending = {}, {}',1,true))
+    assert(fn('rlTierAbilitiesStart'):find('TA.pending, TA.noCopies, TA.copyAt = {}, {}, {}, {}, nil, nil',1,true))
+end
 -- The wiring: each tick, a run's start and end, a map load, a reused body, SP's own kills.
 assert(fn('taTick','local function '):find('rlStrainGreen',1,true))
 for _,name in ipairs({'rlTierAbilitiesStart','rlTierAbilitiesStop','rlForgetBodies'}) do
@@ -492,6 +669,7 @@ end
 do
     local T=require('ui.text')
     assert(#T.en.splegacy.strains==6)
+    assert(T.en.splegacy.strains[4]=='Can split into two smaller copies of itself')
     local got
     env.SBO_WORDS=function() return T.pick('de','game') end
     env.ann={setRoster=function(l) got=l end}

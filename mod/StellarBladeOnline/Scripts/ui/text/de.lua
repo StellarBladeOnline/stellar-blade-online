@@ -824,7 +824,7 @@ return {
         strains={'Rudeljäger: Fällt einer, werden die anderen schneller. Der letzte hinterlässt Gift',
             'Eisige Treffer: Ein Treffer bremst dich 2 Sekunden lang',
             'Stampft aus der Nähe auf den Boden. Rast bei halber Gesundheit',
-            'Kann sich im Tod in zwei teilen',
+            'Kann sich in zwei kleinere Kopien von sich teilen',
             'Schützt die Gegner in seiner Nähe. Töte ihn zuerst',
             'Schimmert, dann schlägt er hinter dir zu'},
         hazards={heavy_gravity={name='HOHE SCHWERKRAFT',desc='Halbe Sprunghöhe, schnelles Fallen'},low_gravity={name='NIEDRIGE SCHWERKRAFT',desc='Schwebende Sprünge'},time_warp={name='ZEITVERZERRUNG',desc='Die Zeit wird schneller und langsamer'},combat_stims={name='KAMPFSTIMULANZIEN',desc='Du bist 20 %% schneller. Es tut weh'}}},

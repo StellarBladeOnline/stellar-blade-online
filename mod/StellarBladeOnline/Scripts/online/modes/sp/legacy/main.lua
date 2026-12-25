@@ -2394,7 +2394,7 @@ local function runZoneEvent(zeType, alias)
         end
         return false
     end
-    if alias == "RL_AE_KillMobs" then rlCleanUpAt = os.clock() end
+    if alias == "RL_AE_KillMobs" then rlCleanUpAt = os.clock(); safe("strain copies end", rlStrainCopiesEnd) end
     local lib = StaticFindObject("/Script/SB.Default__SBBlueprintLibrary")
     if not valid(lib) then log("zone event: no SBBlueprintLibrary"); return false end
     -- (SBO port) the one guarded call matchmaking_scan_test allows; U.find and find_name are StaticFindObject and FName.
@@ -3109,6 +3109,7 @@ end
 -- (v23) hazard Elite Escort: one tier up for this enemy
 function rlHzTierUp(c)
     local a = c:GetAddress()
+    if rlStrainIsCopy(a) then return end                  -- a Splitter's copy stays one
     -- one tier above the cap is intended - (lua180, playtest: Brutes spawned in the run,
     -- Difficulty 1): a recycled body keeps its old tint and Bounty Hunter's tier-up was added on top again each time it
     -- came back (Swarmer -> Rusher -> Brute). Now never past the difficulty's cap + 1.
@@ -3125,18 +3126,26 @@ end
 --   Rusher (2): a hit it lands slows Eve by 30 % for 2 s, with frost on her and at the screen's edge (rlStrainEach)
 --   Brute (3): within 7 m, stomps every 6-9 s (small boom + jolt; 5% HP if Eve is within 3.5 m). At half health it
 --     roars once: from then on its hits are 50 % harder and it stomps every 3-4 s for 10 % (rlStrainRage)
---   Splitter (4): bursts into two small Swarmers when it dies (data v2.3 rows RL_SPLIT_nn)
+--   Splitter (4): one in five leaves two smaller copies of itself with a third of its health. A copy never splits
+--     (rlStrainSplitter, rlStrainCopies)
 --   Juggernaut (5): up to 6 enemies within 12 m of it lose 60 % less HP and shield while it lives. They turn half gold
 --     and a row of shimmers runs from it to each (rlStrainGuard)
 --   Revenant (6): shimmers half a second, then appears behind Eve (rlRevenantWarn, below)
 -------------------------------------------------------------------------------
-RL_SPLIT_CHANCE = 0.2          -- (lua312) share of Splitter deaths that burst into two Swarmers (was every death)
+RL_SPLIT_CHANCE = 0.2          -- (lua312) share of Splitter deaths that split (was every death)
+RL_COPY_SCALE, RL_COPY_SIDE_CM, RL_COPY_NEAR_M = 0.75, 150, 5   -- a copy's size (a Splitter: 1.15), its place beside the body, its search
+RL_COPY_WAIT_S, RL_COPY_SHOW_S = 8, 2            -- a copy may take this long to arrive, stays hidden at most this long
+-- The native part's answer to a hit comes up to about 1 s later (its look, the status file, the Lua pass, this tick).
+-- A second hit before it would leave a ninth of the health.
+RL_COPY_RETRY_S, RL_COPY_TRIES = 1.5, 3
 RL_STOMP_S, RL_RAGE_STOMP_S = { 6, 9 }, { 3, 4 }  -- a Brute's next stomp comes after this many seconds, calm and enraged
 RL_POOL_S, RL_POOL_MAX = 3, 2                    -- the last Swarmer's poison: seconds it lies, pools at once
 RL_POOL_R_M, RL_POOL_Z_M = 2, 1.5                -- it reaches this far around its spot, this far up and down
 -- The strains' EffectTable rows (native online/modes/sp/strain_rows.h). Each runs out by itself after 2.5 s, so a dead
 -- source needs no clean-up. rlStrainEach gives them again after RENEW s, at most ASKS requests a look, longest wait first.
-RL_STRAIN_ROWS = { frost = { 9104002 }, rage = { 9104003, 9104007 }, guard = { 9104004, 9104005 } }
+-- third takes two thirds of the health a copy has at that moment, once. dead is SB's own M_Common_DeadDamage (all of it).
+RL_STRAIN_ROWS = { frost = { 9104002 }, rage = { 9104003, 9104007 }, guard = { 9104004, 9104005 }, third = { 9104006 },
+    dead = { 240 } }
 RL_STRAIN_RENEW_S, RL_STRAIN_ASKS = 1.5, 8
 RL_GUARD_M, RL_GUARD_MOST, RL_GUARD_LINK_S = 12, 6, 0.8   -- a Juggernaut's reach, the bodies protected at once, the link's beat
 -- The strains' effects, best first. The keep loads them off the frame and holds them (core/keep.lua).
@@ -3148,10 +3157,11 @@ RL_STRAIN_FX = {
 }
 for _, paths in pairs(RL_STRAIN_FX) do require("core.keep").want(paths) end
 local TA = { gen = 0, next = {}, aliveSeen = {}, childSeen = {}, pending = {}, splitIdx = 0, green = {}, pools = {},
-    foe = {}, frost = false, rage = {}, given = {}, asks = 0, guard = {}, linkAt = 0 }
+    foe = {}, frost = false, rage = {}, given = {}, asks = 0, guard = {}, linkAt = 0, self = {}, copy = {} }
 local function taEve() local p = getPawn(); if p and valid(p) then return p:K2_GetActorLocation(), p end end
 local function taDist(a, b) return math.sqrt((a.X - b.X) ^ 2 + (a.Y - b.Y) ^ 2) / 100 end
 local function taSfx(n) if ann and ann.sfx then ann.sfx(n) end end
+-- the split into two Swarmers: only where the copies cannot come (rlStrainSplitter)
 local function taSplit(c)
     local loc = try(function() return c:K2_GetActorLocation() end); if not loc then return end
     local rows = GEN.SPLIT_ROWS or {}
@@ -3316,7 +3326,7 @@ end
 -- a split child arrived (handleBatch): move it to the Splitter's corpse, make it a Swarmer, add it to this wave
 function rlSplitPending(reserve)
     local now = os.clock()
-    for _, j in ipairs(TA.pending) do if j.need > 0 and j.untilT > now then
+    for _, j in ipairs(TA.pending) do if not j.copy and j.need > 0 and j.untilT > now then
         if reserve then j.need = j.need - 1 end
         return true
     end end
@@ -3330,7 +3340,7 @@ function rlTierSplitChild(c)
     end
     TA.childSeen[a] = os.clock()
     local job
-    for _, j in ipairs(TA.pending) do if (j.place or j.need) > 0 and j.untilT > os.clock() then job = j; break end end
+    for _, j in ipairs(TA.pending) do if not j.copy and (j.place or j.need) > 0 and j.untilT > os.clock() then job = j; break end end
     if job then
         job.place = (job.place or job.need) - 1          -- (lua373) placement has its own count; the batch's reserve only uses need
         if job.need > job.place then job.need = job.need - 1 end
@@ -3511,7 +3521,10 @@ end
 -- YELLOW: who is protected now. on = false: nobody. Those already protected keep their place among the six.
 function rlStrainGuard(on, now)
     local was, is, golds, n = TA.guard, {}, {}, 0
-    local function living(a, c) return TA.foe[a] and valid(c) and not bossBodies[a] and not rlBodyDead(c) end
+    local function living(a, c)
+        local copy = TA.copy[a]                          -- the shield would weaken the row that leaves it a third
+        return TA.foe[a] and valid(c) and not bossBodies[a] and not rlBodyDead(c) and (not copy or copy.done)
+    end
     for a, c in pairs(on and rlRegistry or {}) do
         if lastTier[a] == 5 and living(a, c) then golds[#golds + 1] = c:K2_GetActorLocation() end
     end
@@ -3580,12 +3593,146 @@ function rlStrainEach(now)
         end
     end
 end
+-- PURPLE: one look at a Splitter. Its place on the ground and its CharacterTable ID are kept while it lives: the native
+-- part does not list the dead. Its death is SP's zero-health notice, so a downed one does not split. Never a copy, a boss
+-- or one that SP killed itself.
+function rlStrainSplitter(c, a)
+    if TA.copy[a] then return end
+    local me = TA.self[a]
+    if not rlIsDeadNow(c) then
+        if rlHid(c) == true then TA.self[a] = nil return end
+        local flung = me and try(function() return c.CharacterMovement:IsFalling() end) == true
+        TA.self[a] = { char = TA.foe[a] and TA.foe[a].char or me and me.char, loc = flung and me.loc or c:K2_GetActorLocation() }
+        return
+    end
+    TA.self[a] = nil
+    if not me or bossBodies[a] or bossDef(c) or rlVictory or os.clock() - (rlCleanUpAt or -100) < 3 then return end
+    if math.random() >= (RL_SPLIT_CHANCE or 0.2) then
+        log("TIER split: " .. className(c) .. " died without splitting (chance " .. tostring(RL_SPLIT_CHANCE) .. ")")
+    elseif not rlStrainCopies(c, me) then
+        log("STRAIN purple: no copies of " .. className(c) .. ", two Swarmers come instead")
+        taSplit(c)
+    end
+end
+-- Two enemies of its own kind beside it, through the player controller's create request (the call of
+-- fight/tiers/split.lua). True once one is asked for.
+function rlStrainCopies(c, me)
+    local pc = rlGetPC()
+    if TA.noCopies or not pc or not me.char then return false end
+    local now, yaw = os.clock(), c:K2_GetActorRotation().Yaw
+    local job = { copy = true, class = className(c), loc = me.loc, need = 0, untilT = now + RL_COPY_WAIT_S, old = {} }
+    for a, o in pairs(rlRegistry or {}) do
+        if valid(o) and rlHid(o) ~= true and not rlIsDeadNow(o) then job.old[a] = true end
+    end
+    local r = math.rad(yaw + 90)
+    for _, side in ipairs({ RL_COPY_SIDE_CM, -RL_COPY_SIDE_CM }) do
+        local ok, e = pcall(function()
+            pc:ServerRequest_CreateActor(me.char, { X = me.loc.X + side * math.cos(r), Y = me.loc.Y + side * math.sin(r), Z = me.loc.Z },
+                { Pitch = 0, Yaw = yaw, Roll = 0 }, false, true, 0, 0, 0, FName("None"), false)
+        end)
+        if ok then job.need = job.need + 1 else log("STRAIN purple: the create request failed: " .. tostring(e)) end
+    end
+    if job.need == 0 then return false end
+    TA.pending[#TA.pending + 1] = job
+    rlSpawnAskedAt, rlSpawnAskedLoad = now, rlLoadCount    -- host.lua lists new bodies fast
+    rlSplitQuietUntil = now + 4
+    if hz and hz.warnFx then hz.warnFx(me.loc, 1.4, 700) end
+    taSfx("tier_split")
+    log(string.format("STRAIN purple: %s splits, %d copies of character %d asked for", job.class, job.need, me.char))
+    return true
+end
+function rlStrainIsCopy(a) return TA.copy[a] ~= nil end
+-- the open request a body answers, or nil: the same kind, near the place, alive and not there when it was made
+function rlStrainCopyJob(c)
+    for _, j in ipairs(TA.pending) do
+        if j.copy and j.need > 0 and valid(c) and className(c) == j.class then
+            local a = c:GetAddress()
+            if not j.old[a] and not TA.copy[a] and not bossBodies[a] and not bossDef(c) and rlHid(c) ~= true
+                and not rlIsDeadNow(c) and taDist(c:K2_GetActorLocation(), j.loc) <= RL_COPY_NEAR_M then return j end
+        end
+    end
+end
+-- a copy came: hidden until its health is a third, small, purple and one of this wave's enemies. True when c is one.
+-- It never counts as a new wave (handleBatch). rlWaveCarryN keeps it out of the size the extras are computed on.
+function rlStrainCopyClaim(c)
+    local job = rlStrainCopyJob(c)
+    if not job then return false end
+    local a, now = c:GetAddress(), os.clock()
+    job.need, job.came = job.need - 1, true
+    rlHideHold(c, "strain copy")
+    resetLook(c)
+    lastTier[a] = 4
+    applyTier(c, 4, RL_COPY_SCALE)
+    TA.copy[a] = { c = c, at = now, tries = 0 }
+    rlPickedAt[a] = now
+    rlWaveBodies = rlWaveBodies or {}; rlWaveBodies[#rlWaveBodies + 1] = c
+    rlWaveSet = rlWaveSet or {}; rlWaveSet[a] = true
+    rlWaveCarryN = (rlWaveCarryN or 0) + 1
+    rlAggro(c)
+    log("STRAIN purple: a copy of " .. job.class .. " arrived")
+    return true
+end
+-- each tick: find the copies on their way, give each its third of the health once and show it
+function rlStrainCopyTick(now)
+    local gap = now - (TA.copyAt or now)
+    TA.copyAt = now
+    gap = gap > 1 and gap or 0                             -- a pause: the clocks below stand still
+    local open = false
+    for _, j in ipairs(TA.pending) do
+        if j.copy and j.need > 0 then
+            j.untilT = j.untilT + gap
+            if now < j.untilT then open = true
+            else
+                log(string.format("STRAIN purple: %d copies of %s did not arrive in %d s", j.need, j.class, RL_COPY_WAIT_S))
+                TA.noCopies = TA.noCopies or not j.came      -- none at all: this run's Splitters leave Swarmers
+                j.need = 0
+            end
+        end
+    end
+    if open then
+        for _, c in pairs(rlRegistry or {}) do rlStrainCopyClaim(c) end
+    end
+    for a, C in pairs(TA.copy) do
+        C.at, C.asked = C.at + gap, C.asked and C.asked + gap
+        if not valid(C.c) or rlHid(C.c) == true and not rlShownInArena(C.c) then TA.copy[a] = nil   -- back in the pool
+        elseif not rlIsDeadNow(C.c) then
+            if rlVictory then rlStrainCopyEnd(a) end
+            local foe = TA.foe[a]
+            if not C.done and foe and foe.low then C.done = true
+            elseif not C.done and now - (C.asked or -100) >= RL_COPY_RETRY_S then
+                if C.tries >= RL_COPY_TRIES or not foe and now - C.at >= RL_COPY_WAIT_S then
+                    C.done = true
+                    log(string.format("STRAIN purple: a copy keeps its health (%d tries)", C.tries))
+                elseif foe and rlStrainGive(C.c, "third") then C.asked, C.tries = now, C.tries + 1 end
+            end
+            if not C.shown and (C.done or now - C.at >= RL_COPY_SHOW_S) then
+                C.shown = true
+                if rlHideReveal(C.c, "strain copy") then rlAggroOrder("reveal") end
+                log(string.format("STRAIN purple: a copy is up %.1f s after it came, %s", now - C.at,
+                    foe and foe.low and "a third of its health left" or "its health not confirmed yet"))
+            end
+        end
+    end
+end
+-- SP takes out every enemy (a win, a last straggler, a frozen boss): RL_AE_KillMobs reaches the tag RL_Mob only and
+-- nothing shows that a copy carries it. One living copy, or all of them.
+function rlStrainCopyEnd(a)
+    local C = TA.copy[a]
+    if not C or not valid(C.c) or rlHid(C.c) == true or rlIsDeadNow(C.c) then return end
+    local foe, pc = TA.foe[a], rlGetPC()
+    if foe and pc then require("core.effect").apply(pc, foe.guid, RL_STRAIN_ROWS.dead[1])
+    else rlForceKill(C.c, "strain copy", true) end
+end
+function rlStrainCopiesEnd() for a in pairs(TA.copy) do rlStrainCopyEnd(a) end end
 -- a body address is about to carry another enemy
-function rlStrainForget(a) TA.green[a], TA.rage[a], TA.given[a], TA.foe[a], TA.guard[a] = nil, nil, nil, nil, nil end
--- every strain effect ends: a run's start and end, a map load, sbo off (legacy/host.lua's halt)
+function rlStrainForget(a)
+    TA.green[a], TA.rage[a], TA.given[a], TA.foe[a], TA.guard[a], TA.self[a], TA.copy[a] = nil, nil, nil, nil, nil, nil, nil
+end
+-- every strain effect ends: a run's start and end, a map load, sbo off (legacy/host.lua's halt). TA.copy stays: a copy
+-- that outlives it must not split.
 function rlStrainClear()
     while TA.pools[1] do rlStrainPoolEnd(TA.pools[1]) end
-    TA.green, TA.foe, TA.rage, TA.given, TA.guard, TA.linkAt = {}, {}, {}, {}, {}, 0
+    TA.green, TA.foe, TA.rage, TA.given, TA.guard, TA.linkAt, TA.self = {}, {}, {}, {}, {}, 0, {}
     TA.frost = false
     if hz and hz.frost then safe("strain frost", function() hz.frost(false, 0) end) end   -- also when it is still fading
 end
@@ -3594,19 +3741,16 @@ local function taTick()
     safe("strain read", rlStrainRead)
     safe("strain green", rlStrainGreen)
     local now = os.clock()
+    safe("strain copies", function() rlStrainCopyTick(now) end)
     safe("strain rows", function() rlStrainEach(now) end)
     for a, c in pairs(rlRegistry or {}) do
         local t = lastTier[a]
         if t and t >= 1 and t <= 5 and valid(c) then
             local dead = rlBodyDead(c)
-            if t == 1 then
+            if t == 4 then safe("tier split", function() rlStrainSplitter(c, a) end)
+            elseif t == 1 then
                 if dead then if TA.aliveSeen[a] then pcall(TA.frenzy, c) end; TA.aliveSeen[a] = nil else TA.aliveSeen[a] = true end
             elseif dead then
-                if t == 4 and TA.aliveSeen[a] then TA.aliveSeen[a] = nil
-                    -- (lua312, far too many enemies: only a low split chance): D3 run, 8 splits in waves 14-18
-                    if math.random() < (RL_SPLIT_CHANCE or 0.2) then safe("tier split", function() taSplit(c) end)
-                    else log("TIER split: " .. className(c) .. " died without splitting (chance " .. tostring(RL_SPLIT_CHANCE) .. ")") end
-                end
                 TA.aliveSeen[a] = nil
             else
                 TA.aliveSeen[a] = true
@@ -3625,7 +3769,7 @@ local function taTick()
                             local gap = TA.rage[a] and RL_RAGE_STOMP_S or RL_STOMP_S
                             TA.next[a] = now + gap[1] + math.random() * (gap[2] - gap[1])
                         else TA.next[a] = now + 1 end
-                    else TA.next[a] = now + 5 end           -- tier 2: its hits (rlStrainEach); tier 4: the split on death; tier 5: its shield (rlStrainGuard)
+                    else TA.next[a] = now + 5 end           -- tier 2: its hits (rlStrainEach); tier 5: its shield (rlStrainGuard)
                 end
             end
         end
@@ -3634,7 +3778,7 @@ end
 function rlTierAbilitiesStart()
     TA.gen = TA.gen + 1
     local g = TA.gen
-    TA.next, TA.aliveSeen, TA.childSeen, TA.pending = {}, {}, {}, {}
+    TA.next, TA.aliveSeen, TA.childSeen, TA.pending, TA.noCopies, TA.copyAt = {}, {}, {}, {}, nil, nil
     rlStrainClear()
     local function tick()
         if g ~= TA.gen then return end
@@ -3907,7 +4051,7 @@ function rlHideOnSight(c, why)
     if not isEnemyClass(className(c) or "") or bossDef(c) then return false end
     if rlHid(c) == true or (rlIsDeadNow and rlIsDeadNow(c)) then return false end   -- in the game's pool: the game shows it
     if rlRecountable and not rlRecountable(a, nil, wave == 0) then return false end   -- counted, not pooled since: a live enemy
-    if not onSpawnPoint(c) then return false end
+    if not onSpawnPoint(c) and not rlStrainCopyJob(c) then return false end   -- a Splitter's copy comes beside it
     return rlHideHold(c, why)
 end
 -- the AIController notice: its pawn, when it has one
@@ -4936,6 +5080,7 @@ function rlForgetBodies()
     registry, pickedAt, batch = {}, {}, {}; rlRegistry = registry; rlPickedAt = pickedAt; for k in pairs(clsCache) do clsCache[k] = nil end
     if rlHideClear then rlHideClear("map load", false) end   -- (sp-coop-fixes) the bodies go with the map
     rlStrainClear()
+    TA.copy, TA.pending = {}, {}
     rlPooledAt, rlDeadSeenAt, rlLastBatchAt, rlStallBlockLogged = {}, {}, nil, {}   -- (lua280 B1-a / G1) re-countability stamps and the stall-blocker log belong to this map's bodies
     for k in pairs(lastTier) do lastTier[k] = nil end      -- (lua119) a new run: no tier carried over from a body address of the last run
     if rlTint then rlTint.clear() end              -- (SBO) the tint records of the old bodies go with them
@@ -5094,6 +5239,10 @@ local function handleBatch()
     local function add(c, why)
         if not valid(c) then return end
         local a = c:GetAddress()
+        if rlStrainIsCopy(a) or rlStrainCopyClaim(c) then           -- a Splitter's copy: no wave of its own, no game arrival
+            if why == "new" then rlSplitArrivals = (rlSplitArrivals or 0) + 1 end
+            return
+        end
         local _, sid = spawnWaveOf(c)                               -- (lua129) a Splitter's child: never a new wave
         if sid and sid > 0 and RL_ARENA_ID_BASES[sid // 1000000] then sid = 1692000000 + sid % 1000000 end   -- (lua301) arena clone -> D1 id
         -- (lua155) a split child that reuses a pooled body carries no split id: it was counted as a new wave (run 8:
@@ -12210,7 +12359,10 @@ function rlNativeBatchTarget(current, target, bossArrival)
     -- down (at most 1 of it still up) IS the next wave: it is counted and the missed notices are filled in.
     if not bossArrival and current >= 1 and current < WAVES_TO_WIN - 1 and not rlIsBossWave(current) and not rlIsBossWave(current + 1)
        and os.clock() - (rlWaveCountedAt or os.clock()) >= 15 then
-        local up = rlAliveWaveBodies and #rlAliveWaveBodies() or 0
+        local up = 0
+        for _, c in ipairs(rlAliveWaveBodies()) do   -- the game's phase does not wait for a Splitter's copies
+            if not rlStrainIsCopy(c:GetAddress()) then up = up + 1 end
+        end
         if up <= 1 then
             RL_NATIVE_CLEARED[current] = true
             RL_NATIVE_TARGET = current + 1
@@ -12228,7 +12380,7 @@ function rlNativeCountable(c)
     local a = try(function() return c:GetAddress() end)
     local is = try(function() return c.InteractionState end)
     return not (rlWaveSet and rlWaveSet[a]) and not (rlCarry and rlCarry[a]) and rlHid(c) ~= true and not rlIsDeadNow(c)
-        and rlIsMobBody and rlIsMobBody(c) and not className(c):find("^CH_M_NA_14_")
+        and not rlStrainIsCopy(a) and rlIsMobBody and rlIsMobBody(c) and not className(c):find("^CH_M_NA_14_")
         and (is == 0 or (is == 1 and not rlIsDowned(c)))
         and (try(function() return dist3d(c:K2_GetActorLocation(), ARENA) end) or 1e9) <= ARENA_RADIUS_M
 end
@@ -12860,6 +13012,7 @@ function rlStallTick()
                 local st = S.strag[a] or { n = 0, at = -100 }; S.strag[a] = st
                 local cn = (className(c) or "?"):gsub("_Blueprint_C$", ""):gsub("_BP_C$", "")
                 local kill = RL_FLAGS and RL_FLAGS.stragglerkill
+                local copy = rlStrainIsCopy(a)             -- a Splitter's copy left alone always goes
                 -- the last body never fought 10 s after its warp: KillMobs (as BOSS FROZEN), or a force kill when untagged
                 -- (lua487) polish: both clocks here count from the last unpause (Settled 4). Paused time is no fight time.
                 if st.arrivedAt and not st.fought and not st.fired and not st.killed and now - math.max(st.arrivedAt, rlUnpausedAt or st.arrivedAt) >= RL_STRAG_FOUGHT_S then
@@ -12873,8 +13026,8 @@ function rlStallTick()
                             end) end)
                         end
                     else   -- KillMobs reaches RL_Mob bodies only (G07 cause 6)
-                        log(head .. "untagged (KillMobs cannot reach it) " .. (kill and "-> force kill" or "- force kill off (debugflag stragglerkill)"))
-                        if kill then rlForceKill(c, "last straggler", true) end
+                        log(head .. "untagged (KillMobs cannot reach it) " .. (copy and "-> a Splitter's copy, taken out" or kill and "-> force kill" or "- force kill off (debugflag stragglerkill)"))
+                        if copy then rlStrainCopyEnd(a) elseif kill then rlForceKill(c, "last straggler", true) end
                     end
                 end
                 -- the last-body clock: a pointer every 15 s and an in-place kill after 60 s. It never moves the body.
@@ -12888,7 +13041,7 @@ function rlStallTick()
                     -- (lua487) polish: a skill at any check of this clock makes it a ranged fighter. It is kept (one line), never killed.
                     if try(function() return c:IsRunningSkill() end) == true then S.last.skill = true end
                     local held = now - math.max(S.last.since, rlUnpausedAt or S.last.since)   -- (lua487) polish: from the last unpause
-                    if not st.killed and held >= RL_STRAG_KILL_S and S.last.skill then
+                    if not st.killed and held >= RL_STRAG_KILL_S and S.last.skill and not copy then
                         if not st.kept then
                             st.kept = true
                             log(string.format("LAST STRAGGLER wave %d: %s held the wave %.0f s as the last body (%.0f m out, ran a skill) -> kept (a ranged fighter is no straggler)", w, cn, held, d))
@@ -12898,8 +13051,8 @@ function rlStallTick()
                         local still = rlStillFor and rlStillFor(c) or 0
                         local why = st.why or (rlIsDowned and rlIsDowned(c, d) and "downed") or (st.n >= 3 and "3 warps") or (still < 4 and "moving") or "not moved"
                         log(string.format("LAST STRAGGLER wave %d: %s held the wave %.0f s as the last body (%s) %s", w, cn, held, why,
-                            kill and "-> force kill" or "- force kill off (debugflag stragglerkill)"))
-                        if kill then rlForceKill(c, "last straggler", true) end
+                            copy and "-> a Splitter's copy, taken out" or kill and "-> force kill" or "- force kill off (debugflag stragglerkill)"))
+                        if copy then rlStrainCopyEnd(a) elseif kill then rlForceKill(c, "last straggler", true) end
                     end
                 else
                     S.last = nil

@@ -963,7 +963,7 @@ return {
         strains={'Pack hunters: each one that falls speeds up the rest. The last one leaves poison',
             'Freezing hits: a hit slows you for 2 seconds',
             'Ground stomp up close. Enrages at half health',
-            'Can split in two when it falls',
+            'Can split into two smaller copies of itself',
             'Shields the enemies near it. Kill it first',
             'Shimmers, then strikes from behind you'},
         hazards={heavy_gravity={name='HEAVY GRAVITY',desc='Half-height jumps, fast falls'},low_gravity={name='LOW GRAVITY',desc='Floaty jumps'},time_warp={name='TIME WARP',desc='Time speeds up and slows down'},combat_stims={name='COMBAT STIMS',desc='You move 20%% faster. It hurts'}}},

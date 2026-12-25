@@ -823,7 +823,7 @@ return {
         strains={'Chasseurs en meute : chaque mort accélère les autres. Le dernier laisse du poison',
             'Coups glacés : un coup vous ralentit pendant 2 secondes',
             'Frappe le sol de près. Enrage à la moitié de sa vie',
-            'Peut se diviser en deux en tombant',
+            'Peut se diviser en deux copies plus petites de lui-même',
             'Protège les ennemis proches. Tuez-le en premier',
             'Scintille, puis frappe dans votre dos'},
         hazards={heavy_gravity={name='GRAVITÉ LOURDE',desc='Sauts à mi-hauteur, chutes rapides'},low_gravity={name='GRAVITÉ FAIBLE',desc='Sauts flottants'},time_warp={name='DISTORSION TEMPORELLE',desc='Le temps accélère puis ralentit'},combat_stims={name='STIMULANTS DE COMBAT',desc='Vous allez 20 %% plus vite. Ça fait mal'}}},

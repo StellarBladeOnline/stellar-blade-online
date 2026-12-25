@@ -11,7 +11,8 @@
 -- The aggro order's batch spaggro (aggro_rows.h, listed in rows/aggro.lua) is asked after them. ready() leaves it out:
 -- a run or a raid starts without it and SP keeps its older pushes. aggro_ready() tells SP whether it is in.
 -- The strains' batch strains (strain_rows.h, rows/strains.lua) is asked last, also after a refused spaggro. ready()
--- leaves it out too: without it the Rushers' frost, the Brutes' rage and the Juggernauts' shield stay off.
+-- leaves it out too: without it the Rushers' frost, the Brutes' rage, the Juggernauts' shield and the Splitters' copies
+-- stay off.
 local Enemy=require('core.enemy')
 local List=require('online.modes.sp.rows.list')
 local Aggro=require('online.modes.sp.rows.aggro')

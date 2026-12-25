@@ -816,7 +816,7 @@ return {
         strains={'Caçam em matilha: cada um que cai acelera os outros. O último deixa veneno',
             'Golpes gélidos: um golpe abranda-te durante 2 segundos',
             'Pisão ao perto. Enfurece-se a meio da vida',
-            'Pode dividir-se em dois ao cair',
+            'Pode dividir-se em duas cópias mais pequenas de si mesmo',
             'Protege os inimigos próximos. Mata-o primeiro',
             'Cintila e depois ataca pelas tuas costas'},
         hazards={heavy_gravity={name='GRAVIDADE PESADA',desc='Saltos a meia altura, quedas rápidas'},low_gravity={name='GRAVIDADE BAIXA',desc='Saltos flutuantes'},time_warp={name='DISTORÇÃO TEMPORAL',desc='O tempo acelera e abranda'},combat_stims={name='ESTIMULANTES DE COMBATE',desc='Moves-te 20%% mais rápido. Dói'}}},

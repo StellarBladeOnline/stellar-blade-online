@@ -1729,8 +1729,9 @@ vectors, a flipped tag bit, another session and the other direction refused, the
 
 - `online_modes_sp_aggro_rows_test`: Survival Protocol's aggro order (`online/modes/sp/aggro_rows.h`): the fields of
   its effect row and its zone event row, with the template's StatType left alone;
-- `online_modes_sp_strain_rows_test`: the six effect rows of Survival Protocol's strains
-  (`online/modes/sp/strain_rows.h`): every field, a Flag of its own for each stat and every life at most 2.5 s;
+- `online_modes_sp_strain_rows_test`: the seven effect rows of Survival Protocol's strains
+  (`online/modes/sp/strain_rows.h`): every field, a Flag of its own for each stat and a life of at most 2.5 s for each
+  row that is given again;
 - `online_modes_sp_foes_test`: the walk behind the `spfoes=` line (`online/modes/sp/foes.h`) over fake memory: living
   enemies only, half health, EVE's frost, the cap of 64, a broken map refused, then the line's text;
 - `rows_rows_test`: the Lion's, the Gardener's, the Tendril's, the Shock Bolt's, Matrix XIII's and the Night Operation
@@ -2483,7 +2484,8 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   another request planted there (`ServerRequest_ResetZone`) fails the scan. SBO Xion's
   `world/maps/sboxion/engine.lua` holds its one `ServerRequest_ActorRespawn` on our own EVE and its header's mention,
   and `world/maps/sboxion/recover.lua` holds that call's log line and its header's mention: another request planted
-  in either file fails the scan.
+  in either file fails the scan. Survival Protocol's `online/modes/sp/legacy/main.lua` holds one
+  `ServerRequest_CreateActor`, its Splitter's copies: another request planted there fails the scan.
   Stellar Blade's RunZoneEvent address is held once in `native/src/game/sbo.h` and called at two sites: once in
   `native/src/online/lobby/sbo_game.inc` for `sbo lobby seq`, and once in `native/src/glue/tick/world_game_shared.inc`.
   That second site serves the shared world's env control rows, which `game/objects/engine.h` checks against

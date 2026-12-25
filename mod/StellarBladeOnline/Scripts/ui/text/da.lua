@@ -794,7 +794,7 @@ return {
         strains={'Flokjægere: falder en, bliver resten hurtigere. Den sidste efterlader gift',
             'Isnende slag: et slag sænker din fart i 2 sekunder',
             'Tramper i jorden tæt på. Går amok ved halvt liv',
-            'Kan dele sig i to, når den falder',
+            'Kan dele sig i to mindre kopier af sig selv',
             'Beskytter fjender i nærheden. Dræb den først',
             'Skinner og slår så til bagfra'},
         hazards={heavy_gravity={name='TUNG TYNGDEKRAFT',desc='Halvt så høje hop, hurtige fald'},low_gravity={name='LAV TYNGDEKRAFT',desc='Svævende hop'},time_warp={name='TIDSFORVRÆNGNING',desc='Tiden går hurtigere og langsommere'},combat_stims={name='KAMPSTIMULANSER',desc='Du bevæger dig 20%% hurtigere. Det gør ondt'}}},

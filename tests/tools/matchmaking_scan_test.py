@@ -36,6 +36,8 @@ ADD_ROWS = {'online/modes/nightop/probe.lua': 1}
 # one CreateActor (fight/tiers/split.lua, SB's DED_M_ClriketA_01 only, cheat on, key 0).
 # Enemy density: its one CreateActor (fight/density/wiring.lua's g.create, cheat on, a key of 0xE0000000's range
 # with slot 4, index 4) and its comment.
+# Survival Protocol's Splitter: its one CreateActor (online/modes/sp/legacy/main.lua's rlStrainCopies, the ID of the
+# enemy that died, cheat on, key 0, so the body has no spawn row and none of a row's events).
 # fight/bosses/lion.lua's header names SB's AddRow. sbo scene: its guarded call (kind 6, its two
 # theater rows only), its header, its three log lines and one refusal. sbo mxiii boss: its guarded call (kind 10, the
 # Lion's three lever rows only, on the fallback Lion's death) and its header. sbo chainspin: its header. The one Cheat
@@ -154,7 +156,7 @@ RATIONED = {'MultiplayTest_ZoneE_059': {'online/modes/nightop/recruiter.lua': 1}
                                'world/maps/sboxion/engine.lua': 2, 'world/maps/sboxion/recover.lua': 2,
                                'fight/tiers/split.lua': 1, 'characters/wiring.lua': 2,
                                'fight/density/wiring.lua': 2, 'world/maps/outlands/engine.lua': 2,
-                               'world/maps/outlands/recover.lua': 2}}
+                               'world/maps/outlands/recover.lua': 2, 'online/modes/sp/legacy/main.lua': 1}}
 
 # Calls are matched with every string literal turned into '', so log prose such as 'heal: CreateSBZoneEvent(2, ...)' is
 # not one. Lua allows space after the ':' and a string or table argument without '(': obj: f(x), obj:f'x', obj:f{}.
@@ -317,7 +319,8 @@ OUTLANDS_ENGINE = padded('world/maps/outlands/engine.lua',
 OUTLANDS_RECOVER = padded('world/maps/outlands/recover.lua',
                           "log('respawn: ServerRequest_ActorRespawn(%d, false) asked')\n")
 CLERK = padded('online/modes/sp/xion/clerk.lua', GUARDED.replace('NightOp', 'Clerk'))
-SP_MAIN = padded('online/modes/sp/legacy/main.lua', GUARDED.replace('NightOp', 'RL_ZONE'))
+SP_MAIN = padded('online/modes/sp/legacy/main.lua', GUARDED.replace('NightOp', 'RL_ZONE')
+                 + "pc:ServerRequest_CreateActor(id,at,rot,false,true,0,0,0,n,false)\n")
 TH = f'{SCRIPTS}/fight/tiers/hurt.lua'
 HURT = padded('fight/tiers/hurt.lua', GUARDED.replace('NightOp', 'Hurt'))
 TS = f'{SCRIPTS}/fight/tiers/split.lua'
@@ -389,6 +392,7 @@ PLANTS = [({'L1'}, {N: NIGHTOP.replace("    assert(NightOp.allowed(kind,name),'z
           ({'L1'}, {SL: SP_MAIN.replace('CreateSBZoneEvent(kind,find_name(name))',
                                         "CreateSBZoneEvent(0,find_name('Xion_Boss_Mann_E_CharS_001'))")}),
           ({'L1', 'L5'}, {SL: None}),
+          ({'L5'}, {SL: SP_MAIN + 'pc:ServerRequest_ActorRespawn(me,false)\n'}),
           ({'L5'}, {SA: SCORE + 'pc:ServerRequest_ActorRevival(me,false)\n'}),
           ({'L5'}, {SP: SPECTATE + 'pc:ServerRequest_ResetZone(me,zone)\n'}),
           ({'L5'}, {XE: XION_ENGINE + 'pc:ServerRequest_ActorRevival(me,false)\n'}),

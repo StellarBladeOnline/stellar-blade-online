@@ -807,7 +807,7 @@ return {
         strains={'Roedeljagers: valt er één, dan wordt de rest sneller. De laatste laat gif achter',
             'IJzige klappen: een treffer vertraagt je 2 seconden',
             'Stampt van dichtbij op de grond. Wordt razend bij halve gezondheid',
-            'Kan zich in tweeën splitsen als hij valt',
+            'Kan zich splitsen in twee kleinere kopieën van zichzelf',
             'Beschermt vijanden in de buurt. Dood hem eerst',
             'Glinstert en slaat dan achter je toe'},
         hazards={heavy_gravity={name='ZWARE ZWAARTEKRACHT',desc='Halve sprong, snel vallen'},low_gravity={name='LAGE ZWAARTEKRACHT',desc='Zwevende sprongen'},time_warp={name='TIJDVERVORMING',desc='De tijd versnelt en vertraagt'},combat_stims={name='GEVECHTSSTIMULANTIA',desc='Je beweegt 20%% sneller. Het doet pijn'}}},

@@ -819,7 +819,7 @@ return {
         strains={'Cazan en manada: cada caído acelera al resto. El último deja veneno',
             'Golpes gélidos: un golpe te ralentiza 2 segundos',
             'Pisotón de cerca. Se enfurece a media salud',
-            'Puede dividirse en dos al caer',
+            'Puede dividirse en dos copias más pequeñas de sí mismo',
             'Protege a los enemigos cercanos. Mátalo primero',
             'Destella y luego te ataca por la espalda'},
         hazards={heavy_gravity={name='GRAVEDAD ALTA',desc='Saltos a media altura, caídas rápidas'},low_gravity={name='GRAVEDAD BAJA',desc='Saltos flotantes'},time_warp={name='DISTORSIÓN TEMPORAL',desc='El tiempo se acelera y se ralentiza'},combat_stims={name='ESTIMULANTES DE COMBATE',desc='Te mueves un 20 %% más rápido. Duele'}}},

@@ -801,7 +801,7 @@ return {
         strains={'Polują stadem: każdy poległy przyspiesza resztę. Ostatni zostawia truciznę',
             'Mroźne ciosy: trafienie spowalnia cię na 2 sekundy',
             'Tupie z bliska w ziemię. Wpada w szał przy połowie zdrowia',
-            'Może się rozdzielić na dwoje, gdy padnie',
+            'Może się rozdzielić na dwie mniejsze kopie siebie',
             'Osłania pobliskich wrogów. Zabij go najpierw',
             'Migocze, a potem atakuje zza twoich pleców'},
         hazards={heavy_gravity={name='CIĘŻKA GRAWITACJA',desc='Skoki na pół wysokości, szybkie spadanie'},low_gravity={name='NISKA GRAWITACJA',desc='Szybujące skoki'},time_warp={name='ZAKRZYWIENIE CZASU',desc='Czas przyspiesza i zwalnia'},combat_stims={name='STYMULANTY BOJOWE',desc='Ruszasz się 20%% szybciej. To boli'}}},

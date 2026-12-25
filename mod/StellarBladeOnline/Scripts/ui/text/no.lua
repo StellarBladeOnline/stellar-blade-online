@@ -796,7 +796,7 @@ return {
         strains={'Flokkjegere: faller en, blir resten raskere. Den siste etterlater gift',
             'Iskalde slag: et treff bremser deg i 2 sekunder',
             'Tramper i bakken på nært hold. Blir rasende ved halv helse',
-            'Kan dele seg i to når den faller',
+            'Kan dele seg i to mindre kopier av seg selv',
             'Beskytter fiender i nærheten. Drep den først',
             'Skimrer og slår så til bakfra'},
         hazards={heavy_gravity={name='TUNG TYNGDEKRAFT',desc='Halvhøye hopp, raske fall'},low_gravity={name='LAV TYNGDEKRAFT',desc='Svevende hopp'},time_warp={name='TIDSFORVRENGNING',desc='Tiden går raskere og saktere'},combat_stims={name='KAMPSTIMULANTER',desc='Du beveger deg 20%% raskere. Det gjør vondt'}}},

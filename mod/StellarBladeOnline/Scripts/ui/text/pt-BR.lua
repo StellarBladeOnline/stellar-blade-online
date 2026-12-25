@@ -816,7 +816,7 @@ return {
         strains={'Caçam em bando: cada um que cai acelera os outros. O último deixa veneno',
             'Golpes gélidos: um golpe deixa você lento por 2 segundos',
             'Pisão de perto. Enfurece com metade da vida',
-            'Pode se dividir em dois ao cair',
+            'Pode se dividir em duas cópias menores de si mesmo',
             'Protege os inimigos próximos. Mate-o primeiro',
             'Cintila e depois ataca pelas suas costas'},
         hazards={heavy_gravity={name='GRAVIDADE PESADA',desc='Pulos na metade da altura, quedas rápidas'},low_gravity={name='GRAVIDADE BAIXA',desc='Pulos flutuantes'},time_warp={name='DISTORÇÃO TEMPORAL',desc='O tempo acelera e desacelera'},combat_stims={name='ESTIMULANTES DE COMBATE',desc='Você se move 20%% mais rápido. Dói'}}},
