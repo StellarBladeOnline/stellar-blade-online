@@ -2018,10 +2018,10 @@ end
 rlGetPawnG = getPawn          -- (lua125) for code above this point (the clear diag errored: getPawn was nil there)
 
 local bossWaveNow = function() return 0 end     -- replaced below once the wave counter exists
--- (lua430) Omega's Royal Guard Pair = CH_NPC_Rael only (NA_41 Revenants are regular Omega enemies)
+-- (lua430) the Royal Guard Pair = CH_NPC_Rael only, in every arena (NA_41 Revenants are regular enemies)
 function rlBossPatSkip(slot, pat)
     local b = rlBossPick and rlBossPick[slot]
-    return (b and b.key == "RoyalGuards" and rlArena and rlArena.key == "nk" and pat:find("NA_41", 1, true)) and true or false
+    return (b and b.key == "RoyalGuards" and pat:find("NA_41", 1, true)) and true or false
 end
 local function bossDef(c, target)
     local n = className(c)
