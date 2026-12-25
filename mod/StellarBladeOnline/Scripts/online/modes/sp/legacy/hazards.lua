@@ -1854,6 +1854,19 @@ function H.warnFx(loc, scale, ms)
     if comp then local g = fxGen; later(ms or 1300, function() if g == fxGen then killComp(comp) end end) end
 end
 function H.fxStop(comp) killComp(comp) end
+-- the Rusher's frost (main.lua's rlStrainFrost): bullet time's edge picture in ice blue, up while EVE is slowed
+function H.frostImage()
+    local im = ov and valid(ov.w) and ov.img.frost
+    if im and valid(im) then return im end
+    im = overlay("frost", "hazard_bullettime_edge.png", 0)
+    im:SetColorAndOpacity({ R = 0.35, G = 0.75, B = 1.0, A = 1.0 })
+    return im
+end
+function H.frost(on)
+    if not on and not (ov and valid(ov.w) and ov.img.frost) then return end
+    local im = H.frostImage()
+    fade(im, im:GetRenderOpacity(), on and 0.8 or 0, on and 100 or 400)
+end
 function H.shakeCam(k) shake(k or 0.3) end
 -- (hz116) the arena's post-process volumes stream in with the arena: at the prewarm (Eve still in the corridor) none
 -- were found (10-14 07:03: tint / boss mood had 1 target). Rescanned once behind the intro blackout.
@@ -1875,6 +1888,7 @@ function H.prewarm()
         function() nearLights(LIGHT_CLASSES) end,
         function() loadAny(H.BOOM_FX) end,
         function() loadAny(H.BLINK_FX) end,
+        function() H.frostImage() end,       -- its PNG is read here, not at the first slow
     }
     local i = 0
     local function nxt()

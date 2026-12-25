@@ -822,6 +822,18 @@ and held by `core/keep.lua`. `rlStrainClear` ends everything at a run's start an
   It tries again 2 s later. One Revenant warns at a time. The blow itself is still the enemy's own choice: it does
   not swing on arrival yet. The log line `STRAIN orange: <n> strikes, cancelled: ...` counts both.
 
+- **Blue, Rusher**: a hit it lands slows EVE's movement by 30 % for 2 s. `rlStrainEach` gives each living Rusher the
+  row `SBOStrain_FrostHit` again every 1.5 s. The game starts `SBOStrain_Frost` on whom its hit lands. The world keeps
+  its speed. Ice shows at the screen's edge while the native part sees the slow on EVE (`rlStrainFrost`). Her body
+  glows blue for half a second: `rows/frost_glow.lua` builds that Show and writes it into the row. It no longer leaps.
+- **Red, Brute** (`rlStrainRage`): at half health it roars once. From then on it gets `SBOStrain_Rage` and
+  `SBOStrain_RageRange`, 50 % more damage. Its stomp takes 10 % of EVE's HP every 3 to 4 s. It was 5 % every 6 to 9 s.
+  It stays enraged when healed.
+
+The rows go to an enemy by its GUID (`core/effect.lua`), at most 8 requests a look. Each lasts 2.5 s, so nothing takes
+one off. None goes to a boss, to a dead or downed enemy, while paused or after the run. Without the native part's
+`spfoes` line these effects stay off.
+
 `tests/lua/online/modes/sp/legacy/strains_test.lua` loads those functions from the source with fake bodies.
 
 ### Boss waves

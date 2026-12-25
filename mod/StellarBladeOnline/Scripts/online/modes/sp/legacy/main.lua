@@ -2454,7 +2454,6 @@ local function resetRun(reason)
     rlMods, rlModRolled, rlMobSpeedMul = {}, {}, 1.0
     rlRetired, rlRetiredPooled, rlRetiredLoc = {}, {}, {}      -- (lua163) per run: addresses are reused by new bodies
     rlBlinkers = {}; rlWaveSet = nil
-    rlBlinkMoved, rlBlinkRefused = 0, {}   -- (lua487) polish: the last wave's blinks never show up as 'TIER BLINK wave 0' in the next run
     -- (lua70) only inside a run (a run modifier may have changed Eve's speed); never touch her in story play
     if rlRunActive then safe("eve speed reset", function() local p = getPawn(); if valid(p) then p.CustomTimeDilation = 1.0
         if rlEveGravBase then p.CharacterMovement.GravityScale = rlEveGravBase end end end) end
@@ -3123,25 +3122,31 @@ end
 -------------------------------------------------------------------------------
 -- (lua129) tier abilities - every tier now does something, not just speed / size:
 --   Swarmer (1): each one that falls speeds up the others near it (TA.frenzy). The last one leaves poison (rlStrainGreen)
---   Rusher (2): every 8-12 s jumps up to 9 m toward Eve from 10-30 m out, through rlWarpToEve (shimmer and sound; never while it fights) (lua487)
---   Brute (3): within 7 m, stomps every 6-9 s (small boom + jolt; 5% HP if Eve is within 3.5 m)
+--   Rusher (2): a hit it lands slows Eve by 30 % for 2 s, with frost on her and at the screen's edge (rlStrainEach)
+--   Brute (3): within 7 m, stomps every 6-9 s (small boom + jolt; 5% HP if Eve is within 3.5 m). At half health it
+--     roars once: from then on its hits are 50 % harder and it stomps every 3-4 s for 10 % (rlStrainRage)
 --   Splitter (4): bursts into two small Swarmers when it dies (data v2.3 rows RL_SPLIT_nn)
 --   Juggernaut (5): within 12 m, every 9-12 s a 1.2 s charge-up shimmer, then a shockwave (10% HP within 5 m)
 --   Revenant (6): shimmers half a second, then appears behind Eve (rlRevenantWarn, below)
 -------------------------------------------------------------------------------
 RL_SPLIT_CHANCE = 0.2          -- (lua312) share of Splitter deaths that burst into two Swarmers (was every death)
-RL_BLINK_MIN_M, RL_BLINK_MAX_M = 10, 30          -- (lua487) Settled 13: the Rusher blinks only from 10-30 m out
-RL_BLINK_GAP_MIN_S, RL_BLINK_GAP_MAX_S = 8, 12   -- (lua487) Settled 13: its next blink comes 8-12 s after a move
-RL_BLINK_RETRY_S = 2                             -- (lua487) Settled 13: its next try comes 2 s after a refused blink
+RL_STOMP_S, RL_RAGE_STOMP_S = { 6, 9 }, { 3, 4 }  -- a Brute's next stomp comes after this many seconds, calm and enraged
 RL_POOL_S, RL_POOL_MAX = 3, 2                    -- the last Swarmer's poison: seconds it lies, pools at once
 RL_POOL_R_M, RL_POOL_Z_M = 2, 1.5                -- it reaches this far around its spot, this far up and down
+-- The strains' EffectTable rows (native online/modes/sp/strain_rows.h). Each runs out by itself after 2.5 s, so a dead
+-- source needs no clean-up. rlStrainEach gives them again after RENEW s, at most ASKS requests a look, longest wait first.
+RL_STRAIN_ROWS = { frost = { 9104002 }, rage = { 9104003, 9104007 } }
+RL_STRAIN_RENEW_S, RL_STRAIN_ASKS = 1.5, 8
 -- The strains' effects, best first. The keep loads them off the frame and holds them (core/keep.lua).
 RL_STRAIN_FX = {
     poison = { "/Game/Art/FX/Char/Common/Status/NS_A_PoisonFloor_01.NS_A_PoisonFloor_01",
         "/Game/Art/FX/Char/Monster/GDN/NS_GDN_ProjectileArea_01.NS_GDN_ProjectileArea_01" },
+    roar = { "/Game/Art/FX/Char/Monster/Lion/NS_Lion_RoarShockWv.NS_Lion_RoarShockWv" },
+    roarSound = { "/Game/Sound/Voice/Monster/GorillaB/mon_GorillaB_voice_roar_L_Cue.mon_GorillaB_voice_roar_L_Cue" },
 }
 for _, paths in pairs(RL_STRAIN_FX) do require("core.keep").want(paths) end
-local TA = { gen = 0, next = {}, aliveSeen = {}, childSeen = {}, pending = {}, splitIdx = 0, green = {}, pools = {} }
+local TA = { gen = 0, next = {}, aliveSeen = {}, childSeen = {}, pending = {}, splitIdx = 0, green = {}, pools = {},
+    foe = {}, frost = false, rage = {}, given = {}, asks = 0 }
 local function taEve() local p = getPawn(); if p and valid(p) then return p:K2_GetActorLocation(), p end end
 local function taDist(a, b) return math.sqrt((a.X - b.X) ^ 2 + (a.Y - b.Y) ^ 2) / 100 end
 local function taSfx(n) if ann and ann.sfx then ann.sfx(n) end end
@@ -3462,17 +3467,82 @@ function rlStrainGreen()
     TA.green = at
     if fell and living == 0 then rlStrainPool(fell) end
 end
+-- the native part's look at the living enemies (host.lua's RL_SBO_FOES): GUID and half health by address, EVE's frost.
+-- Without it or without the strains' rows no strain gives an effect.
+function rlStrainRead()
+    local s = RL_SBO_FOES and RL_SBO_FOES()
+    TA.foe, TA.asks = s and s.foes or {}, 0
+    rlStrainFrost(s ~= nil and s.frost == true)
+end
+-- BLUE: the frost at the screen's edge while EVE carries the slow. Her body's glow is the row's own show
+-- (online/modes/sp/rows/frost_glow.lua).
+function rlStrainFrost(on)
+    if on == TA.frost then return end
+    TA.frost = on
+    if hz and hz.frost then hz.frost(on) end
+end
+-- one kind of rows on a living enemy, all of them or none. False when it cannot be now.
+function rlStrainGive(c, kind)
+    local a = c:GetAddress()
+    local foe, ids = TA.foe[a], RL_STRAIN_ROWS[kind]
+    if not foe or TA.asks + #ids > RL_STRAIN_ASKS then return false end
+    local pc = rlGetPC()
+    if not pc then return false end
+    for _, id in ipairs(ids) do require("core.effect").apply(pc, foe.guid, id); TA.asks = TA.asks + 1 end
+    return true
+end
+-- RED: a Brute at half health roars once and stays enraged until it dies, also when it is healed
+function rlStrainRage(c)
+    local a = c:GetAddress()
+    if TA.rage[a] or not (TA.foe[a] and TA.foe[a].low) then return TA.rage[a] == true end
+    TA.rage[a], TA.next[a] = true, nil                   -- its next stomp comes at the short gap
+    local loc = c:K2_GetActorLocation()
+    if hz and hz.fxAt then hz.fxAt(rlStrainFx("roar"), loc, 0.8) end
+    if hz and hz.shakeCam then hz.shakeCam(0.35) end
+    local cue, _, eve = require("core.keep").get(RL_STRAIN_FX.roarSound[1]), taEve()
+    if cue and eve then
+        StaticFindObject("/Script/Engine.Default__GameplayStatics"):PlaySound2D(eve, cue, 1.0, 1.0, 0.0, nil, nil, false)
+    end
+    log("STRAIN red: a Brute at half health is enraged (" .. className(c) .. ")" .. (cue and "" or ", no roar sound in memory"))
+    return true
+end
+-- the rows of every source near their end, longest wait first
+function rlStrainEach(now)
+    if rlPauseShield or not rlRunActive or rlRunOver or rlVictory then return end
+    if now - (rlCleanUpAt or -100) < 3 then return end   -- SP is killing them itself
+    local due = {}
+    local function want(c, a, kind)
+        local at = TA.given[a] and TA.given[a][kind] or 0
+        if now - at >= RL_STRAIN_RENEW_S then due[#due + 1] = { c = c, a = a, kind = kind, at = at } end
+    end
+    for a, c in pairs(rlRegistry or {}) do
+        if TA.foe[a] and valid(c) and not bossBodies[a] and not rlBodyDead(c) then
+            if lastTier[a] == 2 then want(c, a, "frost")
+            elseif lastTier[a] == 3 and rlStrainRage(c) then want(c, a, "rage") end
+        end
+    end
+    table.sort(due, function(x, y) return x.at < y.at end)
+    for _, d in ipairs(due) do
+        if rlStrainGive(d.c, d.kind) then
+            TA.given[d.a] = TA.given[d.a] or {}
+            TA.given[d.a][d.kind] = now
+        end
+    end
+end
 -- a body address is about to carry another enemy
-function rlStrainForget(a) TA.green[a] = nil end
+function rlStrainForget(a) TA.green[a], TA.rage[a], TA.given[a], TA.foe[a] = nil, nil, nil, nil end
 -- every strain effect ends: a run's start and end, a map load, sbo off (legacy/host.lua's halt)
 function rlStrainClear()
     while TA.pools[1] do rlStrainPoolEnd(TA.pools[1]) end
-    TA.green = {}
+    TA.green, TA.foe, TA.rage, TA.given = {}, {}, {}, {}
+    rlStrainFrost(false)
 end
 local function taTick()
     local here = taEve(); if not here then return end
+    safe("strain read", rlStrainRead)
     safe("strain green", rlStrainGreen)
     local now = os.clock()
+    safe("strain rows", function() rlStrainEach(now) end)
     for a, c in pairs(rlRegistry or {}) do
         local t = lastTier[a]
         if t and t >= 1 and t <= 5 and valid(c) then
@@ -3494,25 +3564,14 @@ local function taTick()
                 elseif now >= nx then
                     local loc = c:K2_GetActorLocation()
                     local dist = taDist(loc, here)
-                    if t == 2 then
-                        if dist > RL_BLINK_MIN_M and dist < RL_BLINK_MAX_M then        -- (lua487) G08 fix 1: from 10 m out (was 5 m); polish: named constants
-                            local step = math.min(dist - 2.5, 9) * 100
-                            local dx, dy = (here.X - loc.X) / (dist * 100), (here.Y - loc.Y) / (dist * 100)
-                            -- (lua284, run 1 10-24 07:11:47: the game froze in wave 19 right after this blink's effect - every freeze so
-                            -- far ended on a freshly spawned effect) the Rusher blink no longer spawns an effect, only the dash
-                            -- (lua487) G08 fix 1: the blink goes through rlWarpToEve. It does not move a body that fights or runs a skill.
-                            -- It plays the capped warp shimmer and sound (debugflag nowarpfx turns them off). Next try 8-12 s after a move, 2 s after a refusal.
-                            local ok, why = rlWarpToEve(c, { X = loc.X + dx * step, Y = loc.Y + dy * step, Z = loc.Z + 20 }, math.deg(math.atan(dy, dx)), "tier blink")
-                            if ok then rlBlinkMoved = rlBlinkMoved + 1 else rlBlinkRefused[why] = (rlBlinkRefused[why] or 0) + 1 end
-                            TA.next[a] = now + (ok and (RL_BLINK_GAP_MIN_S + math.random() * (RL_BLINK_GAP_MAX_S - RL_BLINK_GAP_MIN_S)) or RL_BLINK_RETRY_S)   -- (lua487) polish: named constants
-                        else TA.next[a] = now + 1 end
-                    elseif t == 3 then
+                    if t == 3 then
                         if dist < 7 and rlStillFor(c) < 10 then      -- (lua313) a stuck body doesn't stomp
                             if hz and hz.fxAt then hz.fxAt(nil, { X = loc.X, Y = loc.Y, Z = loc.Z - 60 }, 0.6) end
                             if hz and hz.shakeCam then hz.shakeCam(0.22) end
                             taSfx("tier_stomp")
-                            if dist < 3.5 then runZoneEvent(2, "RL_HZ_E_Hurt05") end
-                            TA.next[a] = now + 6 + math.random() * 3
+                            if dist < 3.5 then runZoneEvent(2, TA.rage[a] and "RL_HZ_E_Hurt10" or "RL_HZ_E_Hurt05") end
+                            local gap = TA.rage[a] and RL_RAGE_STOMP_S or RL_STOMP_S
+                            TA.next[a] = now + gap[1] + math.random() * (gap[2] - gap[1])
                         else TA.next[a] = now + 1 end
                     elseif t == 5 then
                         if dist < 12 and rlStillFor(c) < 10 then     -- (lua313) a stuck body doesn't quake
@@ -3530,7 +3589,7 @@ local function taTick()
                                 if e and taDist(l2, e) < 5 then runZoneEvent(2, "RL_HZ_E_Hurt10") end
                             end) end) end)
                         else TA.next[a] = now + 1 end
-                    else TA.next[a] = now + 5 end           -- tier 4: its ability is the split on death
+                    else TA.next[a] = now + 5 end           -- tier 2: its hits (rlStrainEach); tier 4: the split on death
                 end
             end
         end
@@ -3929,19 +3988,8 @@ function rlHideOrder(cam, spots)
     end
     return out
 end
--- (lua487) the WARP REFUSED throttle (per map load) and the Rusher blink counts of the current wave
+-- (lua487) the WARP REFUSED throttle (per map load)
 rlWarpRefusedAt, rlWarpRefusedLoad = {}, -1
-rlBlinkMoved, rlBlinkRefused = 0, {}
--- (lua487) Settled 11: crumbs rotate too fast to cover a run. One UE4SS.log line per wave, written at the next wave's count.
-function rlBlinkReport(w)
-    local r, parts = 0, {}
-    for why, n in pairs(rlBlinkRefused) do r = r + n; parts[#parts + 1] = why .. "=" .. n end
-    if rlBlinkMoved > 0 or r > 0 then
-        table.sort(parts)
-        log(string.format("TIER BLINK wave %d: %d moved, %d refused%s", w, rlBlinkMoved, r, r > 0 and (" (" .. table.concat(parts, " ") .. ")") or ""))
-    end
-    rlBlinkMoved, rlBlinkRefused = 0, {}
-end
 
 -- (lua284, every enemy must track Eve from its entry): INSIST.
 -- Every counted enemy is checked every 0.5 s from the moment it is revealed (0.6 s after the count) for 8 s: until it is in
@@ -5214,7 +5262,6 @@ local function handleBatch()
     rlProfMark("count")
     log(string.format("WAVE %d  %d enemies: %s", wave, #fresh, table.concat(names, ", ")))
     rlWaveFile("run", true)                                   -- (online) sbo-wave.txt: a wave started
-    rlBlinkReport(wave - 1)                                   -- (lua487) Settled 11: the previous wave's Rusher blinks
     if rlIsBossWave and rlIsBossWave(wave) then rlBossWaveAt = rlBossWaveAt or {}; rlBossWaveAt[wave] = os.clock() end   -- (lua470)
     do   -- (lua365) leftovers from earlier waves are removed 1.5 s after a new wave is counted
         local fs, wc = {}, wave

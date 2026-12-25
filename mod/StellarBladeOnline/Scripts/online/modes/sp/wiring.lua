@@ -308,6 +308,7 @@ local relay_tick=M.sp.tick
 -- online/modes/sp/foes.h): {frost=, foes={[character address]={guid=,char=,low=}}}. nil while the strains' rows are
 -- not in or the native part reads none. Read in the 250 ms pass below, where the status text is already in memory.
 local strain_foes
+local frost_glow=require('online.modes.sp.rows.frost_glow').new(log)
 local function read_foes(status)
     local frost,list=('\n'..(status or '')):match('\nspfoes=in frost=(%d)([^\r\n]*)')
     if not frost or not rows.strains_ready() then return nil end
@@ -330,6 +331,7 @@ M.sp.tick=function()
             rows.title(title==true and world~=true,(M.link.saves() or {}).saves=='coop' or M.online())
             rows.tick()
             strain_foes=read_foes(M.link.status())
+            if rows.strains_ready() then frost_glow.tick() end
         end)
         if not fine then log('sp rows: '..tostring(why)) end
     end

@@ -1101,6 +1101,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   saves, then the batches `sp1` to `sp7` one at a time on the coop save files, each with only its tables, read back
   by name and ID; `ready()` names the first batch not in; a shut gate's refusal is asked again; the aggro order's
   batch `spaggro` and the strains' batch `strains` come last and a refusal of either leaves `ready()` true;
+- `online/modes/sp/rows/frost_glow_test` builds the frost glow's Show once the keep has the potion's Show and the blue
+  material: its own keys are set, the row names it, the potion's Show stays as it was and a shared key stops it;
 - `world/teamshop/shop_test` checks that every row of `world/teamshop/rows.lua` goes into ItemTable, ShopItemTable or
   ShopTable with the ShopTable row last, then the team shop over a fake status text and tables: on your own save
   `sbo teamshop` refuses and the title asks nothing; on the coop save files the title asks once with the three

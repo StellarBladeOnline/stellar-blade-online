@@ -18,8 +18,12 @@ end
 local now,timers,rows,fx,stopped,logs
 local env=setmetatable({},{__index=_G})
 local held={} -- The paths the keep holds.
+local asks={}
 env.require=function(name)
     if name=='core.keep' then return {want=function() end,get=function(p) return held[p] end} end
+    if name=='core.effect' then
+        return {apply=function(pc,guid,id) assert(pc=='pc') asks[#asks+1]={guid=guid,id=id,at=now} end}
+    end
     return require(name)
 end
 env.os=setmetatable({clock=function() return now end},{__index=os})
@@ -59,7 +63,7 @@ assert(load((s:sub(at+1,stop):gsub('\nlocal TA = ','\nTA = ')),'strains','t',env
 assert(load(fn('taDist','local function ')..'\nreturn taDist','taDist','t',env))
 env.taDist=load(fn('taDist','local function ')..'\nreturn taDist','taDist','t',env)()
 for _,name in ipairs({'rlSplitIncoming','rlStrainFx','rlStrainLater','rlStrainFoot','rlStrainPoolEnd','rlStrainPool',
-    'rlStrainGreen','rlStrainForget','rlStrainClear'}) do
+    'rlStrainGreen','rlStrainRead','rlStrainFrost','rlStrainGive','rlStrainRage','rlStrainEach','rlStrainForget','rlStrainClear'}) do
     assert(load(fn(name),name,'t',env))()
 end
 local function run(to)
@@ -85,6 +89,7 @@ local function fresh(tier,n)
     env.rlStrainClear()
     fx,stopped={}, {}
     held={[POISON]=true}
+    asks,env.bossBodies,env.rlPauseShield,env.RL_SBO_FOES={}, {}, nil, nil
     env.rlRegistry,env.lastTier={}, {}
     eve.at={X=0,Y=0,Z=90}
     local out={}
@@ -223,6 +228,116 @@ do
     run(101)
     assert(#moved==0,'a strike after a map load')
     assert(fn('rlAddBlinker'):find('rlRevenantWarn(b, pawn)',1,true))
+end
+-- The strains' rows. foes(list): the native part sees them with GUIDs 1, 2, ...
+local function foes(list,low,frost)
+    local t={}
+    for i,c in ipairs(list) do t[c.addr]={guid=i,low=low==true} end
+    env.RL_SBO_FOES=function() return {frost=frost==true,foes=t} end
+end
+local function look() env.rlStrainRead() env.rlStrainEach(now) end
+env.rlGetPC=function() return 'pc' end
+env.className=function() return 'CH_M_NA_1' end
+-- Blue: every living Rusher gets the frost row at once and again after 1.5 s. A dead or downed one, a boss, one the
+-- native part does not see and the other strains get none.
+do
+    local g=fresh(2,6)
+    foes(g)
+    g[2].dead,g[3].downed=true,true
+    env.bossBodies[g[4].addr]=true
+    env.RL_SBO_FOES().foes[g[5].addr]=nil
+    env.lastTier[g[6].addr]=4
+    look()
+    assert(#asks==1 and asks[1].guid==1 and asks[1].id==9104002,'asks '..#asks)
+    now=now+1.4 look()
+    assert(#asks==1,'given again too early')
+    now=now+0.2 look()
+    assert(#asks==2)
+end
+-- None without the native part, while the pause shield is up, after the run, or while SP kills them itself.
+for _,case in ipairs({function() env.RL_SBO_FOES=function() end end,function() env.rlPauseShield=true end,
+    function() env.rlRunOver=true end,function() env.rlVictory=true end,function() env.rlCleanUpAt=now-1 end}) do
+    local g=fresh(2,1)
+    foes(g)
+    case()
+    look()
+    assert(#asks==0)
+end
+-- Twelve Rushers: 8 requests a look, those that wait longest first.
+do
+    local g=fresh(2,12)
+    foes(g)
+    look()
+    assert(#asks==8)
+    now=now+1.6 look()
+    assert(#asks==16)
+    local seen={}
+    for i=1,12 do assert(not seen[asks[i].guid]) seen[asks[i].guid]=true end
+end
+-- Frost at the screen's edge: on once, off once, off at the run's end.
+do
+    local g=fresh(2,1)
+    local edge={}
+    env.hz.frost=function(on) edge[#edge+1]=on end
+    foes(g,false,true)
+    look() look()
+    assert(#edge==1 and edge[1]==true)
+    foes(g,false,false)
+    look() look()
+    assert(#edge==2 and edge[2]==false)
+    foes(g,false,true)
+    look()
+    env.rlStrainClear()
+    assert(#edge==4 and edge[4]==false and env.TA.frost==false)
+end
+-- Red: at half health one roar, then both rows. Healed, it stays enraged and does not roar again.
+do
+    local jolts,played={},{}
+    env.hz.shakeCam=function(k) jolts[#jolts+1]=k end
+    env.StaticFindObject=function() return {PlaySound2D=function(_,_,cue) played[#played+1]=cue end} end
+    local g=fresh(3,1)
+    held[env.RL_STRAIN_FX.roar[1]],held[env.RL_STRAIN_FX.roarSound[1]]=true,'cue'
+    foes(g)
+    look()
+    assert(#asks==0 and #fx==0,'enraged above half health')
+    env.TA.next[g[1].addr]=now+9
+    foes(g,true)
+    look()
+    assert(#fx==1 and fx[1].path==env.RL_STRAIN_FX.roar[1] and #jolts==1 and #played==1 and played[1]=='cue')
+    assert(#asks==2 and asks[1].id==9104003 and asks[2].id==9104007 and env.TA.next[g[1].addr]==nil)
+    foes(g)
+    now=now+1.6 look()
+    assert(#asks==4 and #fx==1 and #played==1)
+    -- another enemy takes the address
+    env.rlStrainForget(g[1].addr)
+    foes(g)
+    now=now+1.6 look()
+    assert(#asks==4)
+end
+-- A Brute's stomp: 5 % each 6 to 9 s, 10 % each 3 to 4 s once enraged. No Rusher is moved any more.
+do
+    for line in s:gmatch('\n(RL_STOMP_S, [^\n]+)') do assert(load(line,'stomp','t',env))() end
+    env.rlStillFor=function() return 0 end
+    env.taProbeTags=function() end
+    env.taSfx=function() end
+    env.hz.shakeCam=function() end
+    local tick=assert(load(fn('taTick','local function ')..'\nreturn taTick','taTick','t',env))()
+    for _,k in ipairs({{false,'RL_HZ_E_Hurt05',6,9},{true,'RL_HZ_E_Hurt10',3,4}}) do
+        local g=fresh(3,1)
+        env.TA.next={[g[1].addr]=now}
+        env.TA.rage[g[1].addr]=k[1] or nil
+        tick()
+        assert(#rows==1 and rows[1].row==k[2])
+        local gap=env.TA.next[g[1].addr]-now
+        assert(gap>=k[3] and gap<=k[4],gap)
+    end
+    local g=fresh(2,1)
+    g[1].at.X=2000
+    env.TA.next={[g[1].addr]=now}
+    env.rlWarpToEve=function() error('a Rusher leapt') end
+    foes(g)
+    tick()
+    assert(#asks==1 and #rows==0)
 end
 -- The wiring: each tick, a run's start and end, a map load, a reused body, SP's own kills.
 assert(fn('taTick','local function '):find('rlStrainGreen',1,true))
