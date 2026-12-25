@@ -28,19 +28,24 @@ env.rlHid=function(c) return c.hidden==true end
 env.rlIsDeadNow=function(c) return c.dead==true end
 env.rlSolidDue,env.rlRetired,env.rlUnretiredAt,env.rlRetiredLoc={},{},{},{}
 env.rlRunActive,env.rlRunOver,env.rlVictory,env.rlLoadCount=true,false,false,1
-for _,name in ipairs({'rlRetireRefused','rlSolidStep','rlSolidSoon','rlRetireBody','rlUnretireBody','rlMoveActor'}) do
+for _,name in ipairs({'rlRetireRefused','rlSolidStep','rlSolidQueue','rlSolidSoon','rlLift','rlRetireBody','rlUnretireBody','rlParkBody',
+    'rlMoveActor','rlModMobKnobs'}) do
     assert(load(fn(name),name,'t',env))()
 end
+local at=assert(s:find('\nlocal function applyTier(',1,true))
+env.applyTier=assert(load(s:sub(at+1,assert(s:find('\nend\n',at,true))+4)..'return applyTier','applyTier','t',env))()
+env.TIERS={{scale=1.25,speed=1.0}}
+env.rlSetMobSpeed=function() end
 
 local function body(a)
     local c={dead=true,solid=true,capsule=3}
     c.IsValid=function() return not c.gone end
     c.GetAddress=function() return a end
-    c.K2_GetActorLocation=function() return {X=0,Y=0,Z=0} end
+    c.K2_GetActorLocation=function() return {X=0,Y=0,Z=c.z or 0} end
     c.SetActorHiddenInGame=function(_,h) c.hidden=h end
     c.SetActorEnableCollision=function(_,on) calls[#calls+1]=a c.solid=on end
     c.CapsuleComponent={SetCollisionEnabled=function(_,m) calls[#calls+1]=a c.capsule=m end}
-    c.K2_TeleportTo=function() c.solidAtMove=c.solid and c.capsule==3 return true end
+    c.K2_TeleportTo=function(_,l) c.solidAtMove,c.z,c.moves=c.solid and c.capsule==3,l.Z,(c.moves or 0)+1 return true end
     return c
 end
 local function drain()
@@ -100,4 +105,56 @@ local old,gone=body(8),body(9)
 env.rlRetireBody(old) env.rlLoadCount=2 drain()
 env.rlRetireBody(gone) gone.gone=true drain()
 assert(#calls==0 and next(env.rlSolidDue)==nil)
+
+-- 7. the wave batch brings two bodies back, then makes them bigger and lifts them in the same block. No collision call
+-- and no teleport run there. The lift comes after both calls, from where the body stands then.
+calls={}
+env.rlLoadCount=3
+env.rlMods,env.RL_MOB_SIZE_MAX={{mobScale=1.2}},2
+local pair={body(10),body(11)}
+for a,c in ipairs(pair) do
+    env.rlRetired[a+9],c.dead,c.solid,c.capsule=true,false,false,0
+    c.GetActorScale3D=function() return {X=1,Y=1,Z=1} end
+    c.SetActorScale3D=function(_,v) c.size=v.X end
+    c.CapsuleComponent.GetScaledCapsuleHalfHeight=function() return 100 end
+    env.rlUnretireBody(c)
+    env.applyTier(c,1)
+end
+env.rlModMobKnobs(pair)
+assert(#calls==0 and not pair[1].moves and not pair[2].moves,'collision calls inside the batch: '..#calls)
+pair[2].z=50
+assert(drain()==1 and #calls==4 and next(env.rlSolidDue)==nil)
+for i,c in ipairs(pair) do
+    assert(c.solid and c.capsule==3 and c.size==1.2 and c.solidAtMove and c.moves==1)
+    assert(math.abs(c.z-(i==2 and 50 or 0)-55)<0.01,'30 for the tier, 25 for the modifier: '..c.z)
+end
+-- a body with no step waiting is lifted at once
+env.rlLift(pair[1],10,'tier lift')
+assert(pair[1].moves==2 and #queue==0)
+-- a warp in the same block replaces the lift
+calls={}
+local warped=body(12)
+env.rlRetired[12],warped.dead,warped.solid,warped.capsule=true,false,false,0
+env.rlUnretireBody(warped)
+env.rlLift(warped,30,'tier lift')
+env.rlMoveActor(warped,{X=1,Y=2,Z=500},0,'test')
+drain()
+assert(warped.solidAtMove and warped.z==500 and warped.moves==1 and #calls==2)
+
+-- 8. a run reset empties rlRetired while the steps wait: the hidden body still loses its collision
+local left=body(13)
+env.rlRetireBody(left)
+env.rlRetired,env.rlRunActive={},false
+drain()
+assert(left.hidden and left.solid==false and left.capsule==0,'a hidden body stayed solid')
+
+-- 9. parked while its steps wait (the park move is refused, so they did not run): it stays without collision
+env.rlRunActive=true
+local parked=body(14)
+env.rlRetired[14],parked.dead=true,false
+env.rlUnretireBody(parked)
+env.rlEnemyMoveBlocked=function() return true end
+env.rlParkBody(parked,'boss double')
+drain()
+assert(parked.hidden and parked.solid==false and parked.capsule==0,'a parked body became solid again')
 print('online/modes/sp/legacy/body_collision_test ok')

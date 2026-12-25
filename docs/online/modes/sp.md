@@ -621,6 +621,7 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
 - Retiring a body or bringing it back hides or shows it at once. Its two collision calls (13 to 25 ms together in the
   runs of 25 December) run as game-thread callbacks of their own (`rlSolidSoon`). The PERF line names them
   `body collision` and `capsule collision`. `rlMoveActor` runs the calls still waiting before it teleports a body.
+  The lift of a body that a tier, a modifier or a hazard made bigger (`rlLift`) waits behind them in a callback of its own.
 - `HITCH log write` and `HITCH crumb write` name a file write that took 16 ms or more. `HITCH in rescue: <class>`
   names the body that held the `inactive rescue` tick.
 - `sbo off`, or this module off in SBO's settings, pauses SP: its hooks, keys, map hooks and timers return at once.

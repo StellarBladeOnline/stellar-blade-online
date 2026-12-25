@@ -618,6 +618,7 @@ function rlMoveActor(a, loc, yaw, tag)
     if rlEnemyMoveBlocked and rlEnemyMoveBlocked(a, tag) then return false end
     if rlSolidDue and next(rlSolidDue) then
         local at = try(function() return a:GetAddress() end)
+        if at and rlSolidDue[at] then rlSolidDue[at].lift = nil end   -- this move replaces a lift still waiting
         while at and rlSolidDue[at] do rlSolidStep(at) end
     end
     if yaw == nil then yaw = (function() local ok, r = pcall(function() return a:K2_GetActorRotation().Yaw end); return ok and r or 0.0 end)() end
@@ -1629,7 +1630,7 @@ function rlUnretireBody(c)
     end
     rlRetiredLoc[a] = nil
     pcall(function() c:SetActorHiddenInGame(false) end)
-    rlSolidSoon(c, a)
+    rlSolidSoon(c, a, false)
     pcall(function() c.CustomTimeDilation = 1.0 end)
     -- (lua155) no more tick / AI restarts here: retiring only hides a body now (lua140/152) and the game is
     -- re-initialising a recycled body at this very moment (run 7 crashed with a null read right after one)
@@ -1704,26 +1705,44 @@ function rlRetireWatch(gen)
 end
 -- (SBO perf, runs of 12-25) a body retired or brought back held the game thread for 13 to 25 ms, up to five bodies in one
 -- block. A warp hides a body in 2 ms at most, so the two collision calls are the slow part. Each now runs as its own
--- game-thread callback: one that passes the queue's budget ends that frame's work. rlRetired says at that moment whether
--- collision goes off or on. rlMoveActor runs the steps still waiting first, since a teleport tests collision.
-rlSolidDue = {}   -- body address -> { c, load, step }
+-- game-thread callback: one that passes the queue's budget ends that frame's work. rlMoveActor runs the steps still
+-- waiting first, since a teleport tests collision. The lift of a body made bigger waits behind them instead (rlLift):
+-- the wave batch lifts the bodies it brought back in the same block.
+rlSolidDue = {}   -- body address -> { c, off, load, step, lift, tag }
 function rlRetireRefused(c)   -- a living body stays in play during a run
     return rlRunActive and not rlATOld() and not rlRunOver and not rlVictory and not rlIsDeadNow(c)
 end
 function rlSolidStep(a)
     local due = rlSolidDue[a]
-    local c, step, off = due.c, due.step, rlRetired[a] == true
+    local c, step, off = due.c, due.step, due.off
     due.step = step + 1
-    if step == 2 then rlSolidDue[a] = nil end
+    if step > 2 or (step == 2 and not due.lift) then rlSolidDue[a] = nil end
     if due.load ~= rlLoadCount or not valid(c) or (off and rlRetireRefused(c)) then rlSolidDue[a] = nil return end
     if step == 1 then safe("body collision", function() c:SetActorEnableCollision(not off) end)
-    else safe("capsule collision", function() c.CapsuleComponent:SetCollisionEnabled(off and 0 or 3) end) end   -- 3: QueryAndPhysics
+    elseif step == 2 then safe("capsule collision", function() c.CapsuleComponent:SetCollisionEnabled(off and 0 or 3) end)   -- 3: QueryAndPhysics
+    elseif due.lift then safe(due.tag, function() rlLift(c, due.lift, due.tag) end) end
 end
-function rlSolidSoon(c, a)
+function rlSolidQueue(a, due)
+    ExecuteInGameThread(function() if rlSolidDue[a] == due then rlSolidStep(a) end end)
+end
+function rlSolidSoon(c, a, off)
     if not a then return end
-    local due = { c = c, load = rlLoadCount, step = 1 }
+    local due = { c = c, off = off, load = rlLoadCount, step = 1 }
     rlSolidDue[a] = due   -- the steps of an earlier call for this body no longer match
-    for _ = 1, 2 do ExecuteInGameThread(function() if rlSolidDue[a] == due then rlSolidStep(a) end end) end
+    rlSolidQueue(a, due)
+    rlSolidQueue(a, due)
+end
+-- Moves a body made bigger up by `up` cm. While its collision steps wait, the lift runs after them from where it is then.
+function rlLift(c, up, tag)
+    local a = try(function() return c:GetAddress() end)
+    local due = a and rlSolidDue[a]
+    if due then
+        if not due.lift then rlSolidQueue(a, due) end
+        due.lift, due.tag = (due.lift or 0) + up, tag
+        return
+    end
+    local l = c:K2_GetActorLocation()
+    rlMoveActor(c, { X = l.X, Y = l.Y, Z = l.Z + up }, nil, tag)
 end
 function rlRetireBody(c)
     if rlRetireRefused(c) then return false end
@@ -1732,7 +1751,7 @@ function rlRetireBody(c)
     if ra and l then rlRetiredLoc = rlRetiredLoc or {}; rlRetiredLoc[ra] = { X = l.X, Y = l.Y, Z = l.Z } end
     if ra then rlRetiredAlive = rlRetiredAlive or {}; rlRetiredAlive[ra] = (try(function() return c.InteractionState end) == 0) and (rlHid(c) ~= true) end
     pcall(function() c:SetActorHiddenInGame(true) end)
-    rlSolidSoon(c, ra)
+    rlSolidSoon(c, ra, true)
     -- (lua146 perf) a hidden corpse still ticked its actor + mesh every frame (34 of them by wave 16 = the fps slide):
     -- ticking off again (safe on its own; the un-retire turns it back on). Still no AI stop / time dilation / parking.
     -- (lua152) ticking left ON again: with it off (lua146) the game crashed at a wave start while reusing a body
@@ -2252,7 +2271,7 @@ function rlParkBody(c, tag)
     pcall(function() c:SetActorEnableCollision(false) end)
     pcall(function() c.CapsuleComponent:SetCollisionEnabled(0) end)
     local a = try(function() return c:GetAddress() end)
-    if a then rlRetired[a] = true end
+    if a then rlRetired[a] = true; if rlSolidDue then rlSolidDue[a] = nil end end   -- a waiting step would make it solid again
     return moved
 end
 -- (sp-coop-fixes) the bound on a boss wait behind a live arena holder (the boss watchdog and the re-pick): the boss never
@@ -2714,8 +2733,7 @@ function rlModMobKnobs(mobs)
                 if ms <= 1.001 then return end
                 local hh = c.CapsuleComponent:GetScaledCapsuleHalfHeight()
                 c:SetActorScale3D({ X = sc.X * ms, Y = sc.Y * ms, Z = sc.Z * ms })
-                local l = c:K2_GetActorLocation()
-                rlMoveActor(c, { X = l.X, Y = l.Y, Z = l.Z + hh * (ms - 1.0) + 5.0 }, nil, "mob size lift")
+                rlLift(c, hh * (ms - 1.0) + 5.0, "mob size lift")
             end) end
         end
     end
@@ -3071,9 +3089,8 @@ local function applyTier(c, t, maxScale, maxSpeed)
         safe("tier size", function()
             local hh = c.CapsuleComponent:GetScaledCapsuleHalfHeight()
             c:SetActorScale3D({ X = scale, Y = scale, Z = scale })
-            local l = c:K2_GetActorLocation()
             if not (RL_BENCH and RL_BENCH.nogates) then   -- (lua278 P8) nogates: no teleport of any kind at arrival
-            rlMoveActor(c, { X = l.X, Y = l.Y, Z = l.Z + hh * (scale - 1.0) + 5.0 }, nil, "tier lift")
+            rlLift(c, hh * (scale - 1.0) + 5.0, "tier lift")
             end
         end)
     end

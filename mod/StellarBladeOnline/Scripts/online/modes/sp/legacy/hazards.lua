@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- Survival Protocol's hazards.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header, its comments (their version history, AI tool names and chat quotes removed), the edit marked (SBO port), the edits marked (sp-coop-fixes) and H.boomFx (SBO perf). (SBO port): H.shot logs a line in place of the HighResShot console command. (sp-coop-fixes): the banner, the overlays and the warp mask step aside while an SB menu is held (H.held) as on a pause.
+-- Survival Protocol's hazards.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header, its comments (their version history, AI tool names and chat quotes removed), the edit marked (SBO port), the edits marked (sp-coop-fixes) and those marked (SBO perf). (SBO port): H.shot logs a line in place of the HighResShot console command. (sp-coop-fixes): the banner, the overlays and the warp mask step aside while an SB menu is held (H.held) as on a pause.
 -- Version history: see Survival Protocol's repository at sp-port-base (2e9967b).
 --[[
   Survival Protocol wave hazards.
@@ -1149,8 +1149,7 @@ local function mobScale(c, k)
         local hh = c.CapsuleComponent:GetScaledCapsuleHalfHeight()
         c:SetActorScale3D({ X = s.X * k, Y = s.Y * k, Z = s.Z * k })
         m.target = s.X * k
-        local l = c:K2_GetActorLocation()
-        if rlMoveActor then rlMoveActor(c, { X = l.X, Y = l.Y, Z = l.Z + hh * (k - 1.0) + 5.0 }, nil, "hazard size lift") end
+        if rlLift then rlLift(c, hh * (k - 1.0) + 5.0, "hazard size lift") end   -- (SBO perf) after the collision steps still waiting
         log(string.format("HAZARD size: %s %.2f -> %.2f", className(c), s.X, m.target))
     end)
 end
