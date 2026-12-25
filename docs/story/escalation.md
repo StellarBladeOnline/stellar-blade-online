@@ -193,7 +193,8 @@ Wasteland camp and back for ever. The game hangs in a black load.
 `native/src/story/escalation/route.h` ends such a search. A hook on one call of its loop (`0x141c65232`) gives an entry
 past 64 steps a place where no gate or camp starts. It does the same to every entry after 4096 rounds. The table has 22
 gates and camps, so a search that ends by itself stays far below both. A route to the goal that SB still has on its
-stack is found as before. The hook goes in at the first frame of the game and out after `sbo off` or a fault. The log
+stack is found as before. The hook goes in at the first frame of the game and out after a fault. It stays after `sbo off`:
+the mission save stays loaded then and its end still takes her to Xion. The log
 says `quest marker: SB's route search had no end; cut at 64 steps` once a run. Seen in the game after mission 8 on 23 December.
 
 ## The file

@@ -173,12 +173,11 @@ void bytes() {
   CHECK(!pad_ready(pad, mine));
 }
 void off() {
-  CHECK(patch(false, false, false, false) == Patch::write);
-  CHECK(patch(false, false, false, true) == Patch::keep);
-  CHECK(patch(true, false, false, true) == Patch::restore); // sbo off
-  CHECK(patch(true, false, false, false) == Patch::keep);
-  CHECK(patch(false, true, false, true) == Patch::restore); // a fault
-  CHECK(patch(false, false, true, false) == Patch::keep);   // refused
+  CHECK(patch(false, false, false) == Patch::write);
+  CHECK(patch(false, false, true) == Patch::keep); // sbo off has no word here: the end of the search stays.
+  CHECK(patch(true, false, true) == Patch::restore); // a fault
+  CHECK(patch(true, false, false) == Patch::keep);
+  CHECK(patch(false, true, false) == Patch::keep); // refused
 }
 } // namespace
 

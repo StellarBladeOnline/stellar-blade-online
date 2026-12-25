@@ -1194,8 +1194,8 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // The story missions' states, their own latch: a read each second in game, none after sbo off or its fault.
   if (game_pinned && !missions_faulted && !blocked)
     missions_tick();
-  // The end of SB's endless route search, its own latch: its call turned to our hook, turned back after sbo off or its
-  // first fault (story/escalation/route_game.inc).
+  // The end of SB's endless route search, its own latch: its call turned to our hook, after sbo off too, turned back
+  // after its first fault (story/escalation/route_game.inc).
   if (game_pinned)
     route_tick();
   // The Xion guard's texts, their own latch: each frame, after sbo off too, to write his Korean sources back.

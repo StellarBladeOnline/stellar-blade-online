@@ -4,8 +4,8 @@
 // story.escalation's copy of fight/tiers/remix/remix_game.inc's way to write the pad and turn the call.
 // Part of glue/tick.cpp, one translation unit with it (see there). After fight_worker_shared.inc: its fault_where.
 // The end of SB's endless route search (story/escalation/route.h). The game thread turns the call at 0x141c65232 to the
-// int3 pad 0x141c63be2 at its first frame on the pinned build. The pad jumps to route_find. sbo off and the first
-// fault turn the call back. The pad's jump stays. Bytes that are not the pinned build's refuse the patch for the run.
+// int3 pad 0x141c63be2 at its first frame on the pinned build. The pad jumps to route_find. The first fault turns the
+// call back. sbo off does not. The pad's jump stays. Bytes that are not the pinned build's refuse the patch for the run.
 
 namespace sbo::pose {
 namespace {
@@ -26,7 +26,7 @@ __declspec(noinline) void route_step(way::Entry *entry) {
 }
 // The pad jumps here from the loop's call, with FUN_141c7c540's own arguments.
 int *route_find(void *map, int *out, way::Entry *entry) {
-  if (!blocked && !route_faulted) {
+  if (!route_faulted) {
     __try {
       route_step(entry);
     } __except (fault_filter(GetExceptionInformation(), route_fault_code, route_fault_rva, route_fault_address)) {
@@ -67,7 +67,7 @@ bool route_write(bool on) {
 // then changes nothing.
 void route_tick() {
   static bool stuck = false;
-  const way::Patch p = way::patch(blocked, route_faulted, route_refused, route_patched);
+  const way::Patch p = way::patch(route_faulted, route_refused, route_patched);
   if (p == way::Patch::keep || stuck)
     return;
   const bool on = p == way::Patch::write;

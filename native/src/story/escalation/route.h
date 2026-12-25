@@ -69,10 +69,11 @@ inline void jump(uint8_t *out, uint64_t target) {
   std::memcpy(out + 2, &target, 8);
   std::memcpy(out + 10, tail, 2);
 }
-// What the game thread does with the patch this frame: in, or out after sbo off, a fault or a refusal.
+// What the game thread does with the patch this frame: in, or out after a fault or a refusal. It stays after sbo off:
+// the mission save that needs the end stays loaded then. A search that ends by itself is never changed.
 enum class Patch : uint8_t { keep, write, restore };
-inline Patch patch(bool blocked, bool faulted, bool refused, bool patched) {
-  const bool on = !blocked && !faulted && !refused;
+inline Patch patch(bool faulted, bool refused, bool patched) {
+  const bool on = !faulted && !refused;
   return on == patched ? Patch::keep : on ? Patch::write : Patch::restore;
 }
 
