@@ -3314,10 +3314,10 @@ function rlExtraCount(w, n, size)
     if w == 10 or w == 20 then return 0 end
     return math.max(0, (n or 1) - 1) * math.ceil((size or 0) / 2)
 end
--- (sp-coop-fixes) wave 1 is the arena's starter and RL_WAVE1_SIZE - 1 seeded adds. RL_ARENA_MAX: a performance safety
--- net only. SP's largest roster wave is 7 enemies (tier 6, data 1025s), the wave floor tops up to 4: 4 players bring 7 + 12 =
--- 19. The cap cuts the extras rule only on a counted size of 9 or more.
-RL_WAVE1_SIZE, RL_ARENA_MAX, RL_EXTRAS_WAIT_TRIES = 3, 20, 10
+-- (sp-coop-fixes) wave 1 is the arena's starter and RL_WAVE1_SIZE - 1 seeded adds. RL_ARENA_MAX: the native part
+-- pairs at most 16 enemies of a shared fight (kMaxPairs, game/fight/sync.h), so a wave with its extras holds no more.
+-- SP's largest roster wave is 7 enemies (tier 6, data 1025s): with 4 players it gets 9 of its 12 extras.
+RL_WAVE1_SIZE, RL_ARENA_MAX, RL_EXTRAS_WAIT_TRIES = 3, 16, 10
 -- the size the extras are computed on: wave 1 is RL_WAVE1_SIZE in both games. Later waves: the host's own count; a linked
 -- guest takes the host's number for that wave from his line (host.xw / xs), nil while it has not come. own: the guest
 -- waited RL_EXTRAS_WAIT_TRIES times, she uses her own count. rlWaveCarryN: wave 1's survivors that joined wave 2.
@@ -3361,11 +3361,12 @@ function rlWaveExtras(w, own)
     if n == 1 and rlSboRun and rlCoop and rlCoop.status and not (rlCoop.linked and rlCoop.linked()) then n = math.max(1, math.min(4, tonumber(rlCoop.status.members) or 1)) end
     local adds = (w == 1) and (RL_WAVE1_SIZE - 1) or 0
     local k = rlExtraCount(w, n, size)
-    -- The cap reads only the numbers both games share (the size and the extras). Wave 1's bodies carried into wave 2 are
-    -- each game's own count: counted here, they would cut the extras rule and give host and guest different extras.
-    if size + k > RL_ARENA_MAX then
-        local m = math.max(0, RL_ARENA_MAX - size)
-        log(string.format("WAVE EXTRAS wave %d: %d extras capped to %d (wave size %d, at most %d bodies)", w, k, m, size, RL_ARENA_MAX))
+    -- The cap reads only the numbers every game shares (the size and the player count). Wave 1's bodies fight on in wave 2
+    -- and each game has its own number of them: wave 2 leaves room for all of wave 1, computed and not counted.
+    local most = RL_ARENA_MAX - (w == 2 and RL_WAVE1_SIZE + rlExtraCount(1, n, RL_WAVE1_SIZE) or 0)
+    if size + k > most and k > 0 then
+        local m = math.max(0, most - size)
+        log(string.format("WAVE EXTRAS wave %d: %d extras capped to %d (wave size %d, at most %d bodies)", w, k, m, size, most))
         k = m
     end
     rlExtraWave = key
@@ -3384,7 +3385,9 @@ function rlWaveTopUp(w, n, seeded)
     local pre = (rlArena and rlArena.prefix) or "RL_"
     local base = SPAWN or ARENA
     local pawn = getPawn(); local e = pawn and try(function() return pawn:K2_GetActorLocation() end)
-    local z = (e and e.Z) or base.Z
+    local cx, cy, z = (e and e.X) or base.X, (e and e.Y) or base.Y, (e and e.Z) or base.Z
+    -- (online) with two or more players around the arena's centre: around her own EVE they stand elsewhere in each game
+    if seeded and rlRunShared() then cx, cy, z = ARENA.X, ARENA.Y, ((rlArena and rlArena.floorZ) or ARENA.Z) + 60 end
     local sent = 0
     for i = 1, n do
         local ang, d
@@ -3397,7 +3400,6 @@ function rlWaveTopUp(w, n, seeded)
             d = 900 + math.random() * 500
         end
         local r = rows[TA.splitIdx]:gsub("^RL_", pre)
-        local cx, cy = (e and e.X) or base.X, (e and e.Y) or base.Y
         local loc = { X = cx + math.cos(ang) * d, Y = cy + math.sin(ang) * d, Z = z }
         TA.pending[#TA.pending + 1] = { loc = loc, untilT = os.clock() + 8, need = 1, place = 1 }
         -- (sp-coop-fixes) the shimmer goes off when rlTierSplitChild places the body, not at the request

@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/legacy/main.lua: the picks every player of a run must share (rlRunRandom). Two games with one run id
--- roll the same modifiers, strains, splits, extra enemies and Omega sub-boss colour on waves 1 to 20 with 2, 3 and 4
+-- roll the same modifiers, strains, splits, extra enemies with their places and Omega sub-boss colour on waves 1 to 20 with 2, 3 and 4
 -- players, whatever their own random numbers, enemy order and enemy addresses are. A player alone gets other picks each run.
 -- main.lua runs only in game, so this test loads the functions it needs from the source with fakes.
 local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','r'))
@@ -96,7 +96,7 @@ local function game(o)
         g.rlWaveExtras(w)
         local at={}
         for _,j in ipairs(g.TA.pending) do at[#at+1]=string.format('%.1f %.1f %.1f',j.loc.X,j.loc.Y,j.loc.Z) end
-        out[#out+1]=table.concat(sent,',')
+        out[#out+1]=table.concat(sent,',')..(o.players>=2 and ' at '..table.concat(at,' ') or '')
         g.places=at
         return table.concat(out,' | ')
     end
@@ -215,7 +215,21 @@ for run=1,200 do
     assert(not twice,'run '..run..': a row twice')
 end
 
--- 6. The picks main.lua makes inline: Omega's sub-boss colour and the split go through the run's dice.
+-- 6. Their places: 9 to 14 m around the arena's centre on its floor in a shared run, around EVE for a player alone.
+for players=1,2 do
+    local g=game({run='sp-8',players=players,noise=9000})
+    g.rlArena={prefix='RL2_',floorZ=-300}
+    g.wave=1
+    assert(g.rlWaveExtras(1)>=2)
+    for _,j in ipairs(g.TA.pending) do
+        local x,y,z=9000,0,0
+        if players==2 then x,y,z=500,600,-240 end
+        local far=math.sqrt((j.loc.X-x)^2+(j.loc.Y-y)^2)
+        assert(far>=899 and far<=1401 and j.loc.Z==z,players..' players: '..far)
+    end
+end
+
+-- 7. The picks main.lua makes inline: Omega's sub-boss colour and the split go through the run's dice.
 assert(s:find('or 1 + math.floor(rlRunRandom("boss tier", boss.def.wave) * 6)',1,true))
 assert(s:find('if rlBodyRandom(c, "split") < (RL_SPLIT_CHANCE or 0.2) then',1,true))
 assert(fn('rlModMobKnobs'):find('if rlBodyRandom(c, "mod tier up") < tu then',1,true))

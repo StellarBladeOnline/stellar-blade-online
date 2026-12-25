@@ -4,7 +4,8 @@
 -- online/modes/sp/legacy/main.lua and coop.lua: wave 1 and the Coop wave size. Match 12-07: the arena's starter waited
 -- unaware (InteractionState 1), rlRecountable read it as dead and wave 1 was never counted. Wave 1 is the starter and 2
 -- seeded adds. Each player past the first adds half the wave's size, rounded up, none on waves 10 and 20. A linked guest
--- uses the host's size (his line's xs). A wave with its extras holds at most RL_ARENA_MAX (20) bodies, a safety net only.
+-- uses the host's size (his line's xs). A wave with its extras holds at most RL_ARENA_MAX (16) bodies, the native part's
+-- pairs of a shared fight. Wave 2 leaves room for all of wave 1, whose survivors fight on in it.
 -- main.lua runs only in game, so this test loads the functions it needs from the source with fakes.
 local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','r'))
 local s=f:read('a')
@@ -88,31 +89,38 @@ assert(env.rlWaveExtras(3)==nil,'a size of another wave is not used')
 partner=nil; fresh()
 assert(env.rlWaveExtras(1)==4,'wave 1 needs no host size')
 
--- 4. the arena cap is a safety net: with 4 players the extras rule holds uncut for every wave size SP's data gives
--- (rosters up to 7 enemies, tier 6; the wave floor up to 4) and up to 8. Size 9 and up is cut to RL_ARENA_MAX bodies.
-assert(env.RL_ARENA_MAX==20,'the cap is 20 bodies')
-role,linked,players='host',true,4
-for size=1,8 do
-    env.rlWaveBodies={} for i=1,size do env.rlWaveBodies[i]=body{} end
-    fresh(); logs={}
-    assert(env.rlWaveExtras(4)==3*math.ceil(size/2),'4 players, wave size '..size..': the extras rule holds uncut')
-    for _,l in ipairs(logs) do assert(not l:find('capped',1,true),'no cap on wave size '..size) end
+-- 4. the arena cap is what the shared fight can pair (kMaxPairs): no wave and its extras hold more bodies
+local sync=assert(io.open('native/src/game/fight/sync.h','r'))
+local pairs_max=tonumber(sync:read('a'):match('kMaxPairs = (%d+);'))
+sync:close()
+assert(env.RL_ARENA_MAX==16 and pairs_max==16,'the cap is not the number of enemies the shared fight pairs')
+role,linked='host',true
+for n=2,4 do
+    players=n
+    local first=3+(n-1)*2 -- Wave 1 with its adds and extras.
+    fresh()
+    assert(1+env.rlWaveExtras(1)==first)
+    for size=1,20 do
+        for _,w in ipairs({2,3,19}) do
+            env.rlWaveBodies={} for i=1,size do env.rlWaveBodies[i]=body{} end
+            fresh(); logs={}
+            local full,most=(n-1)*math.ceil(size/2),w==2 and 16-first or 16
+            local k=env.rlWaveExtras(w)
+            assert(k==math.min(full,math.max(0,most-size)),n..' players, wave '..w..', size '..size..': '..k)
+            local said=false
+            for _,l in ipairs(logs) do said=said or l==string.format('WAVE EXTRAS wave %d: %d extras capped to %d (wave size %d, at most %d bodies)',w,full,k,size,most) end
+            assert(said==(k<full),'the cap is not logged as it is')
+        end
+    end
 end
-env.rlWaveBodies={} for i=1,9 do env.rlWaveBodies[i]=body{} end
-fresh(); logs={}
-assert(env.rlWaveExtras(4)==11,'9 + 15 capped to 9 + 11')
-local capped=false for _,l in ipairs(logs) do if l=='WAVE EXTRAS wave 4: 15 extras capped to 11 (wave size 9, at most 20 bodies)' then capped=true end end
-assert(capped,'the cap is logged')
-env.rlWaveBodies={} for i=1,20 do env.rlWaveBodies[i]=body{} end
-fresh()
-assert(env.rlWaveExtras(4)==0,'a full arena gets no extras')
--- wave 1's live bodies carried into wave 2 do not count toward the cap: each game has its own number of them. The
--- extras rule (both games alike) is never cut by them. 6 counted + 8 carried: all 9 extras come.
-env.rlWaveBodies={} for i=1,14 do env.rlWaveBodies[i]=body{} end
-env.rlWaveCarryN=8
-fresh(); logs={}
-assert(env.rlWaveExtras(2)==9,'6 counted + 8 carried: 9 extras, uncut')
-for _,l in ipairs(logs) do assert(not l:find('capped',1,true),'carried bodies cut the extras: '..l) end
+-- wave 2: each game has its own number of wave 1's survivors. Both get the same extras: 4 counted, 3 of 6 extras.
+players=4
+for carried=0,9 do
+    env.rlWaveBodies={} for i=1,4+carried do env.rlWaveBodies[i]=body{} end
+    env.rlWaveCarryN=carried
+    fresh()
+    assert(env.rlWaveExtras(2)==3,carried..' survivors change the extras')
+end
 env.rlWaveCarryN=0
 -- the wave count reads wave 1's carryover before the tentacle sweep and keeps it: a carried CH_M_NA_14 is not swept
 local cnt=s:sub(assert(s:find('local carried = rlWaveCarry(wave)',1,true)),assert(s:find('rlProfMark("tentacles")',1,true)))

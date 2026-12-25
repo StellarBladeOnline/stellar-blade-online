@@ -791,13 +791,16 @@ counts for both. The host line carries it as `<wave>:<size>` in its last field. 
 wave 2's size. `sbo sp players <n>` still sets the player count while no one is linked. The log line reads
 `WAVE EXTRAS wave <w>: <k> extra enemies for <n> players (wave size <s>, <from>)`. `<from>` is `host`, `own`, `own (no host size)` or `fixed` (wave 1).
 
-A wave with its extras holds at most 20 enemies (`RL_ARENA_MAX`). The cap is a performance safety net only. SP's
-largest roster wave has 7 enemies (tier 6) and the wave floor tops up to 4. With 4 players a 7-enemy wave gets 12
-extras, 19 in all. The cap cuts the extras rule only on a counted size of 9 or more (a late part of a wave, split
-children). When the size plus the extras would pass 20, the extras are cut to 20 minus the size and SP logs
-`WAVE EXTRAS wave <w>: <k> extras capped to <m>`. Wave 1's live enemies carried into wave 2 are not part of the size.
-The cap does not count them either. Each game has its own number of them. Counted, they would cut the extras rule
-and give host and guest a different number of extras. The cap reads only the shared size and the extras.
+A wave with its extras holds at most 16 enemies (`RL_ARENA_MAX`), as many as the native part pairs in a shared fight
+(`kMaxPairs`). SP's largest roster wave has 7 enemies (tier 6). With 4 players it gets 9 of its 12 extras. When the size
+plus the extras would pass the cap, the extras are cut and SP logs `WAVE EXTRAS wave <w>: <k> extras capped to <m>`.
+
+Wave 1's live enemies fight on in wave 2 and each game has its own number of them. So wave 2 leaves room for all of
+wave 1: its cap is 16 minus wave 1's full size, which is 11 enemies with 2 players, 9 with 3 and 7 with 4. That is
+computed, so every game gets the same number. Split children come on top of the cap.
+
+With two or more players the extras stand 9 to 14 m around the arena's centre, the same places in every game. A player
+alone gets wave 1's adds around EVE.
 
 `tests/lua/online/modes/sp/legacy/wave_size_test.lua` loads those functions from the source with fakes.
 
