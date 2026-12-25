@@ -43,7 +43,7 @@ local function world()
             return true
         end,
         online=function() return w.online end,off=function() return w.off end,mode=function() return w.mode end,
-        blocked=function() end,quiet=function() return w.quiet,not w.quiet and 'a fight' or nil end,
+        blocked=function() return w.loading end,elsewhere=function() return w.mission==true end,quiet=function() return w.quiet,not w.quiet and 'a fight' or nil end,
         rows=function() return w.rows==true,w.rows end,ever=function(i) return w.ever and w.ever[i]==true end,
         title=function(n) w.titles[#w.titles+1]=n end,words=function() return W end,
         tell=function(f) w.told[#w.told+1]=f(W) end,log=function() end,clock=function() return w.clock end})
@@ -70,7 +70,8 @@ do
     assert(#l==2 and l[1].id=='gigas' and l[1].how=='open' and l[1].world=='WasteLandA' and l[2].how=='locked')
     local function no(id,why) local ok,said=w.trip.go(id) assert(ok==false and said==why,said) end
     no('stalker',W.adam.page.locked_why:format(5)) no('elder',R.unavailable) no('nobody',R.unavailable)
-    w.mode='host' no('gigas',R.online.single) w.mode='none'
+    w.mode='host' no('gigas',R.online.single) w.mode=nil no('gigas',W.adam.page.server.wait) w.mode='none'
+    w.mission=true no('gigas',W.adam.page.server.wait) w.mission=nil
     w.rows='missing' no('gigas',R.missing) w.rows='no_rows' no('gigas',R.online.no_rows) w.rows=true
     w.stand() no('gigas',R.online.from_xion) w.me={map=XION,at={X=0,Y=0,Z=0}}
     w.busy=true no('gigas',W.adam.page.server.wait) w.busy=nil
@@ -104,18 +105,29 @@ do
         w.tick(8) assert(#w.calls==n) w.tick(Trip.POST*4) n=n+1
         assert(#w.calls==n and w.last().url=='/v1/me/raids/done')
     end
+    assert(w.enters>=2,'the way home does not wait for the pay')
+    w.online=nil w.tick(2) assert(w.trip.state().phase=='home','a load ends nothing')
+    w.online,w.me=true,{map=XION,at={X=0,Y=0,Z=0}} w.tick(2)
+    assert(w.trip.state().phase=='pay','home, not paid yet')
     w.last().on(200,{verdict='ok',paid=25,seeds=125,first=true})
-    assert(w.told[#w.told-1]==R.paid:format(25,125) and w.told[#w.told]==R.online.home)
-    w.tick(Trip.REST*4-4) assert(w.enters==0,'time to look at the kill')
-    w.quiet=false w.tick(20) assert(w.enters==0,'something holds her')
-    w.quiet=true w.tick(8) assert(w.enters==1)
-    w.tick(Trip.HOME*4+4) assert(w.enters==2,'asked again until she is there')
-    w.me={map=XION,at={X=0,Y=0,Z=0}} w.tick()
+    assert(w.told[#w.told]==R.paid:format(25,125))
+    w.tick()
     assert(w.trip.state().phase=='idle' and w.asks[#w.asks]=='raid warm off')
     -- The day's cap reached: the kill counts, no seeds.
     w.status='raid=idle why=none tier=0' w.fight() w.status='raid=killed why=none tier=1 killer=1' w.tick(2)
     w.last().on(200,{verdict='ok',paid=0,seeds=900})
-    assert(w.told[#w.told-1]==R.capped)
+    assert(w.told[#w.told]==R.capped and w.told[#w.told-1]==R.online.home)
+    local e=w.enters
+    w.tick(Trip.REST*4-4) assert(w.enters==e,'time to look at the kill')
+    w.quiet=false w.tick(20) assert(w.enters==e,'something holds her')
+    w.quiet=true w.tick(8) assert(w.enters==e+1)
+    w.tick(Trip.HOME*4+4) assert(w.enters==e+2,'asked again until she is there')
+    -- No answer at home: said once, and she can drop the kill.
+    w=world() w.fight() w.status='raid=killed why=none tier=1 killer=1' w.tick(2)
+    w.last().on(0) local n=#w.told assert(w.told[n]:find(W.adam.page.server.words.no_answer,1,true))
+    w.tick(Trip.POST*4) w.last().on(0) assert(#w.told==n)
+    w.me={map=XION,at={X=0,Y=0,Z=0}} w.tick(2)
+    assert(w.trip.leave()==true and w.trip.state().phase=='idle')
 end
 -- Far away, a refused spawn, a death, past the leash: the boss is asked again once she is near. No pay for a kill that
 -- is not hers.
@@ -165,6 +177,25 @@ do
     w.tick(Trip.ARRIVE*4+8)
     assert(w.trip.state().phase=='home' and w.enters>=1)
 end
+-- A mode not read is no session. A native fault ends the raid. A mission she starts ends it, no boss, no way home of its
+-- own. The way out has a deadline. No boss under a loading screen. A boss left by a Lua reload goes.
+do
+    local w=world() w.fight()
+    w.mode=nil w.tick(3) assert(w.trip.state().phase=='up')
+    w.status='raid=fault why=read tier=1' w.tick()
+    assert(w.trip.state().phase=='home' and w.last().url=='/v1/me/raids/giveup')
+    w=world() w.fight() w.mission=true w.tick()
+    assert(w.trip.state().phase=='idle' and w.asks[#w.asks-1]=='raid drop' and w.enters==0)
+    w=world() w.fight() w.status='raid=killed why=none tier=1 killer=1' w.tick() w.mission=true w.tick(40)
+    assert(w.trip.state().phase=='pay' and w.enters==0 and w.last().url=='/v1/me/raids/done')
+    w=world()
+    assert(w.trip.go('gigas')) w.last().on(201,{run='00000000000000aa'}) w.tick(Trip.OUT*4-4)
+    assert(w.trip.state().phase=='out') w.tick(8) assert(w.trip.state().phase=='idle')
+    w=world()
+    assert(w.trip.go('gigas')) w.last().on(201,{run='00000000000000aa'}) w.tick() w.out.on(true) w.stand(50)
+    w.loading='a load' w.tick(40) assert(w.trip.state().phase=='near' and #w.asks==0)
+    w=world() w.status='raid=up why=none tier=3' w.tick(3) assert(#w.asks==1 and w.asks[1]=='raid drop')
+end
 -- sbo off and another save in play end it at once; the slot line not read during the load does not.
 do
     local w=world()
@@ -178,6 +209,6 @@ do
     -- An answer that comes after the raid ended says nothing.
     w=world() w.fight() w.status='raid=killed why=none tier=1 killer=1' w.tick(2)
     local late,n=w.last().on,#w.told
-    w.off=true w.tick() late(200,{paid=25,seeds=25}) assert(#w.told==n and w.trip.state().phase=='idle')
+    w.off=true w.tick() n=#w.told late(200,{paid=25,seeds=25}) assert(#w.told==n and w.trip.state().phase=='idle')
 end
 print('world.raids online trip_test ok')

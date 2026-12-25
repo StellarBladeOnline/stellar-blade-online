@@ -95,7 +95,7 @@ M.tell=function(f) words[#words+1]=f({raids={near='near',gap2='gap2'}}) end
 local tier=1
 local ever=nil
 M.escalation={tier=function() return tier end,beaten=function() error('a raid kill raises nothing') end,
-    ever_done=function(i) return ever and i<=ever end}
+    ever_done=function(i) return ever and i<=ever end,result=function() end}
 assert(M.commands.raid('try','raven','3'))
 local function pass(line) status='slot=coop index=1 marker=none saves=coop\n'..line clock=clock+2 M.raid.tick() end
 for _=1,3 do pass('raid=asked why=none tier=3') end
@@ -207,6 +207,12 @@ assert(went==false and why_not==words_of.raids.missing,tostring(why_not))
 M.sp_raid.installed,M.sp_raid.ready=function() return true end,function() return false end
 went,why_not=row_of.gigas.select()
 assert(went==false and why_not==words_of.raids.online.no_rows,tostring(why_not))
+status=SAVE..'slot=online index=0 marker=none saves=online\nmission_save=00aa 1 1 1\n'
+went,why_not=row_of.gigas.select()
+assert(went==false and why_not==words_of.adam.page.server.wait,'a mission plays')
+status=SAVE..'slot=none index=? marker=? saves=online\n'
+went,why_not=row_of.gigas.select()
+assert(went==false and why_not==words_of.raids.unavailable,'a load is no save in play')
 gigas.out=out
 M.online=online_was; pass(LINE); assert(values.Emissive_Intensity==20,'Back on the coop save: its pick')
 local status_was=M.link.status

@@ -11,9 +11,10 @@
 --   spawn   the native part's answer, ANSWER s at most.
 --   up      the fight. Past LEASH m the boss goes and comes back whole at her next approach. After her death too: SB
 --           brings her back at a camp and she may walk to it again.
---   pay     POST /v1/me/raids/done {character, run} until the server answers: ok or dup pays, too_soon, 429, 5xx and no
---           answer are sent again after POST s, another refusal ends it.
---   home    REST s after the pay SBO Xion's warp, again every HOME s, until she stands there.
+--   home    REST s after the kill SBO Xion's warp, again every HOME s, until she stands there.
+--   pay     only when she is home before the server answered.
+-- From the kill on POST /v1/me/raids/done {character, run} is sent until the server answers: ok or dup pays, too_soon,
+-- 429, 5xx and no answer are sent again after POST s, another refusal ends it.
 -- Leaving the raid gives the run up at the server (a lost give-up costs nothing: the next start replaces the run).
 -- She is told the way home by the same steps when the trip out fails after the load.
 -- shortcut: a kill whose done has no answer yet is lost at a restart or a Lua reload: keep it in a file once a tester
@@ -24,7 +25,7 @@ local List=require('world.raids.online.list')
 local Z=require('world.raids.zones.rules')
 local Zones=require('world.raids.zones.list')
 local WORLDS=require('core.worlds')
-local Trip={ARRIVE=180,LOAD=5,ANSWER=10,RETRY=5,POST=10,REST=8,HOME=10,TITLE=1}
+local Trip={OUT=90,ARRIVE=180,LOAD=5,ANSWER=10,RETRY=5,POST=10,REST=8,HOME=10,TITLE=1}
 
 local function word(v) return type(v)=='table' and type(v.error)=='string' and v.error or nil end
 -- The native raid line as fields (a copy of zones/flow.lua's parse), or nil.
@@ -39,13 +40,16 @@ end
 -- o: api() online.entry's entry_api ({call, busy, ready, character}) or nil; out(at, name, still, on) its way out (true
 -- once asked, or false and why; on(true) once SB reloads, or on(false, why)); enter() SBO Xion's warp (ok, why); xion
 -- its map; me() EVE's {map, at={X,Y,Z}} or nil; status(), ask(line) the native part's; online() the Online save in play;
--- off() after sbo off; mode() none, host, guest or nil; blocked() why in photo mode or nil; quiet() true, or false and
+-- off() after sbo off; mode() none, host, guest or nil (not read); blocked() why no
+-- boss may come (a load, photo mode) or nil; elsewhere() true once a mission plays or waits to bring her home; quiet() true, or false and
 -- what holds her; rows() true, or false and the raids word of why the bosses cannot come (missing, no_rows); ever(i)
 -- whether mission i was done at any tier; title(name) the boss bar's name; words(); tell(f) a notice, f(words) its
 -- text; log(m); clock() in seconds; list (tests only).
 function Trip.new(o)
     local self={}
-    local t={phase='idle'} -- raid, zone, run, character, at (the clock of the next step or of the deadline).
+    -- raid, zone, run, character, at (the clock of the next step or of the deadline), due (the clock of the next done).
+    local t={phase='idle'}
+    local swept=false
     local warmed=nil
     local function say(key,...)
         local args=table.pack(...)
@@ -84,6 +88,7 @@ function Trip.new(o)
             t.run=nil
         end
     end
+    local function session() local m=o.mode() return m=='host' or m=='guest' end
     local function near(r)
         local me=o.me()
         return me~=nil and me.map==WORLDS[t.zone.world] and Z.metres({me.at.X,me.at.Y,me.at.Z},t.zone.at)<=r
@@ -121,7 +126,9 @@ function Trip.new(o)
         if not how or o.off() or not o.online() then return false,w.raids.unavailable end
         if how=='locked' then return false,w.adam.page.locked_why:format(r.mission) end
         if t.phase~='idle' then return false,w.raids.under_way end
-        if o.mode()~='none' then return false,w.raids.online.single end
+        local mode=o.mode()
+        if mode==nil or o.elsewhere() then return false,w.adam.page.server.wait end
+        if mode~='none' then return false,w.raids.online.single end
         local rows,why=o.rows()
         if not rows then return false,why=='missing' and w.raids.missing or w.raids.online.no_rows end
         local me=o.me()
@@ -145,8 +152,10 @@ function Trip.new(o)
         end
         return true,w.raids.online.asked
     end
-    -- Leave the raid: the boss goes, the run is given up and she goes home. Not while a load or a pay runs.
+    -- Leave the raid: the boss goes, the run is given up and she goes home. Not while a load runs. At home with a kill
+    -- the server has not answered for: that kill is dropped.
     function self.leave()
+        if t.phase=='pay' then idle('the unpaid kill is dropped') return true end
         if t.phase~='near' and t.phase~='spawn' and t.phase~='up' then return false,o.words().raids.unavailable end
         drop()
         give_up()
@@ -159,21 +168,22 @@ function Trip.new(o)
     local steps={}
     function steps.start() end -- The server's answer moves it on.
     function steps.out()
-        if t.asked or o.clock()<t.at then return end
         local function failed(why)
             give_up()
             say('no_load')
             idle('no way out: '..tostring(why))
         end
+        if t.asked and o.clock()>=t.asked then return failed('no answer') end
+        if t.asked or o.clock()<t.at then return end
         local name=o.words().raids[t.zone.world=='WasteLandA' and 'wasteland' or 'desert']
         local ok,why=o.out(t.raid.out,name,function()
-            if o.off() or o.mode()~='none' then return false,'not single play' end
+            if o.off() or session() then return false,'not single play' end
             return true
         end,mine(function(went,said)
             if not went then return failed(said) end
             to('arrive',Trip.ARRIVE)
         end))
-        if ok then t.asked=true
+        if ok then t.asked=o.clock()+Trip.OUT
         elseif (t.tries or 0)<5 then t.tries,t.at=(t.tries or 0)+1,o.clock()+1 -- The start's call may still close.
         else failed(why) end
     end
@@ -189,6 +199,16 @@ function Trip.new(o)
         o.log('raid '..t.raid.id..': EVE is not on '..t.zone.world..' after '..Trip.ARRIVE..' s')
         to('home')
     end
+    -- The native raid part stopped after a fault: no boss comes until the game restarts.
+    local function broken(s)
+        if not s or s.state~='fault' and s.state~='off' then return false end
+        t.up=nil
+        give_up()
+        say('no_load')
+        o.log('raid '..t.raid.id..': '..s.line)
+        to('home')
+        return true
+    end
     function steps.near()
         if o.clock()<t.at or o.blocked() then return end
         local me=o.me()
@@ -201,6 +221,7 @@ function Trip.new(o)
         t.load=t.load or o.clock()+Trip.LOAD
         if not near(Z.CORE) or not ready and o.clock()<t.load then return end
         local s=parse(o.status())
+        if broken(s) then return end
         local z=t.zone
         local ok,why=o.ask(Flow.spawn_line(Bodies.of(t.raid.id),t.raid.rank,z.at,z.yaw or 0))
         if not ok then
@@ -221,6 +242,7 @@ function Trip.new(o)
                 end
                 return
             end
+            if broken(s) then return end
             if s.state~='asked' then
                 t.up=nil
                 o.log('raid '..t.raid.id..': '..s.state..' '..tostring(s.why))
@@ -242,8 +264,11 @@ function Trip.new(o)
                 return to('near',Trip.RETRY)
             end
             o.log('raid '..t.raid.id..': killed')
-            return to('pay')
+            say('home')
+            t.due=o.clock()
+            return to('home',Trip.REST)
         end
+        if broken(s) then return end
         if s and s.state~='up' and s.state~='asked' then -- A map load or EVE's death.
             t.up=nil
             o.log('raid '..t.raid.id..': '..s.state..' '..tostring(s.why))
@@ -261,30 +286,34 @@ function Trip.new(o)
             o.title(Bodies.name(t.raid.id,t.raid.rank,o.words()))
         end
     end
-    function steps.pay()
-        if t.posted or o.clock()<t.at then return end
+    function steps.pay() if not t.due then idle('home') end end
+    -- The done of a kill, beside the way home.
+    local function pay()
+        if t.posted or not t.due or o.clock()<t.due then return end
         t.posted=call('POST','/v1/me/raids/done',{character=t.character,run=t.run},mine(function(status,v)
             t.posted=nil
             if status==200 and type(v)=='table' then
                 local paid,seeds=math.tointeger(v.paid) or 0,math.tointeger(v.seeds) or 0
                 o.log('raid '..t.raid.id..': '..tostring(v.verdict)..', paid '..paid)
                 o.tell(function(w) return paid>0 and w.raids.paid:format(paid,seeds) or w.raids.capped end)
-                say('home')
-                t.run=nil
-                return to('home',Trip.REST)
+                t.run,t.due=nil,nil
+                return
             end
             local code=word(v)
-            if status==0 or status==429 or status>=500 or code=='too_soon' then return to('pay',Trip.POST) end
+            if status==0 or status==429 or status>=500 or code=='too_soon' then
+                if status==0 and not t.waits then t.waits=true refused('no_answer') end
+                t.due=o.clock()+Trip.POST
+                return
+            end
             refused(code or 'http '..status)
             o.log('raid '..t.raid.id..': done refused: http '..status..' '..tostring(code))
-            t.run=nil
-            to('home',Trip.REST)
+            t.run,t.due=nil,nil
         end)) or nil
-        if not t.posted then t.at=o.clock()+1 end
+        if not t.posted then t.due=o.clock()+1 end
     end
     function steps.home()
         local me=o.me()
-        if me and me.map==o.xion then return idle('home') end
+        if me and me.map==o.xion then return to('pay') end
         if o.clock()<t.at then return end
         local calm,why=o.quiet()
         if calm then calm,why=o.enter() end
@@ -292,14 +321,24 @@ function Trip.new(o)
         t.at=o.clock()+(calm and Trip.HOME or 1)
     end
     function self.tick()
+        if not swept and o.online() then -- A Lua reload in a raid left its boss: nobody owns it, its kill pays nothing.
+            swept=true
+            local s=parse(o.status())
+            if t.phase=='idle' and s and (s.state=='up' or s.state=='asked') then o.ask('raid drop') end
+        end
         if t.phase=='idle' then return end
         if o.off() then return idle('sbo off') end
         -- The slot line and EVE are not read during a load: only another save in play ends the raid.
         if o.online()==false and t.phase~='out' and t.phase~='arrive' then return idle('the Online save is not in play') end
-        if o.mode()~='none' and (t.phase=='near' or t.phase=='spawn' or t.phase=='up') then
+        if o.elsewhere() and t.phase~='start' and t.phase~='out' and t.phase~='arrive' and t.phase~='pay' then
+            if not t.due then give_up() return idle('a mission plays') end
+            to('pay')
+        end
+        if session() and (t.phase=='near' or t.phase=='spawn' or t.phase=='up') then
             say('single')
             return self.leave()
         end
+        pay()
         steps[t.phase]()
     end
     return self

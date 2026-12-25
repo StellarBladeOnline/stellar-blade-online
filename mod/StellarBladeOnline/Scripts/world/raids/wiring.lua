@@ -286,13 +286,22 @@ local trip=require('world.raids.online.trip').new({api=get(M,'online.entry','ent
     xion='/game/sbo_world/xion_p',me=me, -- world/maps/sboxion/data.lua's D.MAP.
     status=function() return M.link and M.link.status() end,
     ask=function(line) return M.ask(line)() end,
-    online=function() -- nil: not read (a load).
-        local slot=M.slot_line()
-        if slot then return slot:find('^slot=online ')~=nil end
+    online=function() -- nil: a load, the title or not read (native/src/game/slot.h's line()).
+        local slot=(M.slot_line() or ''):match('^slot=(%a+)')
+        if slot=='online' then return true end
+        if slot=='coop' or slot=='main' then return false end
     end,
     off=function() return M.off==true end,
     mode=function() return M.link and M.link.mode() end,
-    blocked=function() if M.photo_state()~='0' then return 'photo mode is on' end end,
+    blocked=function()
+        if M.hud_shown~=true then return 'a load' end
+        if M.photo_state()~='0' then return 'photo mode is on' end
+    end,
+    elsewhere=function() -- A memory mission plays, or its end still brings her home (story.escalation's).
+        local mission=M.link and ('\n'..(M.link.status() or '')):match('\nmission_save=%S+ %d+ %d (%d)')
+        local r=M.escalation.result()
+        return mission=='1' or r~=nil and r.home==false
+    end,
     quiet=quiet,
     rows=function()
         if sp.installed()~=true then return false,'missing' end

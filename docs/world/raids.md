@@ -44,7 +44,7 @@ arrival place (`out` in the list) is not offered.
 `world/raids/online/trip.lua` runs one raid. The server opens the run (`POST /v1/me/raids/start`). `online.entry` writes
 the save with the raid's place and SB reloads it there. The boss comes once EVE is within 90 m of its spot, at the raid's
 rank. When she dies or goes 100 m away it leaves and comes back whole at her next approach. Her kill is posted
-(`POST /v1/me/raids/done`) again every 10 s until the server answers. SBO Xion's warp then brings her home. Leave the raid
+(`POST /v1/me/raids/done`) again every 10 s until the server answers. SBO Xion's warp brings her home meanwhile. Leave the raid
 gives the run up (`POST /v1/me/raids/giveup`). The bosses need SP's rows, which are asked at the title: without SP the
 page says so. Raids are single play for now.
 
