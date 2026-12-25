@@ -156,6 +156,15 @@ for _,case in ipairs({function() env.rlCleanUpAt=now-1 end,
     run(110)
     assert(#fx==0 and #rows==0 and #env.TA.pools==0)
 end
+-- A Splitter's copy on its way is no Swarmer: the last one still leaves its poison.
+do
+    local g=fresh(1,1)
+    env.rlStrainGreen()
+    g[1].dead=true
+    env.TA.pending={{copy=true,need=1,untilT=now+5}}
+    env.rlStrainGreen()
+    assert(#fx==1 and env.rlSplitIncoming(now)==true,'a copy on its way stops the poison')
+end
 -- The poison not in memory: the second effect, then the shimmer. The log says it.
 do
     fresh()
@@ -565,7 +574,7 @@ do
     local third=come(110,9)
     tick()
     assert(env.rlStrainIsCopy(a.addr) and env.rlStrainIsCopy(b.addr) and not env.rlStrainIsCopy(third.addr))
-    assert(held_[a] and held_[b] and looks[a].t==4 and looks[a].scale==0.75 and env.lastTier[a.addr]==4)
+    assert(held_[a] and held_[b] and not looks[a] and env.lastTier[a.addr]==4)
     assert(#env.rlWaveBodies==4 and env.rlWaveSet[a.addr] and env.rlWaveCarryN==2 and env.rlPickedAt[a.addr]==now)
     assert(env.rlSplitIncoming(now)==false and #asks==0)
     -- The health: once the native part lists it, one row. Shown once it reads half or less.
@@ -574,6 +583,7 @@ do
     assert(#asks==2 and asks[1].id==9104006 and asks[2].id==9104006 and held_[a])
     now=now+0.9 tick()
     assert(#asks==2,'a second hit before the answer')
+    assert(looks[a].t==4 and looks[a].scale==0.75 and looks[b].scale==0.75)
     a.low=true see({g[2],a,b}) now=now+0.1 tick()
     assert(shown[a]==now and held_[b] and #asks==2 and orders[1]=='reveal')
     -- No answer: asked again after 1.5 s, shown after 2 s, three tries at most.
@@ -594,11 +604,24 @@ do
     -- A reused address loses the flag with its look.
     env.rlStrainForget(b.addr)
     assert(not env.rlStrainIsCopy(b.addr))
+    -- An answer before 0.6 s: it shows only once it is small. One that died meanwhile gets no look.
+    g=start() die(g) a=come(100,21) b=come(120,22) tick() see({g[2],a,b}) now=now+0.1 tick()
+    a.low,b.dead=true,true see({g[2],a}) now=now+0.3 tick()
+    assert(#asks==2 and not looks[a] and held_[a] and not shown[a],'shown before it is small')
+    now=now+0.25 tick()
+    assert(looks[a].scale==0.75 and shown[a]==now and not looks[b] and #asks==2)
+    -- Several players: the third waits 1 s for the raise of its health.
+    g=start() env.rlCoop={status={members=2}} die(g) a=come(100,21) tick() see({g[2],a})
+    now=now+0.9 tick() assert(#asks==0,'the third comes before the raise')
+    now=now+0.15 tick() assert(#asks==1 and held_[a])
+    g=start() env.rlCoop.status.members=1 die(g) a=come(100,21) tick() see({g[2],a})
+    now=now+0.1 tick() assert(#asks==1)
+    env.rlCoop=nil
     -- No shield before the health is settled.
     g=start() die(g)
     a=come(100,21) env.lastTier[g[2].addr]=5 tick() see({g[2],a}) now=now+0.1 tick()
     assert(not env.TA.guard[a.addr])
-    a.low=true see({g[2],a}) now=now+0.1 tick() now=now+0.1 tick()
+    a.low=true see({g[2],a}) now=now+0.7 tick() now=now+0.1 tick()
     assert(env.TA.guard[a.addr])
     -- SP takes every enemy out: SB's own death row by GUID, without one the engine's damage. Not on a dead one.
     b=come(120) tick() asks={}
@@ -625,6 +648,7 @@ do
     -- The wave count: a copy is neither a new wave body nor a sign that the wave is still up. No hazard changes it.
     g=start() die(g) a=come(100,21) tick()
     for _,name in ipairs({'rlHzTierUp','rlNativeBatchTarget','rlNativeCountable'}) do assert(load(fn(name),name,'t',env))() end
+    now=now+0.7 tick()
     env.rlHzTierUp(a)
     assert(env.lastTier[a.addr]==4 and looks[a].scale==0.75)
     env.WAVES_TO_WIN,env.rlWaveCountedAt,env.RL_NATIVE_CLEARED=20,now-20,{}
@@ -637,6 +661,34 @@ do
     a.InteractionState,third.InteractionState,env.rlWaveSet=0,0,{}
     assert(env.rlNativeCountable(third)==true and env.rlNativeCountable(a)==false)
     env.require,env.math=before,nil
+end
+-- A copy in a body SP had retired: SP's own rlHid brings it back in the call that finds it. The game crashed after a move
+-- in that same call, so the size and the move that goes with it come 0.6 s later.
+do
+    local g=fresh(4,1)
+    local c,moves=g[1],{}
+    local was={rlHid=env.rlHid,applyTier=env.applyTier,resetLook=env.resetLook}
+    env.TIERS={[4]={scale=1.15,speed=1.65}}
+    for _,name in ipairs({'rlHid','rlUnretireBody','rlMoveActor'}) do assert(load(fn(name),name,'t',env))() end
+    for _,name in ipairs({'resetLook','applyTier'}) do
+        env[name]=assert(load(fn(name,'local function ')..'\nreturn '..name,name,'t',env))()
+    end
+    env.rlCrumb,env.rlSetMobSpeed,env.rlResetMobSpeed=function() end,function() end,function() end
+    env.rlRetired,env.rlRetiredPooled,env.rlRetiredLoc,env.rlUnretiredAt={[c.addr]=true},{[c.addr]=true}, {}, {}
+    env.TA.copy,env.TA.copyAt,env.rlPickedAt,env.rlWaveBodies,env.rlWaveSet={}, nil, {}, {}, {}
+    env.className=function() return 'CH_M_NA_05_Blueprint_C' end
+    c.IsValid=function() return true end
+    c.SetActorHiddenInGame,c.SetActorEnableCollision,c.SetActorScale3D=function() end,function() end,function() end
+    c.K2_TeleportTo=function() moves[#moves+1]=now return true end
+    env.TA.pending={{copy=true,class='CH_M_NA_05_Blueprint_C',loc=c.at,need=1,untilT=now+8,old={}}}
+    env.rlStrainCopyTick(now)
+    assert(env.rlUnretiredAt[c.addr]==now and env.rlStrainIsCopy(c.addr) and #moves==0,'moved as it came back')
+    now=now+0.4 env.rlStrainCopyTick(now)
+    assert(#moves==0)
+    now=now+0.4 env.rlStrainCopyTick(now)
+    now=now+0.4 env.rlStrainCopyTick(now)
+    assert(#moves==1 and math.abs(moves[1]-100.8)<1e-6,'one move, once the body had its time')
+    for k,v in pairs(was) do env[k]=v end
 end
 -- The copies' wiring: the batch asks before anything else counts, a new body is hidden at first sight, SP's kill-all and
 -- the last straggler reach them, a map load forgets them.

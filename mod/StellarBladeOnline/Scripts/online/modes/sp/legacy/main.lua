@@ -3138,6 +3138,12 @@ RL_COPY_WAIT_S, RL_COPY_SHOW_S = 8, 2            -- a copy may take this long to
 -- The native part's answer to a hit comes up to about 1 s later (its look, the status file, the Lua pass, this tick).
 -- A second hit before it would leave a ninth of the health.
 RL_COPY_RETRY_S, RL_COPY_TRIES = 1.5, 3
+-- Its size and colour come this long after it did: the size moves the body. The game crashed twice right after a move of
+-- a body just back from retirement (lua138). A reused split child waits as long.
+RL_COPY_LOOK_S = 0.6
+-- With several players fight/scaling adds health to each new enemy. The third must come after that.
+-- shortcut: the raise is not read here, only waited for. A raise held for longer than this leaves a copy more health.
+RL_COPY_RAISE_S = 1
 RL_STOMP_S, RL_RAGE_STOMP_S = { 6, 9 }, { 3, 4 }  -- a Brute's next stomp comes after this many seconds, calm and enraged
 RL_POOL_S, RL_POOL_MAX = 3, 2                    -- the last Swarmer's poison: seconds it lies, pools at once
 RL_POOL_R_M, RL_POOL_Z_M = 2, 1.5                -- it reaches this far around its spot, this far up and down
@@ -3318,9 +3324,10 @@ function rlWaveTopUp(w, n, seeded)
 end
 -- (sp-coop-fixes) a split child, a wave 1 add or an extra is asked for and not placed yet: true while a job still has a
 -- body to place before its deadline. rlSplitPending reads need only, which the batch reserve clears before placement.
-function rlSplitIncoming(now)
+-- swarmers = true: a Splitter's copies do not count.
+function rlSplitIncoming(now, swarmers)
     now = now or os.clock()
-    for _, j in ipairs(TA.pending) do if (j.place or j.need) > 0 and j.untilT > now then return true end end
+    for _, j in ipairs(TA.pending) do if not (swarmers and j.copy) and (j.place or j.need) > 0 and j.untilT > now then return true end end
     return false
 end
 -- a split child arrived (handleBatch): move it to the Splitter's corpse, make it a Swarmer, add it to this wave
@@ -3439,7 +3446,7 @@ function rlStrainPoolEnd(pool)
 end
 -- GREEN: the poison of the last Swarmer. 5 % of EVE's HP each second she stands in it, 15 % at most.
 function rlStrainPool(at)
-    if not rlRunActive or rlRunOver or rlVictory or rlSplitIncoming() then return false end
+    if not rlRunActive or rlRunOver or rlVictory or rlSplitIncoming(nil, true) then return false end
     if os.clock() - (rlCleanUpAt or -100) < 3 then return false end      -- SP killed the enemies itself
     local path = rlStrainFx("poison")
     if not path and not TA.poolSaid then TA.poolSaid = true; log("STRAIN green: no poison effect in memory, the arrival shimmer stands in") end
@@ -3652,7 +3659,8 @@ function rlStrainCopyJob(c)
         end
     end
 end
--- a copy came: hidden until its health is a third, small, purple and one of this wave's enemies. True when c is one.
+-- a copy came: hidden until its health is a third and one of this wave's enemies. True when c is one. rlStrainCopyTick
+-- makes it small and purple, never this call: rlStrainCopyJob may just have brought its body back from retirement.
 -- It never counts as a new wave (handleBatch). rlWaveCarryN keeps it out of the size the extras are computed on.
 function rlStrainCopyClaim(c)
     local job = rlStrainCopyJob(c)
@@ -3662,7 +3670,6 @@ function rlStrainCopyClaim(c)
     rlHideHold(c, "strain copy")
     resetLook(c)
     lastTier[a] = 4
-    applyTier(c, 4, RL_COPY_SCALE)
     TA.copy[a] = { c = c, at = now, tries = 0 }
     rlPickedAt[a] = now
     rlWaveBodies = rlWaveBodies or {}; rlWaveBodies[#rlWaveBodies + 1] = c
@@ -3672,8 +3679,10 @@ function rlStrainCopyClaim(c)
     log("STRAIN purple: a copy of " .. job.class .. " arrived")
     return true
 end
--- each tick: find the copies on their way, give each its third of the health once and show it
+-- each tick: find the copies on their way, give each its look and its third of the health once and show it
 function rlStrainCopyTick(now)
+    -- the members also carry the fake count of sbo sp players, which fight/scaling uses too
+    local several = (rlCoop and rlCoop.status and tonumber(rlCoop.status.members) or 1) > 1
     local gap = now - (TA.copyAt or now)
     TA.copyAt = now
     gap = gap > 1 and gap or 0                             -- a pause: the clocks below stand still
@@ -3698,8 +3707,13 @@ function rlStrainCopyTick(now)
         elseif not rlIsDeadNow(C.c) then
             if rlVictory then rlStrainCopyEnd(a) end
             local foe = TA.foe[a]
-            if not C.done and foe and foe.low then C.done = true
-            elseif not C.done and now - (C.asked or -100) >= RL_COPY_RETRY_S then
+            if not C.look and now - C.at >= RL_COPY_LOOK_S then
+                C.look = true
+                applyTier(C.c, 4, RL_COPY_SCALE)
+            end
+            if foe and foe.low then C.done = C.done or C.look
+            elseif not C.done and now - (C.asked or -100) >= RL_COPY_RETRY_S
+                and (not several or now - C.at >= RL_COPY_RAISE_S) then
                 if C.tries >= RL_COPY_TRIES or not foe and now - C.at >= RL_COPY_WAIT_S then
                     C.done = true
                     log(string.format("STRAIN purple: a copy keeps its health (%d tries)", C.tries))

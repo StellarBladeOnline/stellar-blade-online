@@ -813,8 +813,8 @@ and held by `core/keep.lua`. `rlStrainClear` ends everything at a run's start an
   When the last living one dies, it leaves poison where it last stood. The pool lies 3 s and reaches 2 m. EVE loses
   5 % of her HP (`RL_HZ_E_Hurt05`) at 0.5, 1.5 and 2.5 s while she stands in it. Two pools at most: a third closes
   the oldest. The living Swarmers are counted over SP's registry, since the wave set is replaced at each count. A
-  downed one still lives. No pool comes while a split child is on its way, after the run or within 3 s of a kill SP
-  sent itself (`RL_AE_KillMobs`, `rlForceKill`). With no poison effect in memory the arrival shimmer stands in and
+  downed one still lives. No pool comes while a Swarmer from a split is on its way, after the run or within 3 s of a
+  kill SP sent itself (`RL_AE_KillMobs`, `rlForceKill`). With no poison effect in memory the arrival shimmer stands in and
   the log says so.
 - **Orange, Revenant** (`rlRevenantWarn`, `rlRevenantStrike`): every 5 to 8 s it shimmers where it stands and at a
   spot 1.8 m behind EVE, with the sound `tier_warn`. Half a second later it stands on that spot, facing her. It does
@@ -852,10 +852,13 @@ of one of SP's own enemies. No one has seen a wave end with a copy left alive.
   side of where it last stood. No split for a boss, after a win or within 3 s of a kill SP sent itself.
 - **A copy** is the next living body of the same class within 5 m that was not there at the request
   (`rlStrainCopyClaim`). It is purple at 0.75 of the normal size. A Splitter has 1.15. It never splits. No hazard
-  gives it another strain.
+  gives it another strain. Its size and colour come 0.6 s after it, while it is still hidden: the size moves the body.
+  The game crashed before when SP moved a body in the call that brought it back from retirement.
 - **Its health.** It stays hidden until `SBOStrain_Third` has taken two thirds of its HP and `spfoes=` shows it at half
   or less. The row is asked for again after 1.5 s without that answer, 3 times at most. The copy shows after 2 s in any
   case. Its shield stays full. A Juggernaut does not protect it before the health is settled.
+  With two or more players the row comes 1 s after the copy at the earliest, so `fight/scaling` has raised its health
+  before. Nothing confirms that raise. A raise that comes later leaves the copy more than a third.
 - **The wave.** A copy joins the wave that is on. It never starts one, never counts as an arrival of the game and does
   not raise the extra enemies of a run with several players. It drops and pays what its kind does. The waves' Beta
   Seeds stay the same. The game's phase counts only bodies of its own zone event (`0x141fd8af0`), so by that reading
