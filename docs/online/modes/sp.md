@@ -791,7 +791,7 @@ The other arenas differ in the way in:
 | Matrix 11 (`m11`) | 0.55 s | They start 3 m up under a rain of sparks at 4 m/s downwards. They land 0.5 s later. |
 | Spire 4 (`s04`) | 1.3 s | One capsule a spread falls 14 m onto its first gate and hits at 1.05 s. It opens at 1.17 s towards the arena's centre. They leap out in four directions. The capsule sinks into the floor from 6 s on. |
 | Nest (`n05`) | 1.0 s | The mesh of each climbs out of the ground within 0.7 s. Antlions, Hydras, LesserLurkers and Lurkers dig themselves out as in the desert. |
-| Omega (`nk`) | 1.0 s | Each stands in SB's training room light and appears within 0.5 s (`DitherAmount` from 0 to 1). A slot whose material has no such value shows at once. |
+| Omega (`nk`) | 1.0 s | A cyan ring lies over the grass (`markUp` 135 cm). Each appears in white sparks within 0.5 s (`DitherAmount` from 0 to 1). A slot whose material has no such value shows at once. |
 
 - The last one of several lands with the arena's heavy dust and sound and a short shake. It waits until all others show.
 - An enemy that walked off its mark while hidden comes back to it at its turn.

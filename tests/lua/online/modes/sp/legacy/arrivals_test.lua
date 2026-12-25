@@ -516,7 +516,7 @@ for _,key in ipairs({'e04','m11','s04','n05','nk'}) do
         one_a_frame()
         assert(not env.soon and not env.booms and not env.puffs,key..': the old arrival plays too')
         local marks=all('fx',A.mark)
-        assert(#marks==(A.pod and 1 or math.min(n,4)) and marks[1].at<100.1 and marks[1].loc.Z==GROUND,key..': marks '..#marks)
+        assert(#marks==(A.pod and 1 or math.min(n,4)) and marks[1].at<100.1 and marks[1].loc.Z==GROUND+(A.markUp or 0),key..': marks '..#marks)
         assert(#all('sound',A.markSound)==1,key..': no rising sound')
         -- small ones first, the heavy one last, all in time
         local before=0
@@ -552,7 +552,7 @@ for _,key in ipairs({'e04','m11','s04','n05','nk'}) do
         if A.burstMs then
             local ends={}
             for _,x in ipairs(stopped) do ends[x.fx]=x.at end
-            for _,d in ipairs(all('fx',A.burst)) do assert(ends[d.fx] and ends[d.fx]-d.at<0.6,key..': a light goes on') end
+            for _,d in ipairs(all('fx',A.burst)) do assert(ends[d.fx] and ends[d.fx]-d.at<A.burstMs/1000+0.2,key..': a light goes on') end
         end
         -- the capsule: up there, down at the hit, open before the first one comes out of it, gone at the end
         if A.pod then

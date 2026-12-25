@@ -4817,11 +4817,14 @@ RL_ARRIVALS = {
         shows = RL_ARRIVE_SHOWS,
     },
     nk = {   -- Omega's simulation: they are built up out of light
-        mark = "/Game/DLC_2/Art/FX/MiniGame/Monster/Spawn/NS_A_MosterSpawn_1.NS_A_MosterSpawn_1", markScale = 1.0,   -- SB's spelling
+        -- The ring lies over the grass: a mark on the ground is not seen there. SB's own spawn lights
+        -- (NS_A_MosterSpawn_1, NS_A_TrainRoomSpawn) are not seen in this arena at all.
+        mark = "/Game/Art/FX/Char/Monster/Crawler/NS_A_Crawler_warp_02.NS_A_Crawler_warp_02", markScale = 1.0, markUp = 135,
         markSound = "/Game/Sound/Skill/Monster/WeaponMaster/M_WeaponMaster_Riser4_Cue.M_WeaponMaster_Riser4_Cue",
-        burst = "/Game/Art/FX/Char/Monster/Common/TrainRoom/NS_A_TrainRoomSpawn.NS_A_TrainRoomSpawn", burstScale = 1.0, burstMs = 400,
+        burst = "/Game/Art/FX/Enviroment/Nest/Cinematic/Mothersphere/NS_D_MothersphereDisappear_01.NS_D_MothersphereDisappear_01",
+        burstScale = 1.0, burstMs = 2000,
         burstSound = "/Game/Sound/UI/TrainingRoom/UI_TrainingRoom_Spawn_FX_Cue.UI_TrainingRoom_Spawn_FX_Cue",
-        land = "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Default_S_01.NS_Radial_Default_S_01",
+        land = "/Game/Art/FX/Char/Monster/Crawler/NS_A_Crawler_warp_particles_01.NS_A_Crawler_warp_particles_01",
         heavyLand = "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Default_M_01.NS_Radial_Default_M_01",
         heavySound = "/Game/Sound/World/SE/Earthquake/SE_Earth_impact_M_Cue.SE_Earth_impact_M_Cue",
         deep = 95, first = 1.0, grow = "light", growS = 0.5,
@@ -5202,7 +5205,7 @@ function rlArrive(newMobs, A, gates, r, center)
     rlArriveSound(A.markSound, 1.0)
     local function mark(n, at, due)
         rlArriveTurn(20 * (n - 1) + 1, "arrive mark", function()
-            rlArriveFxFor(A.mark, { X = at.X, Y = at.Y, Z = rlArriveGround(A) }, A.markScale, due * 1000 + 250)
+            rlArriveFxFor(A.mark, { X = at.X, Y = at.Y, Z = rlArriveGround(A) + (A.markUp or 0) }, A.markScale, due * 1000 + 250)
         end)
     end
     -- the gates' marks need only the number of bodies
