@@ -493,6 +493,26 @@ do
     -- No Play of hers, and what the last one kept stays: her outfit and her look are not sent again for it.
     assert(f.plays()==plays and f.played()=='c1' and env.worn==nil and f.look()==looks)
     assert(f.equipped().suit_0=='Recovery_HP_Potion')
+    -- Out from SBO Xion to a place of SB's own maps (world.raids'): the place asked is written, SB reloads, and the load
+    -- ends on that map with no warp and no realm.
+    local AT={map='E03_WasteLand_P',camp='WLA_10_EnvS_179',at='1.0 2.0 3.0 4.0'}
+    env.area,env.zone_id,env.zone_number,xion,realm='Zone_SBO_Xion',9,5,env.xion,env.realm
+    said=nil
+    assert(f.out(AT,'Wasteland',still,on)==true) answer(200,NEW)
+    assert(wrote['sbo-online.txt']==Shell.text(NEW,AT) and Shell.text(NEW,AT)~=Shell.text(NEW))
+    assert(loads[#loads]=='saves online hub 9 5' and env.black and f.loading())
+    assert(ev[#ev]=='show Loading Wasteland... | Ana',ev[#ev])
+    env.world,env.title=false,true f.tick()
+    assert(said[1]==true and env.black)
+    env.world,env.title,env.map=true,false,'/game/art/bg/worldmap/level_p/e03_wasteland_p'
+    for _=1,Flow.SETTLE+1 do f.tick() end
+    assert(not f.loading() and not env.black and env.xion==xion and env.realm==realm)
+    f.tick()
+    assert(env.xion==xion and env.realm==realm)
+    -- The next way home writes her own place again.
+    assert(f.home(still,on)==true) answer(200,NEW)
+    assert(wrote['sbo-online.txt']==Shell.text(NEW))
+    f.stop()
     env.worn,env.zone_id=worn,4321
 end
 env.map=Map.MAP -- The opens below list on the map.

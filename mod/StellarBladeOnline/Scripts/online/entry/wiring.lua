@@ -206,7 +206,7 @@ flow=function(M,Ui)
             return ask(...)
         end
     end
-    M.entry_home={plays=flow.plays,go=when_ready(flow.home),fresh=when_ready(flow.fresh)}
+    M.entry_home={plays=flow.plays,go=when_ready(flow.home),out=when_ready(flow.out),fresh=when_ready(flow.fresh)}
 end,
 },
 }

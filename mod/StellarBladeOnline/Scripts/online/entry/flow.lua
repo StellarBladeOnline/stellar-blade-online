@@ -46,7 +46,8 @@
 --    Play's steps from there. The file still holds the state of the last Play, so it is always written new (fresh()).
 --    No select and no closet look: the character is the one she plays. SB's reload shows the title's map for some
 --    seconds. That tells it from a load SB starts by itself. story.replay asks fresh() alone before a mission's start,
---    which is made from the same file.
+--    which is made from the same file. out() goes the other way with the same steps: the save is written with a place of
+--    SB's own maps and the load ends once EVE stands on another map than SBO Xion. No warp, no realm on.
 -- Bans (online/entry/ban.lua): a 403 banned answer to a call of the flow, or no answer while a ban is known (the status
 -- text's auth= line says banned: the sign-in refused for a ban, so the native part holds no token; or the flow holds
 -- one), shows the banned pane with the ban's card in place of the message: the flow loads nothing. On the Online map it
@@ -532,7 +533,8 @@ function Flow.new(o)
     -- would come back old with the next load made from it. on(true, the count of entries left out) once written, or
     -- on(false, why). still, when given: true, or false and why, asked right before the file is written, since the
     -- server's answer takes time.
-    function self.fresh(on,still)
+    -- at: the place written in place of the character's (Shell.text's).
+    function self.fresh(on,still,at)
         if not char then return false,'no Play in this Lua load' end
         if screen~='closed' or load or trip then return false,'the Online flow is busy' end
         if api.busy() then return false,'another call runs' end
@@ -545,20 +547,20 @@ function Flow.new(o)
             if still then calm,busy=still() end
             if screen~='closed' or load or trip or n~=plays then calm,busy=false,'the Online flow is busy' end
             if not calm then return on(false,'not now: '..tostring(busy)) end
-            local text,skipped=Shell.text(state)
+            local text,skipped=Shell.text(state,at)
             local wrote,werr=o.write(Flow.ONLINE_FILE,text)
             if not wrote then return on(false,Flow.ONLINE_FILE..' not written: '..tostring(werr)) end
             on(true,skipped)
         end)
     end
-    -- One try to bring EVE home from a mission (6 at the top): true once asked, or false and why. still() as fresh()'s.
-    -- on(true) once SB reloads the Online save, on(false, why) when it did not come to that: the caller may ask again.
+    -- One trip by a reload of the Online save: way is home or out for the log, name the place on the loading screen, at
+    -- the place written (nil: the character's own). True once asked, or false and why. still() as fresh()'s. on(true) once SB reloads the Online save, on(false, why) when it did not come to that: the caller may ask again.
     -- No message screen then: she plays on where she is.
-    function self.home(still,on)
+    local function leave(way,name,at,still,on)
         local c=char
         local area,zone,number
         local function no(why)
-            log('entry: flow: home: '..why)
+            log('entry: flow: '..way..': '..why)
             on(false,why)
         end
         return self.fresh(function(written,skipped)
@@ -566,10 +568,10 @@ function Flow.new(o)
             load_declared()
             local asked,aerr=o.request(('saves online hub %d %d'):format(zone,number))
             if not asked then return no('saves online hub refused: '..tostring(aerr)) end
-            log('entry: flow: home: '..Flow.ONLINE_FILE..' written ('..skipped
+            log('entry: flow: '..way..': '..Flow.ONLINE_FILE..' written ('..skipped
                 ..' entries left out); saves online hub asked from '..area)
-            up(words().loading:format('SBO Xion'),c.name)
-            load={step='reload',char=c,passes=0,idle=0,home=on}
+            up(words().loading:format(name),c.name)
+            load={step='reload',char=c,passes=0,idle=0,home=on,way=way}
         end,function()
             local calm,busy=still()
             if not calm then return false,busy end
@@ -577,8 +579,13 @@ function Flow.new(o)
             if area then zone,number=o.zone_index(area) end
             if not zone then return false,'the zone EVE stands in was not read' end
             return true
-        end)
+        end,at)
     end
+    -- One try to bring EVE home from a mission (6 at the top).
+    function self.home(still,on) return leave('home','SBO Xion',nil,still,on) end
+    -- One try to bring EVE from SBO Xion to a place of SB's own maps: at={map=, camp=, at=} as Shell.PLACE, name its name
+    -- on the loading screen. on(true) comes when SB reloads, before she stands there: the caller waits for the map.
+    function self.out(at,name,still,on) return leave('out',name,at,still,on) end
     -- Accept on the title's Online entry: the flow, unless it is open or a load runs.
     function self.open()
         if screen~='closed' or load or trip then
@@ -784,11 +791,11 @@ function Flow.new(o)
             local home=load.home
             if home then
                 if o.title() then
-                    log('entry: flow: home: SB reloads the Online save')
+                    log('entry: flow: '..load.way..': SB reloads the Online save')
                     load.home=nil
                     home(true)
                 elseif load.passes>=Flow.HOME_START then
-                    log('entry: flow: home: SB started no reload in '..(Flow.HOME_START//4)
+                    log('entry: flow: '..load.way..': SB started no reload in '..(Flow.HOME_START//4)
                         ..' s (sbo-link.log says why)')
                     load=nil
                     down()
@@ -811,6 +818,11 @@ function Flow.new(o)
             else load.idle=0 end
             if o.world()~=true or title then load.passes=0; return end
             if load.passes<Flow.SETTLE then return end
+            if load.way=='out' then
+                log('entry: flow: out: EVE stands on '..tostring(o.map())..': the loading screen goes')
+                load=nil
+                return down()
+            end
             load_declared()
             local ok,why=o.enter_xion()
             log('entry: flow: SBO Xion warp: '..tostring(why))
