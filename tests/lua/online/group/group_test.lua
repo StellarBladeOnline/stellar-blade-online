@@ -1065,7 +1065,8 @@ assert(g.back()==nil)
 -- each all_down(on) asked (W.alldown), each revived() told (W.revs).
 local function sp_run(w,ours)
     w.sp={party=function() return ours or 77 end,wave=function() return w.wave end,
-        all_down=function(on) w.alldown[#w.alldown+1]=on end,revived=function() w.revs=w.revs+1 end}
+        all_down=function(on) w.alldown[#w.alldown+1]=on end,revived=function() w.revs=w.revs+1 end,
+        absent=function(id) return w.absent==id end}
     w.alldown,w.revs={},0
 end
 -- sp_revive_counted: a teammate of our SP run revives us (down, then up through her revive): sp_party.revived() once.
@@ -1177,4 +1178,13 @@ for _,on in ipairs(W.alldown) do assert(not on,'She is up in our run') end
 W.mate.party=0
 run(g,1.25)
 assert(W.alldown[#W.alldown]==true,table.concat(W.logs,'|'))
+-- alldown_skips_the_absent: a member of our run who is up counts as down while she waits for the next wave or is away
+-- in her pause menu. Back in the fight she holds the run open again.
+g=world(function(w) sp_far(w); w.mode='host' end)
+W.absent='2'
+run(g,1.25)
+assert(W.alldown[#W.alldown]==true,table.concat(W.logs,'|'))
+W.absent=nil
+run(g,0.25)
+assert(W.alldown[#W.alldown]==false)
 print('group_test ok')

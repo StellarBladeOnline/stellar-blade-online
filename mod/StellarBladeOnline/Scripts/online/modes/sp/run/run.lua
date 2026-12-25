@@ -190,6 +190,53 @@ function Run.new(o)
         if t.role~='guest' then t.away=true end -- A guest who waits in the open world stays where she is.
         start_now()
     end
+    -- What refuses a start before anything is asked: SP's line for the tier and SP's tiers, or nil and why. soon: the
+    -- session for a host's run is not there yet.
+    local function may(tier,role,kind,soon)
+        if math.type(tier)~='integer' or tier<1 or tier>6 then return nil,'the tier is a whole number from 1 to 6' end
+        if not ROLE[role] then return nil,'the role is solo, host or guest' end
+        if kind~=nil and kind~='raid' then return nil,'the kind is raid or none' end
+        local s=line()
+        if t.phase~='idle' or native(s) then return nil,BUSY end
+        if o.off() then return nil,'sbo sp start: SBO is off until the game restarts' end
+        local gone=o.tables()
+        if gone then
+            local why=Run.NO_TABLES:format(table.concat(gone,', '))
+            o.log(why)
+            return nil,why
+        end
+        local ok,why=o.slot('sbo sp start')
+        if not ok then return nil,why end
+        if kind~=nil and online() then return nil,'sbo sp start: a raid is not in Online' end
+        local mode=o.mode()
+        if mode==nil then return nil,'sbo sp start: the Steam link is not ready yet: try again in a moment' end
+        if mode~=ROLE[role] and not soon then
+            if role=='solo' then return nil,'sbo sp start is solo only: leave the session first (sbo leave)' end
+            return nil,'sbo sp start as '..role..': EVE is not the '..role..' of a Coop session'
+        end
+        local tiers,tw=o.economy.tiers()
+        if not tiers then return nil,tw end
+        local entry=nil
+        for _,e in ipairs(tiers) do if e.tier==tier then entry=e end end
+        if not entry then return nil,'this Survival Protocol has no tier '..tier end
+        if not entry.open and role~='guest' then
+            return nil,'tier '..tier..' ('..entry.name..') is locked in Survival Protocol'
+        end
+        if not s then return nil,NO_LINE end
+        if s.state=='fault' then
+            return nil,'sbo sp start: stopped by a fault this game run ('..tostring(s.where)..')'
+        end
+        -- Night Operation busy, an SBO lobby record open, an unpaid result: before EVE leaves SBO Xion for nothing.
+        ok,why=o.economy.check(tier,role)
+        if not ok then return nil,why end
+        return entry,tiers
+    end
+    -- Whether a host's run of that tier could start once his session is there: true, or false and why.
+    function self.ready(tier)
+        local entry,why=may(tier,'host',nil,true)
+        if not entry then return false,why end
+        return true
+    end
     -- sbo sp start <tier>, the page's start and the cabinet's start. role: solo (the default), host or guest (an online
     -- session's; a guest's tier is not checked here, SP decides). kind: nil, or raid (world.raids' arena trip). party:
     -- the run id players of the run share (a guest's: the host's, from his offer), our own run id when nil. guest:
@@ -198,42 +245,8 @@ function Run.new(o)
     -- false and why.
     function self.start(tier,role,kind,party,guest)
         role=role or 'solo'
-        if math.type(tier)~='integer' or tier<1 or tier>6 then return false,'the tier is a whole number from 1 to 6' end
-        if not ROLE[role] then return false,'the role is solo, host or guest' end
-        if kind~=nil and kind~='raid' then return false,'the kind is raid or none' end
-        local s=line()
-        if t.phase~='idle' or native(s) then return false,BUSY end
-        if o.off() then return false,'sbo sp start: SBO is off until the game restarts' end
-        local gone=o.tables()
-        if gone then
-            local why=Run.NO_TABLES:format(table.concat(gone,', '))
-            o.log(why)
-            return false,why
-        end
-        local ok,why=o.slot('sbo sp start')
-        if not ok then return false,why end
-        if kind~=nil and online() then return false,'sbo sp start: a raid is not in Online' end
-        local mode=o.mode()
-        if mode==nil then return false,'sbo sp start: the Steam link is not ready yet: try again in a moment' end
-        if mode~=ROLE[role] then
-            if role=='solo' then return false,'sbo sp start is solo only: leave the session first (sbo leave)' end
-            return false,'sbo sp start as '..role..': EVE is not the '..role..' of a Coop session'
-        end
-        local tiers,tw=o.economy.tiers()
-        if not tiers then return false,tw end
-        local entry=nil
-        for _,e in ipairs(tiers) do if e.tier==tier then entry=e end end
-        if not entry then return false,'this Survival Protocol has no tier '..tier end
-        if not entry.open and role~='guest' then
-            return false,'tier '..tier..' ('..entry.name..') is locked in Survival Protocol'
-        end
-        if not s then return false,NO_LINE end
-        if s.state=='fault' then
-            return false,'sbo sp start: stopped by a fault this game run ('..tostring(s.where)..')'
-        end
-        -- Night Operation busy, an SBO lobby record open, an unpaid result: before EVE leaves SBO Xion for nothing.
-        ok,why=o.economy.check(tier,role)
-        if not ok then return false,why end
+        local entry,tiers=may(tier,role,kind)
+        if not entry then return false,tiers end
         if online() then -- The SBO server makes the run (the ask phase), then go().
             t={phase='ask',tier=tier,role=role,stage=entry.stage,party=party,guest=guest,online=true,
                 tiers=tiers,due=o.clock()+Run.ASK}
@@ -329,7 +342,8 @@ function Run.new(o)
     -- The trip for the page: {phase, tier, run, why, won} (why: the last trip's end or refusal, nil after a way home).
     -- won while a won run waits for its confirm: {tier, name, waves, earned, kind, new, opened, left (whole seconds to
     -- the way back)}, else nil. For coop.lua also role, party (the run id its players share), wait (a guest's trip
-    -- refused for now: the native part's word, or server), online and guest (the SteamID the host's start named).
+    -- refused for now: the native part's word, or server), online, guest (the SteamID the host's start named) and ended
+    -- (how SP's result ended the run, nil before one).
     function self.state()
         local w=t.won
         if w and not w.ok and t.phase=='run' then
@@ -339,7 +353,7 @@ function Run.new(o)
             w=nil
         end
         return {phase=t.phase,tier=t.tier,run=t.run,why=t.why,won=w,role=t.role,party=t.party or t.run,wait=t.wait,
-            online=t.online,guest=t.guest}
+            online=t.online,guest=t.guest,ended=t.ended}
     end
     -- Our party id (Run.party_id of the shared run id) while the phase is run and coop is on, else 0.
     function self.party()

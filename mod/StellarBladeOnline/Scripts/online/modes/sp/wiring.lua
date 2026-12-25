@@ -153,10 +153,11 @@ local notice=require('online.modes.sp.ui.notice').new({
     kit=function() return M.kit end,
     theme=require('ui.kit.kit').THEME,
     settings=M.settings or {},
+    cap=require('online.modes.sp.coop').CAP,
     status=function() return M.sp.status end,
     installed=economy.installed,
     off=function() return M.off==true end,
-    phase=function() return run.state().phase end,
+    door=function() return M.sp.open() end,
     world=function() return M.hud_shown==true end,
     log=log,
 })
@@ -175,6 +176,7 @@ M.sp=require('online.modes.sp.coop').new({
     done=function(run) return M.online() and online_economy.done(run) end,
     invites=function() return M.online() and online_economy.invites() end,
     invite=online_economy.invite,
+    online=function() return M.online() end,
     after=function() run.tick(); notice.tick() end,
     after_off=notice.tick, -- The pass after sbo off skips after(): the line must still go.
     installed=economy.installed, -- Without SP its two files are neither read nor written.
@@ -203,6 +205,8 @@ local menu=require('online.modes.sp.ui.menu').new({
     words=M.words,
     list=economy.list,
     state=run.state,
+    who=function() return M.sp.who() end, -- The row Who can join and its left and right.
+    step_who=function(dir) return M.sp.step_who(dir) end,
     confirm=run.confirm, -- The win screen's confirm: the way back after a won run.
     shown=run.shown, -- The win screen came on screen: the way back adds no notice of the opened tiers.
     run=function(...) return M.run(...) end,
@@ -272,8 +276,11 @@ M.sp_tour={installed=function() return economy.installed()==true end,pay=economy
 -- its players share, as a member's vitals carry hers: core/link.lua's party), else 0, all_down(on) online.group's
 -- all-down on the host (the head's fail=alldown), revived() online.group's teammate revive of us (the head's rev=<k>).
 -- fight.classes reads in_run() and tier(), the run's tier (nil out of a run or unread).
+-- absent(id): on the host, she waits for the next wave or is away in her pause menu. online.session reads public_run()
+-- (no question about a player at the door), online.group list_word() (the end of our row's rules word, or nil).
 M.sp_party={n=M.sp.n,in_run=function() return run.state().phase=='run' end,wave=M.sp.wave,party=run.party,
-    tier=function() local s=run.state() return s.phase=='run' and s.tier or nil end,all_down=M.sp.all_down,revived=M.sp.revived}
+    tier=function() local s=run.state() return s.phase=='run' and s.tier or nil end,all_down=M.sp.all_down,revived=M.sp.revived,
+    absent=M.sp.absent,public_run=M.sp.public,list_word=M.sp.list_word}
 -- The SP clerk, logging [SP] lines: each 250 ms after the relay's pass (main/pass.lua ticks M.sp), after sbo off too.
 local Clerk=require('online.modes.sp.xion.clerk')
 local raid_page=require('main.loader').get(M,'world.raids','raid_page')

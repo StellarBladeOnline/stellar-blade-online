@@ -134,7 +134,7 @@ local box=Join.box({kit=kit,link=link,settings=settings,theme=TH,run=run})
 local logs={}
 local function log(line) logs[#logs+1]=line end
 local ask=Join.ask({kit=kit,link=link,settings=settings,theme=TH,run=run,say=function(t) said[#said+1]=t end,log=log,
-    menu=menu,chat=chat})
+    menu=menu,chat=chat,open_door=function() return link.open_door end})
 assert(placed[1]=='code' and placed[2]=='ask' and placed[3]=='ask_popup' and built.code.place.hit
     and not built.code.place.shown and built.ask.place.hit and not built.ask.place.shown
     and built.ask_popup.place.hit and not built.ask_popup.place.shown and built.ask_popup.place.fixed
@@ -251,6 +251,10 @@ no_parts=true
 link.m,link.at='host','7000'
 ask.slow(true); assert(not ask.is_open(),'Nobody asks')
 link.waiting={id='76561198000000009',name='Stranger'}
+-- open_door: another module lets every player in: no question.
+link.open_door=true
+ask.slow(true); assert(not ask.is_open(),'asked about a player who is let in')
+link.open_door=nil
 menu.open,menu.on=true,'online'
 n=#calls
 ask.slow(true)

@@ -62,6 +62,15 @@ assert(table.concat(r,',')=='shared_world,shared_quests' and r.boss==nil)
 assert(#M.rules('100')==0)
 for _,bad in ipairs({'x200','ebw','be200','ebwqr999','<b>200',''}) do assert(M.rules(bad)==nil,bad) end
 assert(M.rules(nil)==nil)
+-- A public Survival Protocol run behind the rules word: its tier and wave, the word without it. Any other end is none.
+v=view({search={tab='public',state='done',rows=3},rows={{lobby='1',rules='ebwqr200_sp407'},{lobby='2',rules='ebwqr200'},
+    {lobby='3'}},asked=90})
+assert(v.rows[1].rules=='ebwqr200' and v.rows[1].sp.tier==4 and v.rows[1].sp.wave==7)
+assert(v.rows[2].rules=='ebwqr200' and v.rows[2].sp==nil and v.rows[3].rules==nil and v.rows[3].sp==nil)
+for _,bad in ipairs({'ebwqr200_sp707','ebwqr200_sp418','ebwqr200_sp40','ebwqr200_sp4070','ebwqr200_sp407x'}) do
+    local word,sp=M.sp(bad)
+    assert(word==bad and sp==nil and M.rules(word)==nil,bad)
+end
 -- docs/players/interface.md's Sessions screen names every rule the right pane can show, in its English words.
 local T=require('ui.text')
 local f=assert(io.open('docs/players/interface.md'))

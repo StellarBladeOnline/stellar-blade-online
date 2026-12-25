@@ -52,7 +52,7 @@ local function int(v) return math.tointeger(v) end
 function Online.new(o)
     local files=o.files
     local self={}
-    local state=nil -- The server's last answer to GET /v1/me/sp: {seeds, tier={[t]={open,clears,subwins,best}}, owned, open_run, invites, at}.
+    local state=nil -- The last GET /v1/me/sp: {seeds, tier={[t]={open,clears,subwins,best}}, owned, open_run, invites, at}.
     local invited={} -- By run and SteamID: true (on the run's list), false (never) or the clock of the next ask.
     local last=nil -- The last work's clock.
     local calling=false -- One of our calls waits for its answer.

@@ -132,7 +132,8 @@ end
 local GONE,HIDDEN,SEEN=0.25,2,3
 -- o: {kit=, link=, settings=, run= (as Join.box's), say=function(text) (a notice), log=function(line) (the UI log),
 -- game_text=function(key) SB's word or nil, menu=ui/kit/menu.lua's and guide=ui/kit/guide.lua's (closed as a popup
--- opens), chat=online/session/chat.lua's view (a popup waits while its box is open)}.
+-- opens), chat=online/session/chat.lua's view (a popup waits while its box is open), open_door=function() (optional: true
+-- while another module lets every player in, so none is asked about)}.
 function Join.ask(o)
     local kit,link,settings=o.kit,o.link,o.settings
     local self,open,cursor,back_at,stopped,words,ready_at={},false,2,nil,false,T.en,0
@@ -287,6 +288,7 @@ function Join.ask(o)
         if mode then
             if link.lobby()~=lobby then lobby,answered=link.lobby(),{} end
             local p,w=link.pending(),link.wait()
+            if p and o.open_door and o.open_door() then p=nil end
             if asking and not asking.wait and not (p and p.id==asking.id) then -- She left, or the console or the
                 asking=nil                                                     -- native 60 s answered.
                 hide('close')

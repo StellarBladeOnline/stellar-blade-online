@@ -746,6 +746,11 @@ for name in pairs(CULTURES) do
     -- Stop are a row and its verb), its refusals as notices.
     for _,k in ipairs({'open_menu','start','record','best','clears','rewards','colourways','accessories','tracks','track',
         'now_playing','status','music','sounds'}) do fits(name..'.spmenu.'..k,sp[k],LABEL) end
+    -- The values of its row Who can join (coop.lua's words).
+    for _,k in ipairs({'who_me','who_friends','who_public'}) do
+        assert(type(sp[k])=='string',name..'.spmenu.'..k..' is missing')
+        fits(name..'.spmenu.'..k,sp[k],VALUE)
+    end
     -- SP has no host, join, invite or leave of its own (the Coop session is SBO's): no ONLINE tab, no Online heading
     -- and no row or value of them.
     for _,k in ipairs({'tab_online','online','join','not_hosting','hosting','joined','no_online','online_why'}) do
@@ -781,8 +786,9 @@ for name in pairs(CULTURES) do
         assert(select(2,t:gsub('%%d',''))==2,name..'.sp.notice.'..k..': two %d')
         fits(name..'.sp.notice.'..k,t:format(1,2),40)
     end
-    -- What a guest reads of an offered run (online/modes/sp/coop.lua): why she waits, another version, a closed run.
-    for _,k in ipairs({'wait','wait_theater','wait_photo','version','over'}) do
+    -- What a guest reads of an offered run (online/modes/sp/coop.lua): why she waits, another version, a closed run, no
+    -- place in it. What a host reads whose run did not start.
+    for _,k in ipairs({'wait','wait_theater','wait_photo','version','over','next','not_open'}) do
         local t=w.sp and w.sp.start and w.sp.start[k]
         assert(type(t)=='string',name..'.sp.start.'..k..' is missing')
         assert(Chat.clean(t)==t,name..'.sp.start.'..k..': over 200 bytes or a control')

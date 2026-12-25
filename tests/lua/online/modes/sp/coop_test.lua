@@ -61,7 +61,9 @@ local V=require('online.modes.sp.legacy.coop').VERSION
 local trip={phase='idle'}
 local starts,backs={},0
 local refuse=nil -- The next starts are refused with this.
+local closed=nil -- ready() refuses with this: a locked tier, an unpaid result.
 local run={
+    ready=function() if closed then return false,closed end return true end,
     start=function(tier,role,_,party,guest)
         starts[#starts+1]=tier..' '..role..(party and ' '..party or '')..(guest and ' with '..guest or '')
         if role=='solo' and L._mode~='none' then return false,'solo only' end
@@ -91,7 +93,8 @@ local R=C.new({link=L,files=files,folder='SBO',sp_folder='SP',run=run,off=functi
     invites=function() return invites~=nil end,
     invite=function(run,id) asked[#asked+1]=run..' '..id return invites[id] end,
     tell=function(build) said[#said+1]=build({sp={start={wait='WAIT',wait_theater='THEATER',wait_photo='PHOTO',
-        version='VERSION',over='OVER'}}}) end})
+        version='VERSION',over='OVER',next='NEXT',not_open='NOT OPEN'}}}) end,
+    online=function() return true end})
 -- n passes. offers(): the offers sent so far.
 local function pass(n) for _=1,n do R.tick() end end
 local function offers()
@@ -387,6 +390,143 @@ hear('spoffer',V..' 2 G6 0 1'); pass(2); assert(#starts==n+1)
 refuse=nil
 pass(C.AGAIN); hear('spoffer',V..' 2 G6 0 1'); pass(2)
 assert(#starts==n+2 and trip.phase=='start' and last()=='G6 coming')
+-- pause_is_away: SP's away=1 (her pause menu open for over 30 s) is her word until it goes.
+trip.phase='run'
+disk['SP\\sbo-wave.txt']='run=R2 wave=6 seq=1 state=run joined=1 away=1\n'
+pass(2); assert(last()=='G6 away',last())
+wave('R2',6,'run'); pass(2); assert(last()=='G6 play')
+-- closed_door_word: a run with no place for her is told once.
+trip={phase='idle'}; pass(1)
+before=#said
+hear('spnext','G7 11,1'); hear('spnext','G7 1'); hear('spnext','G8 11'); hear('spnext','G9 1','9'); pass(2)
+assert(#said==before+1 and said[#said]=='NEXT',table.concat(said,' '))
+disk['SP\\sbo-wave.txt']=nil
+
+-- who_can_join: the host's half. nexts(): the spnext lines so far.
+local function nexts()
+    local t={}
+    for _,l in ipairs(L._sent) do t[#t+1]=l:match('^spnext (.+)$') end
+    return t
+end
+local function idle(mode,members)
+    trip={phase='idle'}
+    L._mode,L._linked,L._members=mode,members~=nil,members
+    pass(2)
+end
+idle('none')
+-- The menu's row: her last choice is kept in a file. Without one friends while we host, else me. No Anyone.
+assert(C.PUBLIC==false and table.concat(C.choices(),' ')=='me friends')
+disk['SBO\\'..C.WHO]=nil
+assert(R.who()=='me')
+idle('host'); assert(R.who()=='friends')
+R.step_who(1); assert(R.who()=='me' and disk['SBO\\'..C.WHO]=='me\n')
+R.step_who(-1); assert(R.who()=='friends')
+idle('none'); assert(R.who()=='friends')
+local function reload(text)
+    disk['SBO\\'..C.WHO]=text
+    return C.new({link=L,files=files,folder='SBO',sp_folder='SP',run=run,log=function() end}).who()
+end
+assert(reload('friends\n')=='friends' and reload('public\n')=='me' and reload('x')=='me')
+-- public_is_off: no such run, no request, nothing in the list, no one let in.
+local asks=#L._reqs
+n=#starts
+ok,why=R.start(2,'public')
+assert(not ok and why:find('me or friends') and #starts==n and #L._reqs==asks,why)
+-- only_me: with no session a solo run. In a session the host's run, offered to no one, with no guest named.
+assert(R.start(2,'me') and starts[#starts]=='2 solo' and #L._reqs==asks)
+idle('host',{{id='11',linked=true}})
+assert(R.start(2,'me') and starts[#starts]=='2 host',starts[#starts])
+trip.phase='run'
+sent=#offers(); local told=#nexts(); pass(3*C.EVERY)
+assert(#offers()==sent and not R.open() and #nexts()==told)
+-- The next run has a word of its own.
+idle('host',{{id='11',linked=true}})
+assert(R.start(2,'friends') and starts[#starts]=='2 host with 11')
+trip.phase='run'; pass(C.EVERY); assert(#offers()>sent and R.open() and not R.public())
+-- friends_opens_a_session: with none open the run waits for it. A refusal comes before the session opens.
+idle('none')
+closed='tier 2 is locked'; ok,why=R.start(2,'friends')
+assert(not ok and why==closed and #L._reqs==asks)
+closed=nil; n=#starts
+assert(R.start(2,'friends') and L._reqs[#L._reqs]=='host friends '..C.CAP and #starts==n)
+ok=R.start(2,'friends'); assert(not ok)
+pass(5); assert(#starts==n)
+L._mode='host'; pass(2)
+assert(#starts==n+1 and starts[#starts]=='2 host')
+trip.phase='run'; pass(1); assert(R.open(),'the door is open before a friend is linked')
+sent=#offers()
+L._linked,L._members=true,{{id='11',linked=true}}
+R.tick(); assert(#offers()==sent+1,'a friend who links waits for the beat')
+-- no_session: said once, no run starts later.
+idle('none'); n=#starts; before=#said
+assert(R.start(2,'friends')); pass(C.OPENING+1)
+assert(#starts==n and #said==before+1 and said[#said]=='NOT OPEN')
+idle('host'); assert(#starts==n)
+-- closed_door: a guest who links past the last wave to join in, or to a full run, reads it once.
+idle('host',{{id='11',linked=true}})
+trip={phase='run',tier=3,run='R20'}
+wave('R20',C.LAST_JOIN+1,'run'); pass(3*C.EVERY)
+assert(#nexts()==told+1 and nexts()[told+1]=='R20 11' and not R.open(),table.concat(nexts(),' '))
+trip={phase='run',tier=3,run='R21'}
+wave('R21',2,'run'); pass(1); hear('spstate','R21 play','11'); pass(C.EVERY)
+L._members={{id='11',linked=true},{id='22',linked=true}}; pass(3*C.EVERY)
+assert(#nexts()==told+2 and nexts()[told+2]=='R21 22')
+-- absent: the host's last word of a guest, for the all-down.
+assert(not R.absent('11') and not R.absent('22'))
+hear('spstate','R21 away','11'); pass(1); assert(R.absent('11'))
+hear('spstate','R21 hold','11'); pass(1); assert(R.absent('11'))
+hear('spstate','R21 play','11'); pass(1); assert(not R.absent('11'))
+
+-- anyone: the same with C.PUBLIC on. The lobby is public, the players at the door are let in unasked and the offer
+-- says public. The list word holds the tier and the wave while the door is open.
+C.PUBLIC=true
+L.pendings=function() return L._pending or {} end
+L.who=function() return L._who end
+local function allows() local k=0 for _,r in ipairs(L._reqs) do if r=='allow 55' then k=k+1 end end return k end
+L._who='friends'
+idle('host'); n=#starts
+ok,why=R.start(4,'public'); assert(not ok and why:find('not public') and #starts==n,why)
+idle('none')
+L._pending={{id='55'}}; pass(3); assert(allows()==0,'let in with no public run')
+assert(R.start(4,'public') and L._reqs[#L._reqs]=='host public '..C.CAP and R.public())
+L._mode,L._who='host','public'; pass(2)
+assert(starts[#starts]=='4 host' and allows()==1 and R.list_word()==nil)
+pass(C.EVERY); assert(allows()==2)
+L._pending=nil
+trip.phase='run'; pass(1); assert(R.list_word()=='_sp400',R.list_word())
+wave('R4',7,'run'); pass(C.EVERY); assert(R.list_word()=='_sp407',R.list_word())
+L._linked,L._members=true,{{id='55',linked=true}}; pass(1)
+assert(offers()[#offers()]==V..' 4 R4 7 55 public',offers()[#offers()])
+wave('R4',C.LAST_JOIN+1,'run'); pass(C.EVERY); assert(R.list_word()==nil and R.public())
+idle('host'); assert(not R.public())
+-- stranger_frees_the_place: she found the lobby in the session list. leaves(): her sbo leave requests.
+local function leaves() local k=0 for _,r in ipairs(L._reqs) do if r=='leave' then k=k+1 end end return k end
+L.lobby=function() return '900' end
+L.list=function() return {state='done'},{{lobby='900',pal=L._pal==true}} end
+local function offer(id,open) hear('spoffer',V..' 2 '..id..' 0 1'..(open and ' public' or '')); pass(2) end
+disk['SP\\sbo-wave.txt']=nil
+idle('guest',{{id='7',linked=true}})
+offer('P1',true); trip.phase='run'; pass(2); trip.ended='left'; pass(1); trip={phase='idle'}; pass(2)
+assert(leaves()==1,'she left the run and kept the place')
+pass(5); assert(leaves()==1)
+-- A run that ended for everyone keeps her there.
+offer('P2',true); trip.phase='run'; pass(2); trip.ended='fail'; pass(1); trip={phase='idle'}; pass(C.IDLE)
+assert(leaves()==1)
+-- Not in the arena C.IDLE passes after the offer. The time she cannot travel counts, the travel does not.
+local function idling() for _=1,C.IDLE//C.EVERY+1 do hear('spoffer',V..' 2 P3 0 1 public'); pass(C.EVERY) end end
+idling(); assert(leaves()==1 and trip.phase=='start')
+trip.wait='theater'
+idling()
+assert(leaves()==2 and trip.phase=='idle')
+-- Her Steam friend's run, or one that is not public: she stays.
+L._pal=true
+offer('P4',true); trip.phase='run'; pass(2); trip.ended='left'; pass(1); trip={phase='idle'}; pass(5)
+L._pal=false
+offer('P5',false); trip.phase='run'; pass(2); trip.ended='left'; pass(1); trip={phase='idle'}; pass(5)
+assert(leaves()==2)
+C.PUBLIC=false
+L.pendings,L.who,L.lobby,L.list=nil,nil,nil,nil
+L._members,L._linked=nil,true
 trip={phase='idle'}; pass(1)
 disk['SP\\sbo-wave.txt']=nil
 L._mode='host'

@@ -603,7 +603,8 @@ function Travel.new(o)
     end
     local function rows()
         if link.mode()~='host' or link.match() then return end
-        said('rules',link.rules(Link.rules(settings)))
+        local p=o.sp and o.sp()
+        said('rules',link.rules(Link.rules(settings)..(p and p.list_word() or '')))
         local me=Where.me()
         if not me or placed and placed.map==me.map and now-placed.at<PLACE then return end
         placed={map=me.map,at=now}

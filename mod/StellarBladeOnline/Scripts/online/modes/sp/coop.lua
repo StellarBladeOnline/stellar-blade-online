@@ -15,19 +15,25 @@
 -- file's link=up for a session.
 -- n is 1 + the linked members (in a run: 1 + the linked members of the run), else 1. sbo sp players <1-4> sets a
 -- fake count for tests: it counts only while no one is linked. SP's sbo-wave.txt (run=<id> wave=<n> seq=<k>
--- state=<hold|run|end> [joined=<n>] [down=<0|1>]) is read by wave(). Both files are rewritten whole through a .tmp, a remove and a
--- rename. A reader takes the .tmp while the file is missing.
+-- state=<hold|run|end> [joined=<n>] [down=1] [away=1]) is read by wave(). Both files are rewritten whole through a
+-- .tmp, a remove and a rename. A reader takes the .tmp while the file is missing.
 -- The offer, mode word spoffer: every 2 s from SB's entry returned 1 the host's run sends "<SP's version> <tier> <run>
 -- <wave> <SteamID>[,<SteamID>...]". The line reaches every member, so it names who is meant: the first linked guests who
 -- are not in the run, while the players of the run stay at C.CAP or below. It stops when wave C.LAST_JOIN + 1 starts and
 -- when SP's wave file says end. A guest it names starts her own run with role guest (run/run.lua, which leaves the
 -- tier's lock to SP).
 -- The answer, mode word spstate: "<run> <word> [reason]" at each change: coming, wait (the game cannot travel now), hold
--- (she waits for the next wave), play, away (paused), no (out of this run). The host counts it for its sender only.
--- A spoffer line or an SP line that speaks as host (h first) is taken only from the host of the Coop session
+-- (she waits for the next wave), play, away (paused for over 30 s), no (out of this run). The host counts it for its
+-- sender only.
+-- Mode word spnext: "<run> <SteamID>[,<SteamID>...]", once for each guest who comes too late or finds the run full.
+-- A spoffer or spnext line or an SP line that speaks as host (h first) is taken only from the host of the Coop session
 -- (link.host()): any other member's is refused and logged once.
--- Mode lines do not pass in a match lobby: the run is played in a normal SBO session we host (sbo host). SP hosts,
--- joins, invites and leaves nothing: a Coop session is SBO's own and SP runs inside it.
+-- Who can join (start's second word): me (no one is offered the run), friends (the linked guests are) or public (they
+-- are, players who wait at the door are let in unasked, the offer ends with " public"). public is there only while
+-- C.PUBLIC is on. With no session friends and public first open one with C.CAP places: the run starts once it is there.
+-- A player who found a public run in the session list gives her place back (sbo leave) when she leaves the run or has
+-- not come into the arena C.IDLE passes after her first offer.
+-- Mode lines do not pass in a match lobby: the run is played in a normal SBO session we host (sbo host).
 -- Without SP installed (o.installed() false) neither file is opened or written: the relay stays dormant.
 -- Game calls are passed in (link, files, run), so tests run with plain Lua.
 local VERSION=require('online.modes.sp.legacy.coop').VERSION -- SP's own: another one does not play along.
@@ -35,6 +41,11 @@ local C={}
 C.MODE_WORD='sp'
 C.OFFER_WORD='spoffer'
 C.STATE_WORD='spstate'
+C.NEXT_WORD='spnext'
+C.WHO='sbo-sp-who.txt' -- Her last choice of who can join.
+-- Public runs: "Anyone", strangers let in, the word on the session list, later Find a run and Quick join. Off until the
+-- shared fight takes four players. Off, nothing of them shows, no lobby is made public and no stranger is let in.
+C.PUBLIC=false
 C.CAP=2 -- Players of one run, the host included: the shared fight takes one guest.
 C.LAST_JOIN=17 -- The last wave with an open door: a wave 10 or 20 cannot be joined yet.
 -- In passes of 250 ms. No pass runs in a loading screen: our own does not count here.
@@ -43,6 +54,8 @@ C.AGAIN=40 -- From a guest's refused start to the next try.
 -- No offer names a waiting guest: her trip ends. Her passes go on while the host loads the arena right after his first
 -- offer (about 8 s on one PC), so this is far above C.EVERY.
 C.SILENT=240
+C.OPENING=120 -- For the session to open before a friends or public run.
+C.IDLE=360 -- For a player from the session list to come into a public run, travel not counted.
 C.KEEP=64
 C.PER_PASS=2 -- SP's lines sent a pass at most: the request queue holds 32, the link sends 16 mode lines a second.
 C.MAX=400 -- Bytes of one line at most: the link's message holds 512 with its own words before the line.
@@ -65,13 +78,19 @@ function C.parse(text)
     return p
 end
 -- SP's sbo-wave.txt line: {run, wave, seq, state, joined (the first wave she plays, 1 without the word),
--- down(boolean)}, or nil when a field is missing or not as SP writes it.
+-- down and away (booleans)}, or nil when a field is missing or not as SP writes it.
 function C.parse_wave(text)
     local t={}
     for k,v in tostring(text or ''):gmatch('(%a+)=(%S+)') do t[k]=v end
     local wave,seq=math.tointeger(tonumber(t.wave)),math.tointeger(tonumber(t.seq))
     if not (t.run and wave and seq and (t.state=='hold' or t.state=='run' or t.state=='end')) then return nil end
-    return {run=t.run,wave=wave,seq=seq,state=t.state,joined=math.tointeger(tonumber(t.joined)) or 1,down=t.down=='1'}
+    return {run=t.run,wave=wave,seq=seq,state=t.state,joined=math.tointeger(tonumber(t.joined)) or 1,down=t.down=='1',
+        away=t.away=='1'}
+end
+-- The words of who can join there are now, in the menu's order.
+function C.choices() return {'me','friends',C.PUBLIC and 'public' or nil} end
+function C.choice(word)
+    for i,w in ipairs(C.choices()) do if w==word then return i end end
 end
 -- A line the link carries for SP: h or g first, printable ASCII only, C.MAX bytes at most.
 function C.lineOk(text)
@@ -91,11 +110,11 @@ end
 local WORDS={coming=false,wait=false,hold=true,play=true,away=true,no=false}
 
 -- o: link (core/link.lua's, or a fake), files (core/link.lua's read, write, remove, rename), folder (the mod's) and
--- sp_folder (SP's), run (run/run.lua's: start, state, back), me() our SteamID, done(run) (optional: true for a run whose
--- result of ours is in Online's outbox), invites() (optional: true when Online's server takes invites) and
--- invite(run, SteamID) (its answer: true, false for never, nil for not yet), off() true after sbo off, log(m), tell(build) (optional: an on-screen line,
--- main/base.lua's M.tell), after() (optional: called at the end of each pass), after_off() (optional: called in the
--- passes after sbo off), installed() (optional: true while SP is installed; the relay's files wait for it).
+-- sp_folder (SP's), run (run/run.lua's: ready, start, state, back), me() our SteamID, online() (optional: true in
+-- Online), done(run) (optional: true for a run whose result of ours is in Online's outbox), invites() (optional: true
+-- when Online's server takes invites) and invite(run, SteamID) (its answer: true, false for never, nil for not yet),
+-- off() true after sbo off, log(m), tell(build) (optional: an on-screen line, main/base.lua's M.tell), after()
+-- (optional: called at the end of each pass), after_off() (optional: called in the passes after sbo off), installed() (optional: true while SP is installed; the relay's files wait for it).
 function C.new(o)
     local link,files,log=o.link,o.files,o.log or function() end
     local inPath=files and o.folder and o.folder..'\\'..C.IN
@@ -114,6 +133,15 @@ function C.new(o)
     -- has it)}. over: runs she plays no more, by id: true, or 'version'. told: her notices, each once a run.
     local mine,over,told=nil,{},{}
     local again=0 -- On a guest: passes to the next start after a refused one.
+    -- shortcut: Lua memory only: after a Lua reload a run is open to the linked guests, as with friends.
+    local open_to=nil -- On the host: who can join the run that starts or is on (a C.choices word), nil for no word.
+    local opening=nil -- On the host: the run that waits for its session {tier, left (passes)}.
+    local door=nil -- On the host: {tier, wave} of the last beat while a new player may join, else nil.
+    local late,met={},false -- On the host: guests who had their spnext, by SteamID; someone was linked a pass ago.
+    local waits={} -- On the host of a public run: passes to the next allow of each player at the door, by SteamID.
+    -- On a guest who found a public run in the session list: {run, left (passes), came (into the arena), ended}.
+    local stray=nil
+    local who=nil -- Her choice for the menu's next run: nil until read, false for none kept.
     local refused={} -- A member's offer or h line refused, by kind and SteamID: logged once.
 
     -- A file's text, or its .tmp's while the file is missing; nil when neither is there.
@@ -178,12 +206,27 @@ function C.new(o)
         local key=over[run]=='version' and 'version' or 'over'
         tell(run,'over',function(w) return w.sp.start[key] end)
     end
+    local function names_us(ids)
+        local id=o.me and o.me()
+        return id~=nil and (','..ids..','):find(','..id..',',1,true)~=nil
+    end
+    -- Whether she found this lobby in the session list and its host is no Steam friend of hers.
+    local function from_list()
+        if not (link.list and link.lobby) then return false end
+        local _,rows=link.list()
+        for _,r in ipairs(rows or {}) do if r.lobby==link.lobby() then return not r.pal end end
+        return false
+    end
     -- One of the host's offers, heard as guest: our own run with role guest and his run id (one party).
     local function offered(text,sp)
-        local version,tier,run,wave,ids=tostring(text):match('^(%S+) ([1-6]) (%S+) (%d+) ([%d,]+)$')
-        if not version then return log('SP offer line "'..tostring(text)..'" not read') end
-        local id=o.me and o.me()
-        if not (id and (','..ids..','):find(','..id..',',1,true)) then return end
+        local version,tier,run,wave,ids,open=tostring(text):match('^(%S+) ([1-6]) (%S+) (%d+) ([%d,]+)(.*)$')
+        if not version or (open~='' and open~=' public') then
+            return log('SP offer line "'..tostring(text)..'" not read')
+        end
+        if not names_us(ids) then return end
+        if open~='' and not over[run] and not (stray and stray.run==run) and from_list() then
+            stray={run=run,left=C.IDLE}
+        end
         local st=o.run.state()
         if st.phase~='idle' then
             if mine and mine.run==run then
@@ -226,7 +269,7 @@ function C.new(o)
         if trip==mine.run and st.phase=='run' then
             local w=self.wave()
             if not (w and w.run==st.run) then word='coming'
-            elseif w.state~='end' then word=w.state=='hold' and 'hold' or 'play' end
+            elseif w.state~='end' then word=w.state=='hold' and 'hold' or w.away and 'away' or 'play' end
         elseif trip==mine.run and st.phase~='back' and st.phase~='home' then
             word=st.wait and 'wait '..st.wait or 'coming'
             mine.quiet=mine.quiet+1
@@ -250,6 +293,26 @@ function C.new(o)
             mine.sent=word
         end
     end
+    -- She came into a public run by the session list and does not play it: she leaves the session, so another player
+    -- can have her place. A run that ended without her leaving it keeps her there for the next one.
+    local function vacate(s)
+        if not stray then return end
+        if s.mode~='guest' then stray=nil return end
+        local st=o.run.state()
+        local trip=st.party==stray.run and st.phase~='idle' and st.phase~='home'
+        if trip then
+            stray.ended=st.ended
+            stray.came=stray.came or st.phase=='run'
+            if stray.came or not (st.wait or st.phase=='ask') then return end -- In the arena or on the way.
+        elseif stray.came and stray.ended and stray.ended~='left' then stray=nil return
+        elseif stray.came or over[stray.run] then stray.left=0 end
+        stray.left=stray.left-1
+        if stray.left>0 then return end
+        log('run '..stray.run..': not played: the place in the session goes back')
+        stray=nil
+        if trip then o.run.back() end
+        link.request('leave')
+    end
     -- The linked guests' SteamIDs now (link.members(): linked, not lost), or {} without the roster.
     local function guests()
         local t={}
@@ -266,20 +329,59 @@ function C.new(o)
         if o.invites and o.invites() then return o.invite(st.run,id) end
         return id==st.guest
     end
+    -- Our start of a run: role solo or host, to is who can join it.
+    local function begin(tier,role,to)
+        -- The host's first linked guest, for an SBO server without invites: its start route lists her SteamID for the
+        -- join (run/run.lua uses it only in Online). A server with invites is asked for each guest (announce).
+        local guest=role=='host' and to~='me' and not (o.invites and o.invites()) and guests()[1] or nil
+        local ok,why,id=o.run.start(tier,role,nil,nil,guest)
+        if ok then open_to=to end
+        return ok,why,id
+    end
+    -- The run that waits for its session: started once we host.
+    local function opened(s)
+        if not opening then return end
+        opening.left=opening.left-1
+        if s.mode=='none' and opening.left>0 then return end
+        local tier,ok,why=opening.tier,false,'no session in '..C.OPENING//4 ..' s'
+        opening=nil
+        if s.mode=='host' then ok,why=begin(tier,'host',open_to)
+        elseif s.mode=='guest' then why='EVE is a guest of another session' end
+        if ok then return end
+        log('the run did not start: '..tostring(why))
+        if o.tell then o.tell(function(w) return w.sp.start.not_open end) end
+    end
+    -- A public run lets in each player who waits at the door, unasked. The block list comes before (native).
+    local function let_in(s)
+        local now={}
+        for _,p in ipairs(self.public() and s.mode=='host' and link.pendings() or {}) do
+            local left=(waits[p.id] or 0)-1
+            if left<0 then left=C.EVERY; link.request('allow '..p.id) end
+            now[p.id]=left
+        end
+        waits=now
+    end
     -- The host's offer, every C.EVERY passes of his run (its phase run). A guest who holds a place keeps it. A guest on
     -- her way or waiting comes before a new one. A guest who said no, or who is not linked, is not named: one who links
     -- again is asked anew.
     local function announce(s)
         if not (link and o.run) then return end
         local st=o.run.state()
-        if st.phase~='run' then answers,beat,named={},0,nil return end
-        if answers.run~=st.run then answers,beat,named={run=st.run},0,nil end
+        if st.phase=='idle' and not opening then open_to=nil end
+        if st.phase~='run' then answers,beat,named,door={},0,nil,nil return end
+        if answers.run~=st.run then answers,beat,named,door,late={run=st.run},0,nil,nil,{} end
+        if s.linked and not met then beat=0 end
+        met=s.linked
         beat=beat-1
-        if beat>0 or not s.linked or s.mode~='host' or not st.tier then return end
+        if beat>0 then return end
+        door=nil
+        if s.mode~='host' or not st.tier or open_to=='me' then return end
         beat=C.EVERY
         local w=self.wave()
         if not (w and w.run==st.run) then w={wave=0,state='run'} end -- SP has counted no wave of this run yet.
-        if w.state=='end' or w.wave>C.LAST_JOIN then return end
+        if w.state=='end' then return end
+        if w.wave<=C.LAST_JOIN then door={tier=st.tier,wave=w.wave} end
+        if not s.linked then return end
         local kept,ids,new,players={run=st.run},{},{},1
         for _,id in ipairs(guests()) do
             local word=answers[id]
@@ -289,6 +391,14 @@ function C.new(o)
             elseif word~='no' then ids[#ids+1]=id end
         end
         answers=kept
+        if not door or players>=C.CAP then
+            local names={}
+            for _,id in ipairs(new) do if not late[id] then names[#names+1]=id end end
+            if names[1] and link.mode_line(C.NEXT_WORD,tostring(st.run)..' '..table.concat(names,','))~=false then
+                for _,id in ipairs(names) do late[id]=true end
+            end
+        end
+        if not door then return end
         for _,id in ipairs(new) do ids[#ids+1]=id end
         local names,places={},C.CAP-players
         for _,id in ipairs(ids) do
@@ -299,7 +409,8 @@ function C.new(o)
         end
         local text=table.concat(names,',')
         if text~='' then
-            link.mode_line(C.OFFER_WORD,string.format('%s %d %s %d %s',VERSION,st.tier,tostring(st.run),w.wave,text))
+            link.mode_line(C.OFFER_WORD,string.format('%s %d %s %d %s%s',VERSION,st.tier,tostring(st.run),w.wave,text,
+                open_to=='public' and ' public' or ''))
         end
         if text~=(named or '') then
             log(string.format('run %s, wave %d: offered to %s',tostring(st.run),w.wave,text=='' and 'no one' or text))
@@ -337,6 +448,12 @@ function C.new(o)
             for _,m in ipairs(link.take_mode(C.OFFER_WORD) or {}) do
                 if host(m,'offer') then offers[#offers+1]=m.text end
             end
+            for _,m in ipairs(link.take_mode(C.NEXT_WORD) or {}) do
+                local run,ids=tostring(m.text):match('^(%S+) ([%d,]+)$')
+                if run and host(m,'next') and names_us(ids) and not over[run] then
+                    tell(run,'next',function(w) return w.sp.start.next end)
+                end
+            end
             for _,m in ipairs(link.take_mode(C.STATE_WORD) or {}) do
                 if s.mode=='host' then answered(m) end
             end
@@ -347,20 +464,59 @@ function C.new(o)
         end
         return s
     end
-    -- sbo sp start <tier>: solo with no Coop session, the host's run in any SBO session we host that is not a match
-    -- lobby (its mode lines do not pass). A guest's run starts from the host's.
-    function self.start(tier)
+    -- sbo sp start <tier> [<who can join>]: solo with no Coop session, the host's run in any SBO session we host that
+    -- is not a match lobby (its mode lines do not pass). A guest's run starts from the host's. to: a C.choices word.
+    -- Without one no session is opened and the linked guests are offered the run. friends and public with no session
+    -- open one: the run starts by itself once it is there.
+    function self.start(tier,to)
+        if to~=nil and not C.choice(to) then
+            return false,'sbo sp start: who can join is '..table.concat(C.choices(),' or ')
+        end
         local mode=self.poll().mode
         if mode=='guest' then return false,'sbo sp start: in a Coop session the host starts the run' end
         if link and link.match and link.match() then
             return false,'sbo sp start: a match lobby does not carry Survival Protocol: host a normal session'
         end
-        local role=mode=='host' and 'host' or 'solo'
-        -- The host's first linked guest, for an SBO server without invites: its start route lists her SteamID for the
-        -- join (run/run.lua uses it only in Online). A server with invites is asked for each guest (announce).
-        local guest=role=='host' and not (o.invites and o.invites()) and guests()[1] or nil
-        return o.run.start(tier,role,nil,nil,guest)
+        if opening then return false,'sbo sp start: the session for the run is on its way' end
+        if mode=='host' and to=='public' and link.who()~='public' then
+            return false,'sbo sp start: this session is not public: leave it first (sbo leave)'
+        end
+        if mode=='host' or to==nil or to=='me' then return begin(tier,mode=='host' and 'host' or 'solo',to) end
+        local ok,why=o.run.ready(tier) -- A refusal comes before a session opens for nothing.
+        if ok then ok,why=link.request('host '..to..' '..C.CAP) end
+        if not ok then return false,why end
+        opening,open_to={tier=tier,left=C.OPENING},to
+        return true,'Survival Protocol: tier '..tier..': a session opens ('..to..'), then the run starts'
     end
+    -- The menu's row "Who can join": her last choice. Before the first one: friends while we host, else me, which is
+    -- what a start did before there was a choice.
+    function self.who()
+        if self.status.mode=='guest' then return nil end -- The host starts the run.
+        if who==nil then who=files and o.folder and (files.read(o.folder..'\\'..C.WHO) or ''):match('^%l+') or false end
+        return C.choice(who) and who or self.status.mode=='host' and 'friends' or 'me'
+    end
+    function self.step_who(dir)
+        local list,at=C.choices(),C.choice(self.who())
+        if not at then return true end
+        who=list[(at-1+dir)%#list+1]
+        if not (files and o.folder and files.write(o.folder..'\\'..C.WHO,who..'\n')) then
+            log(C.WHO..' not written: the choice holds until the mod reloads')
+        end
+        return true
+    end
+    -- True from a public run's start until its end: no question about a player at the door (online.session).
+    function self.public() return open_to=='public' end
+    -- True while a new player may still join the run we host.
+    function self.open() return door~=nil end
+    -- The end of our row's rules word in the session list, '_sp<tier><wave, two digits>', or nil. Online only: a run on
+    -- a coop save is not known to the SBO server.
+    -- shortcut: Steam cannot filter on this word and lists 50 lobbies at most. Upgrade to a lobby key of its own above
+    -- about 50 public lobbies.
+    function self.list_word()
+        if self.public() and door and o.online and o.online() then return ('_sp%d%02d'):format(door.tier,door.wave) end
+    end
+    -- On the host: a guest of the run who waits for the next wave or has been in the pause menu for over 30 s.
+    function self.absent(id) return answers[id]=='hold' or answers[id]=='away' end
     -- The players: in a run (run.party() not 0) with someone linked, 1 + the linked members whose vitals carry our
     -- party id (a member who left the run counts no more). Else 1 + the linked members (2 in the loopback, which has
     -- none), else the fake count if one is set, else 1. A member's vitals as online.group reads them: link.mate() for slot 0, else link.vitals(id).
@@ -434,6 +590,9 @@ function C.new(o)
         if s.mode=='guest' or mine then guest(s) end
         for _,text in ipairs(offers) do offered(text,sp) end
         offers={}
+        vacate(s)
+        opened(s)
+        let_in(s)
         if o.after then o.after() end
         announce(s)
     end

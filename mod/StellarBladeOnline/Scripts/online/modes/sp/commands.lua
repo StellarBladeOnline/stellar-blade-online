@@ -1,9 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- sbo sp: status, start <tier>, back, players <1-4|off>, seeds, shop, buy <n|id>, pay, clerk [status|here|go],
--- menu [protocol|rewards|jukebox|settings], gc <keep|generational [minormul [majormul]]|incremental [pause [stepmul]]>
--- (the Lua GC of the next run, to compare them). SP has no host, join, invite or leave of its own: a Coop session is
+-- sbo sp: status, start <tier> [me|friends] (coop.lua: who can join), back, players <1-4|off>, seeds, shop,
+-- buy <n|id>, pay, clerk [status|here|go], menu [protocol|rewards|jukebox|settings], gc <keep|generational [minormul [majormul]]|incremental [pause [stepmul]]>
+-- (the Lua GC of the next run, to compare them). start with friends opens a session when none is open. SP has no host,
+-- join, invite or leave of its own: a Coop session is
 -- SBO's own (sbo host, sbo join, sbo invite, sbo leave) and SP runs inside it.
 -- online/modes/sp/wiring.lua builds it with new(o) at each Lua load.
 -- o: sp (online/modes/sp/coop.lua's: start picks solo or host), economy (online/modes/sp/economy/economy.lua's), run
@@ -11,7 +12,7 @@
 -- (online/modes/sp/ui/menu.lua's: open(tab) opens SP's menu on that tab, else on the last one), gc (legacy/host.lua's
 -- legacy.gc, nil when SP's scripts did not load).
 local Commands={}
-local USE='Use: sbo sp [status|start <tier>|back|players <1-4|off>|seeds|shop|'
+local USE='Use: sbo sp [status|start <tier> [me|friends]|back|players <1-4|off>|seeds|shop|'
     ..'buy <n|id>|pay|clerk [status|here|go]|menu [protocol|rewards|jukebox|settings]|'
     ..'gc <keep|generational [minormul [majormul]]|incremental [pause [stepmul]]>]'
 local TABS={protocol=true,rewards=true,jukebox=true,settings=true} -- online/modes/sp/ui/menu.lua's tabs.
@@ -25,7 +26,7 @@ function Commands.new(o)
                 or not o.gc(extra,pause,stepmul) then return false,USE end
             return true,"Survival Protocol: the next run's Lua GC: "..table.concat({extra,more,last},' ')
         end
-        if more~=nil then return false,USE end
+        if more~=nil and (sub~='start' or last~=nil) then return false,USE end
         if sub==nil or sub=='status' then
             if extra~=nil then return false,USE end
             o.sp.poll()
@@ -34,7 +35,7 @@ function Commands.new(o)
         if sub=='start' then
             local n=math.tointeger(tonumber(extra))
             if not n then return false,USE end
-            return o.sp.start(n)
+            return o.sp.start(n,more)
         end
         if sub=='back' then
             if extra~=nil then return false,USE end

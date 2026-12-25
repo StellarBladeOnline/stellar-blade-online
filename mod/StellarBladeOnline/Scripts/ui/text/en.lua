@@ -69,7 +69,7 @@ return {
     line={talk='Talk',hold_view='Hold View',hold_touchpad='Hold touchpad',prompt='Coop line',free='The line is free. Host a session or join a friend.',
         open='Your session is open. Invite a friend from here.',linked='On the line with %s.'},
     confirm_host='Select again within 3 s to host a Coop session.',
-    confirm_leave='Select again within 3 s to leave.',confirm_remove='Select again within 3 s to remove and block %s.',
+    confirm_leave='Select again within 3 s to leave.',confirm_remove='Select again within 3 s to remove and block %s (until sbo unblock).',
     confirm_reset_keys='Select again within 3 s to reset every key.',
     reload='Saved. It takes effect when the mod reloads (game start or Ctrl+R).',
     capture='Press F1 to F12, with Shift, Ctrl or Alt if you like. Esc cancels.',
@@ -921,7 +921,7 @@ return {
         won_seeds='Beta Seeds earned',won_back='Return to Stellar Blade Online',won_go='Return',
         won_new='New in the shop: %s',
         won_open='Now open',won_opened='Survival Protocol: %s is now open.',won_done='Survival Protocol: protocol complete.',
-        won_timer='Back to Stellar Blade Online in %d s'},
+        who_me='Only me',who_friends='Friends',who_public='Anyone',won_timer='Back to Stellar Blade Online in %d s'},
     -- World tiers (fight/tiers/tiers.lua): the page's rows (fight/tiers/ui/page.lua): this save's setting and its
     -- notes, the state, the open kills' seeds; the name of the module and of its page; paid, a batch of kills paid
     -- (the seeds, the new total, SP's name of the best kill); cap, the hourly cap of respawned enemies' seeds reached.
@@ -935,7 +935,9 @@ return {
         wait_theater='Survival Protocol: you join after the cutscene.',
         wait_photo='Survival Protocol: you join after photo mode.',
         version='Survival Protocol: you and the host need the same SBO version.',
-        over='Survival Protocol: this run is over for you. You play in the next one.'},
+        over='Survival Protocol: this run is over for you. You play in the next one.',
+        next='Survival Protocol: no place in this run. You play in the next one.',
+        not_open='Survival Protocol: the run did not start. Try again in a moment.'},
         online={refused='Survival Protocol: the SBO server refused the run (%s).',
         no_answer='Survival Protocol: the SBO server does not answer. Try again in a moment.',
         bought='Survival Protocol: %s bought. %d Beta Seeds left.',

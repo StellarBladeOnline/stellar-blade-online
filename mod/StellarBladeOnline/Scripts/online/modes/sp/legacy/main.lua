@@ -6046,7 +6046,7 @@ function rlJoinAtWave(w)
     return rlPhaseType or 22, ph
 end
 -- (online) sbo-wave.txt for SBO while an SBO run is armed: run=<id> wave=<n> seq=<k> state=<hold|run|end>
--- joined=<n>, written whole through a .tmp (RL_SBO.write). seq rises at each wave start (rise); a held guest writes hold and her seq stays.
+-- joined=<n>[ down=1][ away=1], written whole through a .tmp (RL_SBO.write). seq rises at each wave start (rise); a held guest writes hold and her seq stays.
 -- An unchanged line is not written again. joined= is the first wave she plays, for a game that crashes before its result.
 -- A wave start also sets two marks of the run: rlPlayed (she counted a wave herself) and rlShared (2 or more players).
 function rlWaveFile(state, rise)
@@ -6054,11 +6054,21 @@ function rlWaveFile(state, rise)
     if state ~= "end" and rlJoinHeld() then state, rise = "hold", false end
     if rise then rlPlayed = true; rlShared = rlShared or rlOnlinePlayers() >= 2 end
     if rise then rlWaveSeq = (rlWaveSeq or 0) + 1; if rlDown then rlDownAsk = true end end   -- (online) down: SBO respawns her at this wave start
-    local line = string.format("run=%s wave=%d seq=%d state=%s joined=%d%s\n", tostring(rlSbo.run), wave, rlWaveSeq or 0, state, rlJoined or 1, rlDownAsk and " down=1" or "")
+    rlWaveState = state
+    local line = string.format("run=%s wave=%d seq=%d state=%s joined=%d%s%s\n", tostring(rlSbo.run), wave, rlWaveSeq or 0, state, rlJoined or 1, rlDownAsk and " down=1" or "", rlAway and " away=1" or "")
     if line == rlWaveLine then return end
     rlWaveLine = line
     local ok, w = pcall(RL_SBO.write, "sbo-wave.txt", line)
     if not (ok and w) then log("SBO mode: sbo-wave.txt NOT WRITTEN: " .. tostring(w)) end
+end
+-- (online) Her pause menu (or a held SB menu) open for over 30 s: sbo-wave.txt says away=1 until it closes. The other
+-- players' all-down no longer waits for her. menu: open now. An ended run's line stays.
+function rlAwayWatch(menu)
+    rlAwaySince = menu and (rlAwaySince or os.clock()) or nil
+    local away = rlAwaySince ~= nil and os.clock() - rlAwaySince > 30
+    if away == (rlAway == true) then return end
+    rlAway = away
+    if rlWaveState and rlWaveState ~= "end" then rlWaveFile(rlWaveState) end
 end
 function rlSkipToWave(target, why, native)
     if RL_NATIVE_PHASES and not rlATOld() and not native then return false end   -- (lua487) G07 fix 1: a native skip is not refused
@@ -6314,6 +6324,7 @@ local pauseGen = 0
 function rlPauseWatch()
     pauseGen = pauseGen + 1
     local gen = pauseGen
+    rlAwaySince, rlAway = nil, nil
     local GSo = StaticFindObject("/Script/Engine.Default__GameplayStatics")
     local function tick()
         if not rlRunActive and rlPauseShield then ExecuteInGameThread(function() rlPauseShieldClear("the run ended") end) end   -- never left unhurtable after the run
@@ -6330,6 +6341,7 @@ function rlPauseWatch()
                 if paused or held then rlPauseShieldOn(held and "an SB menu is held" or "the pause menu is open") else rlPauseShieldOff() end
             end
             rlPauseAway = paused or held
+            rlAwayWatch(rlPauseAway)
             if paused ~= (rlGamePausedNow == true) then   -- (lua279) pause / unpause: fresh live list, loops hold 1.5 s after
                 if rlForceLiveRefresh then rlForceLiveRefresh() end
                 if paused then rlPausedAt = os.clock() end

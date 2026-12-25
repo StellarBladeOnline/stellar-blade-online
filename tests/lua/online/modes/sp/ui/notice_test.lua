@@ -2,14 +2,14 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/ui/notice.lua over a fake kit and fake state: the open line in a solo run while hosting unlinked, its
--- count of the session's max_players (4 when the setting is missing). No line while idle. Nothing when linked, in a menu,
+-- count of a run's places. No line while the run takes no one. Nothing when linked, in a menu,
 -- in a menu held while the world runs on (no_pause), in photo mode (no world HUD), in a cutscene (game paused), as a
 -- guest or with no link. Nothing after a HUD error.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Notice=require('online.modes.sp.ui.notice')
 
-local function fake(settings)
-    local f={mode='host',linked=false,installed=true,off=false,phase='run',world=true,paused=false,held=false,shown={},
+local function fake()
+    local f={mode='host',linked=false,installed=true,off=false,door=true,world=true,paused=false,held=false,shown={},
         groups={}}
     local kit={}
     function kit.add(name,place,build)
@@ -26,30 +26,28 @@ local function fake(settings)
     f.notice=Notice.new({
         kit=function() return kit end,
         theme={text=0},
-        settings=settings or {ui_language='english'},
+        settings={ui_language='english'},
+        cap=2,
         status=function() return {mode=f.mode,linked=f.linked} end,
         installed=function() return f.installed end,
         off=function() return f.off end,
-        phase=function() return f.phase end,
+        door=function() return f.door end,
         world=function() return f.world end,
         log=function(m) f.logged=m end,
     })
     return f
 end
 
--- open_text_in_solo_run: the count's cap is the session's max_players, 4 without the setting.
+-- open_text_in_solo_run: the count's cap is the run's.
 local f=fake()
 f.notice.tick()
-assert(f.line=='SP host \u{B7} open to join (1/4)',tostring(f.line))
+assert(f.line=='SP host \u{B7} open to join (1/2)',tostring(f.line))
 assert(f.shown.sp_notice==true)
 assert(f.place.pivot.X==1,'right edge: pivot on the right')
 assert(f.place.x+f.place.w==3840-96,'right edge: x+w')
-f=fake({ui_language='english',max_players=3})
-f.notice.tick()
-assert(f.line=='SP host \u{B7} open to join (1/3)',tostring(f.line))
 
--- hidden_when_idle: an SBO host session with no SP run shows no line.
-f=fake(); f.phase='idle'
+-- hidden_when_closed: no run, a run for me only or one past its last wave to join in shows no line.
+f=fake(); f.door=false
 f.notice.tick()
 assert(f.shown.sp_notice==false and f.line==nil,tostring(f.line))
 
@@ -59,13 +57,11 @@ local function hidden(set)
     assert(g.shown.sp_notice==false,'shown')
 end
 hidden(function(g) g.linked=true end)
-hidden(function(g) g.linked=true; g.phase='idle' end)
 hidden(function(g) g.paused=true end)  -- menu or cutscene: the game is paused
 hidden(function(g) g.held=true end)  -- a menu held while the world runs on (no_pause)
 hidden(function(g) g.world=false end)  -- title screen or own photo mode
 hidden(function(g) g.mode='guest' end)
 hidden(function(g) g.mode='none' end)
-hidden(function(g) g.phase='back' end)
 hidden(function(g) g.installed=false end) -- an SBO host without Survival Protocol
 hidden(function(g) g.off=true end)
 -- sbo off takes a shown line away.

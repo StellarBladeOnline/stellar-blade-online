@@ -66,10 +66,15 @@ ok,said=Run.sp('start','3')
 assert(ok and said=='started' and runs[1]=='start 3 solo',said) -- 3, not 3.0: an integer; solo with no session
 ok,said=Run.sp('back')
 assert(ok and said=='back' and runs[2]=='back',said)
-for _,bad in ipairs({{'start'},{'start','x'},{'start','2.5'},{'back','1'},{'start','1','2'}}) do
-    ok,said=Run.sp(bad[1],bad[2],bad[3])
-    assert(not ok and said:find('start <tier>|back',1,true) and #runs==2,said)
+for _,bad in ipairs({{'start'},{'start','x'},{'start','2.5'},{'back','1'},{'back',nil,'me'},{'start','1','me','x'}}) do
+    ok,said=Run.sp(bad[1],bad[2],bad[3],bad[4])
+    assert(not ok and said:find('start <tier> [me|friends]|back',1,true) and #runs==2,said)
 end
+-- who can join: me or friends. public is refused while public runs are off.
+ok,said=Run.sp('start','3','public')
+assert(not ok and said:find('me or friends') and #runs==2,said)
+ok,said=Run.sp('start','3','me')
+assert(ok and runs[3]=='start 3 solo',said)
 -- players_command_range: sbo sp players <1-4> sets the fake count, off clears it; anything else is the usage line
 local fake
 local Pl=require('online.modes.sp.commands').new({sp={set_fake=function(n) fake=n return n end}})

@@ -41,7 +41,9 @@ if M.link then
         settings=M.settings,tell=M.tell,name=M.her_name,follow=true,ghost=function(k) return M.ghost_of(k) end,
         log=function(m) print('[SBO][TR] '..tostring(m)..'\n') end,paused=paused,
         night=function() return M.night.running() end,cutscene=function() return M.group.cutscene_playing() end,
-        back=function() return M.group.back() end,xion=xion})
+        back=function() return M.group.back() end,xion=xion,
+        -- A public Survival Protocol run's tier and wave behind the rules word of our row.
+        sp=require('main.loader').get(M,'online.modes.sp','sp_party')})
 end
 -- The function wheel's Warp to last camp (main/functions.lua gathers it): busy without the Steam link (no M.travel).
 M.camp_wheel=require('online.group.travel').entry(function() return M.travel end,M.words)

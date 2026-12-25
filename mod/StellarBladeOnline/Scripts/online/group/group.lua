@@ -805,6 +805,7 @@ function G.new(o)
     -- On the host in our SP run: we and every member of it down for 1 s asks all_down(true), so SP fails the run
     -- (fail=alldown); all_down(false) once that no longer holds. Each change asked once. No member of the run linked
     -- counts only for a death that started shared (d.sp): she left the run or her link dropped while we are down.
+    -- One who waits for the next wave or is away in her pause menu (p.absent) does not keep the lost run open.
     local function all_down()
         local p=o.sp and o.sp()
         if not p then return end
@@ -812,7 +813,10 @@ function G.new(o)
         local on,any=link.mode()=='host' and party()~=0 and life~=nil and life.state>=3 and life.state<=5,false
         if on then
             for _,m in ipairs(mates()) do
-                if sp(m) then any=true; if not down(m.vit) then on=false end end
+                if sp(m) then
+                    any=true
+                    if not down(m.vit) and not (p.absent and p.absent(m.id)) then on=false end
+                end
             end
         end
         if on and (any or (d~=nil and d.sp)) then alld.since=alld.since or now else alld.since=nil end

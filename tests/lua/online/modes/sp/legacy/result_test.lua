@@ -45,7 +45,7 @@ local function run(role,kind)
         rlOnlinePlayers=function() return players end,rlPh=function(p) return p end,rlRefilled=false},{__index=_G})
     env.RL_SBO=dofile(DIR..'sbo.lua')
     env.RL_SBO.init({dir='SP',io=fs})
-    for _,name in ipairs({'rlSboResult','rlJoinHeld','rlJoinAtWave','rlWaveFile'}) do assert(load(fn(name),name,'t',env))() end
+    for _,name in ipairs({'rlSboResult','rlJoinHeld','rlJoinAtWave','rlWaveFile','rlAwayWatch'}) do assert(load(fn(name),name,'t',env))() end
     env.safe,env.rlJoinCatchUp=function(_,run) run() end,function() end -- Checked in shared_picks_test.lua.
     env.rlPlayed,env.rlShared,env.rlJoined=true,true,9 -- The last run's marks.
     assert(load(reset,'reset','t',env))()
@@ -126,4 +126,20 @@ assert(files['SP/sbo-wave.txt']=='run=sp-3 wave=7 seq=4 state=run joined=4 down=
 local w=Coop.parse_wave(files['SP/sbo-wave.txt'])
 assert(w.wave==7 and w.joined==4 and w.down)
 assert(Coop.parse_wave('run=a wave=1 seq=1 state=run').joined==1)
+-- wave_file_away: her pause menu open for over 30 s writes away=1 with the last state, its close takes it away. A
+-- shorter pause writes nothing. An ended run's line stays.
+run('guest'); waves(1,2,2)
+local clock,at=os.clock,100
+os.clock=function() return at end
+local function text() return files['SP/sbo-wave.txt'] end
+local kept=text()
+env.rlAwayWatch(true); at=130; env.rlAwayWatch(true); assert(text()==kept)
+env.rlAwayWatch(false); at=140; env.rlAwayWatch(true); at=170; env.rlAwayWatch(true); assert(text()==kept)
+at=170.5; env.rlAwayWatch(true)
+assert(text()=='run=sp-3 wave=2 seq=2 state=run joined=1 away=1\n' and Coop.parse_wave(text()).away,text())
+env.rlAwayWatch(false)
+assert(text()==kept and not Coop.parse_wave(text()).away,text())
+env.rlWaveFile('end'); kept=text()
+env.rlAwayWatch(true); at=300; env.rlAwayWatch(true); assert(text()==kept,text())
+os.clock=clock
 print('online/modes/sp/legacy/result_test ok')

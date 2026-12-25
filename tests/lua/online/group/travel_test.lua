@@ -126,7 +126,8 @@ local function world(change)
         name=function() return 'Kaanta' end,log=function(m) W.logs[#W.logs+1]=m end,
         paused=function() return W.paused end,night=function() return W.night end,
         cutscene=function() return W.cutscene end,follow=W.follow,
-        back=function() if W.back then return W.back() end end,xion=function() return W.xion end})
+        back=function() if W.back then return W.back() end end,xion=function() return W.xion end,
+        sp=function() return W.sp end})
 end
 local function run(t,seconds) -- Ticks of 250 ms, as main.lua's loop gives them.
     for _=1,math.floor(seconds/0.25+0.5) do
@@ -261,8 +262,17 @@ assert(W.wheres[1]=='e04 Xion_Camp_10' and #W.wheres==1 and last(W.rules)=='ebws
 W.settings.revive=false
 run(t,0.25)
 assert(last(W.rules)=='ebwsq200' and #W.wheres==1,'A setting changed: the new word')
+-- A public Survival Protocol run stands behind the rules, gone once it takes no one.
+local run_word='_sp407'
+W.sp={list_word=function() return run_word end}
+run(t,0.25)
+assert(last(W.rules)=='ebwsq200_sp407',last(W.rules))
+run_word=nil
+run(t,0.25)
+assert(last(W.rules)=='ebwsq200')
+W.sp=nil
 W.me.at={X=89000,Y=0,Z=0}
-run(t,59)
+run(t,58.5)
 assert(#W.wheres==1,'Within a minute: the same place')
 run(t,1)
 assert(#W.wheres==2 and W.wheres[2]=='e04 Xion_Camp_20' and W.finds==1,'A minute later, from the same read')

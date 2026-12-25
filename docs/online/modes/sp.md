@@ -73,7 +73,7 @@ game yet.
 | Command | What it does |
 | --- | --- |
 | `sbo sp` / `sbo sp status` | `sp: <mode>[ linked][ with <friend>], n=<players>[ (fake)], relay <n> out <m> in`: the link role, the partner, the player count and the SP lines relayed each way |
-| `sbo sp start <tier>` | Start a run of SP's tier 1 to 6 from the coop save. Alone with no session, or as the host of any Coop session that is not a match lobby |
+| `sbo sp start <tier> [me\|friends]` | Start a run of SP's tier 1 to 6 from the coop save. Alone with no session, or as the host of any Coop session that is not a match lobby. The second word is [who can join](#who-can-join). Without it no session is opened and linked guests are offered the run |
 | `sbo sp players <1-4>` / `sbo sp players off` | Set a fake player count for tests, or clear it. It counts only while no one is linked: a linked pair is always 2. The status line shows `n=<n> (fake)` |
 | `sbo sp back` | Leave the run now: SB reloads the coop save |
 | `sbo sp seeds` | The Beta Seeds on this coop save |
@@ -102,7 +102,7 @@ runs on (`no_pause`), in photo mode, during a cutscene or while another screen h
 
 | Tab | Left list | Rows |
 | --- | --- | --- |
-| PROTOCOL | SP's tiers | Start run (Leave the run while a run is on, Select twice within 3 s), the tier's best wave and clears, its owned colourways, accessories and tracks |
+| PROTOCOL | SP's tiers | [Who can join](#who-can-join) (left and right change it), Start run (Leave the run while a run is on, Select twice within 3 s), the tier's best wave and clears, its owned colourways, accessories and tracks |
 | REWARDS | SP's tiers | The wallet, then the tier's rewards with Owned, Locked, Needs ..., Not for sale or the price. Select twice within 3 s buys |
 | JUKEBOX | none | Track (left and right step through SP's unlocked tracks), Play or Stop, Now playing. A close stops a track the menu started |
 | SETTINGS | none | Music volume and SP sounds: Quieter, Normal or Louder |
@@ -295,8 +295,41 @@ fault of the run part.
 ## Coop sessions
 
 A run is played in the normal SBO Coop session: any session we host that is not a match lobby (`sbo host`, the
-menu's Host a session). SP opens no session of its own: it runs inside SBO's. A match lobby does not carry SP's lines:
-`sbo sp start` refuses there.
+menu's Host a session). SP has no session of its own kind: it runs inside SBO's. A match lobby does not carry SP's
+lines: `sbo sp start` refuses there.
+
+### Who can join
+
+The row Who can join stands above Start run on SP's menu. The focus starts on Start run. The last choice is kept in
+`sbo-sp-who.txt`. Before the first one it is Friends while we host, else Only me.
+
+| Choice | Word | What Start does |
+| --- | --- | --- |
+| Only me | `me` | No one is offered the run. With no session it is a solo run |
+| Friends | `friends` | The linked guests are offered the run. With no session SBO opens a Friends only one for `C.CAP` players, waits for it, then starts the run |
+| Anyone | `public` | Off, see below |
+
+- What would refuse the run (a locked tier, an unpaid result) refuses before a session opens.
+- A session that does not open within 30 s starts no run. Neither does a run refused once it is open. A notice says
+  that the run did not start.
+- A guest has no such row: the host starts the run.
+- After a Lua reload of the host the choice of the run under way is forgotten. In a Coop run on a coop save the linked
+  guests are then offered it.
+
+Anyone is behind one constant, `C.PUBLIC` in `coop.lua`. It is `false` until four players share the same enemies. With
+it off the choice is not listed, `sbo sp start <tier> public` refuses, no lobby is made public by SP, no player is let
+in unasked and the session list says nothing of a run. With it on:
+
+- With no session SBO opens a Public one. In a session that is not public the start refuses.
+- The host's game answers `allow` for each player at the door from the start until the run is over. No question shows
+  (`online/session/join.lua`). The block list comes before.
+- While the door is open in Online, the rules word of the host's row in the session list ends with
+  `_sp<tier><wave, two digits>`. `online/session/ui/sessions_model.lua` reads it back.
+- The offer ends with ` public`. A player who found the lobby in the session list and is no Steam friend of its host
+  leaves the session (`leave`) once she left the run. She leaves too when she is not in the arena 90 s after her first
+  offer. The time of a travel under way does not count. A run that ended for everyone keeps her there.
+
+### The offer
 
 - The host's `sbo sp start <tier>` (or the page) starts the host's run. Once SB's entry has started it, SBO offers it
   to the linked guests every 2 s: `spoffer <SP's version> <tier> <run id> <wave> <SteamID>[,<SteamID>…]` on the mode
@@ -306,6 +339,8 @@ menu's Host a session). SP opens no session of its own: it runs inside SBO's. A 
   any number of guests linked.
 - `C.LAST_JOIN` is the last wave with an open door: 17. No offer goes from wave 18 on, nor once SP's wave file says
   `state=end`.
+- A linked guest who finds the door closed or the run full is told once: `spnext <run id> <SteamID>[,<SteamID>…]`. She
+  reads that she plays in the next run. She is offered this one all the same when a place gets free.
 - In Online the SBO server must know a guest before she joins. The host's game asks it with
   `POST /v1/me/sp/runs/<run>/invite {character, steamid}` for each guest a place is free for. She is offered the run
   only after the server said yes. An invite with no answer, an http 5xx or a 429 is asked again after 10 s. After any
@@ -325,10 +360,10 @@ menu's Host a session). SP opens no session of its own: it runs inside SBO's. A 
   | `wait <reason>` | Her game cannot travel now: the native part's refusal, or `server` |
   | `hold` | In the arena, held until the next wave |
   | `play` | In the run |
-  | `away` | Paused. Not sent yet |
+  | `away` | In the run, with the pause menu or a held menu open for more than 30 s |
   | `no` | Out of this run. She is not named again |
 
-  `hold` and `play` come from her `sbo-wave.txt`. The host counts a word for its sender only. A guest who links again
+  `hold`, `play` and `away` come from her `sbo-wave.txt`. The host counts a word for its sender only. A guest who links again
   is asked anew.
 - A refusal that passes by itself (`flow`, `phase`, `warp`, `camp`, `reload`, `logic`, `theater`, `photo`, `nosave`,
   `inzone`, `queue`, `dying`, `busy`) keeps the guest's trip. SBO removes SP's request, then writes it and asks
@@ -341,7 +376,7 @@ menu's Host a session). SP opens no session of its own: it runs inside SBO's. A 
   reload. A Coop run left before a Lua reload is taken again when the host offers it.
 - A host whose SP has another version gets `no`. She reads `Survival Protocol: you and the host need the same SBO
   version.` once. Her game neither joins nor travels.
-- Only the host of the Coop session offers a run. A `spoffer` line from any other member is refused. So is an SP
+- Only the host of the Coop session offers a run. A `spoffer` or `spnext` line from any other member is refused. So is an SP
   line that speaks as the host (`h` first). Each sender's first refusal is logged.
 - SP's own lines go through SBO as they are. SBO never reads them. The host's SP keeps the newest line of each guest
   (`legacy/coop.lua`). It counts a guest while her line says `arena` or `run` in his run and is at most 8 s old. A
@@ -368,9 +403,9 @@ The relay's files:
   written. `n` is 1 + the linked members, in a run 1 + the linked members of that run. With no one linked it is the
   fake count of `sbo sp players`, or 1.
 - SP writes `sbo-wave.txt` in its folder: `run=<id> wave=<n> seq=<k> state=<hold|run|end> joined=<n>`, with
-  `down=<0|1>` once SP writes it. `joined` is the first wave the player plays. The
+  ` down=1` while she is down at a wave start and ` away=1` while she is away. `joined` is the first wave the player plays. The
   `sp_party` export (`n()`, `in_run()`, `wave()`) hands the player count, the run's phase (`in_run()` is true while
-  the phase is `run`) and that line (`{run, wave, seq, state, joined, down}`, `down` a boolean, nil when the file is missing
+  the phase is `run`) and that line (`{run, wave, seq, state, joined, down, away}`, the last two booleans, nil when the file is missing
   or bad) to `online.group`. Its `tier()` is the run's tier while `in_run()`, nil otherwise, for `fight.classes`.
 
 Both files are rewritten whole through a `.tmp`, a remove and a rename. A reader takes the `.tmp` while the file is
@@ -520,6 +555,7 @@ The run (`run/run.lua`) calls it right before `sprun start`, never before a relo
 | `sbo-sp-ledger-<steamid>-<index>.txt` | `Mods\StellarBladeOnline` | SBO | The ledger lines of this coop save |
 | `sbo-sp-bought-<steamid>.txt` | `Mods\StellarBladeOnline` | SBO | The reward ids bought, one a line, for every save |
 | `sbo-sp-request.txt` | `Mods\StellarBladeOnline` | SBO | The run request: run id, SteamID, slot, tier, role, then kind=raid for a raid and party=<run id> for a guest (the host's run id, kept over a Lua reload). Removed after the run |
+| `sbo-sp-who.txt` | `Mods\StellarBladeOnline` | SBO | The last choice of Who can join: `me` or `friends` |
 | `sbo-sp-player.txt` | `Mods\StellarBladeOnline` | SBO | This player's SteamID: its digits only, no line end |
 | `sbo-result.txt` | `Mods\StellarBladeOnline\SurvivalProtocol` | SP | The last run's result. A request SP refused gives `ended=quit` and `why=<word>` |
 | `sbo-catalogue.txt` | `Mods\StellarBladeOnline\SurvivalProtocol` | SP | The rewards, the cleared count of each tier, `sbo=<n>` (SP's SBO mode) and one line a tier: `tier=<1-6>\|<open 0/1>\|<stage word>\|<name>` |
@@ -543,7 +579,7 @@ A later check, buy or request writes it again only when the SteamID changed.
 | --- | --- |
 | `wiring.lua` | Builds the economy, the run, the relay (`M.sp`), the page (`M.sp_page`), the spots (`M.sp_spots`) and the clerk. `uses` Night Operation (the wallet), the SBO lobby (its record) and raid bosses (its `raid_page`, for the clerk) |
 | `commands.lua` | `sbo sp` and its words |
-| `coop.lua` | The relay of SP's lines, the host's offer `spoffer` and the guest's answers `spstate`. `sbo sp start` picks the role here: solo, or host in a session |
+| `coop.lua` | The relay of SP's lines, the host's offer `spoffer` and the guest's answers `spstate`. `sbo sp start` picks the role here: solo, or host in a session. Who can join and the session a run opens |
 | `run/run.lua` | The run: the checks, the way out of SBO Xion, the request, `sprun start`, SP's result, `sprun back`, the request's removal |
 | `economy/` | Beta Seeds: the catalogue and result files, the ledger, the shop, the payout, the run request |
 | `ui/page.lua` | SP's page on the SBO menu's Modes tab |
@@ -1003,10 +1039,9 @@ fake clock. It checks the bring at 45 s, the park at 90 s and a holder in battle
 
 ### The waiting notice
 
-During a solo run while you host with no one linked, one line sits on the right edge of the screen (`ui/notice.lua`,
-kit group `sp_notice`): `SP host · open to join (1/4)`. The second number is the `max_players` setting (4 when it is
-missing). An SBO host session with no run shows no line. It is hidden when linked, as a guest, in the run's other
-phases, with the game paused (menus, cutscenes), with one of its menus held while the world runs on (`no_pause`) and
+During a run you host with no one linked, one line sits on the right edge of the screen (`ui/notice.lua`, kit group
+`sp_notice`): `SP host · open to join (1/2)`. The second number is `C.CAP`. An SBO host session with no run shows no
+line. Neither does a run for Only me, nor one past wave 17. It is hidden when linked, as a guest, with the game paused (menus, cutscenes), with one of its menus held while the world runs on (`no_pause`) and
 in photo mode. Its words are `sp.notice.open` in every `ui/text/`
 file.
 `tests/lua/online/modes/sp/ui/notice_test.lua` checks it over a fake kit.

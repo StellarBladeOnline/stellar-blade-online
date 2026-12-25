@@ -144,10 +144,11 @@ status_text=status_was
 -- wiring_exports_sp_party
 local p=M.sp_party
 assert(p~=Loader.STUB,'sp_party is the stub: online.modes.sp is off')
-for _,k in ipairs({'n','in_run','wave','party','tier','all_down'}) do
+for _,k in ipairs({'n','in_run','wave','party','tier','all_down','absent','public_run','list_word'}) do
     assert(type(rawget(p,k))=='function','sp_party.'..k..' is not a function')
 end
 assert(p.n()==1 and p.in_run()==false and p.wave()==nil and p.party()==0 and p.tier()==nil)
+assert(p.absent('1')==false and p.public_run()==false and p.list_word()==nil)
 -- wiring_exports_sp_menu: SP's own menu is the export, not the stub; main/base.lua's open_screen hands it the keys
 -- while it is open (nothing else open), not while closed; sbo ui reset closes it.
 local m=M.sp_menu

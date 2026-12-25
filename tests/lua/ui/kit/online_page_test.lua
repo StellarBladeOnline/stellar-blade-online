@@ -795,7 +795,7 @@ do
     -- Remove S asks first in the SBO menu's words, then removes on a second Select within 3 s.
     page.nav('down',25); page.nav('select',25)
     assert(pane()=='Remove S' and acts[#acts]=='confirm_remove nil nil'
-        and desc()=='Select again within 3 s to remove and block S.' and heard()=='confirm',desc())
+        and desc()=='Select again within 3 s to remove and block S (until sbo unblock).' and heard()=='confirm',desc())
     page.nav('select',26); assert(acts[#acts]=='remove nil nil' and heard()=='confirm')
     -- A key row: select waits for the next key (Press a key in the row, the capture words in the pane, SB's confirm
     -- cue); the keys move nothing meanwhile. Each key goes through the SBO menu's bind: refused, the wait goes on

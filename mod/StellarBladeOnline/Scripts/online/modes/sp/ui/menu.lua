@@ -3,13 +3,14 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Survival Protocol's own menu: the model and controller (no engine call: the kit and the view are handed in).
 -- Four tabs PROTOCOL, REWARDS, JUKEBOX and SETTINGS (tab_left and tab_right, wrapping). PROTOCOL and REWARDS
--- have a left list of SP's tiers; the rows are the focused tier's. PROTOCOL: Start run (a locked tier refuses with the
--- reason; an accepted start closes the menu), Leave the run while a trip is on (Select twice within 3 s), the tier's
--- record (best wave, clears) and its owned rewards. REWARDS: the wallet, then the tier's offers (Select twice within
+-- have a left list of SP's tiers; the rows are the focused tier's. PROTOCOL: Who can join (a rolling row over
+-- coop.lua's choices, gone while a trip is on), Start run (a locked tier refuses with the reason; an accepted start
+-- closes the menu), Leave the run while a trip is on (Select twice within 3 s), the tier's record (best wave, clears)
+-- and its owned rewards. REWARDS: the wallet, then the tier's offers (Select twice within
 -- 3 s buys through sbo sp buy). JUKEBOX: a rolling Track row over SP's unlocked tracks, Play or Stop, Now playing; a
 -- close stops the track the menu started. SETTINGS: SP's two audio presets (right steps once, left twice, which steps
--- back through the three values). No tab hosts, joins, invites or leaves: a Coop session is SBO's own (its menus and
--- sbo host, join, invite, leave) and SP runs inside it.
+-- back through the three values). No tab joins, invites or leaves a session: a Coop session is SBO's own (its menus and
+-- sbo host, join, invite, leave) and SP runs inside it. Start run opens one only for Friends with none open.
 -- Focus has two columns where a left list shows: right or Select on the list goes into the rows, left on an option
 -- row and back from the rows go to the list, back on the list closes. On a rolling row left and right change its
 -- value. menu closes. click runs the tab, list item or row under the mouse; the item the mouse moves onto takes the
@@ -42,7 +43,8 @@
 -- The kit (o.kit()) is used for off, ready, paused, holding, show, input and sound only; the group is Menu.GROUP.
 --
 -- o: kit() -> the kit or nil, view(kit) -> the view, words() -> ui/text words (w.spmenu, w.hint, w.row,
---   w.confirm_leave), list (economy.list), state (run.state), run (main.lua's M.run), legacy() -> SP's env
+--   w.confirm_leave), list (economy.list), state (run.state), who() (optional: the word of Who can join, nil: no row)
+--   and step_who(dir) (coop.lua's), run (main.lua's M.run), legacy() -> SP's env
 --   (legacy/host.lua's legacy.env) or nil, world() (true in the game
 --   world), photo(), cutscene() (optional), confirm (run.confirm), shown (optional: run.shown), clock, log.
 local Shop=require('online.modes.sp.economy.shop')
@@ -182,10 +184,14 @@ function Menu.new(o)
         local t=list[li]
         if not t then add(out,{id='none',label=s.sp_unavailable,select=refuse(s.no_tier)}); return end
         local d=t.tier
+        local who=o.who and o.state().phase=='idle' and o.who()
+        if who then
+            add(out,{id='who',kind='rolling',label=w.row.who_can_join,value=s['who_'..who],step=o.step_who})
+        end
         add(out,{id='start',label=s.start,value=t.open and '' or s.locked,locked=not t.open,verb=s.verb_start,
             select=once(function()
                 if not t.open then return false,s.locked_why end
-                local ok,m=o.run('sp','start',tostring(d))
+                local ok,m=o.run('sp','start',tostring(d),who or nil)
                 if ok then close('start') end
                 return ok,m
             end)})
@@ -299,8 +305,9 @@ function Menu.new(o)
     end
     local BUILD={protocol=protocol,rewards=rewards,jukebox=jukebox,settings=settings}
     local function usable(i) return rows[i]~=nil and rows[i].kind~='header' end
+    -- Where the focus starts: Start run, not the row Who can join above it.
     local function first_row()
-        for i=1,#rows do if usable(i) then return i end end
+        for i=1,#rows do if usable(i) and rows[i].id~='who' then return i end end
     end
     -- The catalogue, the left list and the rows built anew; the focus kept on a usable item.
     local function build()
@@ -532,7 +539,7 @@ function Menu.new(o)
                 li=(li-1+dir)%#list+1
                 if li~=was then ri,asked=1,nil; sound('move') end
             elseif word=='right' or word=='select' then
-                focus,ri='rows',1
+                focus,ri='rows',0 -- build() takes the first row.
                 build()
                 sound('move')
             elseif word=='back' then

@@ -506,7 +506,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   SP's wave seq rises while we are down, with no revived notice. None comes while we are up
   (`respawn_on_next_wave_seq`). A teammate's revive in our run calls `sp_party.revived()`, none outside a run
   (`sp_revive_counted`); `all_down(true)` on the host after 1 s with every player of the run down, then
-  `false`, never on a guest or with another run's member (`alldown_after_1s_host_only`). `online/partner/ghosts_test`
+  `false`, never on a guest or with another run's member (`alldown_after_1s_host_only`). A member who waits or is away
+  does not hold it up (`alldown_skips_the_absent`). `online/partner/ghosts_test`
   keeps a member's ghost in a solo area while her party id is ours (`ghost_kept_in_same_sp_run`) and hides another
   run's (`other_run_still_hidden`). `online/modes/sp/coop_test` adds and drops ` fail=alldown` on the head line;
 - `core/mask_test` checks the masking of `UE4SS.log` on the cases `link_protocol_test` checks for the native part's;
@@ -954,7 +955,9 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   guard on the pass line, `photohunt=off` and a save that is not a coop one refusing the start;
 - `online/modes/sp/coop_test` covers the relay of SP's lines on a fake link and in-memory files (the seq rules, the
   lines not sent, the per-pass cap, the `link=` line, the host's offer, the guest's start and her answers).
-  It checks that a guest in Online is offered the run only after the SBO server took her invite.
+  It checks that a guest in Online is offered the run only after the SBO server took her invite. It checks who can
+  join with public runs off and on: the session a run opens, the closed door's word, the players let in, the list word
+  and the stranger who gives her place back.
   `offer_test` runs a host and a guest over one fake link with the guest's own run and Online outbox. `run/run_test`
   covers a run from the coop save (each Lua refusal with no file written, a native refusal removing the request on
   the next tick, the way out of SBO Xion, the request right
@@ -1035,7 +1038,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   footer and the rows with their values and details; `ask` changing the tab with its search, refreshing as Refresh does
   (nothing inside the 5 s gap) and joining a row of the last texts with its line;
 - `online/session/ui/sessions_model_test` covers a tab's rows and status from the native part's list, what Refresh and
-  Select ask for, the cursor, the region and camp keys and the rules word read back (any other shape gives none);
+  Select ask for, the cursor, the region and camp keys, the rules word read back (any other shape gives none) and the
+  Survival Protocol run behind it;
 - `online/session/ui/create_test` covers the Create a session screen on fake SB parts: it opens in a world on the values
   in effect, its rows, headers, right pane and hints, Left, Right and Select changing a value with the rows that come
   and go with it, the scroll window, Start and Back, the mouse (a resting mouse moves neither the cursor nor the list),

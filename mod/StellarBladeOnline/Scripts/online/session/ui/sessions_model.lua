@@ -23,9 +23,19 @@ local REGION={b07={'UI_RegionAlias_B07'},c05={'UI_RegionAlias_C05'},f02={'UI_Reg
 -- The session rules a row's rules word holds, in its order (core/link.lua's Link.rules), as ui/kit/model.lua's setting
 -- ids.
 local RULES={'shared_enemies','bosses','shared_world','shared_story','shared_quests','revive'}
+-- A public Survival Protocol run is written behind the rules word: _sp<tier 1 to 6><wave, 00 to 17>
+-- (online/modes/sp/coop.lua's list_word). Returns the word without it, then {tier=, wave=} or nil. Any other end stays
+-- in the word, so M.rules then reads none.
+-- shortcut: Steam lists 50 lobbies at most and cannot filter on this word. Upgrade to a lobby key above about 50
+-- public lobbies.
+function M.sp(word)
+    local rules,tier,wave=tostring(word or ''):match('^(.*)_sp([1-6])(%d%d)$')
+    if not rules or tonumber(wave)>17 then return word end
+    return rules,{tier=tonumber(tier),wave=tonumber(wave)}
+end
 -- o: {tab='public'|'friends', search=, rows= (link.list()'s two), match=link.match(), asked=when we last asked for a
 -- search (os.clock, nil: never), now=}. Returns {tab, rows (the tab's, as the native part ordered them: {lobby=, name=
--- (cleaned, nil when empty), players=, ping=, pal=, zone=, camp=, rules=}), status={key=, args=} or nil while rows show,
+-- (cleaned, nil when empty), players=, ping=, pal=, zone=, camp=, rules=, sp= (M.sp's run or nil)}), status={key=, args=} or nil while rows show,
 -- busy (a search runs: ours, or a match search), ours (that search is a list search), wait (seconds before Refresh asks
 -- again, 0 when it can)}. Status keys: searching, failed, empty, wait, idle (no list of this tab yet).
 function M.view(o)
@@ -36,8 +46,9 @@ function M.view(o)
     local rows={}
     if s and s.tab==tab then
         for _,r in ipairs(o.rows or {}) do
+            local rules,sp=M.sp(r.rules)
             rows[#rows+1]={lobby=r.lobby,name=Join.name(r.name),players=r.players,ping=r.ping,pal=r.pal,zone=r.zone,
-                camp=r.camp,rules=r.rules}
+                camp=r.camp,rules=rules,sp=sp}
         end
     end
     local status

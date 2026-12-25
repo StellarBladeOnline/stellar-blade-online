@@ -117,6 +117,8 @@ local function fake(opt)
         state=function() return {phase=f.phase,won=f.won} end,
         confirm=function() f.confirms=(f.confirms or 0)+1; f.won=nil; return true end,
         shown=function() f.on_screen=(f.on_screen or 0)+1 end,
+        who=opt.who and function() return f.who end,
+        step_who=function(dir) f.who=f.who=='me' and 'friends' or 'me'; f.dir=dir; return true end,
         run=function(...)
             f.runs[#f.runs+1]=table.concat({...},' ')
             if f.refuse then return false,f.refuse end
@@ -221,6 +223,20 @@ assert(f.runs[1]=='sp start 1' and not f.menu.is_open(),f.runs[1])
 f=fake(); ready(f); f.refuse='a trip is under way'
 nav(f,'right','select')
 assert(f.menu.is_open() and f.s.status.text=='a trip is under way')
+
+-- Who can join: a rolling row above Start run, which keeps the first focus. Left, right, Select and a click step it.
+-- Start run hands its word on. A guest (no word) and a trip have no such row.
+f=fake({who=true}); f.who='me'; ready(f)
+nav(f,'right'); assert(focused(f).label==S.start,'the focus starts on Start run')
+nav(f,'up')
+assert(focused(f).label==W.row.who_can_join and focused(f).value==S.who_me and focused(f).kind=='rolling')
+nav(f,'right'); assert(focused(f).value==S.who_friends and f.dir==1)
+nav(f,'left'); assert(focused(f).value==S.who_me and f.dir==-1)
+nav(f,'select'); assert(focused(f).value==S.who_friends and #f.runs==0)
+nav(f,'down','select'); assert(f.runs[1]=='sp start 1 friends' and not f.menu.is_open(),f.runs[1])
+f=fake({who=true}); ready(f); nav(f,'right'); assert(f.s.rows[1].label==S.start)
+f=fake({who=true}); f.who,f.phase='me','run'; ready(f)
+for _,r in ipairs(f.s.rows) do assert(r.label~=W.row.who_can_join) end
 
 -- Select is armed 0.3 s after the open (the console's Enter).
 f=fake()

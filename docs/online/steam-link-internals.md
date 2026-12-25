@@ -143,7 +143,7 @@ writes these lobby keys beside `stellarcoop` with `SetLobbyData`, each only when
 | `sbo_owner` | Her SteamID | At create |
 | `sbo_players` | Members and room, `<n>/<max_players>`, for example `1/4`. A joiner who waits for the host's answer counts | At create, at each join or leave |
 | `sbo_zone`, `sbo_camp` | The words of Lua's `where <map segment> [<camp alias>]` | At create, at each `where` |
-| `sbo_rules` | The word of Lua's `rules <word>`: the session rules that are on | At create, at each `rules` |
+| `sbo_rules` | The word of Lua's `rules <word>`: the session rules that are on. A public Survival Protocol run adds `_sp<tier><wave>` (off, see [Who can join](modes/sp.md#who-can-join)) | At create, at each `rules` |
 | `sbo_ping` | Her ping location, from Steam's `ConvertPingLocationToString` | At create (again every 5 s while Steam does not know it yet), then every 5 minutes when it changed |
 | `sbo_group` | A random 64-bit number in decimal, new for each lobby: the players' group on Steam ([Presence](presence.md)). It tells nothing of the lobby's id | At create |
 | `sbo_ask` | `1` on any Coop session whose Steam friends wait for her answer too (`host ... ask`) | At create |

@@ -171,8 +171,10 @@ create=function(M,Ui)
             return M.run('host',a.host)
         end})
     local Join=require('online.session.join')
+    local sp=require('main.loader').get(M,'online.modes.sp','sp_party')
     M.approval=Join.ask({kit=M.kit,link=M.link,settings=M.settings,run=M.run,say=M.say,log=M.ui_log,
-        game_text=M.game_words,menu=M.menu,chat=M.box,guide=M.guide})
+        game_text=M.game_words,menu=M.menu,chat=M.box,guide=M.guide,
+        open_door=function() local p=sp() return p~=nil and p.public_run() end})
 end,
 },
 }
