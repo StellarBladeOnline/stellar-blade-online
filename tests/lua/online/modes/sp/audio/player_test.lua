@@ -66,10 +66,12 @@ assert(v1.stopped,'a new line cuts the one playing')
 assert(not f.made[2].stopped and f.made[2].kind=='oneshot','an effect is not cut by the voice')
 
 -- A looping run track: intro, then the loop wave at the loop start, one frame late, started that far in. The loop
--- wave is loaded only at the switch.
+-- wave is loaded half a second in: not in the intro's frame, and not first at the switch.
 f=fake()
 assert(f.player.music('d1_a',true,2500,0.3))
-for _,a in ipairs(f.assets) do assert(not a:find('_loop',1,true),'the loop wave waits for the switch') end
+local function loops() local n=0 for _,a in ipairs(f.assets) do if a:find('_loop',1,true) then n=n+1 end end return n end
+assert(loops()==0,'the loop wave is not loaded with the intro')
+f.run(0.6); assert(loops()==1 and #f.made==1,'the loop wave is loaded ahead of its switch, and not played')
 local intro=f.made[1]
 assert(intro.kind=='track' and intro.wave:find('d1_a_intro') and intro.fade==2.5 and intro.start==0 and intro.vol==0.3)
 f.run(2.349); assert(#f.made==1,'nothing before the loop start')
@@ -92,12 +94,12 @@ f.player.stop(600); assert(win.out==0.6); f.run(5); assert(win.destroyed)
 f=fake()
 f.player.music('d2_a',true,1000,0.3); f.player.music('full\\d1_b',true,800,0.3)
 f.run(10)
-assert(#f.made==2 and f.made[2].wave:find('SP_d1_b',1,true),'no loop wave for a track that was replaced')
+assert(#f.made==2 and f.made[2].wave:find('SP_d1_b',1,true) and loops()==0,'no loop wave for a track that was replaced')
 
 -- Early timer (a clock that runs slow): the switch waits until the loop start.
 f=fake()
 f.player.music('sub_b',true,1200,0.3)
-f.queue[1].at=10 -- Fires 14.8 s early (start 24.82 s).
+f.run(1); f.queue[1].at=10 -- Fires 14.8 s early (start 24.82 s).
 f.run(10); assert(#f.made==1 and #f.queue==1,'an early switch waits')
 f.run(30); assert(#f.made==2 and f.made[2].start>=0)
 

@@ -22,6 +22,7 @@ local Player={}
 Player.ROOT='/Game/Sound/SBO/SurvivalProtocol/'
 Player.JUKEBOX='/Game/Sound/World/BGM/SurvivalProtocol/SP_'
 Player.SWITCH=0.03 -- s: the intro's fade under the loop wave.
+Player.AHEAD=500 -- ms after a track's intro starts: its loop wave is loaded, on a frame of its own.
 Player.CLEAN=150 -- ms after a fade out ends: the faded component is destroyed.
 Player.SLOW=0.02 -- s: a sound load that took longer is logged.
 
@@ -109,7 +110,9 @@ function Player.new(e,log)
             comps={c}
             return c~=nil
         end
-        -- The loop wave is loaded at the switch: two loads in one frame stalled the game for 82 ms in game on 2026-12-05.
+        -- The loop wave is not loaded with the intro: two loads in one frame stalled the game for 82 ms in game on
+        -- 2026-12-05. It is loaded AHEAD ms later, while a run's first track still plays into the arrival: at the switch
+        -- one load held a game with EVE in play for 265 ms on 2026-12-25. The switch loads it again if it was freed.
         local intro=asset(p.intro)
         if not intro then return false end
         local c=call('play',e.spawn,intro,vol,fade,0)
@@ -130,6 +133,7 @@ function Player.new(e,log)
                 if call('alive',e.alive,c) then call('destroy',e.destroy,c) end
             end)
         end
+        e.later(Player.AHEAD,function() if my==gen then asset(p.loop) end end)
         e.later(math.floor(p.start*1000),switch)
         return true
     end
