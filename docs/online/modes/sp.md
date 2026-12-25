@@ -924,9 +924,23 @@ file.
 - SP turned off in UE4SS with its catalogue file kept: see [Without Survival Protocol](#without-survival-protocol).
 - The page's words are English in every language file until they are translated.
 - Gigas (`RL_PB2_Gigas`, `CH_M_NA_05`) did not come in the 7 December match: the game ran its phase 5 times and built
-  no body. Its conditions are in the game's pak tables, which Ghidra cannot read. To test it, put a file
-  `testboss.txt` with the line `- Gigas` in `Mods\StellarBladeOnline\SurvivalProtocol\` and play a tier-1 solo run.
-  Once with the arena clean at the end of wave 19, once with a wave-19 enemy left standing.
+  no body. The cause is not known. A live wave-19 enemy still stood in the arena. SP's phase and spawn rows for him
+  differ from Brute's only in the ID and the names. He is in three slots of the pools now: difficulty 1 wave 10,
+  difficulty 1 wave 20 and difficulty 2 wave 10. Test him before a release. Put a file `testboss.txt` with these three
+  lines in `Mods\StellarBladeOnline\SurvivalProtocol\` and play three solo runs of difficulty 1 in one game session.
+  Run 1 uses line 1:
+
+  ```
+  Gigas Brute
+  Abaddon Gigas
+  Abaddon Gigas
+  ```
+
+  `UE4SS.log` has `TESTBOSS: slot 1 (wave 10) forced to Gigas (Gigas)` in run 1 and
+  `TESTBOSS: slot 2 (wave 20) forced to Gigas (Gigas)` in runs 2 and 3. In run 2 the arena is clean at the end of wave
+  19. In run 3 a wave-19 enemy is left standing for a while, then killed. `BOSS WATCHDOG: no Gigas` with `arena empty`
+  is a retry. `BOSS RE-PICK: Gigas (Gigas) never came` means he did not come: take him out of `RL_BOSS_POOLS` until the
+  cause is known.
 - The SP clerk has not run in game. To read there: whether `CreateSBZoneEvent(0, row)` spawns him with zone
   `Zone_SBO_Xion`, whether the Lua write of `CharacterAlias[1]` sticks, whether the select cache holds his list
   (`spclerk=on`), his place at the kiosk, the camera on his choice box (the theater attaches `N_Barry`), the picks by
