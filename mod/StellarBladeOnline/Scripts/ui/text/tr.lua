@@ -783,6 +783,7 @@ return {
         over='Survival Protocol: bu oyun senin için bitti. Sonrakinde oynayacaksın.',
         next='Survival Protocol: bu oyunda yer yok. Sonrakinde oynayacaksın.',
         quick_join='Survival Protocol: açık bir oyuna katılıyorsun.',quick_host='Survival Protocol: açık oyun bulunamadı. Bir tane sen kuruyorsun.',
+        first='Survival Protocol: bir arkadaş katılınca oyun başlar.',
         not_open='Survival Protocol: oyun başlamadı. Birazdan yeniden dene.'},
         online={refused='Survival Protocol: SBO sunucusu oyunu reddetti (%s).',
         no_answer='Survival Protocol: SBO sunucusu yanıt vermiyor. Birazdan yeniden deneyin.',

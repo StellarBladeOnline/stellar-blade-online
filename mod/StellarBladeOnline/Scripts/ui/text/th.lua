@@ -732,6 +732,7 @@ return {
         over='Survival Protocol: รอบนี้จบแล้วสำหรับคุณ คุณจะได้เล่นรอบถัดไป',
         next='Survival Protocol: รอบนี้ไม่มีที่ว่าง คุณจะได้เล่นรอบถัดไป',
         quick_join='Survival Protocol: คุณกำลังเข้าร่วมรอบที่เปิดอยู่',quick_host='Survival Protocol: ไม่พบรอบที่เปิดอยู่ คุณเป็นโฮสต์เอง',
+        first='Survival Protocol: รอบจะเริ่มเมื่อมีเพื่อนเข้าร่วม',
         not_open='Survival Protocol: รอบนี้ไม่ได้เริ่ม ลองอีกครั้งในอีกสักครู่'},
         online={refused='Survival Protocol: เซิร์ฟเวอร์ SBO ปฏิเสธรอบนี้ (%s)',
         no_answer='Survival Protocol: เซิร์ฟเวอร์ SBO ไม่ตอบกลับ ลองใหม่อีกครั้งในอีกสักครู่',

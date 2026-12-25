@@ -773,6 +773,7 @@ return {
         over='Survival Protocol: denne runde er slut for dig. Du er med i den næste.',
         next='Survival Protocol: ingen plads i denne runde. Du er med i den næste.',
         quick_join='Survival Protocol: du kommer med i en åben runde.',quick_host='Survival Protocol: ingen åben runde fundet. Du er vært for en.',
+        first='Survival Protocol: runden starter, når en ven er kommet med.',
         not_open='Survival Protocol: runden startede ikke. Prøv igen om lidt.'},
         online={refused='Survival Protocol: SBO-serveren afviste runden (%s).',
         no_answer='Survival Protocol: SBO-serveren svarer ikke. Prøv igen om lidt.',

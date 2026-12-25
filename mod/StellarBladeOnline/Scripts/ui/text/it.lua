@@ -798,6 +798,7 @@ return {
         over='Survival Protocol: questa partita è finita per te. Giochi la prossima.',
         next="Survival Protocol: non c'è posto in questa partita. Giochi la prossima.",
         quick_join='Survival Protocol: ti unisci a una partita aperta.',quick_host='Survival Protocol: nessuna partita aperta. Ne ospiti una tu.',
+        first='Survival Protocol: la partita inizia quando si unisce un amico.',
         not_open='Survival Protocol: la partita non è iniziata. Riprova tra un momento.'},
         online={refused='Survival Protocol: il server SBO ha rifiutato la partita (%s).',
         no_answer='Survival Protocol: il server SBO non risponde. Riprova tra un momento.',

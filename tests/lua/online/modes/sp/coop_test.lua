@@ -93,7 +93,7 @@ local R=C.new({link=L,files=files,folder='SBO',sp_folder='SP',run=run,off=functi
     invites=function() return invites~=nil end,
     invite=function(run,id) asked[#asked+1]=run..' '..id return invites[id] end,
     tell=function(build) said[#said+1]=build({sp={start={wait='WAIT',wait_theater='THEATER',wait_photo='PHOTO',
-        version='VERSION',over='OVER',next='NEXT',not_open='NOT OPEN'}}}) end,
+        version='VERSION',over='OVER',next='NEXT',first='FIRST',not_open='NOT OPEN'}}}) end,
     online=function() return true end})
 -- n passes. offers(): the offers sent so far.
 local function pass(n) for _=1,n do R.tick() end end
@@ -452,8 +452,10 @@ assert(#offers()==sent and not R.open() and #nexts()==told)
 idle('host',{{id='11',linked=true}})
 assert(R.start(2,'friends') and starts[#starts]=='2 host with 11')
 trip.phase='run'; pass(C.EVERY); assert(#offers()>sent and R.open() and not R.public())
--- friends_opens_a_session: with none open the run waits for it. A refusal comes before the session opens.
+-- friends_opens_a_session: with none open the run waits for it. A refusal comes before the session opens. The server
+-- takes invites.
 idle('none')
+invites={}
 closed='tier 2 is locked'; ok,why=R.start(2,'friends')
 assert(not ok and why==closed and #L._reqs==asks)
 closed=nil; n=#starts
@@ -471,13 +473,37 @@ idle('none'); n=#starts; before=#said
 assert(R.start(2,'friends')); pass(C.OPENING+1)
 assert(#starts==n and #said==before+1 and said[#said]=='NOT OPEN')
 idle('host'); assert(#starts==n)
+-- first_guest: Online's server takes no invites, so the run waits for the guest it names. The host reads that once. The
+-- screen says open to join meanwhile. The guest who links is named by the start and offered the run.
+invites=nil
+idle('none'); n,before=#starts,#said
+assert(R.start(2,'friends') and L._reqs[#L._reqs]=='host friends '..C.CAP and not R.open())
+L._mode='host'; pass(C.OPENING+5)
+assert(#starts==n and #said==before+1 and said[#said]=='FIRST' and R.open(),table.concat(said,' '))
+L._linked,L._members=true,{{id='11',linked=true}}; pass(1)
+assert(#starts==n+1 and starts[#starts]=='2 host with 11',starts[#starts])
+trip.phase,trip.online='run',true; sent=#offers(); pass(C.EVERY)
+assert(offers()[sent+1]==V..' 2 R2 0 11','the friend who joined is not offered the run')
+-- The same in a session that is open with no one in it. The session's end or Only me ends the wait.
+idle('host'); n,before=#starts,#said
+closed='tier 2 is locked'; ok,why=R.start(2,'friends'); assert(not ok and why==closed); closed=nil
+assert(R.start(2,'friends') and not L._reqs[#L._reqs]:find('leave')); pass(5); assert(#starts==n and said[#said]=='FIRST')
+assert(R.start(2,'me') and #starts==n+1 and starts[#starts]=='2 host' and not R.opening())
+idle('host'); assert(R.start(2,'friends')); pass(5); L._mode='none'; pass(1)
+assert(#starts==n+1 and not R.opening() and not R.open() and said[#said]=='NOT OPEN')
+-- no_false_door: a run that named no guest there is open to no one. A friend who links reads that she plays in the next.
+idle('host'); assert(R.start(2)); trip.phase,trip.online='run',true; pass(C.EVERY); assert(not R.open())
+told=#nexts(); sent=#offers(); L._linked,L._members=true,{{id='11',linked=true}}; pass(3*C.EVERY)
+assert(#offers()==sent and #nexts()==told+1 and nexts()[told+1]=='R2 11',table.concat(nexts(),' '))
+invites={}
 -- close_opening (Quick join's cancel): the run and its session are given up. With none on its way nothing is asked.
-idle('none'); assert(R.start(2,'friends') and R.opening())
+idle('none'); n=#starts; assert(R.start(2,'friends') and R.opening())
 R.close_opening(); assert(not R.opening() and L._reqs[#L._reqs]=='leave')
 before=#L._reqs; R.close_opening(); assert(#L._reqs==before)
 table.remove(L._reqs) -- The leaves are counted below.
 L._mode='host'; pass(5); assert(#starts==n)
 idle('host')
+invites,told=nil,#nexts()
 -- closed_door: a guest who links past the last wave to join in, or to a full run, reads it once.
 idle('host',{{id='11',linked=true}})
 trip={phase='run',tier=3,run='R20'}
@@ -517,7 +543,7 @@ idle('host')
 
 -- anyone: the same with C.PUBLIC on. The lobby is public, the players at the door are let in unasked and the offer
 -- says public. The list word holds the tier and the wave while the door is open.
-C.PUBLIC=true
+C.PUBLIC,invites=true,{}
 L.pendings=function() return L._pending or {} end
 L.who=function() return L._who end
 local function allows() local k=0 for _,r in ipairs(L._reqs) do if r=='allow 55' then k=k+1 end end return k end
@@ -562,7 +588,7 @@ offer('P4',true); trip.phase='run'; pass(2); trip.ended='left'; pass(1); trip={p
 L._pal=false
 offer('P5',false); trip.phase='run'; pass(2); trip.ended='left'; pass(1); trip={phase='idle'}; pass(5)
 assert(leaves()==2)
-C.PUBLIC=false
+C.PUBLIC,invites=false,nil
 L.pendings,L.who,L.lobby,L.list=nil,nil,nil,nil
 L._members,L._linked=nil,true
 trip={phase='idle'}; pass(1)

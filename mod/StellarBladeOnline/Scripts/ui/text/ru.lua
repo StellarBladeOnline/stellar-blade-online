@@ -775,6 +775,7 @@ return {
         over='Survival Protocol: этот забег для вас окончен. Вы играете в следующем.',
         next='Survival Protocol: в этом забеге нет места. Вы играете в следующем.',
         quick_join='Survival Protocol: вы входите в открытый забег.',quick_host='Survival Protocol: открытых забегов нет. Вы создаёте свой.',
+        first='Survival Protocol: забег начнётся, когда присоединится друг.',
         not_open='Survival Protocol: забег не начался. Повторите чуть позже.'},
         online={refused='Survival Protocol: сервер SBO отклонил забег (%s).',
         no_answer='Survival Protocol: сервер SBO не отвечает. Попробуйте ещё раз через минуту.',

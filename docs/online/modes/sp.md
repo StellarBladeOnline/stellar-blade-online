@@ -321,6 +321,11 @@ The row Who can join stands above Start run on SP's menu. The focus starts on St
 - What would refuse the run (a locked tier, an unpaid result) refuses before a session opens.
 - A session that does not open within 30 s starts no run. Neither does a run refused once it is open. A notice says
   that the run did not start.
+- In Online on an SBO server without invites the start must name the guest. Friends then waits until one is linked,
+  also in a session that is open with no one in it. A notice says so once. The line `open to join` shows meanwhile.
+  Then the run starts by itself. The wait has no limit: `sbo leave` or a start with Only me ends it.
+- A run that named no guest on such a server is open to no one: no line shows and a friend who links reads that she
+  plays in the next run.
 - A guest has no such row: the host starts the run.
 - After a Lua reload of the host the choice of the run under way is forgotten. In a Coop run on a coop save the linked
   guests are then offered it.

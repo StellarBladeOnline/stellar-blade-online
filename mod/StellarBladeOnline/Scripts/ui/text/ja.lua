@@ -691,6 +691,7 @@ return {
         over='Survival Protocol: このランは終了です。次のランに参加します。',
         next='Survival Protocol: このランは空きがありません。次のランに参加します。',
         quick_join='Survival Protocol: 開いているランに参加します。',quick_host='Survival Protocol: 開いているランがないため、自分でホストします。',
+        first='Survival Protocol: フレンドが参加するとランが始まります。',
         not_open='Survival Protocol: ランを開始できませんでした。もう一度お試しください。'},
         online={refused='Survival Protocol: SBOサーバーがランを拒否しました (%s)。',
         no_answer='Survival Protocol: SBOサーバーが応答しません。しばらくしてからもう一度お試しください。',

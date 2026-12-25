@@ -784,6 +784,7 @@ return {
         over='Survival Protocol: deze run is voor jou voorbij. Je speelt de volgende.',
         next='Survival Protocol: geen plek in deze run. Je speelt de volgende.',
         quick_join='Survival Protocol: je doet mee met een open run.',quick_host='Survival Protocol: geen open run gevonden. Jij host er een.',
+        first='Survival Protocol: de run start zodra een vriend meedoet.',
         not_open='Survival Protocol: de run is niet gestart. Probeer het zo opnieuw.'},
         online={refused='Survival Protocol: de SBO-server weigerde de run (%s).',
         no_answer='Survival Protocol: de SBO-server antwoordt niet. Probeer het zo opnieuw.',

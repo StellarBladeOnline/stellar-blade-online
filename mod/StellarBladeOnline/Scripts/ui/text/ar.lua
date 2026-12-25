@@ -751,6 +751,7 @@ return {
         over='Survival Protocol: انتهت هذه الجولة بالنسبة لك. ستلعب في التالية.',
         next='Survival Protocol: لا مكان في هذه الجولة. ستلعب في التالية.',
         quick_join='Survival Protocol: تنضم إلى جولة مفتوحة.',quick_host='Survival Protocol: لا توجد جولة مفتوحة. أنت تستضيف واحدة.',
+        first='Survival Protocol: تبدأ الجولة عندما ينضم صديق.',
         not_open='Survival Protocol: لم تبدأ الجولة. حاول مرة أخرى بعد لحظات.'},
         online={refused='Survival Protocol: رفض خادم SBO الجولة (%s).',
         no_answer='Survival Protocol: خادم SBO لا يستجيب. حاول مجددًا بعد قليل.',

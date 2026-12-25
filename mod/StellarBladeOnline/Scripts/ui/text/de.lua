@@ -801,6 +801,7 @@ return {
         over='Survival Protocol: dieser Lauf ist für dich vorbei. Du spielst im nächsten.',
         next='Survival Protocol: kein Platz in diesem Lauf. Du spielst im nächsten.',
         quick_join='Survival Protocol: du trittst einem offenen Lauf bei.',quick_host='Survival Protocol: kein offener Lauf gefunden. Du bist der Host.',
+        first='Survival Protocol: der Lauf startet, sobald ein Freund beigetreten ist.',
         not_open='Survival Protocol: der Lauf ist nicht gestartet. Versuch es gleich noch mal.'},
         online={refused='Survival Protocol: der SBO-Server hat den Lauf abgelehnt (%s).',
         no_answer='Survival Protocol: der SBO-Server antwortet nicht. Versuche es gleich noch einmal.',

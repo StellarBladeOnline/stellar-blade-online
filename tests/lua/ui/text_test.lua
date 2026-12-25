@@ -800,7 +800,7 @@ for name in pairs(CULTURES) do
     end
     -- What a guest reads of an offered run (online/modes/sp/coop.lua): why she waits, another version, a closed run, no
     -- place in it. What a host reads whose run did not start.
-    for _,k in ipairs({'wait','wait_theater','wait_photo','version','over','next','not_open','quick_join','quick_host'}) do
+    for _,k in ipairs({'wait','wait_theater','wait_photo','version','over','next','first','not_open','quick_join','quick_host'}) do
         local t=w.sp and w.sp.start and w.sp.start[k]
         assert(type(t)=='string',name..'.sp.start.'..k..' is missing')
         assert(Chat.clean(t)==t,name..'.sp.start.'..k..': over 200 bytes or a control')

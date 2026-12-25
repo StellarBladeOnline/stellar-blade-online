@@ -786,6 +786,7 @@ return {
         over='Survival Protocol: tämä kierros on osaltasi ohi. Pelaat seuraavassa.',
         next='Survival Protocol: tällä kierroksella ei ole tilaa. Pelaat seuraavassa.',
         quick_join='Survival Protocol: liityt avoimeen kierrokseen.',quick_host='Survival Protocol: avointa kierrosta ei löytynyt. Isännöit omaa.',
+        first='Survival Protocol: kierros alkaa, kun ystävä on liittynyt.',
         not_open='Survival Protocol: kierros ei alkanut. Yritä hetken päästä uudelleen.'},
         online={refused='Survival Protocol: SBO-palvelin hylkäsi kierroksen (%s).',
         no_answer='Survival Protocol: SBO-palvelin ei vastaa. Yritä hetken päästä uudelleen.',

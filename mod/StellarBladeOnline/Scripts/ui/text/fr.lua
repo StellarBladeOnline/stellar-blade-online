@@ -798,6 +798,7 @@ return {
         over='Survival Protocol: cette partie est finie pour vous. À la prochaine.',
         next='Survival Protocol: pas de place dans cette partie. À la prochaine.',
         quick_join='Survival Protocol: vous rejoignez une partie ouverte.',quick_host='Survival Protocol: aucune partie ouverte. Vous en hébergez une.',
+        first="Survival Protocol: la partie démarre dès qu'un ami a rejoint.",
         not_open="Survival Protocol: la partie n'a pas démarré. Réessayez dans un instant."},
         online={refused='Survival Protocol: le serveur SBO a refusé la partie (%s).',
         no_answer='Survival Protocol: le serveur SBO ne répond pas. Réessayez dans un instant.',

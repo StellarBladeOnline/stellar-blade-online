@@ -692,6 +692,7 @@ return {
         over='Survival Protocol: 이번 런은 끝났습니다. 다음 런에 참가합니다.',
         next='Survival Protocol: 이번 런에는 자리가 없습니다. 다음 런에 참가합니다.',
         quick_join='Survival Protocol: 열린 런에 참가합니다.',quick_host='Survival Protocol: 열린 런이 없습니다. 직접 호스트합니다.',
+        first='Survival Protocol: 친구가 참가하면 런이 시작됩니다.',
         not_open='Survival Protocol: 런이 시작되지 않았습니다. 잠시 후 다시 시도하세요.'},
         online={refused='Survival Protocol: SBO 서버가 런을 거부했습니다 (%s).',
         no_answer='Survival Protocol: SBO 서버가 응답하지 않습니다. 잠시 후 다시 시도하세요.',

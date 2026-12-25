@@ -930,7 +930,7 @@ return {
     -- why_...: why the state is held or off, or why a row refuses (page.lua's WHY).
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers. start: a guest who
     -- was offered the host's run (online/modes/sp/coop.lua): why she waits, a host with another SBO version, a run she
-    -- cannot join any more. online: SP in Online (online/modes/sp/economy/online.lua, run/run.lua): the server's refusal
+    -- cannot join any more, a host's run that waits for its first guest (first) or did not start (not_open). online: SP in Online (online/modes/sp/economy/online.lua, run/run.lua): the server's refusal
     -- of a run (its word), no answer, a purchase done (the reward, the Beta Seeds left) or refused (its word), the way
     -- back that did not reach SBO Xion.
     -- party: what each other player of the run does, on the group's lines and the end page.
@@ -943,6 +943,7 @@ return {
         over='Survival Protocol: this run is over for you. You play in the next one.',
         next='Survival Protocol: no place in this run. You play in the next one.',
         quick_join='Survival Protocol: you join an open run.',quick_host='Survival Protocol: no open run found. You host one.',
+        first='Survival Protocol: the run starts once a friend has joined.',
         not_open='Survival Protocol: the run did not start. Try again in a moment.'},
         online={refused='Survival Protocol: the SBO server refused the run (%s).',
         no_answer='Survival Protocol: the SBO server does not answer. Try again in a moment.',

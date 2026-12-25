@@ -639,6 +639,7 @@ return {
         over='Survival Protocol: 本局对你已结束。你将参加下一局。',
         next='Survival Protocol: 本局没有空位。你将参加下一局。',
         quick_join='Survival Protocol: 你将加入一个开放的对局。',quick_host='Survival Protocol: 没有开放的对局。由你来主持。',
+        first='Survival Protocol: 好友加入后本局开始。',
         not_open='Survival Protocol: 本局未能开始。请稍后重试。'},
         online={refused='Survival Protocol: SBO 服务器拒绝了本局 (%s)。',
         no_answer='Survival Protocol: SBO 服务器没有响应。请稍后再试。',

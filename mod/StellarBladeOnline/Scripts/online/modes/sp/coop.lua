@@ -32,6 +32,8 @@
 -- Who can join (start's second word): me (no one is offered the run), friends (the linked guests are) or public (they
 -- are, players who wait at the door are let in unasked, the offer ends with " public"). public is there only while
 -- C.PUBLIC is on. With no session friends and public first open one with C.CAP places: the run starts once it is there.
+-- In Online on an SBO server without invites it starts once a guest is linked: that server lets in only the guest the
+-- start names.
 -- A player who found a public run in the session list gives her place back (sbo leave) when she leaves the run or has
 -- not come into the arena C.IDLE passes after her first offer.
 -- Mode lines do not pass in a match lobby: the run is played in a normal SBO session we host (sbo host).
@@ -147,7 +149,8 @@ function C.new(o)
     local again=0 -- On a guest: passes to the next start after a refused one.
     -- shortcut: Lua memory only: after a Lua reload a run is open to the linked guests, as with friends.
     local open_to=nil -- On the host: who can join the run that starts or is on (a C.choices word), nil for no word.
-    local opening=nil -- On the host: the run that waits for its session {tier, left (passes)}.
+    -- On the host: the run that waits for its session {tier, left (passes), there (it is open, no guest is linked)}.
+    local opening=nil
     local door=nil -- On the host: {tier, wave} of the last beat while a new player may join, else nil.
     local late,met={},false -- On the host: guests who had their spnext, by SteamID; someone was linked a pass ago.
     local waits={} -- On the host of a public run: passes to the next allow of each player at the door, by SteamID.
@@ -354,6 +357,10 @@ function C.new(o)
         if o.invites and o.invites() then return o.invite(st.run,id) end
         return id==st.guest
     end
+    -- True while a run for others cannot start yet: Online's server has no invites and there is no guest to name.
+    local function no_guest()
+        return o.online~=nil and o.online()==true and not (o.invites and o.invites()) and guests()[1]==nil
+    end
     -- Our start of a run: role solo or host, to is who can join it.
     local function begin(tier,role,to)
         -- The host's first linked guest, for an SBO server without invites: its start route lists her SteamID for the
@@ -363,11 +370,17 @@ function C.new(o)
         if ok then open_to=to end
         return ok,why,id
     end
-    -- The run that waits for its session: started once we host.
+    -- The run that waits for its session: started once we host, with no_guest() once a guest is linked. The host
+    -- reads that. The wait for her has no limit: sbo leave or another start ends it.
     local function opened(s)
         if not opening then return end
+        if s.mode=='host' and no_guest() then
+            if not opening.there and o.tell then o.tell(function(w) return w.sp.start.first end) end
+            opening.there=true
+            return
+        end
         opening.left=opening.left-1
-        if s.mode=='none' and opening.left>0 then return end
+        if s.mode=='none' and opening.left>0 and not opening.there then return end
         local tier,ok,why=opening.tier,false,'no session in '..C.OPENING//4 ..' s'
         opening=nil
         if s.mode=='host' then ok,why=begin(tier,'host',open_to)
@@ -405,7 +418,9 @@ function C.new(o)
         local w=self.wave()
         if not (w and w.run==st.run) then w={wave=0,state='run'} end -- SP has counted no wave of this run yet.
         if w.state=='end' then return end
-        if w.wave<=C.LAST_JOIN then door={tier=st.tier,wave=w.wave} end
+        -- An Online run that named no guest on a server without invites: no one can come in any more.
+        local shut=st.online and not st.guest and not (o.invites and o.invites())
+        if w.wave<=C.LAST_JOIN and not shut then door={tier=st.tier,wave=w.wave} end
         if not s.linked then return end
         local kept,ids,new,players={run=st.run},{},{},1
         for _,id in ipairs(guests()) do
@@ -507,12 +522,20 @@ function C.new(o)
         if link and link.match and link.match() then
             return false,'sbo sp start: a match lobby does not carry Survival Protocol: host a normal session'
         end
-        if opening then return false,'sbo sp start: the session for the run is on its way' end
+        if opening and mode~='host' then return false,'sbo sp start: the session for the run is on its way' end
         if mode=='host' and to=='public' and link.who()~='public' then
             return false,'sbo sp start: this session is not public: leave it first (sbo leave)'
         end
-        if mode=='host' or to==nil or to=='me' then return begin(tier,mode=='host' and 'host' or 'solo',to) end
+        opening=nil -- One that waits for its first guest: this start takes its place.
+        local waits_for_her=mode=='host' and to~=nil and to~='me' and no_guest()
+        if not waits_for_her and (mode=='host' or to==nil or to=='me') then
+            return begin(tier,mode=='host' and 'host' or 'solo',to)
+        end
         local ok,why=o.run.ready(tier) -- A refusal comes before a session opens for nothing.
+        if ok and waits_for_her then
+            opening,open_to={tier=tier,left=0},to
+            return true,'Survival Protocol: tier '..tier..': the run starts once a friend has joined'
+        end
         if ok then ok,why=link.request('host '..to..' '..C.CAP) end
         if not ok then return false,why end
         opening,open_to={tier=tier,left=C.OPENING},to
@@ -543,8 +566,8 @@ function C.new(o)
     end
     -- True from a public run's start until its end: no question about a player at the door (online.session).
     function self.public() return open_to=='public' end
-    -- True while a new player may still join the run we host.
-    function self.open() return door~=nil end
+    -- True while a new player may still join the run we host, or its start waits for her.
+    function self.open() return door~=nil or opening~=nil and opening.there==true end
     -- The end of our row's rules word in the session list, '_sp<tier><wave, two digits>', or nil. Online only: a run on
     -- a coop save is not known to the SBO server.
     -- shortcut: Steam cannot filter on this word and lists 50 lobbies at most. Upgrade to a lobby key of its own above
