@@ -17,7 +17,7 @@ Run.ANSWER=10  -- Seconds for the native part's answer to sprun back.
 Run.SAVE=60    -- Seconds for its answer to sprun start, which comes after SB's save is written (30 s at most there).
 Run.WAIT=3     -- Seconds from SP's result to sprun back.
 Run.HOLD=30    -- Seconds from a won run's result to sprun back while no one confirms the win screen.
-Run.RETRY=2    -- Seconds between two sprun back the native part refused, and between two starts of a guest who waits.
+Run.RETRY=2    -- Seconds between two asks the native part refused: sprun back or a waiting guest's start.
 Run.REJOIN=10  -- Seconds between two joins the SBO server refused for now.
 Run.RETURN=120 -- Seconds for SB's reload to bring EVE back to the coop save.
 -- Seconds from returned=1 out of SBO Xion to SP's request and sprun start. returned=1 comes on the frame SB's map
@@ -177,8 +177,7 @@ function Run.new(o)
         o.log('a run is on: watched again ('..(r and 'run '..r.run or 'no request on disk: EVE goes back')..')')
     end
 
-    -- After the SBO server's run id in Online, and for each new try of a guest who waits: out of SBO Xion first, else
-    -- the start at once.
+    -- After the SBO server's run id in Online or a waiting guest's pause: out of SBO Xion first, else the start at once.
     local function go()
         t.again,t.home=nil,nil -- Each way out of SBO Xion settles anew.
         local me=o.me()

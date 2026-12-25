@@ -496,7 +496,7 @@ P.poll(); assert(P.n()==3) -- the fake count is kept for the next unlinked time
 P.set_fake(nil); assert(P.n()==1 and not P.status_line():find('fake'))
 -- n_in_run_counts_run_members: in a run (run.party() not 0) n is 1 + the linked members whose vitals carry our party
 -- id. A member who left the run (party 0) but stays in the session no longer counts. Out of a run each
--- linked member counts, and 2 for a link with no member (the loopback).
+-- linked member counts. A link with no member (the loopback) is 2.
 local party,vits=0,{}
 run.party=function() return party end
 L.vitals=function(id) return vits[id] end

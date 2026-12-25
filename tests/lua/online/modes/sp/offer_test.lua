@@ -75,8 +75,12 @@ local function session()
             elseif line=='sprun back' then w.asks,w.home=w.asks+1,true end
             return true
         end})
-    local guest=C.new({link=link('22','11','guest'),files=fs,folder='F',sp_folder='S',run=run,me=economy.ids,
-        done=economy.done,tell=function(b) w.told[#w.told+1]=b(T) end,log=log,after=run.tick})
+    local guest
+    function w.load() -- The guest's relay of a new Lua load.
+        guest=C.new({link=link('22','11','guest'),files=fs,folder='F',sp_folder='S',run=run,me=economy.ids,
+            done=economy.done,tell=function(b) w.told[#w.told+1]=b(T) end,log=log,after=run.tick})
+    end
+    w.load()
     w.run=run
     function w.pass(seconds)
         for _=1,seconds*4 do w.now=w.now+0.25 served() host.tick() guest.tick() end
@@ -111,6 +115,11 @@ assert(w.joins==1 and count(w.sent,'22 spstate sp-5 no')==1)
 w.host_trip={phase='idle'} w.pass(1)
 w.host_trip={phase='run',tier=1,run='sp-5',online=true,guest='22'} w.pass(5)
 assert(w.joins==1 and w.run.state().phase=='idle' and #w.results==1 and count(w.sent,'22 spstate sp-5 no')==2)
+-- The same after her own Lua reload: the outbox names the run.
+w.load()
+w.host_trip={phase='idle'} w.pass(1)
+w.host_trip={phase='run',tier=1,run='sp-5',online=true,guest='22'} w.pass(5)
+assert(w.joins==1 and w.run.state().phase=='idle' and count(w.sent,'22 spstate sp-5 no')==3)
 
 -- The host's door closes while she waits: C.SILENT passes later her trip ends, with one result.
 w=session()
