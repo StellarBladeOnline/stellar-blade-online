@@ -162,6 +162,7 @@ void sprun_pass() {
   spclerk_pass();
   sptext_pass();
   spshow_pass();
+  spboss_pass();
   if (sprun_faulted) {
     if (std::exchange(sprun_fault_logged, true))
       return;
@@ -190,7 +191,8 @@ void sprun_pass() {
 }
 
 // sbo-status.txt's sprun line (online/modes/sp/run.h's status_line), then the spclerk line
-// (online/modes/sp/xion/clerk.h's status_line), then the spshow line (online/modes/sp/show.h's status_line).
+// (online/modes/sp/xion/clerk.h's status_line), then the spshow line (online/modes/sp/show.h's status_line), then the
+// spboss line (online/modes/sp/bosses/phase.h's status_line).
 std::string sprun_status() {
   sprun::Snap s;
   sprun::Steps t;
@@ -201,7 +203,8 @@ std::string sprun_status() {
   return sprun::status_line(sprun_done, sprun_faulted, sprun_faulted ? fault_where(sprun_fault_rva) : std::string(), s,
                             t) +
          "\n" + spclerk::status_line(spclerk::kClerk, spclerk_read()) + "\n" +
-         spshow::status_line(spshow_state(), spshow_queue.pushed(), spshow_queue.dropped());
+         spshow::status_line(spshow_state(), spshow_queue.pushed(), spshow_queue.dropped()) + "\n" +
+         spboss_status();
 }
 
 } // namespace sbo::pose

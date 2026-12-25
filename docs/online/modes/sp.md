@@ -488,6 +488,7 @@ A later check, buy or request writes it again only when the SteamID changed.
 | `xion/clerk.lua` | The SP clerk: his rows, `spclerk on`, his spawn and despawn, his picks. A copy of Night Operation's recruiter spawn and Roxanne's choices |
 | `native/src/online/modes/sp/xion/clerk.h` | The clerk's select cache swap with no Windows call, a copy of Night Operation's `roxanne.h`. `run_game.inc` runs it on the game thread, `run_worker.inc` takes `spclerk on` and `off` |
 | `native/src/online/modes/sp/run.h` | The native trip with no Windows call: the guards, the stage pick by its word, the trip's states, the status line. `run_game.inc` reads the game and calls SB on the game thread. `run_worker.inc` takes Lua's requests |
+| `native/src/online/modes/sp/bosses/phase.h` | The rows for the bosses only the story ends, with no Windows call. `bosses_game.inc` runs them on SB's logic thread, `bosses_worker.inc` logs them |
 
 `main/pass.lua` calls `M.sp.tick` every 250 ms, also after `sbo off` (the relay then writes `link=down` once and
 does nothing more). The clerk ticks after the relay, also after `sbo off`. The relay runs the run's tick after its own.
@@ -804,6 +805,32 @@ come 10 s after the start: every 8 s, at most 4 times. After the 4th try it pick
 
 `tests/lua/online/modes/sp/legacy/boss_arena_test.lua` loads those functions from the source with fake bodies and a
 fake clock. It checks the bring at 45 s, the park at 90 s and a holder in battle left alone for 10 min, moving or still.
+
+A boss body belongs to the boss wave it came with (`bossBodies`, `rlBossOfWave`). `BOSS RESCUE` and the idle watch take
+only the bodies of the wave that runs. `tests/lua/online/modes/sp/legacy/boss_wave_test.lua` checks it.
+
+### Bosses the story ends
+
+An effect row holds Raven at 60 % HP. Scarlet has one at 60 % and later one at 5 %. Each Royal Guard has one at 1 HP. Only the story ends
+those rows. The native part (`native/src/online/modes/sp/bosses/`) puts SB's own row on such a boss, as the raids do
+(see [Raid bosses](../../world/raids.md#bosses-the-story-ends)), so the player's last hit kills it.
+
+- It works only in a live SP run: the trip has arrived, the run byte is set and SB's net mode is 0. It waits in a map
+  load, a cutscene and photo mode. It stops at `sbo off`. Each PC does it for its own game, the guest's too.
+- A boss's first floor is a percentage of the MaxHP it had at its spawn. It goes on once more at the first look and
+  after each growth of MaxHP.
+- `phase.h` lists Belial, Mann, Providence and the Unidentified Naytiba too. SP's pools do not hold them.
+- `sbo-link.log` has a line for each row: `sp boss <guid> <char id> held at its floor: effect <row> put`, `held at 1 HP`,
+  `floor after the raise` or `away from its orbs`. `refused` comes in place of `put` when SB does not take it.
+- `sbo-status.txt` has `spboss=<on|off|fault> hold=<word> bodies=<n> rows=<n>`. `hold` says why it waits: `load`,
+  `norun`, `net`, `theater`, `photo` or `off`. With `fault` it names the latch.
+- SP's own `BOSS HP HOLD`, `BOSS LOW HOLD` and `BOSS SLIVER HOLD` stay as fallbacks. The last two end a boss whose bar
+  stands still near 0. Each new lowest value of the bar starts their clocks again, so they leave a boss alone that the
+  player still brings down. A heal does not start them again.
+
+Not tested in game yet. `tests/native/online/modes/sp/bosses_test.cpp` checks each boss's rows,
+`tests/native/online/modes/sp/bosses_beat_test.cpp` the job's beat and
+`tests/lua/online/modes/sp/legacy/boss_hold_test.lua` the fallbacks' clocks.
 
 ### The waiting notice
 

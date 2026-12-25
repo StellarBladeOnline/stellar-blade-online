@@ -242,7 +242,7 @@ std::string ask_rows(const sbo::Request &request);
 // (online/modes/nightop/roxanne.h's), on the pinned build the guardtext line (online/modes/nightop/guard_text.h's),
 // then the teamshopui line (world/teamshop/shop_ui.h's), then the sboxionwarp line (world/maps/sboxion/sboxion.h's),
 // then the outlandswarp line (world/maps/outlands/outlands.h's),
-// then the sprun line (online/modes/sp/run.h's), then the tiers line (fight/tiers/tiers.h's), then the raid line
+// then the sprun line (online/modes/sp/run.h's) with SP's spclerk, spshow and spboss lines, then the tiers line (fight/tiers/tiers.h's), then the raid line
 // (world/raids/raid.h's), the scaling line, then the ending line while the story's end is read
 // (story/escalation/ending.h), then the missions line (story/escalation/missions.h).
 std::string rows_status();

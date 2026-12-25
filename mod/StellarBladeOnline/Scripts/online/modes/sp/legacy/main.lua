@@ -13051,12 +13051,19 @@ function rlBossHpHoldTick(w, bodies0, e)
     local now = os.clock()
     rlHphLow = rlHphLow or {}   -- (lua470) BOSS LOW HOLD: <= 6 % for 20 s (lua471; was 45), heal blips up to 20 % do not restart the clock
     if v > 0.20 then rlHphLow[key] = nil elseif v <= 0.06 and not rlHphLow[key] then rlHphLow[key] = now end
+    -- A bar the player still brings down is no hold: each new lowest value starts the running clocks again. A heal does not.
+    rlHphTiny, rlHphMin = rlHphTiny or {}, rlHphMin or {}
+    if v > 0.20 then rlHphMin[key] = nil
+    elseif not rlHphMin[key] or v <= rlHphMin[key] - 0.002 then
+        rlHphMin[key] = v
+        if rlHphLow[key] then rlHphLow[key] = now end
+        if rlHphTiny[key] then rlHphTiny[key] = now end
+    end
     if rlHphLow[key] and v >= 0.015 and now - rlHphLow[key] >= (AUTOTEST and 8 or 20) and h and (h.kills or 0) < 3 and now - (h.killAt or -100) > 8 then
         log(string.format("BOSS LOW HOLD wave %d: bar %.3f, at 6 %% or less for %.0f s", w, v, now - rlHphLow[key]))
         h.v = v; h.t = now - (RL_HPHOLD_KILL_S or 75) - 1; h.phase = true   -- hand over to BOSS HP STUCK below
     end
     -- (lua480) BOSS SLIVER HOLD: under 1.5 % for 45 s -> the kill below (the game gets 45 s to finish it itself)
-    rlHphTiny = rlHphTiny or {}
     if v >= 0.015 then rlHphTiny[key] = nil elseif not rlHphTiny[key] then rlHphTiny[key] = now end
     if rlHphTiny[key] and now - rlHphTiny[key] >= (RL_HPHOLD_SLIVER_S or 45) and h and (h.kills or 0) < 3 and now - (h.killAt or -100) > 8 then
         log(string.format("BOSS SLIVER HOLD wave %d: bar %.3f under 1.5 %% for %.0f s", w, v, now - rlHphTiny[key]))

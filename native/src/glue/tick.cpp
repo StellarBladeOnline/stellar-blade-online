@@ -446,6 +446,8 @@
 #include "online/modes/sp/run.h"
 #include "online/modes/sp/text.h"
 #include "online/modes/sp/show.h"
+#include "online/modes/sp/bosses/beat.h"
+#include "online/modes/sp/bosses/phase.h"
 #include "fight/tiers/beat.h"
 #include "fight/tiers/tiers.h"
 #include "fight/tiers/remix/remix.h"
@@ -595,6 +597,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "fight/tiers/remix/remix_game.inc" // After tiers_game.inc: its group, hold, loads and latch.
 #include "world/raids/raid_game.inc"
 #include "fight/scaling/scaling_game.inc" // Likewise.
+#include "online/modes/sp/bosses/bosses_game.inc" // Likewise. Also after run_game.inc: its trip and its latch.
 #include "world/markers/markers_game.inc" // Likewise.
 #include "world/mapmarks/mapmarks_game.inc" // Likewise. Also after rows_game.inc: its MapFind.
 #include "glue/tick/worker.inc"
@@ -635,7 +638,8 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "world/maps/sboxion/warp_worker.inc" // After saves_worker_shared.inc: its saves_now.
 #include "world/maps/outlands/warp_worker.inc" // Likewise.
 #include "online/saves/play_worker.inc"      // Likewise. Also after fight_worker_shared.inc: its fault_where.
-#include "online/modes/sp/run_worker.inc"      // Likewise.
+#include "online/modes/sp/bosses/bosses_worker.inc" // After fight_worker_shared.inc: its fault_where.
+#include "online/modes/sp/run_worker.inc"      // Likewise. Also after bosses_worker.inc: its pass and status.
 #include "fight/tiers/tiers_worker.inc"         // After fight_worker_shared.inc: its fault_where.
 #include "fight/scaling/scaling_worker.inc"     // Likewise.
 #include "world/raids/raid_worker.inc"
@@ -1272,6 +1276,10 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // and the watch of the trip; none after sbo off or its first fault.
   if (game_pinned && !sprun_faulted && !blocked)
     sprun_tick();
+  // SP's bosses that only the story ends, their own latch: each frame the hold read and the job's arm in a live SP run;
+  // none after sbo off or their first fault (the job then ends at its next turn).
+  if (game_pinned && !spboss_faulted && !blocked)
+    spboss_tick();
   // SP's show events (online/modes/sp/show_game.inc), their own latch: SB's two senders of NotifyShowEvent put in
   // while SP's host asks (sbo_sp_show at each of its frames), given back once it stopped, after sbo off and after the
   // latch's fault, each at a frame with no SB logic task in flight.
