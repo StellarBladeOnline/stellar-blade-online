@@ -769,9 +769,9 @@ Difficulty 2) is the only one so far. A new arena needs one table entry: the mar
 effect, the thud, the height of the drop and the classes with a digging-out show. `core/keep.lua` loads them all at the
 title off the frame. Without one in memory that effect or sound stays out. Nothing is loaded during a run.
 
-- 0 s: a mark in the sand at each gate that gets an enemy and one low sound. The enemies move there hidden. The wave's
-  name shows for 1.0 s from the same moment and fades from 0.55 s on. Wave 1's name waits for "Get ready", so it can
-  come up to 8 s after the marks.
+- 0 s: a mark in the sand at each gate the wave uses and one low sound. The wave's name shows for 1.0 s from the same
+  moment and fades from 0.55 s on. Wave 1's name waits for "Get ready", so it can come up to 8 s after the marks.
+- 0.3 s at the latest: the enemies move to their gates hidden, once each has its spawn key.
 - 0.55 s: the first enemy appears, the others 0.12 s apart, all within 0.5 s. The small ones come first.
 - Antlions, Hydras, LesserLurkers and Lurkers dig themselves out. Each gets its row of the batch `arrive` by GUID and
   is shown a frame later. The row plays the class's own show. It holds the enemy's AI and all damage for 1.1 s.
@@ -782,12 +782,18 @@ title off the frame. Without one in memory that effect or sound stays out. Nothi
 
 The first gate comes from the run's number and the wave, the next gates from the enemy's place in the wave. The bodies
 are ordered by size, class, spawn ID and spawn index. Both PCs of a Coop session read these alike, so they use the same
-gates. At most one effect, teleport or row starts in a frame (`rlArriveTurn`). Boss waves, raids and the bench words
+gates. The spawn IDs come from the `spfoes` line, which can be 0.5 s old. `rlArrive` asks for missing ones every 50 ms
+for 0.3 s (`RL_ARRIVE_KEYS_S`). After that a body without one counts as 0. An enemy just back from retirement is not
+moved. It gets the order for EVE and keeps its place in the count, so the gates of the others stay the same.
+At most one effect, teleport or row starts in a frame (`rlArriveTurn`). Boss waves, raids and the bench words
 `nogates` and `noarrivalfx` keep the arrival above. Split children keep their shimmer.
 
 `RL_ARRIVE_OFF = true` turns the arena's arrival off. `RL_ARRIVE_KIND = "show"`, `"drop"` or `"plain"` forces one kind.
 Both are globals of SP's scripts for tests in the game. The log has one line a wave (`ARRIVE wave <n>: ...`) and one an
-enemy with its kind and GUID. `tests/lua/online/modes/sp/legacy/arrivals_test.lua` loads the functions from the source.
+enemy with its kind and GUID. The wave's line counts the missing spawn keys and names each enemy's class, key
+(`<spawn ID>.<spawn index>`) and gate, in order. That list must be the same on both
+PCs of a Coop session.
+`tests/lua/online/modes/sp/legacy/arrivals_test.lua` loads the functions from the source.
 
 ### Tier colours
 

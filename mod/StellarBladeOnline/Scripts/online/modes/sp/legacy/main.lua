@@ -4726,7 +4726,8 @@ function rlGateCheck(m, dest, r, center, ms)
 end
 -- (sp arrivals) THE ARRIVALS, matched to the arena. One entry of RL_ARRIVALS is all an arena needs. An arena without one
 -- keeps the gates and the smoke of spread() below. The steps of one spread (rlArrive):
---   0.0 s  a mark on the floor of each gate that gets a body and one low sound. The bodies move there hidden.
+--   0.0 s  a mark on the floor of each gate the wave uses and one low sound. The bodies stay hidden.
+--   0.3 s  at the latest: the bodies move to their gates, in the order both PCs share (rlArriveKeys, rlArriveOrder).
 --   0.55 s the first body appears, the others 0.12 s apart, small ones first (rlArriveBody).
 -- A body with a digging-out show gets its row by GUID and is shown a frame later. The row (native
 -- online/modes/sp/arrive_rows.h) holds its AI and all damage for RL_ARRIVE_ROW_S. Every other body drops into a burst of
@@ -4752,6 +4753,7 @@ RL_ARRIVALS = {
 }
 RL_ARRIVE_FIRST_S, RL_ARRIVE_STEP_S, RL_ARRIVE_SPAN_S = 0.55, 0.12, 0.5   -- the first body, the beat, first to last at most
 RL_ARRIVE_ROW_S = 1.1                                    -- the rows' LifeTime
+RL_ARRIVE_KEYS_S = 0.3                                   -- how long the order waits for spawn keys (rlArriveKeys)
 RL_ARRIVE_BANNER_S = 1.0                                 -- the wave's name fades in its last 0.45 s: from the first reveal on
 RL_ARRIVE = { gen = 0, at = -100, n = 0, marks = {} }
 for _, A in pairs(RL_ARRIVALS) do
@@ -4822,20 +4824,26 @@ function rlArriveHow(m, A)
     -- without the sand the body would pop up in the air
     return require("core.keep").get(A.burst) and "drop" or "plain"
 end
--- the small ones first. Then the class and the spawn key, which both PCs of a Coop session read alike.
-function rlArriveOrder(list)
-    local s, keys = RL_SBO_ARRIVE and RL_SBO_ARRIVE(), {}
-    for i, m in ipairs(list) do
-        local foe = s and s.foes[m:GetAddress()]
-        keys[m] = { try(function()
-            return math.floor(m.CapsuleComponent:GetUnscaledCapsuleHalfHeight() * m.CapsuleComponent:GetUnscaledCapsuleRadius())
-        end) or 0, className(m) or "", foe and foe.spawn or 0, foe and foe.index or 0, i }
+-- the spawn keys still missing, from the enemy list: how many it has none for. The list is up to 0.5 s old, so a body
+-- just built is often not in it yet.
+function rlArriveKeys(list)
+    local s, missing = RL_SBO_ARRIVE and RL_SBO_ARRIVE(), 0
+    for _, e in ipairs(list) do
+        local foe = not e.spawn and e.addr and s and s.foes[e.addr]
+        if foe then e.spawn, e.index = foe.spawn, foe.index end
+        if not e.spawn then missing = missing + 1 end
     end
+    return missing
+end
+-- the small ones first. Then the class and the spawn key, which both PCs of a Coop session read alike. A body without
+-- a key counts as 0.0 and equal ones keep this PC's own order.
+function rlArriveOrder(list)
+    local keys = {}
+    for i, e in ipairs(list) do keys[e] = { e.size, e.cls, e.spawn or 0, e.index or 0, i } end
     table.sort(list, function(a, b)
         for k = 1, 5 do if keys[a][k] ~= keys[b][k] then return keys[a][k] < keys[b][k] end end
         return false
     end)
-    return list
 end
 -- one body's turn: at is its place, floor the ground there, heavy the last one of several
 function rlArriveBody(m, A, at, floor, heavy)
@@ -4883,47 +4891,33 @@ end
 -- the bodies of one spread through the gates (each {X, Y, Z}, r cm around the arena's centre). The first gate comes from
 -- the run and the wave, the next ones from the body's place in the wave, so both PCs of a Coop session pick alike.
 function rlArrive(newMobs, A, gates, r, center)
-    local S, list = RL_ARRIVE, {}
-    for _, m in ipairs(newMobs) do
-        local ua = try(function() return m:GetAddress() end)
-        if ua and rlUnretiredAt and rlUnretiredAt[ua] and os.clock() - rlUnretiredAt[ua] < 3 then
-            if rlHideHas(m) then rlHideReveal(m, "not moved"); rlAggro(m) end    -- just back from retirement: never moved
-        else list[#list + 1] = m end
+    local S, list, back, t0 = RL_ARRIVE, {}, {}, os.clock()
+    for i, m in ipairs(newMobs) do
+        -- its address, class and size are read now: the game may free a body before the order is known
+        local e = { m = m, addr = try(function() return m:GetAddress() end), cls = className(m) or "?", size = try(function()
+            return math.floor(m.CapsuleComponent:GetUnscaledCapsuleHalfHeight() * m.CapsuleComponent:GetUnscaledCapsuleRadius())
+        end) or 0 }
+        local ua = e.addr and rlUnretiredAt and rlUnretiredAt[e.addr]
+        if ua and os.clock() - ua < 3 then              -- just back from retirement: never moved, shown where it is
+            e.back, back[#back + 1] = true, m
+            if rlHideHas(m) then rlHideReveal(m, "not moved") end
+        else rlHideHold(m, "gate") end
+        list[i] = e
     end
-    if #list < 1 then return end
-    rlArriveOrder(list)
+    if #back > 0 then rlAggroSoon(back, 600) end
     local run = rlCoop and rlCoop.run or 0
     if run == 0 then run = rlLoopStartGen or 0 end                      -- alone: another start each run
     local key = run .. ":" .. wave
     if S.key ~= key then S.key, S.n = key, 0 end
-    local _, _, pick = rlSeededPick(run, wave, 0)
+    -- a body just back takes its place too: the other PC may move it
+    local w, n0, _, _, pick = wave, S.n, rlSeededPick(run, wave, 0)
+    S.n = n0 + #list
+    if #back == #list then return end
     local step = #list > 1 and math.min(RL_ARRIVE_STEP_S, RL_ARRIVE_SPAN_S / (#list - 1)) or 0
     local last, ends = RL_ARRIVE_FIRST_S + (#list - 1) * step, {}
-    for i, m in ipairs(list) do
-        local slot, due = S.n, RL_ARRIVE_FIRST_S + (i - 1) * step
-        S.n = slot + 1
-        local g, k = (pick + slot) % #gates + 1, slot // #gates + 1      -- the k-th body at gate g
-        local gp, off, ang = gates[g], k == 1 and 0 or 250, k * 2.1
-        local at = { X = gp.X + math.cos(ang) * off, Y = gp.Y + math.sin(ang) * off, Z = gp.Z }
-        local floor = { X = at.X, Y = at.Y, Z = rlArena.floorZ or at.Z }
-        rlHideHold(m, "gate")
-        rlHidePlaced(m, due)
-        rlArriveTurn(20 * (#gates + i), "arrive place", function()
-            if rlArriveLive(m) and rlHideHas(m) then
-                m:K2_TeleportTo(at, { Pitch = 0.0, Yaw = math.deg(math.atan(ARENA.Y - at.Y, ARENA.X - at.X)), Roll = 0.0 })
-                rlSpreadTP = rlSpreadTP or {}; rlSpreadTP[m:GetAddress()] = os.clock()    -- for LIMBO DIAG
-            end
-        end)
-        rlArriveTurn(due * 1000, "arrive body", function() rlArriveBody(m, A, at, floor, i > 1 and i == #list) end)
-        -- whatever went wrong on the way: shown 0.6 s after its turn
-        rlArriveLater(due * 1000 + 600, "arrive late", function()
-            if rlHideHas(m) and rlHideReveal(m, "arrive late") then
-                log("ARRIVE: " .. (className(m) or "?") .. " shown late"); rlAggro(m)
-            end
-        end)
-        rlGateCheck(m, at, r, center, due * 1000 + 2000)
-        ends[g] = due
-    end
+    local function gateOf(i) return (pick + n0 + i - 1) % #gates + 1 end
+    for i = 1, #list do ends[gateOf(i)] = RL_ARRIVE_FIRST_S + (i - 1) * step end
+    -- the marks need only the number of bodies
     rlArriveSound(A.markSound, 1.0)
     for g = 1, #gates do
         local due = ends[g]
@@ -4934,11 +4928,47 @@ function rlArrive(newMobs, A, gates, r, center)
             rlArriveLater(due * 1000 + 250, "arrive mark end", function() S.marks[fx] = nil; hz.fxStop(fx) end)
         end) end
     end
+    local function place(missing)
+        rlArriveOrder(list)
+        local late, said = os.clock() - t0, {}
+        for i, e in ipairs(list) do
+            local m, slot, due = e.m, n0 + i - 1, RL_ARRIVE_FIRST_S + (i - 1) * step - late
+            local g, k = gateOf(i), slot // #gates + 1      -- the k-th body at gate g
+            local gp, off, ang = gates[g], k == 1 and 0 or 250, k * 2.1
+            local at = { X = gp.X + math.cos(ang) * off, Y = gp.Y + math.sin(ang) * off, Z = gp.Z }
+            local floor = { X = at.X, Y = at.Y, Z = rlArena.floorZ or at.Z }
+            said[i] = string.format("%s %s gate %s", e.cls:gsub("_Blue[Pp]rint_C$", ""),
+                e.spawn and e.spawn .. "." .. e.index or "no key", e.back and g .. " not moved" or g)
+            if not e.back then
+                rlHidePlaced(m, due)
+                rlArriveTurn(20 * (#gates + i), "arrive place", function()
+                    if rlArriveLive(m) and rlHideHas(m) then
+                        m:K2_TeleportTo(at, { Pitch = 0.0, Yaw = math.deg(math.atan(ARENA.Y - at.Y, ARENA.X - at.X)), Roll = 0.0 })
+                        rlSpreadTP = rlSpreadTP or {}; rlSpreadTP[m:GetAddress()] = os.clock()    -- for LIMBO DIAG
+                    end
+                end)
+                rlArriveTurn(due * 1000, "arrive body", function() rlArriveBody(m, A, at, floor, i > 1 and i == #list) end)
+                -- whatever went wrong on the way: shown 0.6 s after its turn
+                rlArriveLater(due * 1000 + 600, "arrive late", function()
+                    if rlHideHas(m) and rlHideReveal(m, "arrive late") then
+                        log("ARRIVE: " .. (className(m) or "?") .. " shown late"); rlAggro(m)
+                    end
+                end)
+                rlGateCheck(m, at, r, center, due * 1000 + 2000)
+            end
+        end
+        log(string.format("ARRIVE wave %d: %d enemies, first gate %d, shown from %.2f to %.2f s, %d without a spawn key after %.2f s: %s",
+            w, #list, gateOf(1), RL_ARRIVE_FIRST_S, last, missing, late, table.concat(said, " | ")))
+    end
+    local function order()
+        local missing = rlArriveKeys(list)
+        if missing > 0 and os.clock() - t0 < RL_ARRIVE_KEYS_S then return rlArriveLater(50, "arrive keys", order) end
+        place(missing)
+    end
+    order()
     local over = last + RL_ARRIVE_ROW_S
     rlArriveLater(over * 1000 + 400, "arrive over", function() rlAggroOrder("last reveal") end)
     rlAggroMeasure(over)
-    log(string.format("ARRIVE wave %d: %d enemies, first gate %d, shown from %.2f to %.2f s", wave, #list, pick % #gates + 1,
-        RL_ARRIVE_FIRST_S, last))
 end
 RL_GATE_FX = true      -- (lua279c, the smoke puffs and boom worked better): smoke burst at each gate used + one boom per wave (the lua279 screen mask is off in hazards v44c)
 local function spread(newMobs)

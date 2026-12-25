@@ -4,7 +4,7 @@
 -- online/modes/sp/legacy/main.lua: the arrivals matched to the arena (RL_ARRIVALS, rlArrive). The same gates on two PCs
 -- whatever order their bodies come in, marks before anybody shows, small ones first, a digging-out row by GUID a frame
 -- before its body shows, the drop with sand and a thud, today's arrival for every other arena, boss wave and raid, no
--- body left hidden whatever is missing, at most one effect, teleport or row a frame, and the clears.
+-- body left hidden whatever is missing, a body just back from retirement, at most one effect, teleport or row a frame, and the clears.
 -- main.lua runs only in game, so this test loads the functions it needs from the source with fakes and a fake clock.
 local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','r'))
 local s=f:read('a')
@@ -26,7 +26,7 @@ env.try=function(g) local ok,v=pcall(g) if ok then return v end end
 env.ExecuteInGameThread=function(g) g() end
 env.ExecuteWithDelay=function(ms,g) timers[#timers+1]={at=now+ms/1000,g=g} end
 env.valid=function(c) return c~=nil and c.gone~=true end
-env.className=function(c) return c.cls end
+env.className=function(c) assert(not c.gone,'className on a freed body') return c.cls end
 env.bossDef=function(c) return c.boss and {} or nil end
 env.rlHid=function(c) return c.pooled==true end
 env.dist3d=function(a,b) return math.sqrt((a.X-b.X)^2+(a.Y-b.Y)^2+(a.Z-b.Z)^2)/100 end
@@ -36,7 +36,7 @@ env.rlHideApply=function(c,h) if c.hidden and not h then c.shown=c.shown or now 
 env.rlHideCamera=function() env.cameras=(env.cameras or 0)+1 end
 env.rlRaidLive=function() return env.raid==true end
 env.rlAggro=function(c) aggro[#aggro+1]={at=now,c=c} end
-env.rlAggroSoon=function() env.soon=(env.soon or 0)+1 end
+env.rlAggroSoon=function(l) env.soon=(env.soon or 0)+1 env.soon_list=l end
 env.rlAggroOrder=function() end
 env.rlAggroMeasure=function(t) env.measured=t end
 env.rlGetPC=function() return {} end
@@ -64,7 +64,7 @@ for _,pat in ipairs({'\n(RL_HIDE = {[^\n]+)','\n(RL_ARRIVALS = {.-\n})\n','\n(RL
 end
 for _,name in ipairs({'rlSeededPick','rlHideHas','rlHideHold','rlHidePlaced','rlHideReveal','rlHideInView','rlHideOrder',
     'rlHidePooled','rlHideTick','rlHideClear','rlGateCheck','rlArrivalOf','rlArriveLater','rlArriveTurn','rlArriveFx',
-    'rlArriveSound','rlArriveClear','rlArriveLive','rlArriveHow','rlArriveOrder','rlArriveBody','rlArrive'}) do
+    'rlArriveSound','rlArriveClear','rlArriveLive','rlArriveHow','rlArriveKeys','rlArriveOrder','rlArriveBody','rlArrive'}) do
     assert(load(fn(name),name,'t',env))()
 end
 local spread=assert(load(fn('spread','local function ')..'return spread','spread','t',env))()
@@ -111,6 +111,7 @@ local function fresh()
     env.rlCoop={run=77}
     env.soon,env.booms,env.puffs,env.cameras,env.shake,env.measured=nil,nil,nil,nil,nil,nil
     env.RL_ARRIVE_OFF,env.RL_ARRIVE_KIND,env.RL_BENCH,env.rlGoneAddr,env.rlRetired=nil,nil,nil,nil,nil
+    env.rlUnretiredAt,env.soon_list=nil,nil
     env.RL_HIDE.reg,env.RL_HIDE.n={},0
     env.rlArriveClear(false)
     env.RL_ARRIVE.at=-100
@@ -182,19 +183,38 @@ for _,d in ipairs(all('teleport')) do
 end
 
 -- 2. two PCs, the same bodies in another order: the same places. Another wave or run starts at another gate sometimes.
-local function gates_of(order,run_id,wave)
+-- late: this PC's enemy list has nobody at first, two bodies from 0.05 s on and all of them from that second on.
+local function gates_of(order,run_id,wave,late)
     fresh()
     env.rlCoop.run,env.wave=run_id,wave
     local list={}
     for _,k in ipairs(order) do list[#list+1]=body(k==4 and HOG or ANT,k==4 and 150 or 60,k,k) list[#list].k=k end
+    local all_foes=foes
+    if late then foes={} end
     spread(list)
+    if late then
+        run(100.05)
+        assert(#all('sound',A.markSound)==1 and #all('teleport')==0,'the marks wait for the keys, or a body does not')
+        foes={[list[1].addr]=all_foes[list[1].addr],[list[2].addr]=all_foes[list[2].addr]}
+        run(100+late)
+        foes=all_foes
+    end
     run(103)
+    for _,c in ipairs(list) do assert(c.shown and c.shown<101.3,'shown late') end
+    one_a_frame()
     local out={}
     for _,c in ipairs(list) do out[c.k]=string.format('%.0f %.0f',c.at.X,c.at.Y) end
     return table.concat(out,'|')
 end
 local one=gates_of({1,2,3,4,5,6},77,3)
 assert(one==gates_of({6,3,4,1,5,2},77,3),'two PCs place the wave differently')
+-- one PC gets its keys late, in another order: the same places, and the log says so. The keys are in the wave's line.
+assert(logged('0 without a spawn key') and logged('CH_M_NA_11 1.0 gate '),'no keys in the log')
+assert(one==gates_of({6,3,4,1,5,2},77,3,0.2),'late keys: two PCs place the wave differently')
+assert(logged('0 without a spawn key after 0.2'),'the log does not say when the keys came')
+-- some never come: the wave goes on in time and the log counts them
+gates_of({6,3,4,1,5,2},77,3,9)
+assert(logged('4 without a spawn key after 0.3') and logged('CH_M_NA_11 no key gate '),'missing keys are not logged')
 local differs=false
 for w=4,8 do differs=differs or gates_of({1,2,3,4,5,6},77,w)~=one end
 assert(differs,'every wave starts at the same gate')
@@ -206,6 +226,40 @@ run(100.35)
 spread({b1})
 run(103)
 assert(a1.at.X~=b1.at.X or a1.at.Y~=b1.at.Y,'the second batch lands on the first')
+
+-- a body just back from retirement: shown where it is, ordered at EVE like in today's arrival, its place kept free, so
+-- the others stand where the other PC puts them
+for held,back in pairs({[true]=2,[false]=3}) do
+    local places={}
+    for pc=1,2 do
+        fresh()
+        local list={}
+        for k=1,4 do list[k]=body(ANT,60,k,k) end
+        if pc==2 then
+            env.rlUnretiredAt={[list[back].addr]=99}
+            if held then env.rlHideHold(list[back],'seen') end
+        end
+        spread(list)
+        if pc==2 then
+            assert(env.soon==1 and #env.soon_list==1 and env.soon_list[1]==list[back],'the body just back gets no order')
+            assert(not list[back].hidden and logged(' not moved'))
+        end
+        run(103)
+        places[pc]={}
+        for k=1,4 do places[pc][k]=string.format('%.0f %.0f',list[k].at.X,list[k].at.Y) end
+        if pc==2 then assert(list[back].jumps==0,'a body just back from retirement is moved') end
+    end
+    for k=1,4 do assert(k==back or places[1][k]==places[2][k],'the gates after a body just back shift') end
+end
+-- the whole batch is just back: ordered, no mark, its places used up
+fresh()
+do
+    local x,y=body(ANT,60,1),body(ANT,60,2)
+    env.rlUnretiredAt={[x.addr]=99,[y.addr]=99}
+    spread({x,y})
+    run(103)
+    assert(env.soon==1 and #env.soon_list==2 and #did==0 and env.RL_ARRIVE.n==2,'a batch just back gets no order')
+end
 
 -- 3. today's arrival: another arena, the switch, a boss, a boss wave, a raid, the benches
 for name,set in pairs({arena=function() env.rlArena={key='e04'} end,switch=function() env.RL_ARRIVE_OFF=true end,
@@ -265,6 +319,16 @@ env.rlRetired={[c.addr]=true}
 d.gone=true
 run(103)
 assert(not c.shown and not d.shown and not first(d),'a retired or freed body is shown')
+
+-- freed while the order waits for the keys: never read again
+fresh()
+c,d=body(ANT,60,1),body(ANT,60,2)
+foes={}
+spread({c,d})
+run(100.1)
+d.gone=true
+run(103)
+assert(c.shown and not d.shown and d.jumps==0,'a body freed while the keys are missing')
 
 -- 5. the clears: sbo off and a run reset show the bodies and end the marks, a map load touches nothing. No step after.
 for _,show in ipairs({true,false}) do
