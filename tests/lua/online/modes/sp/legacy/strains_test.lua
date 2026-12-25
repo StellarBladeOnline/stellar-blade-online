@@ -63,7 +63,8 @@ assert(load((s:sub(at+1,stop):gsub('\nlocal TA = ','\nTA = ')),'strains','t',env
 assert(load(fn('taDist','local function ')..'\nreturn taDist','taDist','t',env))
 env.taDist=load(fn('taDist','local function ')..'\nreturn taDist','taDist','t',env)()
 for _,name in ipairs({'rlSplitIncoming','rlStrainFx','rlStrainLater','rlStrainFoot','rlStrainPoolEnd','rlStrainPool',
-    'rlStrainGreen','rlStrainRead','rlStrainFrost','rlStrainGive','rlStrainRage','rlStrainEach','rlStrainForget','rlStrainClear'}) do
+    'rlStrainGreen','rlStrainRead','rlStrainFrost','rlStrainGive','rlStrainRage','rlStrainGuard','rlStrainGold','rlStrainEach',
+    'rlStrainForget','rlStrainClear'}) do
     assert(load(fn(name),name,'t',env))()
 end
 local function run(to)
@@ -238,6 +239,10 @@ end
 local function look() env.rlStrainRead() env.rlStrainEach(now) end
 env.rlGetPC=function() return 'pc' end
 env.className=function() return 'CH_M_NA_1' end
+do
+    local a,b=s:find('\nlocal TIERS = {.-\n}\n')
+    assert(load(s:sub(a,b):gsub('\nlocal ','\n'),'TIERS','t',env))()
+end
 -- Blue: every living Rusher gets the frost row at once and again after 1.5 s. A dead or downed one, a boss, one the
 -- native part does not see and the other strains get none.
 do
@@ -338,6 +343,73 @@ do
     foes(g)
     tick()
     assert(#asks==1 and #rows==0)
+end
+-- Yellow. Swarmers 1 to 12 m from a Juggernaut get both rows, at most six of them. Never one out of reach, a boss or
+-- another Juggernaut.
+do
+    local tint={}
+    env.rlTint={apply=function(c,_,col) tint[c]=col end,reset=function(c) tint[c]='reset' end}
+    local dots
+    env.hz.warnFx=function(l,scale) dots[#dots+1]=l end
+    local function count(guid) local n=0 for _,r in ipairs(asks) do if r.guid==guid then n=n+1 end end return n end
+    local function start(n)
+        tint,dots={}, {}
+        local g=fresh(1,n)
+        foes(g)
+        env.lastTier[g[1].addr]=5
+        return g
+    end
+    local g=start(5)
+    g[3].at.X=500+1201          -- g[1] stands at 1 m, g[5] at 5 m
+    env.bossBodies[g[4].addr]=true
+    env.lastTier[g[5].addr]=5   -- two Juggernauts in reach of g[2]: one renewal
+    look()
+    assert(#asks==2 and asks[1].guid==2 and asks[1].id==9104004 and asks[2].id==9104005,'asks '..#asks)
+    assert(math.abs(tint[g[2]][1]-0.55)<1e-9 and math.abs(tint[g[2]][2]-0.85)<1e-9 and not tint[g[1]] and not tint[g[3]])
+    run(now+0.41)
+    assert(#dots==3 and dots[1].X==125*1 and dots[3].X==175,'the link')
+    look()
+    run(now+0.1)
+    assert(#asks==2 and #dots==3)
+    now=now+1.2 look()
+    assert(count(2)==4)
+    -- it takes its strain only now: gold again
+    env.lastTier[g[2].addr],tint[g[2]]=3,nil
+    look()
+    assert(tint[g[2]] and math.abs(tint[g[2]][1]-1)<1e-9)
+    -- both Juggernauts die: no more renewals or dots, its own colour back
+    local before=#asks
+    g[1].dead,g[5].downed=true,true
+    dots={}
+    now=now+3 look()
+    run(now+1)
+    assert(#asks==before and #dots==0 and tint[g[2]]==env.TIERS[3].color and next(env.TA.guard)==nil)
+    -- an enemy with no strain is reset
+    g=start(2)
+    env.lastTier[g[2].addr]=nil
+    look()
+    env.rlVictory=true
+    look()
+    assert(tint[g[2]]=='reset' and count(2)==2)
+    -- more in reach: the same six keep the shield
+    g=start(7)
+    look()
+    local first={}
+    for a in pairs(env.TA.guard) do first[#first+1]=a end
+    assert(#first==6)
+    for i=1,40 do
+        local c=body(300)
+        env.rlRegistry[c.addr],env.RL_SBO_FOES().foes[c.addr]=c,{guid=100+i}
+    end
+    look()
+    for _,a in ipairs(first) do assert(env.TA.guard[a],'the shield jumps') end
+    local n=0
+    for _ in pairs(env.TA.guard) do n=n+1 end
+    assert(n==6,'protected '..n)
+    -- a reused body is forgotten without a tint
+    tint={}
+    env.rlStrainForget(first[1])
+    assert(env.TA.guard[first[1]]==nil and next(tint)==nil)
 end
 -- The wiring: each tick, a run's start and end, a map load, a reused body, SP's own kills.
 assert(fn('taTick','local function '):find('rlStrainGreen',1,true))

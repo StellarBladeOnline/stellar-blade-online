@@ -3126,7 +3126,8 @@ end
 --   Brute (3): within 7 m, stomps every 6-9 s (small boom + jolt; 5% HP if Eve is within 3.5 m). At half health it
 --     roars once: from then on its hits are 50 % harder and it stomps every 3-4 s for 10 % (rlStrainRage)
 --   Splitter (4): bursts into two small Swarmers when it dies (data v2.3 rows RL_SPLIT_nn)
---   Juggernaut (5): within 12 m, every 9-12 s a 1.2 s charge-up shimmer, then a shockwave (10% HP within 5 m)
+--   Juggernaut (5): up to 6 enemies within 12 m of it lose 60 % less HP and shield while it lives. They turn half gold
+--     and a row of shimmers runs from it to each (rlStrainGuard)
 --   Revenant (6): shimmers half a second, then appears behind Eve (rlRevenantWarn, below)
 -------------------------------------------------------------------------------
 RL_SPLIT_CHANCE = 0.2          -- (lua312) share of Splitter deaths that burst into two Swarmers (was every death)
@@ -3135,8 +3136,9 @@ RL_POOL_S, RL_POOL_MAX = 3, 2                    -- the last Swarmer's poison: s
 RL_POOL_R_M, RL_POOL_Z_M = 2, 1.5                -- it reaches this far around its spot, this far up and down
 -- The strains' EffectTable rows (native online/modes/sp/strain_rows.h). Each runs out by itself after 2.5 s, so a dead
 -- source needs no clean-up. rlStrainEach gives them again after RENEW s, at most ASKS requests a look, longest wait first.
-RL_STRAIN_ROWS = { frost = { 9104002 }, rage = { 9104003, 9104007 } }
+RL_STRAIN_ROWS = { frost = { 9104002 }, rage = { 9104003, 9104007 }, guard = { 9104004, 9104005 } }
 RL_STRAIN_RENEW_S, RL_STRAIN_ASKS = 1.5, 8
+RL_GUARD_M, RL_GUARD_MOST, RL_GUARD_LINK_S = 12, 6, 0.8   -- a Juggernaut's reach, the bodies protected at once, the link's beat
 -- The strains' effects, best first. The keep loads them off the frame and holds them (core/keep.lua).
 RL_STRAIN_FX = {
     poison = { "/Game/Art/FX/Char/Common/Status/NS_A_PoisonFloor_01.NS_A_PoisonFloor_01",
@@ -3146,7 +3148,7 @@ RL_STRAIN_FX = {
 }
 for _, paths in pairs(RL_STRAIN_FX) do require("core.keep").want(paths) end
 local TA = { gen = 0, next = {}, aliveSeen = {}, childSeen = {}, pending = {}, splitIdx = 0, green = {}, pools = {},
-    foe = {}, frost = false, rage = {}, given = {}, asks = 0 }
+    foe = {}, frost = false, rage = {}, given = {}, asks = 0, guard = {}, linkAt = 0 }
 local function taEve() local p = getPawn(); if p and valid(p) then return p:K2_GetActorLocation(), p end end
 local function taDist(a, b) return math.sqrt((a.X - b.X) ^ 2 + (a.Y - b.Y) ^ 2) / 100 end
 local function taSfx(n) if ann and ann.sfx then ann.sfx(n) end end
@@ -3506,10 +3508,58 @@ function rlStrainRage(c)
     log("STRAIN red: a Brute at half health is enraged (" .. className(c) .. ")" .. (cue and "" or ", no roar sound in memory"))
     return true
 end
+-- YELLOW: who is protected now. on = false: nobody. Those already protected keep their place among the six.
+function rlStrainGuard(on, now)
+    local was, is, golds, n = TA.guard, {}, {}, 0
+    local function living(a, c) return TA.foe[a] and valid(c) and not bossBodies[a] and not rlBodyDead(c) end
+    for a, c in pairs(on and rlRegistry or {}) do
+        if lastTier[a] == 5 and living(a, c) then golds[#golds + 1] = c:K2_GetActorLocation() end
+    end
+    for pass = 1, golds[1] and 2 or 0 do
+        for a, c in pairs(rlRegistry) do
+            if n < RL_GUARD_MOST and not is[a] and (pass == 2 or was[a]) and lastTier[a] ~= 5 and living(a, c) then
+                local at, near, from = c:K2_GetActorLocation(), RL_GUARD_M, nil
+                for _, g in ipairs(golds) do
+                    local d = taDist(g, at)
+                    if d <= near then near, from = d, g end
+                end
+                if from then is[a], n = { c = c, from = from, at = at, tier = lastTier[a] }, n + 1 end
+            end
+        end
+    end
+    TA.guard = is
+    for a, g in pairs(was) do if not is[a] and valid(g.c) then rlStrainGold(g.c, a, false) end end
+    for a, g in pairs(is) do   -- again when it got its strain only now
+        if not was[a] or was[a].tier ~= g.tier then rlStrainGold(g.c, a, true) end
+    end
+    if n == 0 or now < TA.linkAt then return end
+    -- the link: three small shimmers one after the other, from the Juggernaut to the body
+    TA.linkAt = now + RL_GUARD_LINK_S
+    for i = 1, 3 do
+        rlStrainLater(200 * (i - 1), "strain link", function()
+            for _, g in pairs(TA.guard) do
+                local k = i / 4
+                hz.warnFx({ X = g.from.X + (g.at.X - g.from.X) * k, Y = g.from.Y + (g.at.Y - g.from.Y) * k,
+                    Z = g.from.Z + (g.at.Z - g.from.Z) * k }, 0.5, 500)
+            end
+        end)
+    end
+end
+-- a protected body is half way to gold, so its own strain still shows
+function rlStrainGold(c, a, on)
+    if not rlTint then return end
+    local own, gold = lastTier[a] and TIERS[lastTier[a]].color, TIERS[5].color
+    if not on and not own then return rlTint.reset(c) end
+    local col = own or { 1, 1, 1 }
+    if on then col = { (col[1] + gold[1]) / 2, (col[2] + gold[2]) / 2, (col[3] + gold[3]) / 2 } end
+    rlTint.apply(c, className(c), col)
+end
 -- the rows of every source near their end, longest wait first
 function rlStrainEach(now)
-    if rlPauseShield or not rlRunActive or rlRunOver or rlVictory then return end
-    if now - (rlCleanUpAt or -100) < 3 then return end   -- SP is killing them itself
+    local on = not rlPauseShield and rlRunActive and not rlRunOver and not rlVictory
+        and now - (rlCleanUpAt or -100) >= 3                 -- SP is killing them itself
+    safe("strain guard", function() rlStrainGuard(on, now) end)
+    if not on then return end
     local due = {}
     local function want(c, a, kind)
         local at = TA.given[a] and TA.given[a][kind] or 0
@@ -3521,6 +3571,7 @@ function rlStrainEach(now)
             elseif lastTier[a] == 3 and rlStrainRage(c) then want(c, a, "rage") end
         end
     end
+    for a, g in pairs(TA.guard) do want(g.c, a, "guard") end
     table.sort(due, function(x, y) return x.at < y.at end)
     for _, d in ipairs(due) do
         if rlStrainGive(d.c, d.kind) then
@@ -3530,11 +3581,11 @@ function rlStrainEach(now)
     end
 end
 -- a body address is about to carry another enemy
-function rlStrainForget(a) TA.green[a], TA.rage[a], TA.given[a], TA.foe[a] = nil, nil, nil, nil end
+function rlStrainForget(a) TA.green[a], TA.rage[a], TA.given[a], TA.foe[a], TA.guard[a] = nil, nil, nil, nil, nil end
 -- every strain effect ends: a run's start and end, a map load, sbo off (legacy/host.lua's halt)
 function rlStrainClear()
     while TA.pools[1] do rlStrainPoolEnd(TA.pools[1]) end
-    TA.green, TA.foe, TA.rage, TA.given = {}, {}, {}, {}
+    TA.green, TA.foe, TA.rage, TA.given, TA.guard, TA.linkAt = {}, {}, {}, {}, {}, 0
     rlStrainFrost(false)
 end
 local function taTick()
@@ -3573,23 +3624,7 @@ local function taTick()
                             local gap = TA.rage[a] and RL_RAGE_STOMP_S or RL_STOMP_S
                             TA.next[a] = now + gap[1] + math.random() * (gap[2] - gap[1])
                         else TA.next[a] = now + 1 end
-                    elseif t == 5 then
-                        if dist < 12 and rlStillFor(c) < 10 then     -- (lua313) a stuck body doesn't quake
-                            TA.next[a] = now + 9 + math.random() * 3
-                            if hz and hz.warnFx then hz.warnFx(loc, 2.4, 1300) end
-                            taSfx("tier_warn")
-                            local g = TA.gen
-                            ExecuteWithDelay(1200, function() ExecuteInGameThread(function() safe("tier quake", function()
-                                if g ~= TA.gen or not rlRunActive or rlRunOver or not valid(c) or rlBodyDead(c) then return end
-                                local l2 = c:K2_GetActorLocation()
-                                if hz and hz.fxAt then hz.fxAt(nil, { X = l2.X, Y = l2.Y, Z = l2.Z - 60 }, 1.7) end
-                                if hz and hz.shakeCam then hz.shakeCam(0.55) end
-                                taSfx("tier_quake")
-                                local e = taEve()
-                                if e and taDist(l2, e) < 5 then runZoneEvent(2, "RL_HZ_E_Hurt10") end
-                            end) end) end)
-                        else TA.next[a] = now + 1 end
-                    else TA.next[a] = now + 5 end           -- tier 2: its hits (rlStrainEach); tier 4: the split on death
+                    else TA.next[a] = now + 5 end           -- tier 2: its hits (rlStrainEach); tier 4: the split on death; tier 5: its shield (rlStrainGuard)
                 end
             end
         end
