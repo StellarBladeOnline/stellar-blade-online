@@ -11,7 +11,7 @@ sp/rows/list.lua, the same rows for core/enemy.lua's read-back.
   python3 -I tools/sp/rows/gen.py ROWS_RAW --check    exit 1 when either file differs from what ROWS_RAW gives
 
 ROWS_RAW is read as data only. The struct offsets, kinds and enum values come from tools/sp/rows/layout.json.
-Every added row goes in but DEAD's; the changed rows are patched in place whole; the ItemStringTable and
+Every added row goes in but DEAD's, then the rows of NEW_BOSSES; the changed rows are patched in place whole; the ItemStringTable and
 StringTable_UI rows are not rows of a DataTable and stay out (UStringTable keys, added another way).
 """
 import argparse
@@ -63,6 +63,16 @@ RENUMBER = {('EventActorEffectTable', 'RL_AE_Recover'): (1058, 1060),
             ('EventActorEffectTable', 'RL_AE_KillMobs'): (1059, 1061),
             ('ZoneEventTable', 'RL_ZE_StartWaves'): (8480, 8594),
             ('ZoneEventTable', 'RL_ZE_Refill_001'): (8481, 8595)}
+# The bosses SBO adds to SP's pools: (prefix, slot, key, character, EventSpawnTable ID, ZonePhaseEventTable ID), only the
+# arenas and slots whose pool draws them (RL_BOSS_POOLS in online/modes/sp/legacy/main.lua). Each copies the rows of
+# the same prefix's and slot's Raven. Neither SB's tables nor SP's rows use the IDs: SB has no EventSpawnTable ID from 1
+# to 199 past an arena's first (1291030000, 1892030000, 3191030000), SP's end at 128 there and at 533 in
+# ZonePhaseEventTable.
+NEW_BOSSES = [('RL3', 1, 'Belial', 'RL_B_WeaponMaster_001', 1291030129, 534),
+              ('RL5', 2, 'Mann', 'CHAL_XION_M_Mann_01', 1892030134, 535),
+              ('RL5', 2, 'Providence', 'RL_B_ExoSuit_001', 1892030135, 536),
+              ('RL6', 2, 'Mann', 'CHAL_XION_M_Mann_01', 3191030134, 537),
+              ('RL6', 2, 'Providence', 'RL_B_ExoSuit_001', 3191030135, 538)]
 ROWS_PER_BATCH = 240  # rows.h counts a batch's rows in a byte.
 MAX_PATCHES = 0xffff  # A row's first patch is a uint16.
 POOL = 0x1000  # rows.h's kPoolBytes: a row's strings and lists.
@@ -217,6 +227,34 @@ def load(rows_raw, layout):
     return out
 
 
+def new_bosses(rows):
+    """rows with NEW_BOSSES' spawn and phase rows, each table's after its last one. The stage row of a boss's arena
+    preloads its characters (ResourceCacheCharacterAliases), so it gets the boss's when it has it not."""
+    at = {(t, n): v for t, n, _, v, _ in rows}
+    new = {'EventSpawnTable': [], 'ZonePhaseEventTable': []}
+
+    def copy(table, name, ident, source, field, old, value):
+        if (table, source) not in at: raise Bad(f'{table}: no {source} to copy for {name}')
+        if at[table, source][field] != ('names', (old,)): raise Bad(f'{table}.{source}.{field} is not {old} alone')
+        new[table].append((table, name, ident, {**at[table, source], field: ('names', (value,))}, False))
+
+    for prefix, slot, key, character, spawn_id, phase_id in NEW_BOSSES:
+        raven, spawn = (f'{prefix}_B{slot}_{k}_E_CharS_001' for k in ('Raven', key))
+        copy('EventSpawnTable', spawn, spawn_id, raven, 'CharacterAlias', 'RL_B_Raven_001', character)
+        copy('ZonePhaseEventTable', f'{prefix}_PB{slot}_{key}', phase_id, f'{prefix}_PB{slot}_Raven', 'ActiveEvent',
+             raven, spawn)
+        stage = ('BossChallengeTable', f'BC_RL_D{prefix[2:] or 1}')
+        if stage not in at: raise Bad(f'no {stage[1]}')
+        kind, cached = at[stage]['ResourceCacheCharacterAliases']
+        if character not in cached:
+            at[stage] = {**at[stage], 'ResourceCacheCharacterAliases': (kind, (*cached, character))}
+    out = []
+    for table in ORDER:
+        out += [(t, n, i, at[t, n], s) for t, n, i, _, s in rows if t == table] + new.get(table, [])
+    check(out)
+    return out
+
+
 def check(rows):
     """Names and IDs unique in each table; no kept row names a dead one."""
     seen, ids, dead = set(), set(), set().union(*DEAD.values())
@@ -289,6 +327,8 @@ def header(batches):
              '// RL_ZE_StartWaves, RL_ZE_Refill_001 (ZoneEventTable 8480, 8481) take 1060, 1061, 8594 and 8595: build',
              '// 26123051 gave the old IDs to Nest_10_E_ActorEff_025 and _026. Offsets and enum values come from each row',
              '// struct\'s FStructParams in Ghidra on build 26123051 (tools/sp/rows/layout.json).',
+             f'// {2 * len(NEW_BOSSES)} rows are SBO\'s own: the spawn and phase rows of the bosses it adds to SP\'s pools',
+             '// (gen.py\'s NEW_BOSSES). The stage rows BC_RL_D5 and BC_RL_D6 also preload Mann for them.',
              '#pragma once', '', '#include "rows/rows.h"', '', 'namespace sbo::lion {', '']
     for i, b in enumerate(batches, 1):
         lines.append(f'constexpr Patch kSp{i}Patches[] = {{')
@@ -330,7 +370,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     layout = json.loads(LAYOUT.read_text(encoding='utf-8'))
     try:
-        batches = build(layout, load(args.rows_raw, layout))
+        batches = build(layout, new_bosses(load(args.rows_raw, layout)))
     except Bad as bad:
         sys.exit(f'{args.rows_raw}: {bad}')
     out = {HEADER: header(batches), LUA: lua(batches)}

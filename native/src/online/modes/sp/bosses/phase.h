@@ -17,7 +17,7 @@
 // - Providence (RL_B_ExoSuit_001): its last floor is 30 %. Its phase 3 starts strictly under 30 % (FUN_141a66760).
 // - The Unidentified Naytiba (RL_B_RavenBeast_001): the row of its phase 3 comes before its own phase change, which
 //   moves EVE to a place of the story arena.
-// SP's pools hold the first three today. IDs: EffectTable and CharacterTable of build 26123051.
+// SP's pools hold all but the last one. IDs: EffectTable and CharacterTable of build 26123051.
 #pragma once
 
 #include <cmath>

@@ -1082,6 +1082,9 @@ BOSS_NAMES = {
     ["Elder Naytiba"] = { [0] = "Ancient Elder Naytiba", "Overgrown Elder Naytiba", "Frozen Elder Naytiba", "Blood Elder Naytiba", "Nightmare Elder Naytiba", "God-Mind Elder Naytiba", "Primordial Elder Naytiba" },
     ["Scarlet"] = { [0] = "Fading Scarlet", "Thorned Scarlet", "Storm-Veiled Scarlet", "True Scarlet", "Eclipse Scarlet", "Gold-Crowned Scarlet", "Blood Moon Empress Scarlet" },
     ["Behemoth"] = { [0] = "Wounded Behemoth", "Ravager Behemoth", "Avalanche Behemoth", "Hellfire Behemoth", "Void-Born Behemoth", "Wasteland Godking Behemoth", "Extinction Behemoth" },
+    ["Belial"] = { [0] = "Masterless Belial", "Thornblade Belial", "Stormsteel Belial", "Bloodsword Belial", "Void Blade Belial", "Gilded Duelist Belial", "Greatsword Sovereign Belial" },
+    ["Mann"] = { [0] = "Weary Mann", "Venom-Edge Mann", "Thunder-Hammer Mann", "Bloodsworn Mann", "Shadow Guard Mann", "Golden Bodyguard Mann", "Last Guard Mann" },
+    ["Providence"] = { [0] = "Dormant Providence", "Overgrown Providence", "Storm-Array Providence", "Crimson Protocol Providence", "Void Engine Providence", "Gilded Ark Providence", "Judgement Providence" },
 }
 -- (v20) boss pool: data build v1.7 has one phase per pool boss (RL_PB1_<key> at wave 10, RL_PB2_<key> at wave 20) and
 -- the wave-9 / wave-19 phases end the chain; the script picks the bosses for the run from the difficulty's tiers
@@ -1102,8 +1105,8 @@ end
 rlBossPick = nil
 -- (lua282, 0.1.3 full build, handoff §12.8) CURATED BOSS POOLS per difficulty: weights per slot (sub-boss wave 10, final
 -- boss wave 20); the two bosses of a run never share a FAMILY; the last 3 runs' bosses (sp_state.lua) are avoided as far as
--- the pool allows (weight x0.2, never zero, so a draw can't get stuck). Keys = generated.lua G.BOSSPOOL keys; every key has
--- its RL_PB1_ / RL_PB2_ phases in the data for every arena. Omega (row 6): sub-boss = heavy T2 + light T3, final = any T3.
+-- the pool allows (weight x0.2, never zero, so a draw can't get stuck). Keys = generated.lua G.BOSSPOOL keys; every SP key has
+-- its RL_PB1_ / RL_PB2_ phases in the data for every arena. Belial, Mann and Providence have only those of the slots below. Omega (row 6): sub-boss = heavy T2 + light T3, final = any T3.
 -- (lua287, boss pools) each tier has its
 -- own identity: D2 final = the wasteland trio + Juggernaut (Karakuri moved to D3), D3 final = Royal Guards / Corrupter Pack,
 -- D4 sub-boss leads with the pack fights, D5 final weighted to the two giants. Every boss is a final at most two tiers apart.
@@ -1112,14 +1115,14 @@ RL_BOSS_POOLS = {
       { Gigas = 2, Brute = 1, Stalker = 1, Abaddon = 1, Corrupter = 1 } },
     { { Brute = 1, Stalker = 1, Abaddon = 1, Corrupter = 1, Gigas = 1 },
       { GigasWL = 1.5, StalkerWL = 1.5, AbaddonWL = 1, Juggernaut = 1 } },
-    { { Juggernaut = 1, StalkerWL = 1, AbaddonWL = 1, GigasWL = 1, Karakuri = 1.5 },
+    { { Juggernaut = 1, StalkerWL = 1, AbaddonWL = 1, GigasWL = 1, Karakuri = 1.5, Belial = 1 },
       { RoyalGuards = 1.5, DoubleTrouble = 1, Democrawler = 1, Karakuri = 0.5 } },
     { { DoubleTrouble = 1.5, Democrawler = 1, RoyalGuards = 1, Karakuri = 1, Juggernaut = 0.5 },
       { Tachy = 1.5, Raven = 1.5, Scarlet = 1 } },
     { { Tachy = 1, Raven = 1, Scarlet = 1 },
-      { Elder = 1.5, Behemoth = 1.5, Scarlet = 0.5, Raven = 0.5, Tachy = 0.5 } },
+      { Elder = 1.5, Behemoth = 1.5, Providence = 1.5, Mann = 1, Scarlet = 0.5, Raven = 0.5, Tachy = 0.5 } },
     { { RoyalGuards = 1, DoubleTrouble = 1, Democrawler = 1, Tachy = 1, Raven = 1, Scarlet = 1 },
-      { Elder = 1, Behemoth = 1, Tachy = 1, Raven = 1, Scarlet = 1 } },
+      { Elder = 1, Behemoth = 1, Tachy = 1, Raven = 1, Scarlet = 1, Providence = 1.5, Mann = 1 } },
 }
 RL_BOSS_FAMILY = { AbaddonWL = "Abaddon", StalkerWL = "Stalker", GigasWL = "Gigas", DoubleTrouble = "Corrupter" }
 do                                          -- the menu's detail panel: how many bosses each slot can draw
@@ -2309,8 +2312,8 @@ end
 -- 26123051, the rows read in SP's installed pak): kind 2 AttachActorEffect on 88 of the effect rows SP's scripts name
 -- and on the game's heal row SE_10_E_ActorEff_011 (RL_AE_RavenPhase2, RL_AE_ScarletPhase2, RL_AE_ElderPhase2 and
 -- T_Item_RecoveryItems stay refused), kind 13 ItemAction on SP's refill and LP rows, kind 32 FinishBossChallenge on the
--- six arenas' finish rows, kind 22 ZonePhaseEvent on SP's 318 RL phase rows (RL_ to RL6_: Phase_001..008,
--- Phase_010..018, PB1_ and PB2_ of the 18 bosses). No other row. Every one of those phase rows runs only kinds 0 and 2
+-- six arenas' finish rows, kind 22 ZonePhaseEvent on the 323 RL phase rows (RL_ to RL6_: Phase_001..008,
+-- Phase_010..018, PB1_ and PB2_ of SP's 18 bosses, SBO's five rows for Belial, Mann and Providence). No other row. Every one of those phase rows runs only kinds 0 and 2
 -- on SP's own spawn and effect rows and chains only through NextPhaseEvent to another of them. Kind 0 Spawn on SP's 150
 -- split and Tachy spawn rows (RL_ to RL6_: SPLIT_01..12_E_CharS_001/002 and TACHY_E_CharS_001). All five event arrays
 -- of each row are empty. Its characters and their effects name no zone event or phase row. The spawned actor fires
@@ -2357,6 +2360,9 @@ for p in ("RL RL2 RL3 RL4 RL5 RL6"):gmatch("%S+") do   -- (SBO port) kind 22: th
         RL_ZONE.ROWS[22][p .. "_PB1_" .. k], RL_ZONE.ROWS[22][p .. "_PB2_" .. k] = true, true
     end
 end
+for r in ("RL3_PB1_Belial RL5_PB2_Mann RL5_PB2_Providence RL6_PB2_Mann RL6_PB2_Providence"):gmatch("%S+") do   -- tools/sp/rows/gen.py, NEW_BOSSES
+    RL_ZONE.ROWS[22][r] = true
+end
 function RL_ZONE.allowed(kind, name)
     if type(name) ~= "string" then return false end
     if kind == 32 then return RL_ZONE.FINISH[name] == true end
@@ -2392,7 +2398,7 @@ local function runZoneEvent(zeType, alias)
     if not RL_ZONE.allowed(zeType, alias) then   -- (SBO port) a refused kind or row: one log line per kind and row
         if not RL_ZONE.said[tostring(zeType) .. ":" .. tostring(alias)] then
             RL_ZONE.said[tostring(zeType) .. ":" .. tostring(alias)] = true
-            log("zone event kind " .. tostring(zeType) .. " (" .. tostring(alias) .. ") refused in SBO: SP's feature that fires it is off" .. (zeType == 22 and " (not one of SP's 318 phase rows: SP's table has no such row)" or zeType == 0 and " (not one of SP's 150 split and Tachy spawn rows)" or ""))
+            log("zone event kind " .. tostring(zeType) .. " (" .. tostring(alias) .. ") refused in SBO: SP's feature that fires it is off" .. (zeType == 22 and " (not one of the 323 phase rows: the table has no such row)" or zeType == 0 and " (not one of SP's 150 split and Tachy spawn rows)" or ""))
         end
         return false
     end
@@ -6769,9 +6775,10 @@ function rlBossIdleWatch()
         -- (lua407, the Stalker went invisible before it was defeated and the next wave started; the same with
         -- Abaddon) the Stalker (CH_M_NA_13) and Abaddon (CH_M_NA_39) cloak and stand still while invisible - that is their attack,
         -- not a beaten boss. The rule was made for the Royal Guard Pair; cloakers are never counted as beaten by standing still.
+        -- Providence (CH_M_NA_54) and the Unidentified Naytiba (CH_M_NA_42) can stand still while they charge. BOSS HP HOLD ran above.
         for _, c in ipairs(bodies) do
             local cn = className(c) or ""
-            if cn:find("^CH_M_NA_13") or cn:find("^CH_M_NA_39") then return end
+            if cn:find("^CH_M_NA_13") or cn:find("^CH_M_NA_39") or cn:find("^CH_M_NA_54") or cn:find("^CH_M_NA_42") then return end
         end
         if RL_NATIVE_PHASES then if rlBossFrozenNative then rlBossFrozenNative(w, bodies, e) end return end   -- (lua432)
         for _, c in ipairs(bodies) do if not rlBossDefeatedIdle(c, e) then return end end

@@ -8,7 +8,8 @@ gen.py turns UAssetGUI values into patches (floats as float32, '+0' text, a None
 with or without their prefix and UAssetGUI's raw byte form, byte lists, a vector as three floats), refuses an int past
 2^24 and a field the struct has not, leaves DEAD's rows out and moves the four renumbered IDs, starts each table's first
 row of a batch with no template and every other row from its closest earlier row, patches a shipped row whole, splits
-the rows into batches of ROWS_PER_BATCH, counts the pool bytes as rows.h's patch() takes them and escapes C++ text.
+the rows into batches of ROWS_PER_BATCH, counts the pool bytes as rows.h's patch() takes them, escapes C++ text and copies
+Raven's rows for the bosses SBO adds.
 layout.json is the real one: every table rows.h lists with its size.
 Run: python3 tests/tools/sp_rows_test.py"""
 import importlib.util
@@ -197,8 +198,34 @@ def test_load():
         except gen.Bad: pass
 
 
+def test_new_bosses():
+    names = lambda *v: ('names', v)
+    rows = [('BossChallengeTable', f'BC_RL_D{d}', d, {'ResourceCacheCharacterAliases': ('strings', ('RL_B_ExoSuit_001',))},
+             False) for d in (3, 5, 6)]
+    for n, (p, s) in enumerate((('RL3', 1), ('RL5', 2), ('RL6', 2))):
+        spawn = f'{p}_B{s}_Raven_E_CharS_001'
+        rows += [('EventSpawnTable', spawn, 10 + n, {'CharacterAlias': names('RL_B_Raven_001'), 'Z': ('i32', n)}, False),
+                 ('ZonePhaseEventTable', f'{p}_PB{s}_Raven', 20 + n, {'ActiveEvent': names(spawn), 'Z': ('i32', n)}, False)]
+    out = gen.new_bosses(rows)
+    got = {(t, n): (i, v) for t, n, i, v, shipped in out if not shipped}
+    assert len(out) == len(got) == len(rows) + 10
+    assert [gen.ORDER.index(r[0]) for r in out] == sorted(gen.ORDER.index(r[0]) for r in out), 'tables out of order'
+    assert got['EventSpawnTable', 'RL3_B1_Belial_E_CharS_001'] == (
+        1291030129, {'CharacterAlias': names('RL_B_WeaponMaster_001'), 'Z': ('i32', 0)})
+    assert got['ZonePhaseEventTable', 'RL6_PB2_Mann'] == (
+        537, {'ActiveEvent': names('RL6_B2_Mann_E_CharS_001'), 'Z': ('i32', 2)})
+    # The stage preloads what its pool can draw, each character once.
+    stage = lambda d: got['BossChallengeTable', f'BC_RL_D{d}'][1]['ResourceCacheCharacterAliases'][1]
+    assert stage(3) == ('RL_B_ExoSuit_001', 'RL_B_WeaponMaster_001')
+    assert stage(5) == stage(6) == ('RL_B_ExoSuit_001', 'CHAL_XION_M_Mann_01')
+    for gone in ('RL5_B2_Raven_E_CharS_001', 'RL5_PB2_Raven'):
+        try: gen.new_bosses([r for r in rows if r[1] != gone])
+        except gen.Bad as bad: assert gone in str(bad)
+        else: assert False, f'{gone} is missing and nothing stops'
+
+
 if __name__ == '__main__':
-    for test in (test_layout_decoders, test_layout_json, test_values, test_build, test_load):
+    for test in (test_layout_decoders, test_layout_json, test_values, test_build, test_load, test_new_bosses):
         test()
     print('sp_rows_test: ok')
     sys.exit(0)

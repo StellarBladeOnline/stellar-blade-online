@@ -79,9 +79,9 @@ ADD_ROWS = {'online/modes/nightop/probe.lua': 1}
 # effect rows SP's scripts name (RL_AE_, RL_HZ_, RL_MX_, RL_TA_; RL_AE_RavenPhase2, RL_AE_ScarletPhase2,
 # RL_AE_ElderPhase2 and T_Item_RecoveryItems stay refused) and on the heal row SE_10_E_ActorEff_011, kind 13
 # ZoneEvent_ItemAction on its 12 RL_ItemA_Refill_, 12 RL_ZE_Refill_ and 20 RL_ItemA_LP_ rows, kind 32
-# ZoneEvent_FinishBossChallenge on its six arenas' finish rows only, kind 22 ZoneEvent_ZonePhaseEvent on its 318 RL
+# ZoneEvent_FinishBossChallenge on its six arenas' finish rows only, kind 22 ZoneEvent_ZonePhaseEvent on the 323 RL
 # phase rows only: per prefix RL_, RL2_ .. RL6_ the rows Phase_001..008, Phase_010..018, PB1_<boss> and PB2_<boss> for
-# 18 bosses, kind 0 ZoneEvent_Spawn on its 150 split and Tachy spawn rows only: per prefix SPLIT_01..12_E_CharS_001
+# 18 bosses plus SBO's five for Belial, Mann and Providence, kind 0 ZoneEvent_Spawn on its 150 split and Tachy spawn rows only: per prefix SPLIT_01..12_E_CharS_001
 # and _002 and TACHY_E_CharS_001), three comments and one line of SP's history at its top. On 26123051 ESBZoneEventType's names
 # (0x145e29b00) give 0, 2, 13, 22 and 32 those names. RunEvent (0x141ca5a10) hands kind 2 to 0x141c9e690 (its call at
 # 0x141ca627d), kind 13 to 0x141ca3cd0 (0x141ca6725) and kind 32 to 0x141ce4720 (0x141ca6c8b). Every function from which
@@ -100,7 +100,7 @@ ADD_ROWS = {'online/modes/nightop/probe.lua': 1}
 # +0x88, +0x98) are read only on type 1. 0x141ff6a80 fires each pair: kind 0 to 0x141c9ed90, any other kind to RunEvent.
 # On completion 0x141ff6b80 calls the handler directly with NextPhaseEvent (row+0xb0). No direct call to
 # StartMatchMaking or RequestMatchRequest is on that chain: they are reached only through a row's kind 15, 16 or 19.
-# SP's pak replaces /Game/Local/Data/ZonePhaseEventTable: 533 rows, 215 vanilla and the 318 RL rows above, all
+# SP's pak replaces /Game/Local/Data/ZonePhaseEventTable: 533 rows, 215 vanilla and 318 of the RL rows above, all
 # PhaseEventType General with no EventCondition or EventConditionGroup. The closure of each RL row (its pairs, its
 # NextPhaseEvent chain, kind 0 into EventSpawnTable's EventOnSpawning, EventOnDead, EventOnBattle,
 # EventFirstTimeOnBattle and ConditionTriggerEvent, the zone event lists and their FinishEvents and AddEvents as if the
@@ -109,7 +109,12 @@ ADD_ROWS = {'online/modes/nightop/probe.lua': 1}
 # and RL_AE_Recover rows and six vanilla finish rows with no FinishEvents or AddEvents. No kind 15, 16, 19 or 22 entry
 # and no unknown kind. Phases chain only by NextPhaseEvent (Phase_001 to 008, PB1_<boss> to Phase_010 to 018, PB2_ to
 # none), every one naming an existing RL row, with no cycle. SP's Lua names four more phases per prefix (Phase_000,
-# _009, _019, _020) that have no row: they stay refused. Kind 0 ZoneEvent_Spawn (0x141c9ed90, its call at 0x141ca626a)
+# _009, _019, _020) that have no row: they stay refused. SBO adds five more RL rows (IDs 534 to 538, 538 rows in all:
+# RL3_PB1_Belial, RL5_PB2_ and RL6_PB2_Mann and _Providence). tools/sp/rows/gen.py copies each from the same prefix's and
+# slot's Raven row and changes only its ID and the spawn row it names. That spawn row is Raven's with another ID and
+# CharacterAlias, so its five event arrays are empty too. Their closure is Raven's: one spawn (kind 0), the effect row
+# SP_PhaseAE_c20 (kind 2) on the PB2_ rows, RL3_Phase_010 after Belial, the RL_ZE_Refill_ and RL_AE_Recover rows and the
+# finish rows Nest_Boss_ExoSuit_ZoneE_010 and NK_Boss_Scarlet_ZoneE_011 in the lists. Kind 0 ZoneEvent_Spawn (0x141c9ed90, its call at 0x141ca626a)
 # looks the alias up in table id 0x13 (0x141a9ef90, FindRow 0x141aa83b0, which returns a row only for RowStruct
 # FSBZoneEventSpawnTableProperty, StaticStruct 0x1426ca510). It spawns only on SpawnType (row+0x30) 1 ZoneEvent. It
 # reads SpawnPointName (row+0x14) only as a spawn point name: an FName map lookup (0x1425ba630) and its transform

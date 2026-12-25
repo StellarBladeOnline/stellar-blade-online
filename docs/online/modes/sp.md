@@ -32,11 +32,11 @@ The game's own Exit or `sbo sp back` bring EVE back.
 ## SP's rows and its condition pak
 
 SP's old game tables pak `RoguelikeMode_P` carried 14 full SB tables, which must not ship as they are. SBO adds SP's
-own rows to SB's tables at run time instead: 1,617 rows in seven batches, `sp1` to `sp7`
+own rows to SB's tables at run time instead: 1,627 rows in seven batches, `sp1` to `sp7`
 (`native/src/online/modes/sp/sp_rows.h`, written by `tools/sp/rows/gen.py` from the diff of SP v0.1.8's tables against
 build 26123051). They hold the stage rows `BC_RL_D1` to `BC_RL_D6`, the wave, phase and zone event rows, SP's effects,
-items, conditions, turntable tracks and enemies. They also patch the 7 shipped boss rows SP changes. The rows nothing
-reaches stay out. `online/modes/sp/rows/rows.lua` asks the batches one after the other at the title on the coop save files while SP
+items, conditions, turntable tracks and enemies. Ten of them are SBO's own (see [New bosses](#new-bosses)). They also
+patch the 7 shipped boss rows SP changes. The rows nothing reaches stay out. `online/modes/sp/rows/rows.lua` asks the batches one after the other at the title on the coop save files while SP
 is installed, so the EventSpawn rows are in before `FSBGameWorld::Init` files them under their zones. Each batch reads
 `sp<n>=rows added=<n>/<n>` in `sbo-status.txt` once it is in.
 SB builds its Boss Challenge stage map (client `+0x3628`) once, at the client's init before the title, from the rows
@@ -637,9 +637,9 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
   show whether their actions warp: an effect row's actions include `EffectAction_WarpCamp`.
   Kind 13 goes to SP's refill and LP rows. Kind 32 goes to the six arenas' finish
   rows. Any other row is refused.
-- Kind 22 (ZonePhaseEvent) goes to SP's 318 RL phase rows only: for each prefix `RL_`, `RL2_` .. `RL6_` the rows
-  `Phase_001` to `Phase_008`, `Phase_010` to `Phase_018` and `PB1_<boss>`, `PB2_<boss>` for the 18 bosses of
-  `generated.lua`. SP's waves, its boss waves (wave 10, wave 20 and a raid's final boss), a join at a wave, SP's wave
+- Kind 22 (ZonePhaseEvent) goes to the 323 RL phase rows only: for each prefix `RL_`, `RL2_` .. `RL6_` the rows
+  `Phase_001` to `Phase_008`, `Phase_010` to `Phase_018` and `PB1_<boss>`, `PB2_<boss>` for SP's 18 bosses of
+  `generated.lua`. Five more are SBO's own (see [New bosses](#new-bosses)). SP's waves, its boss waves (wave 10, wave 20 and a raid's final boss), a join at a wave, SP's wave
   kicks and resyncs and the host's phase relay therefore run in SBO. Why: SP's pak replaces the game's
   ZonePhaseEventTable. Each of those rows runs only kinds 0 and 2. Its spawns (kind 0) name SP's own spawn rows, whose
   event fields are all empty. Its actor effects (kind 2) name SP's own effect rows, which have no event field. It starts the next phase only
@@ -809,6 +809,25 @@ fake clock. It checks the bring at 45 s, the park at 90 s and a holder in battle
 A boss body belongs to the boss wave it came with (`bossBodies`, `rlBossOfWave`). `BOSS RESCUE` and the idle watch take
 only the bodies of the wave that runs. `tests/lua/online/modes/sp/legacy/boss_wave_test.lua` checks it.
 
+### New bosses
+
+SBO adds three bosses of the raids to SP's pools (`RL_BOSS_POOLS` in `main.lua`):
+
+| Boss | Where | Weight | Character | HP |
+| --- | --- | --- | --- | --- |
+| Belial | difficulty 3, wave 10 | 1 | `RL_B_WeaponMaster_001` | 73,600 |
+| Mann | difficulty 5 and Omega, wave 20 | 1 | `CHAL_XION_M_Mann_01` | 356,000 |
+| Providence | difficulty 5 and Omega, wave 20 | 1.5 | `RL_B_ExoSuit_001` | 523,380 |
+
+- `NEW_BOSSES` in `tools/sp/rows/gen.py` makes a spawn row and a phase row for each of these five places. They are copies of
+  Raven's rows there. The stage rows of difficulty 5 and Omega also preload Mann.
+- Another place needs its rows first. Seven batches hold 1,680 rows.
+- `BOSS_NAMES` has their titles. The six coloured ones are the raids'.
+- `BOSS FROZEN` leaves Providence alone, since it can stand still while it charges.
+
+`tests/lua/online/modes/sp/legacy/boss_pool_test.lua` checks that each boss of each pool has its entry, its titles and
+its rows for that arena.
+
 ### Bosses the story ends
 
 An effect row holds Raven at 60 % HP. Scarlet has one at 60 % and later one at 5 %. Each Royal Guard has one at 1 HP. Only the story ends
@@ -819,7 +838,7 @@ those rows. The native part (`native/src/online/modes/sp/bosses/`) puts SB's own
   load, a cutscene and photo mode. It stops at `sbo off`. Each PC does it for its own game, the guest's too.
 - A boss's first floor is a percentage of the MaxHP it had at its spawn. It goes on once more at the first look and
   after each growth of MaxHP.
-- `phase.h` lists Belial, Mann, Providence and the Unidentified Naytiba too. SP's pools do not hold them.
+- `phase.h` lists the Unidentified Naytiba too. SP's pools do not hold it.
 - `sbo-link.log` has a line for each row: `sp boss <guid> <char id> held at its floor: effect <row> put`, `held at 1 HP`,
   `floor after the raise` or `away from its orbs`. `refused` comes in place of `put` when SB does not take it.
 - `sbo-status.txt` has `spboss=<on|off|fault> hold=<word> bodies=<n> rows=<n>`. `hold` says why it waits: `load`,

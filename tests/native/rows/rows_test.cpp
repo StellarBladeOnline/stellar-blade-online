@@ -2281,7 +2281,7 @@ int main() {
 
   {
     // sp_rows: Survival Protocol's batches (online/modes/sp/sp_rows.h, tools/sp/rows/gen.py): sp1 to sp7, at most 255
-    // rows each (a byte counts them), 1617 rows in all; names and IDs unique in each table across them and against
+    // rows each (a byte counts them), 1627 rows in all; names and IDs unique in each table across them and against
     // every other batch's added rows; every patch inside its struct past the ID, clear of a Transient array, no two of
     // a row on the same bytes, its kind's value in range; each batch's CharacterTable rows last; a row with a template
     // names one of its table added earlier in its batch, or itself (the 7 shipped rows SP changes); the four renumbered
@@ -2335,13 +2335,17 @@ int main() {
         }
       }
     }
-    assert(total == 1617 && shipped == 7);
+    assert(total == 1627 && shipped == 7);
     assert(sp_ids.at("EventActorEffectTable.RL_AE_Recover") == 1060 &&
            sp_ids.at("EventActorEffectTable.RL_AE_KillMobs") == 1061 &&
            sp_ids.at("ZoneEventTable.RL_ZE_StartWaves") == 8594 && sp_ids.at("ZoneEventTable.RL_ZE_Refill_001") == 8595);
     assert(sp_ids.count("EventActorEffectTable.RL_AE_RavenPhase2") && sp_ids.count("EventActorEffectTable.RL_AE_ScarletPhase2") &&
            sp_ids.count("EffectTable.RL_E_ScarletPhase2") && sp_ids.count("BossChallengeTable.BC_RL_D1") &&
            sp_ids.count("BossChallengeTable.BC_Xion_Boss_Mann"));
+    // The bosses SBO adds to SP's pools (gen.py's NEW_BOSSES).
+    assert(sp_ids.at("EventSpawnTable.RL3_B1_Belial_E_CharS_001") == 1291030129 && sp_ids.at("ZonePhaseEventTable.RL3_PB1_Belial") == 534 &&
+           sp_ids.at("EventSpawnTable.RL6_B2_Providence_E_CharS_001") == 3191030135 &&
+           sp_ids.at("ZonePhaseEventTable.RL6_PB2_Providence") == 538);
     assert(!sp_ids.count("EventActorEffectTable.RL_AE_Dmg20") && !sp_ids.count("EffectTable.RL_E_MaxHPDmg20") &&
            !sp_ids.count("EventSpawnTable.RL_W09_E_CharS_001") && !sp_ids.count("CharacterTable.SP_Mob_RL_M_Behemoth_001") &&
            !sp_ids.count("ZoneEventTable.RL_MX_P_001"));
@@ -2375,7 +2379,7 @@ int main() {
     Answer last;
     last.state = State::rows, last.added = uint8_t(kSp7.count);
     st.word = pack(last, 1);
-    assert(status_line(kSp7, st) == "sp7=rows added=177/177 asks=1 spawns=? char=0/54 skills=0/0 stance=0/0");
+    assert(status_line(kSp7, st) == "sp7=rows added=187/187 asks=1 spawns=? char=0/54 skills=0/0 stance=0/0");
   }
 
   std::puts("lion_rows_test: ok");

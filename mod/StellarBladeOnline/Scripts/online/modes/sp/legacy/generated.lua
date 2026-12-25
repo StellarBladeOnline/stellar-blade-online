@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- Survival Protocol's generated.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header and its comments (their version history, AI tool names and chat quotes removed).
+-- Survival Protocol's generated.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header, the last three bosses of G.BOSSPOOL and its comments (their version history, AI tool names and chat quotes removed).
 -- Version history: see Survival Protocol's repository at sp-port-base (2e9967b).
 -- Edited by hand: the datamod generator (build_v23.py / modifiers.py) is not in this workspace - port these lines
 -- back before the next build.
@@ -135,6 +135,10 @@ G.BOSSPOOL = {
     { key = "Scarlet", label = "Scarlet", tier = 3, phase1 = "RL_PB1_Scarlet", phase2 = "RL_PB2_Scarlet", match = { "^CH_M_NA_961_Blueprint" } },
     { key = "Behemoth", label = "Behemoth", tier = 3, phase1 = "RL_PB1_Behemoth", phase2 = "RL_PB2_Behemoth", match = { "^CH_M_NA_46_Var01" } },
     { key = "RoyalGuards", label = "Royal Guard Pair", tier = 2, phase1 = "RL_PB1_RoyalGuards", phase2 = "RL_PB2_RoyalGuards", match = { "^CH_M_NA_41_Blueprint" } },
+    -- SBO's own, only with the phase rows their pools need (tools/sp/rows/gen.py, NEW_BOSSES)
+    { key = "Belial", label = "Belial", tier = 2, phase1 = "RL_PB1_Belial", phase2 = "RL_PB2_Belial", match = { "^CH_M_NA_31_Blueprint" } },
+    { key = "Mann", label = "Mann", tier = 3, phase1 = "RL_PB1_Mann", phase2 = "RL_PB2_Mann", match = { "^CH_M_NA_901_Blueprint" } },
+    { key = "Providence", label = "Providence", tier = 3, phase1 = "RL_PB1_Providence", phase2 = "RL_PB2_Providence", match = { "^CH_M_NA_54_Blueprint" } },
 }
 G.SPLIT_ROWS = { "RL_SPLIT_01_E_CharS_001", "RL_SPLIT_01_E_CharS_002", "RL_SPLIT_02_E_CharS_001", "RL_SPLIT_02_E_CharS_002", "RL_SPLIT_03_E_CharS_001", "RL_SPLIT_03_E_CharS_002", "RL_SPLIT_04_E_CharS_001", "RL_SPLIT_04_E_CharS_002", "RL_SPLIT_05_E_CharS_001", "RL_SPLIT_05_E_CharS_002", "RL_SPLIT_06_E_CharS_001", "RL_SPLIT_06_E_CharS_002", "RL_SPLIT_07_E_CharS_001", "RL_SPLIT_07_E_CharS_002", "RL_SPLIT_08_E_CharS_001", "RL_SPLIT_08_E_CharS_002", "RL_SPLIT_09_E_CharS_001", "RL_SPLIT_09_E_CharS_002", "RL_SPLIT_10_E_CharS_001", "RL_SPLIT_10_E_CharS_002", "RL_SPLIT_11_E_CharS_001", "RL_SPLIT_11_E_CharS_002", "RL_SPLIT_12_E_CharS_001", "RL_SPLIT_12_E_CharS_002" }
 G.SPLIT_IDS = { [1692030105] = true, [1692030106] = true, [1692030107] = true, [1692030108] = true, [1692030109] = true, [1692030110] = true, [1692030111] = true, [1692030112] = true, [1692030113] = true, [1692030114] = true, [1692030115] = true, [1692030116] = true, [1692030117] = true, [1692030118] = true, [1692030119] = true, [1692030120] = true, [1692030121] = true, [1692030122] = true, [1692030123] = true, [1692030124] = true, [1692030125] = true, [1692030126] = true, [1692030127] = true, [1692030128] = true }
