@@ -32,7 +32,7 @@ env.rlWarpToEve=function(c) warps[#warps+1]=c return true end
 env.getPawn=function() return {K2_GetActorLocation=function() return {X=0,Y=0,Z=0} end} end
 env.ARENA,env.ARENA_RADIUS_M={X=0,Y=0,Z=0},80
 env.rlRunActive,env.rlLoadCount,env.rlWaveLoad,env.wave=true,1,1,7
-for _,name in ipairs({'rlRescueTick','rlAliveWaveBodies'}) do assert(load(fn(name),name,'t',env))() end
+for _,name in ipairs({'rlRescueBeside','rlRescueTick','rlAliveWaveBodies'}) do assert(load(fn(name),name,'t',env))() end
 
 local function body(a,state)
     return {cls='CH_M_NA_44_Type_B_Blueprint_C',CharacterObjectState=state,InteractionState=0,bCharacterHiddenInGame=false,
