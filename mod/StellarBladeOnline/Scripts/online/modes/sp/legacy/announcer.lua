@@ -254,16 +254,16 @@ local function buildHud()
         text:SetJustification(0)
     end
     h.hint = addText(tree, canvas, "RL_Hint", 0.86, 36, 2)            -- key hint under the fail screen
-    -- run modifiers: up to 2 chips (a plate, the icon, the name, then generated.lua's upShort and downShort on a line
+    -- run modifiers: up to 5 chips, two random ones and three upgrade cards (a plate, the icon, the name, then generated.lua's upShort and downShort on a line
     -- each) in the right column under the enemy roster, which ends near y 830. The full up and down text is the roll
-    -- splash's. Layout units (3840x2160): plate i at x 3352-3792, y 868-976 and 1072-1180. 440 wide fits a 24-character
+    -- splash's. Layout units (3840x2160): plate i at x 3352-3792, y 868-976, then from 1072 on every 116. 440 wide fits a 24-character
     -- short line at size 22. That keeps them off the partner
     -- card and its strip (x 96-840, y 8-316), the feed, chat and chat pad (x 96-1896, y 330-1400), the hazard banner
     -- (x 1536-2304, y 240-330), the wave counter (bottom centre), EVE's HP (bottom-left) and the game's own skill
     -- point gauge after a kill (x 3290-3750, y 990-1050, seen in game): chip 2 sits under that gauge.
     h.mods = {}
-    for i = 1, 2 do
-        local y0 = (i == 1) and 868 or 1072
+    for i = 1, 5 do
+        local y0 = (i == 1) and 868 or 1072 + (i - 2) * 116
         local plate = StaticConstructObject(cls("/Script/UMG.Image"), tree, FName("RL_ModPlate" .. i))
         local ps = canvas:AddChildToCanvas(plate)
         ps:SetAnchors({ Minimum = { X = 1.0, Y = 0.0 }, Maximum = { X = 1.0, Y = 0.0 } })

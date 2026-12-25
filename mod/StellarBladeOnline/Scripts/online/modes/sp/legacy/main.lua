@@ -2524,7 +2524,7 @@ local function resetRun(reason)
     bossBodies = {}
     rlBossWaveAt = nil   -- (lua470)
     rlRefilled = false
-    rlMods, rlModRolled, rlMobSpeedMul = {}, {}, 1.0
+    rlMods, rlModRolled, rlOwnMods, rlMobSpeedMul = {}, {}, {}, 1.0
     rlRetired, rlRetiredPooled, rlRetiredLoc = {}, {}, {}      -- (lua163) per run: addresses are reused by new bodies
     rlBlinkers = {}; rlWaveSet = nil
     -- (lua70) only inside a run (a run modifier may have changed Eve's speed); never touch her in story play
@@ -2588,6 +2588,7 @@ function rlResetMobSpeed(c)
 end
 local MOD_WAVES = { [5] = true, [15] = true }
 rlMods, rlModRolled = {}, {}
+rlOwnMods = {}            -- (online) names of the modifiers only she has: her own upgrade cards
 rlMobSpeedMul = 1.0
 -- (lua153) balance limits: no pair of modifiers (plus difficulty, Omega and hazards) may make a run impossible
 RL_MOB_DIL_MAX   = 1.6    -- an enemy never runs faster than x1.6 (tier x modifiers x Omega x hazard). (lua185, playtest:
@@ -2756,23 +2757,42 @@ end
 local MOD_OFF = { ["Tachy Unbound"] = true }
 -- (online) a modifier that slows the enemies is not rolled while two or more players share the run (as hazards' slow = true)
 function rlModSlowsGroup(d) return (d.mobSpeed or 1.0) < 1.0 and rlRunShared() end
-local function rollModifier(w)
-    local pool = {}                                                      -- places in GEN.MODS
+-- (online) the modifiers every player of the run has. Her own cards are left out of a shared run's picks: they differ
+-- from game to game.
+function rlTeamMods()
+    local list, shared = {}, rlRunShared()
+    for _, a in ipairs(rlMods) do if not (shared and rlOwnMods[a.name]) then list[#list + 1] = a end end
+    return list
+end
+-- Whether d may join the modifiers in list: not there yet, no slowed enemies in a shared run, the damage limits kept.
+function rlModFits(d, list)
+    if rlModSlowsGroup(d) then return false end
+    local test = { d }
+    for _, a in ipairs(list) do if a.name == d.name then return false end; test[#test + 1] = a end
+    return (rlModsCompatible(test))
+end
+-- The place in GEN.MODS of wave w's random modifier, nil when none is left.
+function rlModPick(w)
+    local pool, list = {}, rlTeamMods()
     for i, d in ipairs(GEN.MODS) do
-        local taken = (MOD_OFF[d.name] or rlModSlowsGroup(d)) and not (rlForceMod == d.name)
-        for _, a in ipairs(rlMods) do if a.name == d.name then taken = true end end
-        if not taken then
-            local test = {}; for _, a in ipairs(rlMods) do test[#test + 1] = a end; test[#test + 1] = d
-            if rlModsCompatible(test) then pool[#pool + 1] = i end
-        end
+        if rlForceMod == d.name then return i end
+        if not MOD_OFF[d.name] and rlModFits(d, list) then pool[#pool + 1] = i end
     end
     if #pool == 0 then return end
     -- (online) every player's game rolls the same one. The host's state line names it for one who was not there (coop.lua)
     local place = rlCoop and rlCoop.hostMod and rlCoop.hostMod(w)
-    if not GEN.MODS[place] then place = pool[1 + math.floor(rlRunRandom("modifier", w) * #pool)] end
-    if rlForceMod then for i, x in ipairs(GEN.MODS) do if x.name == rlForceMod then place = i end end end
-    local d = GEN.MODS[place]
+    return GEN.MODS[place] and place or pool[1 + math.floor(rlRunRandom("modifier", w) * #pool)]
+end
+local function rollModifier(w)
+    local place = rlModPick(w)
+    if not place then return end
     rlModRolled[w] = place
+    rlAddModifier(place, w, true)
+end
+-- Puts a modifier on for the rest of the run. One she has already is not put on twice. splash: also shown big.
+function rlAddModifier(place, w, splash)
+    local d = GEN.MODS[place]
+    for _, a in ipairs(rlMods) do if a == d then rlOwnMods[d.name] = nil; return end end   -- her own card is the team's now
     rlMods[#rlMods + 1] = d
     rlMobSpeedMul = math.min(RL_MODSPEED_MAX, rlMobSpeedMul * (d.mobSpeed or 1.0))
     local n = 0
@@ -2785,10 +2805,40 @@ local function rollModifier(w)
         d.gravity and (", gravity x" .. d.gravity) or "", d.pulse and (", " .. #d.pulse .. " wave pulses") or "", d.perKill and ", kill heal" or ""))
     if ann then
         safe("mods panel", function() ann.setMods(rlMods) end)        -- (lua127) the panel at once, the splash after the wave's
-        ExecuteWithDelay(1300, function() ExecuteInGameThread(function() safe("mod splash", function()   -- (was 3 s)
+        if splash then ExecuteWithDelay(1300, function() ExecuteInGameThread(function() safe("mod splash", function()   -- (was 3 s)
             ann.splash(d.name:upper(), "+ " .. d.up .. "    - " .. d.down, { 1.0, 0.78, 0.2 }, 3.2)
-        end) end) end)
+        end) end) end) end
     end
+end
+-- (online) upgrade cards (online/modes/sp/cards/cards.lua, read by wiring.lua). The run as the cards need it: nil outside
+-- a wave run she plays. A won, lost or raid run and a wait for the next wave have no cards.
+function rlCardRun()
+    if not (rlSboRun and rlRunId()) or rlRaidLive() or not rlRunActive or rlRunOver or rlVictory or rlLoadInProgress
+        or rlJoinHeld() or wave < 1 then return nil end
+    return { id = rlRunId(), wave = wave, cleared = RL_NATIVE_CLEARED ~= nil and RL_NATIVE_CLEARED[wave] == true, joined = rlJoined or 1 }
+end
+-- Gives fits(place): whether that card can be offered now. The random modifier the next wave brings is no card.
+function rlCardFits(team)
+    local list = team and rlTeamMods() or { table.unpack(rlMods) }
+    if MOD_WAVES[wave + 1] and not rlModRolled[wave + 1] then list[#list + 1] = GEN.MODS[rlModPick(wave + 1)] end
+    return function(place) return rlModFits(GEN.MODS[place], list) end
+end
+-- The card after wave w. The team's goes on the host's state line with the random modifiers, for one who joins later.
+function rlTakeCard(place, w, team)
+    local d = GEN.MODS[place]
+    if not d or not rlRunActive or rlRunOver or team and rlModRolled[w] then return false end
+    if team then rlModRolled[w] = place
+    else
+        for _, a in ipairs(rlMods) do if a == d then return false end end
+        rlOwnMods[d.name] = true
+    end
+    rlAddModifier(place, w, team)
+    return true
+end
+-- On a guest: the enemy card on the host's state line, once.
+function rlHostCard()
+    local place = not rlModRolled[10] and rlCoop and rlCoop.hostMod and rlCoop.hostMod(10)
+    return place ~= nil and place ~= false and rlTakeCard(place, 10, true)
 end
 function rlOmegaSpeed()
     if rlFinalChallenge then rlMobSpeedMul = math.min(RL_MODSPEED_MAX, (rlMobSpeedMul or 1.0) * 1.2); log("FINAL CHALLENGE: enemies x1.2 speed") end
@@ -2798,7 +2848,10 @@ end
 function rlJoinCatchUp(w)
     log(string.format("JOIN: one life before wave %d (%s)", w, tostring(rlRunZoneEvent(2, "RL_AE_NoRevive"))))
     rlOmegaSpeed()
-    for m = 1, w - 1 do if MOD_WAVES[m] and not rlModRolled[m] then rlModRolled[m] = true; rollModifier(m) end end
+    for m = 1, w - 1 do
+        if MOD_WAVES[m] and not rlModRolled[m] then rlModRolled[m] = true; rollModifier(m) end
+        if m == 10 then rlHostCard() end   -- before wave 15's: that roll counts the enemy card
+    end
 end
 function onWaveCounted(w)
     if w == 1 then

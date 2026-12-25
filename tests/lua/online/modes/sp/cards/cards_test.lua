@@ -46,7 +46,7 @@ local function game(id,role,run)
     local g={id=id,taken={},logs={},voters={},line=nil,ok=true,sent={}}
     g.run={id=run or 'sp-1',me=id,role=role,wave=1,cleared=false,joined=1,frozen=false}
     g.cards=C.new({mods=MODS,run=function() return g.run end,
-        fits=function(p) return not g.held or not g.held[p] end,
+        fits=function() return function(p) return not g.held or not g.held[p] end end,
         take=function(place,wave,team) g.taken[#g.taken+1]={place=place,wave=wave,team=team} end,
         caught=function()
             if not g.line then return false end

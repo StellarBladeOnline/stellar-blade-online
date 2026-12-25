@@ -86,7 +86,9 @@ assert(alone.time_warp and alone.bullet_time,'alone: a slow motion hazard is nev
 local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','rb'))
 local text=f:read('a'):gsub('\r\n','\n'); f:close()
 local rule=assert(text:match('(function rlModSlowsGroup%b().-end\n)'),'the modifier rule is gone')
-assert(text:find('(MOD_OFF[d.name] or rlModSlowsGroup(d))',1,true),'the roll does not ask the modifier rule')
+assert(text:find('if not MOD_OFF[d.name] and rlModFits(d, list) then',1,true)
+    and text:find('function rlModFits(d, list)\n    if rlModSlowsGroup(d) then return false end',1,true),
+    'the roll does not ask the modifier rule')
 assert(load(rule,'rule','t',G))()
 local slowed={}
 players=2

@@ -48,7 +48,7 @@ local function game(o)
     g.rlSetMobSpeed=function() end
     g.rlSbo={run=o.run,party=o.party}
     g.rlRunActive,g.rlLoadCount,g.rlLoopStartGen=true,1,1
-    g.rlMods,g.rlModRolled,g.rlMobSpeedMul,g.RL_MODSPEED_MAX={},{},1.0,1.45
+    g.rlMods,g.rlModRolled,g.rlOwnMods,g.rlMobSpeedMul,g.RL_MODSPEED_MAX={},{},{},1.0,1.45
     g.lastTier,g.TA={},{splitIdx=o.noise%7,pending={}}
     g.ARENA,g.WAVES_TO_WIN={X=500,Y=600,Z=70},20
     g.getPawn=function() return {K2_GetActorLocation=function() return {X=o.noise,Y=0,Z=0} end} end
@@ -59,7 +59,8 @@ local function game(o)
         part('\n(RL_WAVE1_SIZE, RL_ARENA_MAX, RL_EXTRAS_WAIT_TRIES = [^\n]+)')}) do
         assert(load(text,text,'t',g))()
     end
-    for _,name in ipairs({'rlRunId','rlRunRandom','rlModSlowsGroup','rlModsCompatible','rollModifier','rlModMobKnobs',
+    for _,name in ipairs({'rlRunId','rlRunRandom','rlModSlowsGroup','rlModsCompatible','rlTeamMods','rlModFits','rlModPick','rlAddModifier','rollModifier','rlCardRun','rlCardFits',
+        'rlTakeCard','rlHostCard','rlModMobKnobs',
         'rlArriveKeys','rlArriveOrder','rlArriveLive','rlBodyKeys','rlBodyRandom','tierRange','shuffle','promoteWave',
         'rlHzTierUp','rlOmegaSpeed','rlJoinCatchUp','onWaveCounted','rlJoinedNow','rlJoinAtWave','rlPh','taSplit','rlExtraCount','rlWaveSize','rlWaveExtras','rlWaveTopUp'}) do
         assert(load(fn(name),name,'t',g))()
@@ -261,7 +262,84 @@ do
     assert(#b.rlMods==1 and b.rlMods[1]==a.rlMods[1] and b.rlModRolled[5]==a.rlModRolled[5])
 end
 
--- 8. The picks main.lua makes inline: Omega's sub-boss colour and the split go through the run's dice.
+-- 8. Upgrade cards. Each player's own card stays out of the shared rolls. The enemy card is on both sides of the state
+-- line: one who joins after wave 10 gets it, before wave 15's roll, once.
+local PLACE={}
+for i,d in ipairs(GEN.MODS) do PLACE[d.name]=i end
+do
+    local own={}
+    for i,d in ipairs(GEN.MODS) do
+        if #d.mobs==0 and d.mobSpeed==1 and not d.mobScale and not d.tierUp and d.name~='Tachy Unbound' then own[#own+1]=i end
+    end
+    for run=1,60 do
+        local a=game({run='sp-'..run,players=2,noise=1})
+        local b=game({run='own-'..run,party='sp-'..run,players=2,noise=2})
+        local both={a,b}
+        for k,x in ipairs(both) do
+            x.wave=4
+            local fits=x.rlCardFits(false)
+            assert(not fits(x.rlModPick(5)),'run '..run..": her card is the next wave's random modifier")
+            local card=own[(run*k*7)%#own+1]
+            if fits(card) then assert(x.rlTakeCard(card,4,false) and x.rlOwnMods[GEN.MODS[card].name]) end
+            assert(not x.rlTakeCard(card,14,false) or #x.rlMods==1)
+        end
+        for _,x in ipairs(both) do x.onWaveCounted(5) end
+        assert(a.rlModRolled[5]==b.rlModRolled[5],'run '..run..': wave 5 differs with the own cards')
+        local team=PLACE['Bullet Hell']
+        if a.rlModRolled[5]~=team then
+            for _,x in ipairs(both) do assert(x.rlTakeCard(team,10,true) and not x.rlTakeCard(team,10,true)) end
+        end
+        for _,x in ipairs(both) do x.onWaveCounted(15) end
+        assert(a.rlModRolled[15]==b.rlModRolled[15],'run '..run..': wave 15 differs with the own cards')
+        local late=game({run='late',party='sp-'..run,players=2,noise=3})
+        late.rlCoop={hostMod=function(w) return w==10 and a.rlModRolled[10] or nil end}
+        late.rlJoinAtWave(16)
+        assert(late.rlModRolled[10]==a.rlModRolled[10] and late.rlModRolled[15]==a.rlModRolled[15],'run '..run..': late')
+        local held=#late.rlMods
+        assert(not late.rlHostCard() and #late.rlMods==held)
+        for _,x in ipairs({a,b,late}) do
+            local names={}
+            for _,d in ipairs(x.rlMods) do assert(not names[d.name],d.name..' twice'); names[d.name]=true end
+        end
+    end
+end
+-- A random modifier that is already her own card is the team's from then on and works once.
+do
+    local g=game({run='sp-1',players=2,noise=1})
+    g.rlTakeCard(PLACE['Glass Cannon'],4,false)
+    g.rlAddModifier(PLACE['Glass Cannon'],5,true)
+    assert(#g.rlMods==1 and #g.rlTeamMods()==1)
+end
+-- No card slows the enemies of a shared run. Alone it may.
+for players=1,2 do
+    local g=game({run='sp-1',players=players,noise=1})
+    g.wave=10
+    assert(g.rlCardFits(true)(PLACE['Time Dilation'])==(players==1),players..' players')
+end
+-- Cards belong to a wave run she plays: none at the title, in a raid, while she waits, once it is won or lost, in a load.
+do
+    local g=game({run='sp-1',players=1,noise=1})
+    local raid,held=false,false
+    g.rlSboRun,g.rlRaidLive,g.rlJoinHeld,g.RL_NATIVE_CLEARED,g.wave=true,function() return raid end,function() return held end,{[4]=true},4
+    local r=g.rlCardRun()
+    assert(r.id=='sp-1' and r.wave==4 and r.cleared and r.joined==1)
+    g.rlJoined,g.wave=5,5
+    r=g.rlCardRun()
+    assert(r.wave==5 and not r.cleared and r.joined==5)
+    raid=true assert(g.rlCardRun()==nil) raid=false
+    held=true assert(g.rlCardRun()==nil) held=false
+    for _,k in ipairs({'rlRunOver','rlVictory','rlLoadInProgress'}) do
+        g[k]=true assert(g.rlCardRun()==nil,k) g[k]=nil
+    end
+    assert(g.rlCardRun())
+    g.rlRunOver=true assert(not g.rlTakeCard(1,14,false)) g.rlRunOver=nil
+    g.wave=0 assert(g.rlCardRun()==nil) g.wave=5
+    g.rlRunActive=false assert(g.rlCardRun()==nil and not g.rlTakeCard(1,14,false))
+end
+-- A new run starts with no card of the last one.
+assert(s:find('rlMods, rlModRolled, rlOwnMods, rlMobSpeedMul = {}, {}, {}, 1.0',1,true))
+
+-- 9. The picks main.lua makes inline: Omega's sub-boss colour and the split go through the run's dice.
 assert(s:find('or 1 + math.floor(rlRunRandom("boss tier", boss.def.wave) * 6)',1,true))
 assert(s:find('if rlBodyRandom(c, "split") < (RL_SPLIT_CHANCE or 0.2) then',1,true))
 assert(fn('rlModMobKnobs'):find('if rlBodyRandom(c, "mod tier up") < tu then',1,true))

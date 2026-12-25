@@ -23,7 +23,7 @@
   Everything game-facing is passed in (env), so tests can run it with plain Lua.
 ]]
 local C = {}
-C.VERSION = "020"   -- (v20: each line with its sender, more than one guest) (v19: xs, the host's wave size for the extras) (v12: host state win) (v4: spnet transport; a v3 player can't link with us anyway)
+C.VERSION = "021"   -- (v21: the upgrade cards) (v20: each line with its sender, more than one guest) (v19: xs, the host's wave size for the extras) (v12: host state win) (v4: spnet transport; a v3 player can't link with us anyway)
 C.TICK_MS = 250
 C.HEARTBEAT_S = 2.0
 C.STALE_S = 8.0

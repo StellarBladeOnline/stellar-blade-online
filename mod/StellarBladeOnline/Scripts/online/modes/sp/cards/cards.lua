@@ -43,7 +43,8 @@ end
 
 -- o: mods (MODS), run() (nil outside a wave run she plays, else {id (the run id its players share), me (her SteamID or
 -- nil), role ('solo', 'host' or 'guest'), wave, cleared (true once that wave is won), joined (the first wave she
--- plays), frozen (true while the game is paused for her alone)}), fits(place, team), take(place, wave, team), caught()
+-- plays), frozen (true while the game is paused for her alone)}), fits(team) (gives
+-- fits(place) for Cards.offer), take(place, wave, team), caught()
 -- (takes the enemy card of the host's state line), voters() (the SteamIDs of the other players who may vote), may(id),
 -- send(word, text) (false: not sent), clock() in seconds, log(m).
 function Cards.new(o)
@@ -129,9 +130,10 @@ function Cards.new(o)
             local team=Cards.WAVES[wave]=='team'
             -- A guest's enemy cards come with the host's spvote.
             if not (team and r.role=='guest') then
+                local fits=o.fits(team)
                 local places=offers[wave] or Cards.offer(o.mods,Cards.WAVES[wave],
                     r.id..'|'..(team and 'team' or me(r))..'|'..wave,
-                    function(place) return not offered_before(place) and o.fits(place,team) end)
+                    function(place) return not offered_before(place) and fits(place) end)
                 if places then
                     open(wave,team,places,me(r))
                     if team and r.role=='host' then now.offer=Vote.offer_text(r.id,wave,places) end

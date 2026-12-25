@@ -58,7 +58,9 @@ A.init({log=function() end,try=function(fn,...) local ok,v=pcall(fn,...) if ok t
 A.setMods({{name='Juggernaut Plating',up='Eve deals 20% more damage',down='Enemies have 50% more HP',
     upShort='Damage +20%',downShort='Enemy HP +50%'},
     {name='Glass Cannon',up='Eve deals double damage',down='Eve takes double damage',upShort='Damage x2',
-    downShort='Damage taken x2'}})
+    downShort='Damage taken x2'},
+    -- The three upgrade cards of a run.
+    {name='Monk',up='u',down='d'},{name='Quickdraw',up='u',down='d'},{name='Bullet Hell',up='u',down='d'}})
 
 -- A widget's box on the screen. Text sizes itself: its width is about 0.62 of its size per character.
 local function box(w)
@@ -82,7 +84,7 @@ local KEEP_CLEAR={
     -- SB's own skill point gauge ('12 SP', a bar, '58%') that shows after a kill; seen in game 2026-12-08.
     {"game's skill point gauge",{3280,980,3760,1060}},
 }
-for i=1,2 do
+for i=1,5 do
     local parts={plate=widgets['RL_ModPlate'..i],icon=widgets['RL_ModIcon'..i],name=widgets['RL_ModName'..i],
         up=widgets['RL_ModUp'..i],down=widgets['RL_ModDown'..i]}
     for what,w in pairs(parts) do
@@ -115,8 +117,8 @@ for _,d in ipairs(G.MODS) do
     for _,k in ipairs({'upShort','downShort'}) do
         assert(type(d[k])=='string' and #d[k]>0 and #d[k]<=24,d.name..': its '..k..' is missing or over 24 characters')
     end
-    A.setMods({d,d})
-    for i=1,2 do
+    A.setMods({d,d,d,d,d})
+    for i=1,5 do
         local p=box(widgets['RL_ModPlate'..i])
         for _,k in ipairs({'RL_ModName','RL_ModUp','RL_ModDown'}) do
             local b=box(widgets[k..i])
@@ -125,11 +127,13 @@ for _,d in ipairs(G.MODS) do
         end
     end
 end
-assert(not overlaps(box(widgets.RL_ModPlate1),box(widgets.RL_ModPlate2)),'the two chips overlap')
+for i=1,4 do
+    assert(not overlaps(box(widgets['RL_ModPlate'..i]),box(widgets['RL_ModPlate'..i+1])),'chips '..i..' and '..i+1 ..' overlap')
+end
 
--- Clearing hides every part of both chips. So does A.hide.
+-- Clearing hides every part of the chips. So does A.hide.
 A.setMods({})
-for i=1,2 do
+for i=1,5 do
     for _,k in ipairs({'RL_ModPlate','RL_ModIcon','RL_ModName','RL_ModUp','RL_ModDown'}) do
         assert(widgets[k..i].shown==0,k..i..' still shown')
     end
