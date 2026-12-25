@@ -175,6 +175,55 @@ do
     run(110)
     assert(#stopped==3 and #rows==0)
 end
+-- Orange: warns at both ends, comes 0.5 s later to the marked spot and faces EVE where she then stands.
+do
+    for line in s:gmatch('\n(RL_BLINK_BACK, [^\n]+)') do assert(load(line,'back','t',env))() end
+    for line in s:gmatch('\n(RL_WARN_MS, [^\n]+)') do assert(load(line,'warn','t',env))() end
+    for _,name in ipairs({'rlRevenantWarn','rlRevenantStrike'}) do assert(load(fn(name),name,'t',env))() end
+    local warned,moved,blinked,sounds,pushed
+    env.hz.warnFx=function(l,_,ms) assert(ms==600) warned[#warned+1]=l end
+    env.hz.blinkFx=function(l) blinked[#blinked+1]=l end
+    env.taSfx=function(n) sounds[#sounds+1]=n end
+    env.rlAggro=function(c) pushed[#pushed+1]=c end
+    env.className=function() return 'CH_M_NA_41' end
+    env.rlIsDeadish=function(c) return c.dead==true or c.downed==true end
+    env.rlMoveActor=function(c,to,yaw) if env.refuse then return false end moved[#moved+1]={c=c,to=to,yaw=yaw,at=now} return true end
+    eve.GetActorForwardVector=function() return {X=1,Y=0,Z=0} end
+    eve.K2_GetActorLocation=function(self) return self.at end
+    local function start()
+        fresh()
+        warned,moved,blinked,sounds,pushed={}, {}, {}, {}, {}
+        env.rlWarnUntil,env.rlStrikes,env.rlStrikeCancels,env.refuse,env.rlPauseShield=-100,0,{},nil,nil
+        return {c=body(2000),nxt=0}
+    end
+    local b,b2=start(),{c=body(3000),nxt=0}
+    assert(env.rlRevenantWarn(b,eve)==true and env.rlRevenantWarn(b2,eve)==false and b2.nxt==0,'two warn at once')
+    assert(#warned==2 and warned[1].X==2000 and warned[2].X==-180 and math.abs(warned[2].Y)<=40)
+    assert(#sounds==1 and sounds[1]=='tier_warn')
+    run(100.49)
+    assert(#moved==0,'it came before the half second')
+    eve.at={X=100,Y=100,Z=90}
+    run(100.51)
+    assert(#moved==1 and moved[1].to==warned[2] and #blinked==1 and pushed[1]==b.c)
+    assert(math.abs(moved[1].yaw-math.deg(math.atan(100-warned[2].Y,280)))<1e-6 and b.nxt>=105)
+    run(100.7)
+    assert(env.rlRevenantWarn(b2,eve)==true)
+    for why,set in pairs({['Eve moved away']=function() eve.at={X=301,Y=0,Z=90} end,
+        paused=function() env.held=true end,dead=function(c) c.downed=true end,
+        ['run over']=function() env.rlVictory=true end,['move refused']=function() env.refuse=true end}) do
+        b=start()
+        env.rlRevenantWarn(b,eve)
+        set(b.c)
+        run(101)
+        assert(#moved==0 and #blinked==0 and env.rlStrikeCancels[why]==1 and math.abs(b.nxt-102.5)<0.01,why)
+    end
+    b=start()
+    env.rlRevenantWarn(b,eve)
+    env.rlLoadCount=2
+    run(101)
+    assert(#moved==0,'a strike after a map load')
+    assert(fn('rlAddBlinker'):find('rlRevenantWarn(b, pawn)',1,true))
+end
 -- The wiring: each tick, a run's start and end, a map load, a reused body, SP's own kills.
 assert(fn('taTick','local function '):find('rlStrainGreen',1,true))
 for _,name in ipairs({'rlTierAbilitiesStart','rlTierAbilitiesStop','rlForgetBodies'}) do

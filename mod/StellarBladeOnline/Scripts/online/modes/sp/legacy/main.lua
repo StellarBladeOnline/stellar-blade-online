@@ -3127,7 +3127,7 @@ end
 --   Brute (3): within 7 m, stomps every 6-9 s (small boom + jolt; 5% HP if Eve is within 3.5 m)
 --   Splitter (4): bursts into two small Swarmers when it dies (data v2.3 rows RL_SPLIT_nn)
 --   Juggernaut (5): within 12 m, every 9-12 s a 1.2 s charge-up shimmer, then a shockwave (10% HP within 5 m)
---   Revenant (6): blinks behind Eve (unchanged, below)
+--   Revenant (6): shimmers half a second, then appears behind Eve (rlRevenantWarn, below)
 -------------------------------------------------------------------------------
 RL_SPLIT_CHANCE = 0.2          -- (lua312) share of Splitter deaths that burst into two Swarmers (was every death)
 RL_BLINK_MIN_M, RL_BLINK_MAX_M = 10, 30          -- (lua487) Settled 13: the Rusher blinks only from 10-30 m out
@@ -3554,8 +3554,48 @@ function rlTierAbilitiesStart()
 end
 function rlTierAbilitiesStop() TA.gen = TA.gen + 1; rlStrainClear() end
 
--- (v26) Revenant behaviour: every 5-8 s each one vanishes in a burst and reappears ~2.6 m behind Eve, facing her
+-- (v26) Revenant behaviour: every 5-8 s each one shimmers and appears behind Eve, facing her
 rlBlinkers = {}
+RL_BLINK_BACK, RL_BLINK_SIDE = 180, 40           -- cm behind Eve and to each side: most melee skills find a target up to 2 m
+RL_WARN_MS, RL_WARN_SLIP_M = 500, 3              -- the warning before it comes; Eve this far from where she stood: it does not
+rlWarnUntil, rlStrikes, rlStrikeCancels = -100, 0, {}
+-- ORANGE: a shimmer where it stands and one at the spot behind Eve, with a sound. One Revenant warns at a time.
+function rlRevenantWarn(b, pawn)
+    local now = os.clock()
+    if now < rlWarnUntil then return false end
+    rlWarnUntil = now + RL_WARN_MS / 1000 + 0.1
+    b.nxt = now + 5 + math.random() * 3
+    local e, f = pawn:K2_GetActorLocation(), pawn:GetActorForwardVector()
+    local from = b.c:K2_GetActorLocation()
+    local side = (math.random() - 0.5) * 2 * RL_BLINK_SIDE
+    local to = { X = e.X - f.X * RL_BLINK_BACK - f.Y * side, Y = e.Y - f.Y * RL_BLINK_BACK + f.X * side, Z = from.Z }
+    if hz and hz.warnFx then hz.warnFx(from, 1.0, RL_WARN_MS + 100); hz.warnFx(to, 1.0, RL_WARN_MS + 100) end
+    taSfx("tier_warn")
+    local at = { X = e.X, Y = e.Y }
+    rlStrainLater(RL_WARN_MS, "revenant strike", function() rlRevenantStrike(b, to, at) end)
+    return true
+end
+-- the marked spot stays: an Eve who walked away from it is not followed. The next try comes 2 s after a cancel.
+function rlRevenantStrike(b, to, at)
+    local why
+    local e = taEve()
+    if not rlRunActive or rlRunOver or rlVictory then why = "run over"
+    elseif rlPauseShield or (rlLoopsHold and rlLoopsHold()) then why = "paused"
+    elseif rlIsDeadish(b.c) then why = "dead"
+    elseif not e or taDist(e, at) > RL_WARN_SLIP_M then why = "Eve moved away"
+    elseif not rlMoveActor(b.c, to, math.deg(math.atan(e.Y - to.Y, e.X - to.X)), "blinker") then why = "move refused" end
+    if why then
+        rlStrikeCancels[why] = (rlStrikeCancels[why] or 0) + 1
+        b.nxt = os.clock() + 2
+    else
+        rlStrikes = rlStrikes + 1
+        if hz and hz.blinkFx then hz.blinkFx(to) end
+        rlAggro(b.c)
+    end
+    local n, parts = rlStrikes, {}
+    for k, v in pairs(rlStrikeCancels) do n = n + v; parts[#parts + 1] = k .. " " .. v end
+    if n <= 3 or n % 10 == 0 then log(string.format("STRAIN orange: %d strikes, cancelled: %s (%s)", rlStrikes, #parts > 0 and table.concat(parts, ", ") or "none", className(b.c))) end
+end
 local blinkLoop = false
 -- (v27) death test for blink targets: never move a body that is dying (that left a corpse standing and stalled wave 19)
 local deathProbed = false
@@ -3602,17 +3642,7 @@ function rlAddBlinker(c)
                     n = n + 1
                     if rlRunOver or rlVictory or rlIsDeadish(b.c) then rlBlinkers[a] = nil
                     elseif pawn and now >= b.nxt then
-                        b.nxt = now + 5 + math.random() * 3
-                        if not rlIsDeadish(b.c) then
-                            local e = pawn:K2_GetActorLocation(); local f = pawn:GetActorForwardVector()
-                            local from = b.c:K2_GetActorLocation()
-                            local side = (math.random() - 0.5) * 140
-                            local to = { X = e.X - f.X * 260 - f.Y * side, Y = e.Y - f.Y * 260 + f.X * side, Z = from.Z }
-                            local moved = rlMoveActor(b.c, to, math.deg(math.atan(e.Y - to.Y, e.X - to.X)), "blinker")
-                            if moved and hz and hz.blinkFx then hz.blinkFx(from); hz.blinkFx(to) end
-                            rlBlinkCount = (rlBlinkCount or 0) + (moved and 1 or 0)
-                            if rlBlinkCount <= 3 or rlBlinkCount % 10 == 0 then log("REVENANT BLINK #" .. rlBlinkCount .. " " .. className(b.c)) end
-                        end
+                        rlRevenantWarn(b, pawn)
                     end
                 end
                 if n == 0 then blinkLoop = false end

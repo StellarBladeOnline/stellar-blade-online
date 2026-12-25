@@ -812,6 +812,11 @@ and held by `core/keep.lua`. `rlStrainClear` ends everything at a run's start an
   downed one still lives. No pool comes while a split child is on its way, after the run or within 3 s of a kill SP
   sent itself (`RL_AE_KillMobs`, `rlForceKill`). With no poison effect in memory the arrival shimmer stands in and
   the log says so.
+- **Orange, Revenant** (`rlRevenantWarn`, `rlRevenantStrike`): every 5 to 8 s it shimmers where it stands and at a
+  spot 1.8 m behind EVE, with the sound `tier_warn`. Half a second later it stands on that spot, facing her. It does
+  not come when EVE is more than 3 m from where she stood, after the run, while paused or when it is dead or downed.
+  It tries again 2 s later. One Revenant warns at a time. The blow itself is still the enemy's own choice: it does
+  not swing on arrival yet. The log line `STRAIN orange: <n> strikes, cancelled: ...` counts both.
 
 `tests/lua/online/modes/sp/legacy/strains_test.lua` loads those functions from the source with fake bodies.
 
