@@ -135,7 +135,7 @@ which a raid has not. The native part puts SB's own row on such a boss (`kPhases
   comes once, at 50 % HP or less. Six orbs appear about 6 s in and last 25 s. Each takes three slugs or one gun missile.
   The boss takes no damage meanwhile. With all six gone it falls and is stunned for 5 s.
 - Providence's row names its last phase (`M_ExoSuit_Phase3`) in `StanceAliasArray`, as SB's own row does. That phase
-  starts under 30 % HP and refills its shield. Not seen in the game yet.
+  starts under 30 % HP and refills its shield.
 - `sbo-link.log` has a line for each row: `raid boss <guid> held at its floor: effect <row> put`, `held at 1 HP` or
   `floor after the raise`. `refused` comes in place of `put` when SB does not take it. `UE4SS.log` has
   `raid zone: the boss strayed <n> m` for a return.

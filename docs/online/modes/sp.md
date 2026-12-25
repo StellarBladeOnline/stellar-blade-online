@@ -825,8 +825,8 @@ SBO adds three bosses of the raids to SP's pools (`RL_BOSS_POOLS` in `main.lua`)
   world Nest until the story sets `Nest_10_EnvS_029` to On. Difficulty 5's arena is in that world, so the wave could not
   end. The raids spawn the same row.
 - `HOSTILE` also puts `M_ExoSuit_Phase3` into that row's `StanceAliasArray`. SB's own row has it, SP's list was empty. SB
-  starts a stance by HP only from that list. Without it `M_ExoSuit_AI` has no action under 30 % HP. Read in the tables and
-  in Ghidra, not seen in the game yet.
+  starts a stance by HP only from that list. Without it `M_ExoSuit_AI` has no action under 30 % HP. The boss then
+  stood still for a minute in the game. With it the boss fought on.
 - Another place needs its rows first. Seven batches hold 1,680 rows.
 - `BOSS_NAMES` has their titles. The six coloured ones are the raids'.
 - `BOSS FROZEN` leaves Providence alone, since it can stand still while it charges.
