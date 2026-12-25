@@ -394,7 +394,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/modes/sp/economy/ledger', 'online/modes/sp/economy/online',
                               'online/modes/sp/economy/rules',
                               'online/modes/sp/economy/shop', 'online/modes/sp/outfits/variants',
-                              'online/modes/sp/run/run', 'online/modes/sp/rows/aggro', 'online/modes/sp/rows/arrive', 'online/modes/sp/rows/frost_glow', 'online/modes/sp/rows/list', 'online/modes/sp/rows/rows', 'online/modes/sp/rows/strains',
+                              'online/modes/sp/run/find', 'online/modes/sp/run/run', 'online/modes/sp/rows/aggro', 'online/modes/sp/rows/arrive', 'online/modes/sp/rows/frost_glow', 'online/modes/sp/rows/list', 'online/modes/sp/rows/rows', 'online/modes/sp/rows/strains',
                               'online/modes/sp/ui/notice',
                               'online/modes/sp/ui/icons', 'online/modes/sp/ui/menu', 'online/modes/sp/ui/menu_view',
                               'online/modes/sp/ui/page',

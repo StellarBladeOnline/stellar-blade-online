@@ -486,7 +486,7 @@ return {
     -- Find a session (online/session/ui/sessions.lua): the Select and Refresh hints, the host's revive rule as the
     -- joiner reads it, the status line, the friend mark, the version in the details (protocol, game build) and the
     -- footer with ours.
-    sessions={ask='Ask to join',refresh='Refresh',empty='No open session.',
+    sessions={sp='Tier %d · Wave %d',ask='Ask to join',refresh='Refresh',empty='No open session.',
         revive='You can revive the host',
         failed='The search failed. Refresh to try again.',idle='Press Refresh to search.',
         wait='You can search again in %d s.',friend='Steam friend',version='Protocol %s, game build %s',
@@ -921,7 +921,7 @@ return {
         won_seeds='Beta Seeds earned',won_back='Return to Stellar Blade Online',won_go='Return',
         won_new='New in the shop: %s',
         won_open='Now open',won_opened='Survival Protocol: %s is now open.',won_done='Survival Protocol: protocol complete.',
-        who_me='Only me',who_friends='Friends',who_public='Anyone',won_timer='Back to Stellar Blade Online in %d s'},
+        quick='Quick join',find='Find a run',who_me='Only me',who_friends='Friends',who_public='Anyone',won_timer='Back to Stellar Blade Online in %d s'},
     -- World tiers (fight/tiers/tiers.lua): the page's rows (fight/tiers/ui/page.lua): this save's setting and its
     -- notes, the state, the open kills' seeds; the name of the module and of its page; paid, a batch of kills paid
     -- (the seeds, the new total, SP's name of the best kill); cap, the hourly cap of respawned enemies' seeds reached.
@@ -937,6 +937,7 @@ return {
         version='Survival Protocol: you and the host need the same SBO version.',
         over='Survival Protocol: this run is over for you. You play in the next one.',
         next='Survival Protocol: no place in this run. You play in the next one.',
+        quick_join='Survival Protocol: you join an open run.',quick_host='Survival Protocol: no open run found. You host one.',
         not_open='Survival Protocol: the run did not start. Try again in a moment.'},
         online={refused='Survival Protocol: the SBO server refused the run (%s).',
         no_answer='Survival Protocol: the SBO server does not answer. Try again in a moment.',

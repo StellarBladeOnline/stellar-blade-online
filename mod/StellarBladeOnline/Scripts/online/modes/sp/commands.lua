@@ -3,14 +3,16 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- sbo sp: status, start <tier> [me|friends] (coop.lua: who can join), back, players <1-4|off>, seeds, shop,
 -- buy <n|id>, pay, clerk [status|here|go], menu [protocol|rewards|jukebox|settings], gc <keep|generational [minormul [majormul]]|incremental [pause [stepmul]]>
--- (the Lua GC of the next run, to compare them). start with friends opens a session when none is open. SP has no host,
+-- (the Lua GC of the next run, to compare them). While public runs are open (coop.lua's C.PUBLIC) also find (the session
+-- list with the public runs alone) and quick <tier>|off (Quick join, run/find.lua): the usage line leaves them out until then. start with friends opens a session when none is open. SP has no host,
 -- join, invite or leave of its own: a Coop session is
 -- SBO's own (sbo host, sbo join, sbo invite, sbo leave) and SP runs inside it.
 -- online/modes/sp/wiring.lua builds it with new(o) at each Lua load.
 -- o: sp (online/modes/sp/coop.lua's: start picks solo or host), economy (online/modes/sp/economy/economy.lua's), run
 -- (online/modes/sp/run/run.lua's), clerk (online/modes/sp/xion/clerk.lua's: status and here, the in-game checks), menu
 -- (online/modes/sp/ui/menu.lua's: open(tab) opens SP's menu on that tab, else on the last one), gc (legacy/host.lua's
--- legacy.gc, nil when SP's scripts did not load).
+-- legacy.gc, nil when SP's scripts did not load), find (run/find.lua's Quick join) and list() (opens the public runs'
+-- list): both used only while find.on() holds.
 local Commands={}
 local USE='Use: sbo sp [status|start <tier> [me|friends]|back|players <1-4|off>|seeds|shop|'
     ..'buy <n|id>|pay|clerk [status|here|go]|menu [protocol|rewards|jukebox|settings]|'
@@ -40,6 +42,13 @@ function Commands.new(o)
         if sub=='back' then
             if extra~=nil then return false,USE end
             return o.run.back()
+        end
+        if (sub=='quick' or sub=='find') and o.find and o.find.on() then
+            if sub=='find' and extra==nil then return o.list() end
+            if sub=='quick' and extra=='off' then return o.find.cancel() end
+            local n=sub=='quick' and math.tointeger(tonumber(extra))
+            if n then return o.find.start(n) end
+            return false,'Use: sbo sp [find|quick <tier>|quick off]'
         end
         if sub=='players' then
             if extra=='off' then o.sp.set_fake(nil) return true,'Survival Protocol: fake player count off' end

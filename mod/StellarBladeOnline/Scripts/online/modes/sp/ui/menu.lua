@@ -5,7 +5,7 @@
 -- Four tabs PROTOCOL, REWARDS, JUKEBOX and SETTINGS (tab_left and tab_right, wrapping). PROTOCOL and REWARDS
 -- have a left list of SP's tiers; the rows are the focused tier's. PROTOCOL: Who can join (a rolling row over
 -- coop.lua's choices, gone while a trip is on), Start run (a locked tier refuses with the reason; an accepted start
--- closes the menu), Leave the run while a trip is on (Select twice within 3 s), the tier's record (best wave, clears)
+-- closes the menu), Quick join and Find a run (while public runs are open, in Online, in no session), Leave the run while a trip is on (Select twice within 3 s), the tier's record (best wave, clears)
 -- and its owned rewards. REWARDS: the wallet, then the tier's offers (Select twice within
 -- 3 s buys through sbo sp buy). JUKEBOX: a rolling Track row over SP's unlocked tracks, Play or Stop, Now playing; a
 -- close stops the track the menu started. SETTINGS: SP's two audio presets (right steps once, left twice, which steps
@@ -44,7 +44,8 @@
 --
 -- o: kit() -> the kit or nil, view(kit) -> the view, words() -> ui/text words (w.spmenu, w.hint, w.row,
 --   w.confirm_leave), list (economy.list), state (run.state), who() (optional: the word of Who can join, nil: no row)
---   and step_who(dir) (coop.lua's), run (main.lua's M.run), legacy() -> SP's env
+--   and step_who(dir) (coop.lua's), find() (optional: nil while Quick join and Find a run are not to be had, else
+--   {step= what Quick join does now, run/find.lua's word or nil}), run (main.lua's M.run), legacy() -> SP's env
 --   (legacy/host.lua's legacy.env) or nil, world() (true in the game
 --   world), photo(), cutscene() (optional), confirm (run.confirm), shown (optional: run.shown), clock, log.
 local Shop=require('online.modes.sp.economy.shop')
@@ -195,6 +196,22 @@ function Menu.new(o)
                 if ok then close('start') end
                 return ok,m
             end)})
+        -- Quick join (Select again ends the search) and the list of the public runs.
+        local find=o.find and o.state().phase=='idle' and o.find()
+        if find then
+            local busy=find.step~=nil
+            add(out,{id='quick',label=s.quick,value=busy and w.lobby.status.searching or '',
+                verb=busy and w.lobby.row.cancel or nil,
+                select=once(function()
+                    local ok,m=o.run('sp','quick',busy and 'off' or tostring(d))
+                    return ok,not ok and m or nil
+                end)})
+            add(out,{id='find',label=s.find,select=once(function()
+                local ok,m=o.run('sp','find')
+                if ok then close('find') end
+                return ok,not ok and m or nil
+            end)})
+        end
         local m=legacy('spmenu')
         local P=m and type(m.P)=='table' and m.P or nil
         local function num(k) return P and tonumber(P[k]) or 0 end

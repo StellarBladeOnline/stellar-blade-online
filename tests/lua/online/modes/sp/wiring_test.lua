@@ -18,8 +18,16 @@ local Clerk,Picks=require('online.modes.sp.xion.clerk'),require('core.picks')
 local clerk_new,watcher,clerk_o,picks_o=Clerk.new,Picks.watcher
 Clerk.new=function(o) clerk_o=o; return clerk_new(o) end
 Picks.watcher=function(o) picks_o=o; return watcher(o) end
+local Economy=require('online.modes.sp.economy.economy')
+local economy_new,sp_here=Economy.new,false -- sp_here: Survival Protocol reads as installed.
+Economy.new=function(o)
+    local e=economy_new(o)
+    local installed=e.installed
+    e.installed=function() return sp_here or installed() end
+    return e
+end
 load_main(true)
-Host.start,Clerk.new,Picks.watcher=host_start,clerk_new,watcher
+Host.start,Clerk.new,Picks.watcher,Economy.new=host_start,clerk_new,watcher,economy_new
 -- wiring_sp_clerk_held: the clerk's page waits and its picks watcher looks as on a game screen while an SB menu is held
 -- with the world running on (no_pause), also with the kit off.
 do
@@ -207,6 +215,34 @@ M.off=true
 pcall(M.sp.tick)
 local ok,why=m.open('rewards')
 assert(m.is_open()==false and ok==false and why=='sbo off is active until the game restarts',tostring(why))
+-- wiring_public_runs_off: sbo sp find and quick are unknown words in Online and out of it. With C.PUBLIC on they answer
+-- in Online only. Find a run opens the Sessions screen with the public runs alone.
+do
+    local was,Coop=M.online,require('online.modes.sp.coop')
+    local on=false
+    sp_here=true
+    M.online=function() return on end
+    M.off=false
+    local function word(...) local _,said=M.commands.sp(...) return tostring(said) end
+    for _=1,2 do
+        assert(word('find'):find('Use: sbo sp [status',1,true) and word('quick','1'):find('Use: sbo sp [status',1,true))
+        on=true
+    end
+    Coop.PUBLIC,on=true,false
+    assert(word('find'):find('Use: sbo sp [status',1,true))
+    on=true
+    local mode,screen,opened=M.link.mode,M.sessions,{}
+    M.link.mode=function() return 'guest' end
+    assert(word('find'):find('leave the session first',1,true) and word('quick','1'):find('leave the session',1,true))
+    M.link.mode=function() return 'none' end
+    M.sessions={open=function(what) opened[#opened+1]=what return true end}
+    assert(word('find'):find('the list of the open runs',1,true) and #opened==0)
+    M.sp_frame(); M.sp_frame()
+    assert(#opened==1 and opened[1]=='sp','the list of the public runs does not open')
+    M.link.mode,M.sessions=mode,screen
+    Coop.PUBLIC,M.online,sp_here=false,was,false
+    M.off=true
+end
 -- wiring_online_economy: in Online (M.online()) the economy is the SBO server's (economy/online.lua): the local wallet's
 -- calls (world.raids' wallet, fight.tiers' batches) answer nil and why; out of Online they are the local economy's again.
 local was_online=M.online

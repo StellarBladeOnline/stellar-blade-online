@@ -421,4 +421,18 @@ assert(#logs5==2 and logs5[2]=='sessions: option look refused: EventNotification
 assert(text_at(86,120)=='' and text_at(3280,2010)=='' and text_at(2600,384)=='' and text_at(192,384)=='')
 assert(zones[3].label=='' and zones[4].label=='')
 s5.close()
+-- The public Survival Protocol runs alone: open('sp') shows their rows under that title, each with its tier and wave.
+-- The next open shows every session again, that row still with its run.
+input.search,input.rows={tab='public',state='done',rows=2},{ROWS[1],
+    {lobby='7',players='1/4',ping=30,pal=false,zone='e04',rules='ebwqr200_sp309',name='Runner'}}
+fail_class=OPTION
+local s6=Sessions.new({kit=kit,words=function() return T.en end,view=function() return input end,act=function() end})
+zones=groups.sessions.zones
+s6.open('sp')
+assert(text_at(3686,72)=='Survival Protocol',text_at(3686,72))
+assert(zones[3].label=='Runner' and zones[3].value=='Tier 3 \u{B7} Wave 9 \u{B7} 1/4' and zones[4].label=='',zones[3].value)
+s6.close(); s6.open()
+assert(text_at(3686,72)=='Find a session' and zones[3].label=='Host1' and zones[4].value=='Tier 3 \u{B7} Wave 9 \u{B7} 1/4')
+s6.close()
+fail_class=nil
 print('sessions_test ok')

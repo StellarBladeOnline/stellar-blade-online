@@ -488,6 +488,13 @@ function C.new(o)
         opening,open_to={tier=tier,left=C.OPENING},to
         return true,'Survival Protocol: tier '..tier..': a session opens ('..to..'), then the run starts'
     end
+    -- True while the session of a run opens. close_opening gives the run and its session up (Quick join's cancel).
+    function self.opening() return opening~=nil end
+    function self.close_opening()
+        if not opening then return end
+        opening,open_to=nil,nil
+        link.request('leave')
+    end
     -- The menu's row "Who can join": her last choice. Before the first one: friends while we host, else me, which is
     -- what a start did before there was a choice.
     function self.who()

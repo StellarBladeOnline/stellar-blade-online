@@ -745,7 +745,13 @@ for name in pairs(CULTURES) do
     -- Survival Protocol's own menu (online/modes/sp/ui/menu.lua): row labels, values, the hint bar's verbs (Play and
     -- Stop are a row and its verb), its refusals as notices.
     for _,k in ipairs({'open_menu','start','record','best','clears','rewards','colourways','accessories','tracks','track',
-        'now_playing','status','music','sounds'}) do fits(name..'.spmenu.'..k,sp[k],LABEL) end
+        'now_playing','status','music','sounds','quick','find'}) do fits(name..'.spmenu.'..k,sp[k],LABEL) end
+    -- Quick join while it searches: its value and its hint. A public run's row on the Sessions screen: the tier, the wave
+    -- and the players in one value.
+    fits(name..'.lobby.status.searching',w.lobby.status.searching,VALUE)
+    fits(name..'.lobby.row.cancel',w.lobby.row.cancel,HINT)
+    assert(select(2,w.sessions.sp:gsub('%%d',''))==2,name..'.sessions.sp: two %d')
+    fits(name..'.sessions.sp',w.sessions.sp:format(6,17)..' · 1/4',VALUE)
     -- The values of its row Who can join (coop.lua's words).
     for _,k in ipairs({'who_me','who_friends','who_public'}) do
         assert(type(sp[k])=='string',name..'.spmenu.'..k..' is missing')
@@ -788,7 +794,7 @@ for name in pairs(CULTURES) do
     end
     -- What a guest reads of an offered run (online/modes/sp/coop.lua): why she waits, another version, a closed run, no
     -- place in it. What a host reads whose run did not start.
-    for _,k in ipairs({'wait','wait_theater','wait_photo','version','over','next','not_open'}) do
+    for _,k in ipairs({'wait','wait_theater','wait_photo','version','over','next','not_open','quick_join','quick_host'}) do
         local t=w.sp and w.sp.start and w.sp.start[k]
         assert(type(t)=='string',name..'.sp.start.'..k..' is missing')
         assert(Chat.clean(t)==t,name..'.sp.start.'..k..': over 200 bytes or a control')

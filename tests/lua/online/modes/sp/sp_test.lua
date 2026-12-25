@@ -75,6 +75,19 @@ ok,said=Run.sp('start','3','public')
 assert(not ok and said:find('me or friends') and #runs==2,said)
 ok,said=Run.sp('start','3','me')
 assert(ok and runs[3]=='start 3 solo',said)
+-- public_runs_words: find and quick <tier>|off are unknown words while public runs are off. The usage line names neither.
+local public,asked=false,{}
+local Fd=require('online.modes.sp.commands').new({list=function() asked[#asked+1]='list' return true,'listed' end,
+    find={on=function() return public end,start=function(n) asked[#asked+1]=n return true,'looking' end,
+        cancel=function() asked[#asked+1]='off' return true,'ended' end}})
+for _,w in ipairs({{'find'},{'quick','2'},{'quick','off'}}) do
+    ok,said=Fd.sp(w[1],w[2])
+    assert(not ok and said:find('Use: sbo sp [status',1,true) and not said:find('quick',1,true) and #asked==0,said)
+end
+public=true
+assert(Fd.sp('find') and Fd.sp('quick','2') and Fd.sp('quick','off'))
+assert(asked[1]=='list' and asked[2]==2 and asked[3]=='off')
+for _,w in ipairs({{'find','x'},{'quick'},{'quick','x'}}) do assert(select(1,Fd.sp(w[1],w[2]))==false and #asked==3) end
 -- players_command_range: sbo sp players <1-4> sets the fake count, off clears it; anything else is the usage line
 local fake
 local Pl=require('online.modes.sp.commands').new({sp={set_fake=function(n) fake=n return n end}})

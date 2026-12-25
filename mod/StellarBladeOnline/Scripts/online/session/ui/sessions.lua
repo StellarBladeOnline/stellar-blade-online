@@ -22,6 +22,8 @@
 -- key while the screen is open; SBO's words are ui/text.lua's. Parts are ui/kit/parts.lua's: every part call runs in
 -- pcall, a refusal is logged once, a part that cannot be made is logged once and left out until the mod reloads. Its
 -- kit fallback draws in its place: rows as kit rows, headers and hints as kit texts.
+-- open('sp') shows the public Survival Protocol runs alone, under that title, until the screen is opened again. A row of
+-- such a run reads its tier and wave in place of the region.
 -- Open, closed and a join asked each log one line. The pause menu's Online page shows the same tab, searches and joins
 -- in its own rows (enter, texts, ask): the same rules, requests and refusals, without this screen's parts.
 local Model=require('online.session.ui.sessions_model')
@@ -46,6 +48,7 @@ function Sessions.new(o)
     local kit,log=o.kit,o.log or function() end
     local self={}
     local open,tab,cur,top=false,Model.TABS[1],0,0
+    local only=nil -- 'sp': the rows of a public Survival Protocol run alone.
     local asked=nil -- When we last asked for a search (os.clock).
     local view,input=nil,nil -- As last drawn: what nav acts on.
     local icons,head,list,pane,hints_p={},{},{},{},{} -- Parts by slot.
@@ -88,7 +91,8 @@ function Sessions.new(o)
     end)
     local function read()
         input=o.view()
-        view=Model.view({tab=tab,search=input.search,rows=input.rows,match=input.match,asked=asked,now=os.clock()})
+        view=Model.view({tab=tab,search=input.search,rows=input.rows,match=input.match,asked=asked,now=os.clock(),
+            only=only})
     end
     -- A tab's name: SB's own for Friends, else the Options words for Public and Friends only.
     local function tab_name(t,id)
@@ -106,6 +110,7 @@ function Sessions.new(o)
     end
     local function players(r) return r.players..' · '..(r.ping and r.ping..' ms' or '-') end -- '-': no ping known.
     local function value_of(r)
+        if r.sp then return words().sessions.sp:format(r.sp.tier,r.sp.wave)..' · '..r.players end
         local where=region(r)
         return (where~='' and where..' · ' or '')..players(r)
     end
@@ -157,7 +162,7 @@ function Sessions.new(o)
         if pointed then top=math.max(0,math.min(math.max(top,cur-WINDOW),cur-1)) -- Moved only to keep cur shown.
         elseif cur>0 and cur<=top+1 then top=math.max(0,cur-2)
         elseif cur>=top+WINDOW then top=math.min(#rows-WINDOW,cur-WINDOW+1) end
-        v.page.set(t.row.find)
+        v.page.set(only=='sp' and t.row.sp or t.row.find)
         for i,id in ipairs(Model.TABS) do
             v.tabs[i].label.set(tab_name(t,id))
             v.tabs[i].label.color(id==tab and THEME.text or THEME.dim)
@@ -253,13 +258,15 @@ function Sessions.new(o)
     end
     function self.is_open() return open end
     -- Opens the screen, taking the game's input with the mouse cursor; asks for a search of its tab when it may.
-    -- false and why (English, for the log) when the kit is off or not up.
-    function self.open()
+    -- false and why (English, for the log) when the kit is off or not up. filter: 'sp' for the public Survival Protocol
+    -- runs alone (online.modes.sp's Find a run), else nil.
+    function self.open(filter)
         if kit.off() then return false,'Find a session is off: the UI stopped (see the log)' end
         if not kit.ready() then return false,'Find a session opens in the game world only' end
         if not open then
             kit.input(true,'sessions',true)
             kit.sound('open')
+            only=filter=='sp' and 'sp' or nil
             open,back_at,hover,pointed,cur,top,said=true,nil,false,false,1,0,{}
             log('sessions: open '..tab)
         end
@@ -344,7 +351,7 @@ function Sessions.new(o)
     -- rows with these: this screen's tab, searches and joins, without its kit group or the game's input.
     -- enter: the page shows it; a search of the tab asked when it may, one line. true.
     function self.enter()
-        said={}
+        said,only={},nil
         log('sessions: on the Online page, '..tab)
         search()
         return true

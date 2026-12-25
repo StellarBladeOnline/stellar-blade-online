@@ -67,6 +67,13 @@ v=view({search={tab='public',state='done',rows=3},rows={{lobby='1',rules='ebwqr2
     {lobby='3'}},asked=90})
 assert(v.rows[1].rules=='ebwqr200' and v.rows[1].sp.tier==4 and v.rows[1].sp.wave==7)
 assert(v.rows[2].rules=='ebwqr200' and v.rows[2].sp==nil and v.rows[3].rules==nil and v.rows[3].sp==nil)
+-- only='sp' keeps these rows alone. None: the empty status.
+local list={search={tab='public',state='done',rows=2},rows={{lobby='2',rules='ebwqr200'},{lobby='1',rules='_sp407'}},asked=90,
+    only='sp'}
+v=view(list)
+assert(#v.rows==1 and v.rows[1].lobby=='1' and M.select(v,1)=='join 1' and v.status==nil)
+list.rows={list.rows[1]}
+assert(view(list).status.key=='empty')
 for _,bad in ipairs({'ebwqr200_sp707','ebwqr200_sp418','ebwqr200_sp40','ebwqr200_sp4070','ebwqr200_sp407x'}) do
     local word,sp=M.sp(bad)
     assert(word==bad and sp==nil and M.rules(word)==nil,bad)

@@ -34,7 +34,7 @@ function M.sp(word)
     return rules,{tier=tonumber(tier),wave=tonumber(wave)}
 end
 -- o: {tab='public'|'friends', search=, rows= (link.list()'s two), match=link.match(), asked=when we last asked for a
--- search (os.clock, nil: never), now=}. Returns {tab, rows (the tab's, as the native part ordered them: {lobby=, name=
+-- search (os.clock, nil: never), now=, only='sp' (optional: rows of a public Survival Protocol run alone)}. Returns {tab, rows (the tab's, as the native part ordered them: {lobby=, name=
 -- (cleaned, nil when empty), players=, ping=, pal=, zone=, camp=, rules=, sp= (M.sp's run or nil)}), status={key=, args=} or nil while rows show,
 -- busy (a search runs: ours, or a match search), ours (that search is a list search), wait (seconds before Refresh asks
 -- again, 0 when it can)}. Status keys: searching, failed, empty, wait, idle (no list of this tab yet).
@@ -47,8 +47,10 @@ function M.view(o)
     if s and s.tab==tab then
         for _,r in ipairs(o.rows or {}) do
             local rules,sp=M.sp(r.rules)
-            rows[#rows+1]={lobby=r.lobby,name=Join.name(r.name),players=r.players,ping=r.ping,pal=r.pal,zone=r.zone,
-                camp=r.camp,rules=rules,sp=sp}
+            if sp or o.only~='sp' then
+                rows[#rows+1]={lobby=r.lobby,name=Join.name(r.name),players=r.players,ping=r.ping,pal=r.pal,zone=r.zone,
+                    camp=r.camp,rules=rules,sp=sp}
+            end
         end
     end
     local status

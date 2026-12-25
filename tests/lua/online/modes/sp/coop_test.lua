@@ -462,6 +462,13 @@ idle('none'); n=#starts; before=#said
 assert(R.start(2,'friends')); pass(C.OPENING+1)
 assert(#starts==n and #said==before+1 and said[#said]=='NOT OPEN')
 idle('host'); assert(#starts==n)
+-- close_opening (Quick join's cancel): the run and its session are given up. With none on its way nothing is asked.
+idle('none'); assert(R.start(2,'friends') and R.opening())
+R.close_opening(); assert(not R.opening() and L._reqs[#L._reqs]=='leave')
+before=#L._reqs; R.close_opening(); assert(#L._reqs==before)
+table.remove(L._reqs) -- The leaves are counted below.
+L._mode='host'; pass(5); assert(#starts==n)
+idle('host')
 -- closed_door: a guest who links past the last wave to join in, or to a full run, reads it once.
 idle('host',{{id='11',linked=true}})
 trip={phase='run',tier=3,run='R20'}

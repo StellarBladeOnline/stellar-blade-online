@@ -36,7 +36,7 @@
 -- Their hooks, keys and timers pause at sbo off and while this module is off. Nothing loads while UE4SS also runs the
 -- installed SP.
 return {
-uses={'online.entry','online.modes.nightop','online.lobby','world.maps.sboxion','world.raids'},
+uses={'online.entry','online.modes.nightop','online.lobby','online.session','world.maps.sboxion','world.raids'},
 exports={'sp','sp_page','sp_spots','sp_world','sp_raid','sp_class','sp_tour','sp_party','sp_frame','sp_menu',
     'sp_wheel'},
 new=function(M)
@@ -161,6 +161,7 @@ local notice=require('online.modes.sp.ui.notice').new({
     world=function() return M.hud_shown==true end,
     log=log,
 })
+local find -- Quick join, made after the relay, which ticks it.
 -- The relay: SP's lines through SP's sbo-link-out.txt and our sbo-sp-link-in.txt; sbo sp start's role (solo or
 -- host) and the host's offer of his run to the linked guests.
 M.sp=require('online.modes.sp.coop').new({
@@ -177,12 +178,38 @@ M.sp=require('online.modes.sp.coop').new({
     invites=function() return M.online() and online_economy.invites() end,
     invite=online_economy.invite,
     online=function() return M.online() end,
-    after=function() run.tick(); notice.tick() end,
+    after=function() run.tick(); find.tick(); notice.tick() end,
     after_off=notice.tick, -- The pass after sbo off skips after(): the line must still go.
     installed=economy.installed, -- Without SP its two files are neither read nor written.
 })
 -- The SBO lobby's B screen shows its Survival Protocol row only while this is true (online/lobby/wiring.lua).
 M.sp.installed=economy.installed
+-- Quick join (run/find.lua) and the list of the public runs: Online only, while public runs are open (coop.lua's C.PUBLIC).
+local menu
+local Coop=require('online.modes.sp.coop')
+find=require('online.modes.sp.run.find').new({
+    link=M.link,
+    last=Coop.LAST_JOIN,
+    on=function() return Coop.PUBLIC and M.off~=true and M.online()==true and economy.installed()==true end,
+    ready=run.ready,
+    host=function(tier) return M.sp.start(tier,'public') end,
+    hosting=M.sp.opening,
+    unhost=M.sp.close_opening,
+    tell=function(build) -- EVE travels next: SP's menu closes.
+        if menu.is_open() then menu.close('quick join') end
+        M.tell(build)
+    end,
+    log=log,
+})
+-- The Sessions screen of online.session (nil while that module is off).
+local sessions=require('main.loader').get(M,'online.session','sessions')
+local list_due -- Find a run: the screen opens once SP's menu gave the input back, within 1 s.
+local function list_runs()
+    if not sessions() then return false,'sbo sp find: the Coop sessions are off until the mod reloads' end
+    if M.link.mode()~='none' then return false,'sbo sp find: leave the session first (sbo leave)' end
+    list_due=os.clock()+1
+    return true,'Survival Protocol: the list of the open runs'
+end
 -- SP's own scripts (legacy/host.lua's result, started below): the menu reads their env (nil while they are not loaded).
 local legacy
 -- online.modes.sp's copy of main/ui.lua's cutscene() for the SBO menu.
@@ -199,7 +226,7 @@ local function cutscene()
 end
 -- SP's own menu: its view and kit group are made at its first tick once M.kit exists (main/ui.lua has run), never at an
 -- open. Its rows run the sbo sp words through M.run.
-local menu=require('online.modes.sp.ui.menu').new({
+menu=require('online.modes.sp.ui.menu').new({
     kit=function() return M.kit end,
     view=function(kit) return require('online.modes.sp.ui.menu_view').new({kit=kit,log=log,sp_folder=sp_folder}) end,
     words=M.words,
@@ -207,6 +234,11 @@ local menu=require('online.modes.sp.ui.menu').new({
     state=run.state,
     who=function() return M.sp.who() end, -- The row Who can join and its left and right.
     step_who=function(dir) return M.sp.step_who(dir) end,
+    -- Quick join and Find a run: not in a session, a list is refused there. A search under way can be ended.
+    find=function()
+        local step=find.step()
+        if find.on() and (step or M.link.mode()=='none') then return {step=step} end
+    end,
     confirm=run.confirm, -- The win screen's confirm: the way back after a won run.
     shown=run.shown, -- The win screen came on screen: the way back adds no notice of the opened tiers.
     run=function(...) return M.run(...) end,
@@ -394,6 +426,13 @@ local function menu_tick()
         due=nil
         open_menu('protocol')
     end
+    if list_due and (now>=list_due or not menu.is_open() and not (M.kit and M.kit.holding())) then
+        list_due=nil
+        local screen=sessions()
+        local ok,why=false,'the Coop sessions are off until the mod reloads'
+        if screen then ok,why=screen.open('sp') end
+        if not ok then log('sp find: '..tostring(why)) end
+    end
     menu.tick(now)
 end
 local said -- The menu's last error, logged once until another one.
@@ -404,6 +443,7 @@ M.sp_frame=function()
     said=not done and why or nil
     if not ok then error(e,0) end
 end
-return require('online.modes.sp.commands').new({sp=M.sp,economy=economy,run=run,clerk=clerk,menu=menu,gc=legacy.gc})
+return require('online.modes.sp.commands').new({sp=M.sp,economy=economy,run=run,clerk=clerk,menu=menu,gc=legacy.gc,find=find,
+    list=list_runs})
 end,
 }

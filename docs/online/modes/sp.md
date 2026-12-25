@@ -329,6 +329,24 @@ in unasked and the session list says nothing of a run. With it on:
   leaves the session (`leave`) once she left the run. She leaves too when she is not in the arena 90 s after her first
   offer. The time of a travel under way does not count. A run that ended for everyone keeps her there.
 
+### Find a run and Quick join
+
+Both are behind the same constant `C.PUBLIC`. With it off neither row shows. `sbo sp find` and `sbo sp quick` then
+answer with the usage line, which does not name them. With it on both show under Start run, in Online only and while
+EVE is in no session.
+
+| Row | Word | What it does |
+| --- | --- | --- |
+| Quick join | `sbo sp quick <tier>`, `sbo sp quick off` | Joins the best open run of the tier, else hosts a public run of it |
+| Find a run | `sbo sp find` | Opens the [Sessions screen](../../players/interface.md#sessions-screen) with the public runs alone. Each row reads the host, the tier, the wave and the players |
+
+`run/find.lua` runs Quick join. It asks for `list public` and takes the rows with the tier, a free place and a wave up
+to `C.LAST_JOIN`. The lowest wave comes first, then the most players, then the best ping. It joins one, at most three
+one after the other. A lobby that does not take EVE within 12 s, or a host who does not let her in within 30 s, counts
+as a failed try. Then it hosts a public run. A notice says which of the two happened. While it runs the row reads
+Searching. Select on it ends the search, the join or the session on its way. A tier that is locked for EVE refuses
+before the search. Two players who press Quick join together both host.
+
 ### The offer
 
 - The host's `sbo sp start <tier>` (or the page) starts the host's run. Once SB's entry has started it, SBO offers it
@@ -1086,6 +1104,8 @@ reload mid-run. It also checks the hold after a won run: the confirm, the 30 s t
 It checks a guest's trip that waits: each word that passes, SBO Xion, Leave the run and the server's refusals.
 With no win screen shown it checks the notice of the opened tiers, the won notice when none opened and no notice
 after a lost run.
+`tests/lua/online/modes/sp/run/find_test.lua` checks Quick join over a fake link: the row it picks, a failed join, no
+row, the cancel in each state.
 `tests/lua/online/modes/sp/legacy/result_test.lua` checks each result of a run with more than one player against a
 copy of the SBO server's rule.
 `tests/lua/online/modes/sp/legacy/coop_guests_test.lua` checks SP's own lines with three guests: the count, one who

@@ -119,6 +119,7 @@ local function fake(opt)
         shown=function() f.on_screen=(f.on_screen or 0)+1 end,
         who=opt.who and function() return f.who end,
         step_who=function(dir) f.who=f.who=='me' and 'friends' or 'me'; f.dir=dir; return true end,
+        find=opt.find and function() return f.find end,
         run=function(...)
             f.runs[#f.runs+1]=table.concat({...},' ')
             if f.refuse then return false,f.refuse end
@@ -237,6 +238,25 @@ nav(f,'down','select'); assert(f.runs[1]=='sp start 1 friends' and not f.menu.is
 f=fake({who=true}); ready(f); nav(f,'right'); assert(f.s.rows[1].label==S.start)
 f=fake({who=true}); f.who,f.phase='me','run'; ready(f)
 for _,r in ipairs(f.s.rows) do assert(r.label~=W.row.who_can_join) end
+
+-- quick_join: with public runs closed (find() nil) no row of them shows. Open, Quick join and Find a run stand under
+-- Start run. Quick join keeps the menu open. While it searches the row says so and Select ends it. Find a run closes the
+-- menu. No English console line is shown. A trip under way hides both.
+f=fake({find=true}); ready(f); nav(f,'right')
+assert(not labels(f):find(S.quick,1,true) and not labels(f):find(S.find..'=',1,true),labels(f))
+f=fake({find=true}); f.find={}; ready(f); nav(f,'right','down')
+assert(focused(f).label==S.quick and focused(f).value=='',focused(f).label)
+nav(f,'select')
+assert(f.runs[1]=='sp quick 1' and f.menu.is_open() and f.s.status==nil)
+f.find={step='list'}; f.now=f.now+0.3; f.menu.tick(f.now)
+assert(focused(f).label==S.quick and focused(f).value==W.lobby.status.searching,focused(f).value)
+nav(f,'select'); assert(f.runs[2]=='sp quick off')
+f.find={}; f.refuse='no'; nav(f,'select')
+assert(f.s.status.text=='no' and f.s.status.tone=='warn')
+f.refuse=nil; nav(f,'down'); assert(focused(f).label==S.find)
+nav(f,'select'); assert(f.runs[#f.runs]=='sp find' and not f.menu.is_open())
+f=fake({find=true}); f.find,f.phase={},'run'; ready(f)
+assert(not labels(f):find(S.quick,1,true))
 
 -- Select is armed 0.3 s after the open (the console's Enter).
 f=fake()
