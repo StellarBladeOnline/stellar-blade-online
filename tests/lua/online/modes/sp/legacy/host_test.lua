@@ -1215,6 +1215,17 @@ assert(again.loaded==true and #again_logs==3,'carried at the second start: '..ta
     -- SP's later class hooks (rlMobHook, rlNativeBindPawn) stay out of UE4SS too.
     s.env.RegisterHook('/Game/Monster/CH_M_NA_03_Var01.CH_M_NA_03_Var01_C:NotifyShowEvent',function() end)
     assert(#hooks==hooked or not tostring(hooks[#hooks][1]):find(':NotifyShowEvent',1,true),'k7: a class hook reached UE4SS')
+    -- So SP does not look for a class's own NotifyShowEvent either: a miss walked every object, 32 to 58 ms in a fight.
+    local looked,find_before,class={},s.env.RL_SFO_ORIG,'BlueprintGeneratedClass /Game/Monster/CH_M_NA_07.CH_M_NA_07_C'
+    s.env.RL_SFO_ORIG=function(path) looked[#looked+1]=path end
+    local mob={IsValid=function() return true end,GetAddress=function() return 71 end,
+        GetFName=function() return {GetComparisonIndex=function() return 7 end,ToString=function() return 'mob' end} end,
+        GetClass=function() return {GetFullName=function() return class end} end}
+    s.env.rlMobHook(mob)
+    s.env.rlNativeBindPawn(mob)
+    for _,path in ipairs(looked) do assert(not path:find('NotifyShowEvent',1,true),'k7: looked up '..path) end
+    assert(s.env.RL_NATIVE_PLAYER==71,"k7: the player's address is still kept")
+    s.env.RL_NATIVE_PLAYER,s.env.RL_SFO_ORIG=nil,find_before
     local got={}
     s.env.RL_TACHY.recoveryCallback=function(context,tag,custom)
         got[#got+1]={context:get():GetAddress(),tag:get():ToString(),custom:get():ToString()}

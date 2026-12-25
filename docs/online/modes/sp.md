@@ -581,7 +581,8 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
   SP's load, before any other path). `rlShowDispatch` routes `SP_WavePhase` to `rlNativePhaseCallback`. `sbo_sp_show`
   reads the names' text on the game thread and keeps SP's five events (`SP_WavePhase`, `SP_MobAlive`, `SP_MobDead`,
   `SP_TachyDown`, `SP_TachyUp`). The host sees every SP event of every class, where UE4SS called only the hook of the
-  class's own function. Each of SP's map pre-hooks first drops the events still queued
+  class's own function. So SP does not look for a class's own `NotifyShowEvent` inside SBO (`rlMobHook`,
+  `rlNativeBindPawn`, Tachy's body): most classes have none and each miss took 32 to 58 ms in a fight. Each of SP's map pre-hooks first drops the events still queued
   (`legacy: <n> show events of the old map dropped at the map load`): SP's pre-hook counts the load, so an old map's
   actor address read after it would pass as one of the new map's. SP's boss trace (`RL_FLAGS.bosstrace`) sees SP's
   five events only. `sbo-status.txt` gets `spshow=<in|waiting|idle|off|refused|fault> queued=<n> dropped=<n>`

@@ -422,7 +422,7 @@ StaticFindObject = function(path, ...)
     c = RL_SFO_ORIG(path)
     local dt = os.clock() - t0
     RL_SFO_STATS.miss = RL_SFO_STATS.miss + 1; RL_SFO_STATS.t = RL_SFO_STATS.t + dt
-    if dt * 1000 > RL_SFO_SLOW_MS then log(string.format("path lookup took %.0f ms (%s): %s", dt * 1000, c ~= nil and "found" or "not found", path)) end
+    if dt * 1000 > RL_SFO_SLOW_MS then log(string.format("path lookup took %.0f ms (%s): %s", dt * 1000, c ~= nil and valid(c) and "found" or "not found", path)) end
     if c ~= nil and valid(c) then RL_SFO_CACHE[path] = c; RL_SFO_MISS[path] = nil else RL_SFO_CACHE[path] = nil; RL_SFO_MISS[path] = t0 end
     return c
 end
@@ -11765,7 +11765,7 @@ function rlTachyInit()
                 T.seenAt = now
                 T.bodyAddr = addr(c)
                 local cp = try(function() return c:GetClass():GetFullName():gsub("^%S+%s+", "") end)
-                if cp and valid(StaticFindObject(cp .. ":NotifyShowEvent")) then
+                if cp and not RL_IN_SBO and valid(StaticFindObject(cp .. ":NotifyShowEvent")) then   -- RL_IN_SBO: see rlMobHook
                     local ok, err = hookOnce(cp .. ":NotifyShowEvent", rlShowDispatch)
                     log("TACHY: character recovery hook " .. (ok and "ready" or tostring(err)))
                 end
@@ -12049,7 +12049,7 @@ function rlNativeBindPawn(pawn)
     if not (pawn and valid(pawn)) then return end
     RL_NATIVE_PLAYER = try(function() return pawn:GetAddress() end)
     local path = try(function() return pawn:GetClass():GetFullName():gsub("^%S+%s+", "") .. ":NotifyShowEvent" end)
-    if path and valid(StaticFindObject(path)) then hookOnce(path, rlNativePhaseCallback) end
+    if path and not RL_IN_SBO and valid(StaticFindObject(path)) then hookOnce(path, rlNativePhaseCallback) end   -- RL_IN_SBO: see rlMobHook
 end
 function rlNativeBossGate(slot)
     rlClearGen = (rlClearGen or 0) + 1
@@ -12242,7 +12242,11 @@ function rlMobLifeEvent(event, address, generation, load)
     end
     log("MOB LIFE " .. tostring(address) .. (dead and " zero HP" or " spawned"))
 end
+-- (SBO perf) Inside SBO a hook on a class's own NotifyShowEvent does nothing: host.lua drops it and hands the show events
+-- of every class to rlShowDispatch. Most classes have no such function, so the lookup walked every object for 32 to 58 ms
+-- at the first body of each class. Standalone SP keeps the lookup.
 function rlMobHook(c)
+    if RL_IN_SBO then return end
     if not (valid(c) and RL_TACHY and RL_TACHY.recoveryCallback) then return end
     RL_MOB_HOOKS = RL_MOB_HOOKS or {}
     local cp = try(function() return c:GetClass():GetFullName():gsub("^%S+%s+", "") end)
