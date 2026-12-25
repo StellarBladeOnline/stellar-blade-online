@@ -447,6 +447,7 @@ The tier is a whole number from 1 to 6. The role is `solo`, `host` or `guest`.
 It refuses while `sbo-result.txt` holds an unpaid run of this save, or cannot be read or parsed.
 It also refuses while that file holds a run of another save of this SteamID that the save's own ledger has no line for:
 `another save has an unpaid Survival Protocol run`.
+In Online the start refuses for an unpaid run of any coop save. A run that pays 0, such as a quit, does not count there.
 The run (`run/run.lua`) calls it right before `sprun start`, never before a reload of SBO's own.
 
 ### The files
