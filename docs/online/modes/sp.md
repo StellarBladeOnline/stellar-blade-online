@@ -700,7 +700,7 @@ the next wave.
 SP keeps the older pushes for bosses, for a single enemy already in battle, on a linked guest, in a raid, in a joined
 run and while the rows are not in. In a shared run the host's order sends every enemy at the host's EVE first. The
 effect works on the actor type Monster only, so SP's boss rows stay out. The Royal Guards are of that type and take an order sent for another enemy. An enemy still
-hidden before its reveal (1.1 s at most) takes one too. None of this has run in game yet.
+hidden before its reveal (about 1.9 s at most, later in a big batch at a low frame rate) takes one too. None of this has run in game yet.
 
 ### Extra enemies in a coop run
 
@@ -780,7 +780,7 @@ The Great Desert (`e05`, Difficulty 2) runs like this. The other arenas share th
 - Every other enemy shows on the ground inside a burst of sand, leaps 1.6 m up out of it and lands with a thud. The
   last one of several lands harder.
 - With no row, no GUID or no show in memory the enemy is shown at its gate at once. A body still hidden 0.6 s after its
-  turn is shown where it is. The log says so (`ARRIVE: <class> shown late`).
+  turn (1.5 s in the other arenas) is shown where it is. The log says so (`ARRIVE: <class> shown late`).
 - Each enemy faces EVE. It gets the order to go for her as its own arrival ends.
 
 The other arenas differ in the way in:
@@ -793,7 +793,9 @@ The other arenas differ in the way in:
 | Nest (`n05`) | 1.0 s | The mesh of each climbs out of the ground within 0.7 s. Antlions, Hydras, LesserLurkers and Lurkers dig themselves out as in the desert. |
 | Omega (`nk`) | 1.0 s | Each stands in SB's training room light and appears within 0.5 s (`DitherAmount` from 0 to 1). A slot whose material has no such value shows at once. |
 
-- The last one of several lands with the arena's heavy dust and sound and a short shake.
+- The last one of several lands with the arena's heavy dust and sound and a short shake. It waits until all others show.
+- An enemy that walked off its mark while hidden comes back to it at its turn.
+- Each spread of a wave drops its capsule at the next gate, because the last capsule still stands when the extras come.
 - `floorZ` is the height of EVE's body centre. The marks lie `deep` (95 cm) under it. An enemy's own feet give the
   height of its burst and its dust.
 - An enemy just back from retirement leaps, climbs or appears where it stands.

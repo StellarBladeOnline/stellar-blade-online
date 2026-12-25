@@ -17,6 +17,7 @@ local function fn(name,head)
     return s:sub(at+1,stop+4)
 end
 
+local seq,fps=0,60
 local now,timers,did,logs,aggro,missing,foes,rows_in,eve_gone,stopped,pods
 local env=setmetatable({},{__index=_G})
 env.os=setmetatable({clock=function() return now end},{__index=os})
@@ -26,7 +27,7 @@ env.rlCrumb=function() end
 env.safe=function(_,g) g() end
 env.try=function(g) local ok,v=pcall(g) if ok then return v end end
 env.ExecuteInGameThread=function(g) g() end
-env.ExecuteWithDelay=function(ms,g) timers[#timers+1]={at=now+ms/1000,g=g} end
+env.ExecuteWithDelay=function(ms,g) seq=seq+1 timers[#timers+1]={at=now+ms/1000,g=g,seq=seq} end
 env.valid=function(c) return c~=nil and c.gone~=true end
 env.className=function(c) assert(not c.gone,'className on a freed body') return c.cls end
 env.bossDef=function(c) return c.boss and {} or nil end
@@ -115,14 +116,15 @@ local function body(cls,size,guid,spawn)
     if guid then foes[t.addr]={guid=guid,spawn=spawn or 0,index=0} end
     return t
 end
--- frames of 1/60 s up to second to: every timer due by then runs in its frame
+-- frames of 1/fps s up to second to: every timer due by then runs in its frame, equal ones in the order they were set,
+-- as SP's own loop does it (byDue)
 local function run(to)
     while now<to-1e-9 do
-        now=math.min(to,now+1/60)
+        now=math.min(to,now+1/fps)
         local due,rest={}, {}
         for _,t in ipairs(timers) do if t.at<=now then due[#due+1]=t else rest[#rest+1]=t end end
         timers=rest
-        table.sort(due,function(a,b) return a.at<b.at end)
+        table.sort(due,function(a,b) if a.at~=b.at then return a.at<b.at end return a.seq<b.seq end)
         for _,t in ipairs(due) do t.g() end
         env.rlHideTick()
         env.rlArriveFrame()
@@ -578,7 +580,8 @@ for _,key in ipairs({'e04','m11','s04','n05','nk'}) do
             elseif A.grow=='light' then
                 local v={}
                 for _,d in ipairs(all('look')) do if d.c==c then v[#v+1]=d.v end end
-                assert(v[1]==0 and #v>=4 and v[#v]==1 and v[2]<=v[3] and not c.leapt,key..': it is not built up')
+                -- one material change a frame: ten bodies leave some of them only one step between hidden and whole
+                assert(v[1]==0 and #v>=(n>4 and 3 or 4) and v[#v]==1 and v[2]<=v[3] and not c.leapt,key..': it is not built up')
             else assert(c.leapt==c.shown,key..': it does not leap out') end
         end
         if A.burstMs then
@@ -626,6 +629,34 @@ for _,key in ipairs({'e04','m11','s04','n05','nk'}) do
     whole(list,key..' back')
     assert(list[MID].jumps==0 and list[MID]:K2_GetActorLocation().X==700 and first(list[MID]) and (A.grow or list[MID].leapt),key..': a body just back is moved')
     assert(#all('fx',A.mark)==(A.pod and 2 or 3),key..': marks '..#all('fx',A.mark))
+    -- it walks off its mark while it is hidden (the order to go for EVE reaches it there): it comes up on its mark
+    arena(key)
+    list=crowd(1)
+    spread(list)
+    run(100+(A.first or 0.55)-0.1)
+    local gate=list[1].at
+    list[1].at={X=gate.X-250,Y=gate.Y,Z=list[1].rest}
+    run(112)
+    local stands=list[1]:K2_GetActorLocation()
+    assert(math.abs(stands.X-gate.X)<5 and math.abs(stands.Y-gate.Y)<5,key..': it comes up beside its mark')
+    if A.grow then for _,p in ipairs({A.burst,A.heavyLand,A.land}) do for _,d in ipairs(all('fx',p)) do
+        assert(math.abs(d.loc.X-gate.X)<1 and d.loc.Z==GROUND,key..': an effect beside its mark')
+    end end end
+    -- a big batch at 30 fps: nobody is late, the heavy one is the last. No body shows and vanishes again, even when 20
+    -- are too many for the time
+    fps=30
+    for _,n in ipairs({7,10,14,20}) do
+        arena(key)
+        list=crowd(n)
+        spread(list)
+        run(114)
+        whole(list,key..' at 30 fps, '..n)
+        one_a_frame()
+        assert(n==20 or not logged('shown late'),key..' at 30 fps: one of '..n..' is late')
+        for i=1,n-1 do assert(n==20 or list[i].shown<list[n].shown,key..' at 30 fps: the heavy one of '..n..' is not the last') end
+        for _,d in ipairs(all('look')) do assert(d.v>0 or not d.c.shown or d.at<=d.c.shown,key..': a body shows and vanishes again') end
+    end
+    fps=60
     -- cut short at any moment: sbo off, a run reset, EVE's death (the bodies are whole), a map load (nothing is touched)
     for i=1,30 do
         arena(key)
@@ -690,6 +721,29 @@ for _,key in ipairs({'e04','m11','s04','n05','nk'}) do
     for _,f in ipairs({'mark','markSound','burst','burstSound','land','landSound','heavyLand','heavySound'}) do
         assert(not A[f] or wanted[A[f]],key..' '..f)
     end
+end
+-- the second batch of a wave comes 3 s later, while the first capsule stands: its own capsule is at another gate, the
+-- same one on both PCs. Without the meshes its bodies do not land on the first ones' places
+for n=1,8 do
+    arena('s04')
+    spread(crowd(n))
+    run(103)
+    spread(crowd(3))
+    run(103.5)
+    assert(#pods==4 and not (pods[2].gone),'no second capsule')
+    assert(math.abs(pods[1].at.X-pods[3].at.X)+math.abs(pods[1].at.Y-pods[3].at.Y)>300,'a capsule lands in the last one, first batch '..n)
+    run(114)
+end
+arena('s04')
+missing[env.RL_ARRIVALS.s04.pod.openMesh]=true
+do
+    local a,b=crowd(4),crowd(4)
+    spread(a)
+    spread(b)
+    run(114)
+    for _,x in ipairs(a) do for _,y in ipairs(b) do
+        assert(math.abs(x.at.X-y.at.X)+math.abs(x.at.Y-y.at.Y)>100,'without a capsule two bodies share a place')
+    end end
 end
 -- the Nest's diggers keep the desert's shows, standing where they are shown
 arena('n05')

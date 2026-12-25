@@ -4985,6 +4985,7 @@ RL_ARRIVE_GROW = {
 }
 -- m, still hidden, is built up over A.growS seconds from its reveal on. Then over(). Whatever ends it leaves m whole.
 function rlArriveGrow(m, A, over)
+    if not rlHideHas(m) then return end                  -- shown late already: it would vanish again
     local mesh = try(function() return require("core.unreal").valid(m.Mesh) end)
     local set = mesh and try(function() return RL_ARRIVE_GROW[A.grow](m, mesh) end)
     local function to(v)
@@ -5089,8 +5090,10 @@ function rlArriveBody(m, A, at, floor, heavy, still, from)
         -- it stands at its gate by now: its feet are on the real ground, uneven in the Nest and in Omega's arena
         local l = try(function() return m:K2_GetActorLocation() end)
         if l and math.max(math.abs(l.X - at.X), math.abs(l.Y - at.Y), math.abs(l.Z - at.Z)) < 300 then
-            floor = { X = l.X, Y = l.Y, Z = l.Z - half }
-            if how ~= "leap" then at = { X = l.X, Y = l.Y, Z = l.Z + 2 } end      -- shown standing, not falling
+            -- only the height: the order to go for EVE reaches a hidden body too, so it can have walked off its mark
+            local on = still and l or at
+            floor = { X = on.X, Y = on.Y, Z = l.Z - half }
+            if how ~= "leap" then at = { X = on.X, Y = on.Y, Z = l.Z + 2 } end    -- shown standing, not falling
         end
     end
     local leap = still and 560 or A.leap or 560
@@ -5182,16 +5185,18 @@ function rlArrive(newMobs, A, gates, r, center)
     local run = rlCoop and rlCoop.run or 0
     if run == 0 then run = rlLoopStartGen or 0 end                      -- alone: another start each run
     local key = run .. ":" .. wave
-    if S.key ~= key then S.key, S.n = key, 0 end
+    if S.key ~= key then S.key, S.n, S.spreads = key, 0, 0 end
     -- a body just back takes its gate's turn too: the other PC may move it there
     local w, n0, _, _, pick = wave, S.n, rlSeededPick(run, wave, 0)
-    S.n = n0 + #list
+    S.n, S.spreads = n0 + #list, S.spreads + 1
     local step = #list > 1 and math.min(RL_ARRIVE_STEP_S, RL_ARRIVE_SPAN_S / (#list - 1)) or 0
     local first = A.first or RL_ARRIVE_FIRST_S
     local last, ends = first + (#list - 1) * step, {}
     local function gateOf(i) return (pick + n0 + i - 1) % #gates + 1 end
     for i = 1, #list do ends[gateOf(i)] = first + (i - 1) * step end
-    local pod = A.pod and back < #list and rlArrivePod(A, gates[gateOf(1)])      -- its own mark and its own places
+    -- a capsule has its own mark and its own places. Each spread of a wave takes the next gate: the last one still stands
+    local podGate = (pick + S.spreads - 1) % #gates + 1
+    local pod = A.pod and back < #list and rlArrivePod(A, gates[podGate])
     rlArriveSound(A.markSound, 1.0)
     local function mark(n, at, due)
         rlArriveTurn(20 * (n - 1) + 1, "arrive mark", function()
@@ -5205,7 +5210,7 @@ function rlArrive(newMobs, A, gates, r, center)
         local late, said, used = os.clock() - t0, {}, {}
         for i, e in ipairs(list) do
             local m, slot, due = e.m, n0 + i - 1, first + (i - 1) * step - late
-            local g, k = gateOf(pod and 1 or i), slot // #gates + 1      -- the k-th body at gate g
+            local g, k = pod and podGate or gateOf(i), slot // #gates + 1      -- the k-th body at gate g
             local gp, off, ang = gates[g], k == 1 and 0 or 250, k * 2.1
             local at = { X = gp.X + math.cos(ang) * off, Y = gp.Y + math.sin(ang) * off, Z = gp.Z }
             local from
@@ -5230,16 +5235,27 @@ function rlArrive(newMobs, A, gates, r, center)
                 end)
                 rlGateCheck(m, at, r, center, due * 1000 + 2000)
             end
-            rlArriveTurn(due * 1000, "arrive body", function() rlArriveBody(m, A, at, floor, i > 1 and i == #list, e.back and not out, from) end)
-            -- whatever went wrong on the way: shown 0.6 s after its turn
-            rlArriveLater(due * 1000 + 600, "arrive late", function()
+            local heavy = i > 1 and i == #list
+            local function body() rlArriveBody(m, A, at, floor, heavy, e.back and not out, from) end
+            -- outside the desert the heavy one waits until all others show: at 30 fps ten bodies wait for each other's
+            -- turns. It waits without taking a turn itself.
+            local function afterAll()
+                for _, o in ipairs(list) do
+                    if o ~= e and rlHideHas(o.m) then return rlArriveLater(17, "arrive body", afterAll) end
+                end
+                rlArriveTurn(1, "arrive body", body)
+            end
+            if heavy and A.deep then rlArriveLater(due * 1000, "arrive body", afterAll)
+            else rlArriveTurn(due * 1000, "arrive body", body) end
+            -- whatever went wrong on the way: shown 0.6 s after its turn. Outside the desert a big batch needs longer
+            rlArriveLater(due * 1000 + (A.deep and 1500 or 600), "arrive late", function()
                 if rlHideHas(m) and rlHideReveal(m, "arrive late") then
                     log("ARRIVE: " .. (className(m) or "?") .. " shown late"); rlAggro(m)
                 end
             end)
         end
         log(string.format("ARRIVE wave %d: %d enemies, first gate %d, shown from %.2f to %.2f s, %d without a spawn key after %.2f s: %s",
-            w, #list, gateOf(1), first, last, missing, late, table.concat(said, " | ")))
+            w, #list, pod and podGate or gateOf(1), first, last, missing, late, table.concat(said, " | ")))
     end
     local function order()
         local missing = rlArriveKeys(list)
