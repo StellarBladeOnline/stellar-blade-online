@@ -1862,10 +1862,11 @@ function H.frostImage()
     im:SetColorAndOpacity({ R = 0.35, G = 0.75, B = 1.0, A = 1.0 })
     return im
 end
-function H.frost(on)
+-- ms: the fade's length. 0 takes it off at once, without a timer (sbo off drops every timer).
+function H.frost(on, ms)
     if not on and not (ov and valid(ov.w) and ov.img.frost) then return end
     local im = H.frostImage()
-    fade(im, im:GetRenderOpacity(), on and 0.8 or 0, on and 100 or 400)
+    fade(im, im:GetRenderOpacity(), on and 0.8 or 0, ms or on and 100 or 400)
 end
 function H.shakeCam(k) shake(k or 0.3) end
 -- (hz116) the arena's post-process volumes stream in with the arena: at the prewarm (Eve still in the corridor) none

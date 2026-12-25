@@ -295,6 +295,69 @@ do
     env.rlStrainClear()
     assert(#edge==4 and edge[4]==false and env.TA.frost==false)
 end
+-- hazards.lua's own H.frost: the slow's end fades the picture. sbo off (no timer fires from then on), an EVE who dies
+-- and a clear in the middle of the fade take it off at once. EVE's death ends the poison pool too.
+do
+    local henv=setmetatable({},{__index=_G})
+    henv._G=henv
+    henv.FName=function(n) return n end
+    henv.FindFirstOf=function() return {} end
+    henv.ExecuteInGameThread=function(g) g() end
+    henv.ExecuteWithDelay=env.ExecuteWithDelay
+    henv.Key,henv.ModifierKey,henv.RegisterKeyBind={},{},function() end
+    local picture
+    local widget={IsValid=function() return true end}
+    widget.__index=widget
+    widget.GetAddress=function(self) return tostring(self) end
+    widget.GetRenderOpacity=function(self) return self.opacity end
+    widget.SetRenderOpacity=function(self,o) self.opacity=o end
+    widget.AddChildToCanvas=function() return setmetatable({},widget) end
+    widget.ImportFileAsTexture2D=widget.AddChildToCanvas
+    for _,name in ipairs({'SetVisibility','AddToViewport','SetAnchors','SetOffsets','SetBrushFromTexture',
+        'SetColorAndOpacity'}) do widget[name]=function() end end
+    henv.StaticFindObject=function() return setmetatable({},widget) end
+    henv.StaticConstructObject=function(_,_,name)
+        local w=setmetatable({},widget)
+        if name=='RL_HzOv_frost' then picture=w end
+        return w
+    end
+    local H=assert(loadfile('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/hazards.lua','t',henv))()
+    H.init({log=env.log,try=env.try,valid=env.valid,safe=env.safe,dir='.'})
+    env.hz.frost=H.frost
+    env.hz.stop=H.stop
+    for _,name in ipairs({'rlQuiesce','rlMusicEvent','rlSboResult'}) do env[name]=function() end end
+    env.WAVES_TO_WIN=20
+    assert(load(fn('rlRunFailed'),'rlRunFailed','t',env))()
+    local function frozen()
+        local g=fresh(2,1)
+        foes(g,false,true)
+        look()
+        run(now+1)
+        assert(math.abs(picture.opacity-0.8)<1e-9)
+        return g
+    end
+    foes(frozen(),false,false)
+    look()
+    assert(picture.opacity>0,'the end of the slow does not fade')
+    run(now+1)
+    assert(picture.opacity==0)
+    frozen()
+    timers={}
+    env.rlStrainClear()
+    assert(picture.opacity==0 and #timers==0,'the ice stays without timers')
+    foes(frozen(),false,false)
+    look()
+    timers={}
+    env.rlStrainClear()
+    assert(picture.opacity==0 and #timers==0,'the ice stays half faded')
+    frozen()
+    env.rlStrainPool({X=0,Y=0,Z=0})
+    env.rlRunFailed('death screen')
+    assert(picture.opacity==0 and env.TA.frost==false and #env.TA.pools==0 and #stopped==1,'an effect outlives EVE')
+    run(now+5)
+    assert(picture.opacity==0 and #rows==0)
+    env.hz.frost,env.hz.stop=nil,nil
+end
 -- Red: at half health one roar, then both rows. Healed, it stays enraged and does not roar again.
 do
     local jolts,played={},{}

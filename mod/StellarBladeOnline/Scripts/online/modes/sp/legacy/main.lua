@@ -3586,7 +3586,8 @@ function rlStrainForget(a) TA.green[a], TA.rage[a], TA.given[a], TA.foe[a], TA.g
 function rlStrainClear()
     while TA.pools[1] do rlStrainPoolEnd(TA.pools[1]) end
     TA.green, TA.foe, TA.rage, TA.given, TA.guard, TA.linkAt = {}, {}, {}, {}, {}, 0
-    rlStrainFrost(false)
+    TA.frost = false
+    if hz and hz.frost then safe("strain frost", function() hz.frost(false, 0) end) end   -- also when it is still fading
 end
 local function taTick()
     local here = taEve(); if not here then return end
@@ -6671,6 +6672,7 @@ function rlRunFailed(why, hint, ended, won)   -- (online) ended: the result's wo
     local raid = rlRaidLive and rlRaidLive()   -- (lua493) read before rlSboResult clears rlSbo
     runOver = true
     rlRunOver = true
+    safe("strain clear", rlStrainClear)   -- the strain tick ends with the run
     rlQuiesce("death")
     if hz then safe("hazard stop", function() hz.stop("Eve died") end) end
     if not won then rlMusicEvent("fail") end
