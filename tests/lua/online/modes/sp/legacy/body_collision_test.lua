@@ -1,12 +1,15 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- online/modes/sp/legacy/main.lua: the collision calls of a body retired or brought back held the game thread for up to
--- 25 ms a body, up to five bodies in one block at a wave change. Each call is now a game-thread callback of its own.
+-- online/modes/sp/legacy/main.lua: the collision of a body retired or brought back held the game thread for up to 27 ms
+-- a body, up to five bodies in one block at a wave change. SB's SetActorEnableCollision takes two values, so the script's
+-- call with one failed and its error cost that time. Only the capsule's call is left, in a game-thread callback.
 -- main.lua runs only in game, so this test loads the functions from the source with fakes.
 local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','r'))
 local s=f:read('a')
 f:close()
+
+assert(not s:find('SetActorEnableCollision%([^,)]*%)'),'a call with one value fails in SB')
 
 local function fn(name)
     local at=assert(s:find('\nfunction '..name..'(',1,true),name)
@@ -43,8 +46,7 @@ local function body(a)
     c.GetAddress=function() return a end
     c.K2_GetActorLocation=function() return {X=0,Y=0,Z=c.z or 0} end
     c.SetActorHiddenInGame=function(_,h) c.hidden=h end
-    c.SetActorEnableCollision=function(_,on) calls[#calls+1]=a c.solid=on end
-    c.CapsuleComponent={SetCollisionEnabled=function(_,m) calls[#calls+1]=a c.capsule=m end}
+    c.CapsuleComponent={SetCollisionEnabled=function(_,m) calls[#calls+1]=a c.capsule,c.solid=m,m==3 end}
     c.K2_TeleportTo=function(_,l) c.solidAtMove,c.z,c.moves=c.solid and c.capsule==3,l.Z,(c.moves or 0)+1 return true end
     return c
 end
@@ -62,7 +64,7 @@ end
 local list={body(1),body(2),body(3)}
 for a,c in ipairs(list) do env.rlRetireBody(c) assert(c.hidden and env.rlRetired[a]) end
 assert(#calls==0,'collision calls inside the block: '..#calls)
-assert(drain()==1 and #calls==6,'one call a callback, two a body')
+assert(drain()==1 and #calls==3,'one call a callback, one a body')
 for _,c in ipairs(list) do assert(c.solid==false and c.capsule==0) end
 assert(next(env.rlSolidDue)==nil)
 
@@ -88,7 +90,7 @@ env.rlRetireBody(both)
 both.dead=false
 env.rlUnretireBody(both)
 drain()
-assert(both.solid and both.capsule==3 and #calls==2,'calls '..#calls)
+assert(both.solid and both.capsule==3 and #calls==1,'calls '..#calls)
 
 -- 5. a teleport tests collision, so the waiting steps run before it and not again after it
 calls={}
@@ -97,7 +99,7 @@ env.rlRetired[7],moved.dead,moved.solid,moved.capsule=true,false,false,0
 env.rlUnretireBody(moved)
 assert(env.rlMoveActor(moved,{X=1,Y=2,Z=3},0,'test')==true and moved.solidAtMove)
 drain()
-assert(#calls==2)
+assert(#calls==1)
 
 -- 6. a map load or a destroyed body: nothing is touched
 calls={}
@@ -107,7 +109,7 @@ env.rlRetireBody(gone) gone.gone=true drain()
 assert(#calls==0 and next(env.rlSolidDue)==nil)
 
 -- 7. the wave batch brings two bodies back, then makes them bigger and lifts them in the same block. No collision call
--- and no teleport run there. The lift comes after both calls, from where the body stands then.
+-- and no teleport run there. The lift comes after the call, from where the body stands then.
 calls={}
 env.rlLoadCount=3
 env.rlMods,env.RL_MOB_SIZE_MAX={{mobScale=1.2}},2
@@ -123,7 +125,7 @@ end
 env.rlModMobKnobs(pair)
 assert(#calls==0 and not pair[1].moves and not pair[2].moves,'collision calls inside the batch: '..#calls)
 pair[2].z=50
-assert(drain()==1 and #calls==4 and next(env.rlSolidDue)==nil)
+assert(drain()==1 and #calls==2 and next(env.rlSolidDue)==nil)
 for i,c in ipairs(pair) do
     assert(c.solid and c.capsule==3 and c.size==1.2 and c.solidAtMove and c.moves==1)
     assert(math.abs(c.z-(i==2 and 50 or 0)-55)<0.01,'30 for the tier, 25 for the modifier: '..c.z)
@@ -139,7 +141,7 @@ env.rlUnretireBody(warped)
 env.rlLift(warped,30,'tier lift')
 env.rlMoveActor(warped,{X=1,Y=2,Z=500},0,'test')
 drain()
-assert(warped.solidAtMove and warped.z==500 and warped.moves==1 and #calls==2)
+assert(warped.solidAtMove and warped.z==500 and warped.moves==1 and #calls==1)
 
 -- 8. a run reset empties rlRetired while the steps wait: the hidden body still loses its collision
 local left=body(13)

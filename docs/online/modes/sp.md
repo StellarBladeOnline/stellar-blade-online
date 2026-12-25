@@ -618,10 +618,11 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
   `sbo sp back`). A frame is the time between two calls of the host's `frame()`. A gap of a second or more (a load) is not one.
 - SP's `StaticFindObject` cache also keeps a path that was not found: it is looked up again after 5 s or after a map
   load. A real lookup over 10 ms logs `path lookup took ... ms` with its path.
-- Retiring a body or bringing it back hides or shows it at once. Its two collision calls (13 to 25 ms together in the
-  runs of 25 December) run as game-thread callbacks of their own (`rlSolidSoon`). The PERF line names them
-  `body collision` and `capsule collision`. `rlMoveActor` runs the calls still waiting before it teleports a body.
-  The lift of a body that a tier, a modifier or a hazard made bigger (`rlLift`) waits behind them in a callback of its own.
+- Retiring a body or bringing it back hides or shows it at once. Its capsule's collision call runs as a game-thread
+  callback of its own (`rlSolidSoon`). The PERF line names it `capsule collision`. `rlMoveActor` runs a call still
+  waiting before it teleports a body. The lift of a body that a tier, a modifier or a hazard made bigger (`rlLift`)
+  waits behind it in a callback of its own. SP no longer calls `SetActorEnableCollision`: SB's takes two values. The
+  call with one failed each time, which cost 13 to 27 ms a body in the runs of 25 December.
 - `HITCH log write` and `HITCH crumb write` name a file write that took 16 ms or more. `HITCH in rescue: <class>`
   names the body that held the `inactive rescue` tick and its slowest step.
 - `sbo off`, or this module off in SBO's settings, pauses SP: its hooks, keys, map hooks and timers return at once.

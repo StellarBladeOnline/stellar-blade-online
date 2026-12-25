@@ -1703,11 +1703,12 @@ function rlRetireWatch(gen)
     end
     ExecuteWithDelay(2000, tick)
 end
--- (SBO perf, runs of 12-25) a body retired or brought back held the game thread for 13 to 25 ms, up to five bodies in one
--- block. A warp hides a body in 2 ms at most, so the two collision calls are the slow part. Each now runs as its own
--- game-thread callback: one that passes the queue's budget ends that frame's work. rlMoveActor runs the steps still
--- waiting first, since a teleport tests collision. The lift of a body made bigger waits behind them instead (rlLift):
--- the wave batch lifts the bodies it brought back in the same block.
+-- (SBO perf, runs of 12-25) a body retired or brought back held the game thread for 13 to 27 ms, up to five bodies in one
+-- block. The slow part was SetActorEnableCollision with one value: SB's takes two (bNewActorEnableCollision,
+-- inFastUpdate), so the call failed each time and the error cost those ms. The capsule alone has always done the work.
+-- Its call runs as its own game-thread callback. rlMoveActor runs a step still waiting first, since a teleport tests
+-- collision. The lift of a body made bigger waits behind it instead (rlLift): the wave batch lifts the bodies it
+-- brought back in the same block.
 rlSolidDue = {}   -- body address -> { c, off, load, step, lift, tag }
 function rlRetireRefused(c)   -- a living body stays in play during a run
     return rlRunActive and not rlATOld() and not rlRunOver and not rlVictory and not rlIsDeadNow(c)
@@ -1716,10 +1717,9 @@ function rlSolidStep(a)
     local due = rlSolidDue[a]
     local c, step, off = due.c, due.step, due.off
     due.step = step + 1
-    if step > 2 or (step == 2 and not due.lift) then rlSolidDue[a] = nil end
+    if step > 1 or not due.lift then rlSolidDue[a] = nil end
     if due.load ~= rlLoadCount or not valid(c) or (off and rlRetireRefused(c)) then rlSolidDue[a] = nil return end
-    if step == 1 then safe("body collision", function() c:SetActorEnableCollision(not off) end)
-    elseif step == 2 then safe("capsule collision", function() c.CapsuleComponent:SetCollisionEnabled(off and 0 or 3) end)   -- 3: QueryAndPhysics
+    if step == 1 then safe("capsule collision", function() c.CapsuleComponent:SetCollisionEnabled(off and 0 or 3) end)   -- 3: QueryAndPhysics
     elseif due.lift then safe(due.tag, function() rlLift(c, due.lift, due.tag) end) end
 end
 function rlSolidQueue(a, due)
@@ -1729,7 +1729,6 @@ function rlSolidSoon(c, a, off)
     if not a then return end
     local due = { c = c, off = off, load = rlLoadCount, step = 1 }
     rlSolidDue[a] = due   -- the steps of an earlier call for this body no longer match
-    rlSolidQueue(a, due)
     rlSolidQueue(a, due)
 end
 -- Moves a body made bigger up by `up` cm. While its collision steps wait, the lift runs after them from where it is then.
@@ -2268,7 +2267,6 @@ end
 function rlParkBody(c, tag)
     local moved = rlMoveActor(c, { X = 0, Y = 0, Z = 0 }, 0.0, tag) == true
     pcall(function() c:SetActorHiddenInGame(true) end)
-    pcall(function() c:SetActorEnableCollision(false) end)
     pcall(function() c.CapsuleComponent:SetCollisionEnabled(0) end)
     local a = try(function() return c:GetAddress() end)
     if a then rlRetired[a] = true; if rlSolidDue then rlSolidDue[a] = nil end end   -- a waiting step would make it solid again
@@ -6687,7 +6685,6 @@ function rlBossRescue(c, why)
     local base = SPAWN or ARENA
     local to = { X = base.X + math.cos(ang) * 500, Y = base.Y + math.sin(ang) * 500, Z = base.Z + 80 }
     pcall(function() c:SetActorHiddenInGame(false) end)
-    pcall(function() c:SetActorEnableCollision(true) end)
     pcall(function() c.CapsuleComponent:SetCollisionEnabled(3) end)
     pcall(function() c.CustomTimeDilation = 1.0 end)
     if hz and hz.warpFx then pcall(hz.warpFx, to) end
@@ -12020,7 +12017,6 @@ function rlNativePhaseEvent(signal, address, load, generation)
                             names[#names + 1] = (className(c) or "?"):gsub("_Blueprint_C$", "")
                             rlMoveActor(c, { X = 0, Y = 0, Z = 0 }, 0.0, "boss frozen")
                             pcall(function() c:SetActorHiddenInGame(true) end)
-                            pcall(function() c:SetActorEnableCollision(false) end)
                             pcall(function() c.CapsuleComponent:SetCollisionEnabled(0) end)
                         end
                     end
