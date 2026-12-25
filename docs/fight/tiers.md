@@ -70,8 +70,9 @@ base <n> only`. A line without it means no difficulty tier. A guest on an older 
 Her game keeps the last line it read, or stays off. From this version on a guest's `UE4SS.log` says once that the host's
 line does not read. Both games need the same version: one from before the odds followed the tier rolls other tiers.
 
-From Dusk on the open world also has more enemies: see [enemy density](density.md). Those extras have no spawn row,
-so this module does not roll or raise them.
+From Dusk on the open world also has more enemies: see [enemy density](density.md). Those extras have no spawn row.
+This module gives them the line of the difficulty tier, as every plain enemy. They never roll a tier, so they pay no
+Beta Seeds.
 
 It has not been tested in game.
 
@@ -95,7 +96,7 @@ the tier it was started at.
 The kills pay no Beta Seeds: the SBO server decides the pay in Online. No journal is opened. A coop save opened later in
 the same game run skips the kills made in Online. With no open run the tiers are off. SBO Xion is not a public zone, so
 no enemy is raised there with a run open.
-[Enemy density](density.md) does not run in Online.
+[Enemy density](density.md) runs in a mission by the same tier.
 
 ## The roll
 

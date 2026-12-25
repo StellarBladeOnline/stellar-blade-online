@@ -582,6 +582,38 @@ int main() {
     b.spawned = spawn_set(b.spawn_at);
     assert(!held({b, add}));
   }
+  { // An extra of fight.density has no spawn row: it gets the difficulty tier's line, never a tier of its own.
+    const auto extra = [](uint32_t guid, uint32_t slot) {
+      Actor a = monster(guid);
+      a.spawn_id = 0xE0000000u | guid << 8 | slot, a.spawn_index = slot, a.row = Row{};
+      return a;
+    };
+    std::vector<Actor> all;
+    for (uint32_t i = 1; i <= 200; ++i)
+      all.push_back(extra(i, 4));
+    all.push_back(extra(201, 1)); // The shared enemies' extras stay as they are.
+    Tiers t;
+    Group g = six(5);
+    g.lines[2].hp = 3, g.base = 3;
+    t.run(g);
+    const auto out = t.census(all, true, hp100);
+    assert(out.size() == 200);
+    for (const Raise &r : out)
+      assert(r.tier == 3 && !r.boss && r.guid != 201);
+    t.watch(kEve, false, kNoPlace, [](uint32_t) {
+      Seen s;
+      s.present = true, s.life = 3, s.last_player = kEve;
+      return s;
+    });
+    assert(t.view().elig == 0 && t.view().kills == 0);
+    Tiers dawn;
+    g.base = 1;
+    dawn.run(g);
+    assert(dawn.census(all, true, hp100).empty());
+    t.run(g); // A forced tier goes to a spawn of the game, not to an extra.
+    t.force(2);
+    assert(t.census({extra(300, 4), monster(301)}, true, hp100).size() == 1);
+  }
   { // elig: the seen actors that were eligible Monsters when taken: not a boss, a scripted row or an add near a boss.
     Tiers t;
     t.set(1, line(1, 1));

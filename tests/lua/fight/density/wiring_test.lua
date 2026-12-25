@@ -48,6 +48,24 @@ loops[2].f() -- The link's 250 ms pass reads the status again.
 local UE=require('UEHelpers')
 UE.GetPlayer=UE.GetPlayer or function() return nil end -- No EVE in the fixture's world.
 why('load')
+-- On the Online save the tier is that of the run in play, the host's run before her own. With none it holds.
+local own,joined
+M.escalation={tier=function() return 6 end,in_play=function() return own end,member=function() return joined end}
+local online=M.online
+M.online=function() return true end
+why('nosave')
+own={run='a',mission=4,tier=1}
+why('dawn')
+own.tier=3
+why('load')
+assert(M.density.line():find(' tier=3 ',1,true),M.density.line())
+joined={run='b',mission=4,tier=2}
+link_mode='guest'
+why('guest')
+assert(M.density.line():find(' tier=2 ',1,true),M.density.line())
+link_mode='none'
+M.online=online
+M.escalation={tier=function() return 2 end}
 -- sbo off or the module off: no tick.
 local real,n=M.density.tick,0
 M.density.tick=function(...) n=n+1 return real(...) end

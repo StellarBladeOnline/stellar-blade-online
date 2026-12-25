@@ -13,14 +13,14 @@ then makes them again in the new reset, on the same anchors.
 
 ## When it runs
 
-Solo on a coop save and on the host of a Coop session. It holds (status line `density=held why=<word>`) while:
+Solo on a coop save and on the host of a Coop session. On the Online save it runs while a memory mission is in play, by
+the tier of that run. It holds (status line `density=held why=<word>`) while:
 
 | Word | Why |
 | --- | --- |
-| `nosave` | No difficulty tier: not a coop save, or `story.escalation` is off |
-| `dawn` | The save is on Dawn |
+| `nosave` | No difficulty tier: no coop save and no memory mission in play, or `story.escalation` is off |
+| `dawn` | The save or the run is on Dawn |
 | `native` | The native part is not loaded |
-| `online` | Online: the SBO server decides there |
 | `guest` | A guest of a Coop session: the host's game makes the extras |
 | `busy` | An SP trip or Night Operation's run (online.modes.sp's `sp_world.busy()`) |
 | `solo` | A solo area (training room, Boss Challenge, an SP arena and the other zone types `Link.solo` names) |
@@ -106,8 +106,8 @@ a fail of the game test), `made 0x<key>: <character> (<Id>) at x,y,z, <m> m from
 - No native despawn. A living extra far from EVE keeps its logic actor until the zone resets (SB releases its body
   past about 80 m). The made total bounds them. A despawn past 120 m by the raid module's pattern (despawn job
   `0x141b08a30`) needs a native part: a later step.
-- No tier raise on extras: `fight.tiers` rolls only enemies with a spawn row. Letting it take the extras' keys is a
-  later step.
+- No tier of its own for an extra: `fight.tiers` gives it the difficulty tier's HP and attack. It rolls no colour.
+- No more extras for a larger group.
 - No longer view distance: an extra keeps SB's default pooling distance. SB's summons call `0x141a69560(fsb, 1, d, 0)`
   for that: a later native step.
 - No check of camps or area control volumes: their places are not known as data. The 50 m around scripted rows and

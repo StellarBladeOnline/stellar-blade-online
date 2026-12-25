@@ -1,7 +1,8 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The wiring of Enemy density (fight/density/): more enemies from Dusk on, solo and on the host of a Coop session.
+-- The wiring of Enemy density (fight/density/): more enemies from Dusk on, solo and on the host of a Coop session. On
+-- the Online save they come in a memory mission only, by the tier of the run in play.
 -- density.lua decides; this file is its game side (g below). The difficulty tier comes from story.escalation's
 -- escalation export, an SP trip or Night Operation's run from online.modes.sp's sp_world export (busy()). Its own loop
 -- on the game thread ticks it every 250 ms, set up from the game thread's queue once the runtime's loops run; it does
@@ -56,7 +57,6 @@ local nav=nil -- NavigationSystemV1's default object, found once.
 local g={
     hold=function()
         if not M.link then return 'native' end
-        if M.online() then return 'online' end
         local mode=M.link.mode()
         if mode=='guest' then return 'guest' end -- The host's game makes the extras of a Coop session.
         if world.busy() then return 'busy' end
@@ -65,7 +65,12 @@ local g={
         if cutscene() then return 'cutscene' end
         return nil
     end,
-    tier=function() return M.escalation.tier() end, -- nil with none or while that module is off.
+    -- nil with none or while that module is off. Online: the tier of the run in play, nil with none.
+    tier=function()
+        if M.online()~=true then return M.escalation.tier() end
+        local r=M.escalation.member() or M.escalation.in_play()
+        return r and r.tier
+    end,
     coop=function()
         local _,linked=M.link.friend()
         return M.link.mode()=='host' and linked==true

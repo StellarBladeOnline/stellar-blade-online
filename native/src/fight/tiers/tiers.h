@@ -70,7 +70,8 @@
 #include <unordered_map>
 #include <vector>
 
-#include "game/memory.h" // get
+#include "game/memory.h"     // get
+#include "game/spawn_sync.h" // is_extra
 
 namespace sbo::fight::tiers {
 
@@ -113,6 +114,14 @@ struct Row {
   bool found = false;
   bool scripted = false; // any EventOnDead, EventOnBattle, EventFirstTimeOnBattle or ConditionsTrigger entry
 };
+
+// fight.density's extras: a key of the extras' range with slot 4 (fight/density/rules.lua's R.key), which no spawn row
+// holds. The shared enemies' extras have slots 1 to 3. One gets the difficulty tier's line as every plain Monster does.
+// It never rolls a tier, so it pays no Beta Seeds.
+constexpr uint32_t kDensitySlot = 4;
+inline bool density_extra(uint32_t id, uint32_t index) {
+  return index == kDensitySlot && (id & 0xFF) == kDensitySlot && is_extra(id);
+}
 
 // A row block the job read (kRowRead bytes), or nullptr for a missing row. A count above 0 is scripted; that also
 // counts a row whose entries are all None, which only errs toward no roll.
@@ -609,9 +618,10 @@ public:
         continue; // parked by SB (a story boss before its event): look again once SB wakes it
       if (k != kept_.end() && k->stale && a.pending)
         continue; // dying while raised under the group before: watch() pays it at that tier
-      const bool can = !(gone(a.life) || a.pending || a.controlled || a.player || a.spawn_id == 0 || !a.row.found);
+      const bool extra = density_extra(a.spawn_id, a.spawn_index);
+      const bool can = !(gone(a.life) || a.pending || a.controlled || a.player || a.spawn_id == 0 || !(a.row.found || extra));
       const bool rolls = can && a.type == kTypeMonster && !a.row.scripted && !in_arena(a);
-      seen_[a.guid] = {a.fsb, gone(a.life), rolls}; // seen dead at first sight: it rolls when it comes back alive
+      seen_[a.guid] = {a.fsb, gone(a.life), rolls && !extra}; // seen dead at first sight: it rolls when it comes back alive
       // Raised under this group: never twice. A boss whose MaxHP its raise moved keeps that raise while it lives, also
       // under a new group: a lower MaxHP would hold its HP at its old floor (see above).
       if (k != kept_.end() && (!k->stale || (k->boss && k->hp.on)))
@@ -622,7 +632,9 @@ public:
         if (base_ == 0 || base_ >= kRaiseFrom)
           tier = boss_tier(), boss = tier != 0, plain = base_ != 0; // Lua sends the boss lines up to the base only
       } else if (rolls) {
-        if (force_ == kForceBoss)
+        if (extra)
+          ; // The difficulty tier's line only.
+        else if (force_ == kForceBoss)
           tier = boss_tier(), boss = tier != 0;
         else if (force_ != kForceNone)
           tier = force_;
