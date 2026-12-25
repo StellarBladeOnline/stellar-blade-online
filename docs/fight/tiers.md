@@ -241,7 +241,8 @@ at `1 + (colour - 1) * 0.35` in each channel. Every class gets `EmissiveColor` s
 `EmissivePower` 8. A slot with no glow mask of its own has SB's placeholder texture `DefaultTexture_RGB` as its
 `Emissive`, which shows the words "RED Channel" when it glows. Such a slot gets no glow and that `Base Color Tint`. On
 a body with such a slot, each slot with a mask of its own gets that body tint beside its glow. A body whose slots all
-lack a mask glows nowhere (`CH_M_NA_14`). It gets 5 times the colour as `Base Color Tint`. Schizo picked the first two
+lack a mask glows nowhere. It keeps that body tint. A floor tentacle (`CH_M_NA_14_*`) is such a body. It gets 5 times
+the colour as `Base Color Tint`, because the body tint only darkens its red skin. Schizo picked the first two
 values in a comparison in the game (2026-12-22). A tint of 3 times the colour with `EmissivePower` 20 was too strong. SP's 1.8
 times with 4 was too faint in daylight (Schizo, 2026-12-09).
 SB turns each slot into a dynamic material instance on the first call.

@@ -45,7 +45,7 @@ local Paint={
 }
 local BASE_TINT,GLOW_COLOR,GLOW_PARAM,GLOW_POWER='Base Color Tint','EmissiveColor','EmissivePower',8.0
 local TINT_SHARE=0.35
-local BARE_GAIN=5 -- times the colour, on a body with no glowing slot at all (CH_M_NA_14)
+local BARE_GAIN=5 -- times the colour, on a floor tentacle (CH_M_NA_14_*): no slot of it glows
 -- One channel of the body tint: 1 (white) leaves the texture as it is.
 local function body_tint(c) return 1+(c-1)*TINT_SHARE end
 local HAS_BASE_TINT={
@@ -151,8 +151,8 @@ function Paint.new(o)
                 end
             end
             -- No glow anywhere: the body tint alone has to show the colour. A tint of at most 1 only darkens the red
-            -- skin of CH_M_NA_14: its green and its blue were black.
-            if #own==0 then
+            -- skin of CH_M_NA_14: its green and its blue were black. Any other body keeps the body tint of plain().
+            if #own==0 and class_of(actor):find('^CH_M_NA_14_') then
                 for _,slot in ipairs(bare) do
                     slot:SetVectorParameterValue(FName(BASE_TINT),
                         {R=col.X*BARE_GAIN,G=col.Y*BARE_GAIN,B=col.Z*BARE_GAIN,A=1})

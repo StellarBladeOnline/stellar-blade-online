@@ -349,14 +349,22 @@ local tint=words.set['Base Color Tint']
 assert(near({X=tint.R,Y=tint.G,Z=tint.B},0.685,1.0,0.7025))
 assert(logs[1]=='raid zone: CH_M_NA_39_Blueprint_C coloured (tier 1, glow, placeholder slots tinted: 1)',logs[1])
 
--- a body with placeholder slots alone glows nowhere: 5 times the colour as body tint
-do
+-- a body with placeholder slots alone glows nowhere: 5 times the colour as body tint on a floor tentacle, the usual
+-- body tint on any other
+for class,want in pairs({CH_M_NA_14_Blueprint_C={0.5,5.0,0.75},CH_M_NA_14_Blueprint_Test_C={0.5,5.0,0.75},
+        CH_M_NA_05_Blueprint_C={0.685,1.0,0.7025},CH_M_NA_05_TypeB_Blueprint_C={0.685,1.0,0.7025},
+        CH_M_NA_13_Blueprint_C={0.685,1.0,0.7025},CH_M_NA_13_TypeB_Blueprint_C={0.685,1.0,0.7025},
+        CH_M_NA_15_Blueprint_C={0.685,1.0,0.7025}}) do
+    p=new()
+    a=actor(0xa1,class)
     local bare=masked('DefaultTexture_RGB')
     a.mesh=mesh('mesh162',1)
     a.mesh.slots[0]=bare
+    actors={a}
     p.tick('on',one)
     local c=bare.set['Base Color Tint']
-    assert(c and near({X=c.R,Y=c.G,Z=c.B},0.5,5.0,0.75),c and c.R)
+    assert(c and near({X=c.R,Y=c.G,Z=c.B},want[1],want[2],want[3]),class..' '..tostring(c and c.R))
+    assert(bare.set.EmissivePower==0)
 end
 
 print('paint_test ok')
