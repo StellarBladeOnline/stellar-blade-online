@@ -1161,11 +1161,11 @@ inline std::string masked(std::string_view text) {
 // rows ..." to "sp7 rows ..." and for the Online map (online/entry/map/map.lua) "onlinemap rows ..." and for the tier
 // traits (fight/tiers/hurt.lua) "traits rows ..." and for the class tools (fight/classes/rows/rows.lua) "classes rows
 // ..." and for the raid zones' gap rule (world/raids/zones/gap_rows.lua) "raidgap rows ..." and for Survival Protocol's
-// aggro order (online/modes/sp/rows/rows.lua) "spaggro rows ..." (that batch of
+// aggro order (online/modes/sp/rows/rows.lua) "spaggro rows ..." and for its strains "strains rows ..." (that batch of
 // online/lobby/halls_rows.h, world/teamshop/teamshop_rows.h, fight/gunmode/nikke_rows.h or
 // world/maps/sboxion/sboxion_rows.h or online/modes/sp/sp_rows.h or online/entry/map/map_rows.h or
 // fight/tiers/traits_rows.h or characters/characters_rows.h or fight/classes/classes_rows.h or world/raids/gap_rows.h or
-// online/modes/sp/aggro_rows.h for SB's
+// online/modes/sp/aggro_rows.h or online/modes/sp/strain_rows.h for SB's
 // AddRow, rows/rows_game.inc: one word for each table the batch writes, 1 to 46 of the kLionTables, in any order, each once,
 // its address in 1 to 16 hex digits and plausible; a table left out stays 0, and a batch that writes it refuses it as
 // no UDataTable; Request::batch says which). Lua finds the tables by their fixed paths, so no console argument reaches
@@ -1257,14 +1257,15 @@ constexpr const char *kShortcutMaps[4] = {"B07", "F02", "G03", "Matrix_XI"};
 // kTraits of fight/tiers/traits_rows.h, then Outlands' kOutlands of world/maps/outlands/outlands_rows.h, then the
 // characters' kCharacters of characters/characters_rows.h, then the class tools' kClasses of
 // fight/classes/classes_rows.h, then the gap rule's kRaidgap of world/raids/gap_rows.h, then Survival Protocol's aggro
-// order's kSpaggro of online/modes/sp/aggro_rows.h), in Request::batch's order.
-constexpr size_t kRowWordCount = 33;
+// order's kSpaggro of online/modes/sp/aggro_rows.h and its strains' kStrains of online/modes/sp/strain_rows.h), in
+// Request::batch's order.
+constexpr size_t kRowWordCount = 34;
 constexpr const char *kRowWords[kRowWordCount] = {"lion",   "gardener", "tendril", "bolt",    "mxiii",    "shop",
                                                   "signal", "mxspawn",  "mxenv",   "mxupper", "mxmiddle", "mxlower",
                                                   "mxnames", "mxlily", "mxrecords", "halls", "teamshop",
                                                   "nikke",  "sboxion", "sp1", "sp2", "sp3", "sp4", "sp5",
                                                   "sp6",    "sp7", "onlinemap", "traits", "outlands", "characters",
-                                                  "classes", "raidgap", "spaggro"};
+                                                  "classes", "raidgap", "spaggro", "strains"};
 // The tables the rows of every batch go into (rows/rows.h's Table, in this order), as their assets are named.
 constexpr size_t kLionTableCount = 46;
 constexpr const char *kLionTables[kLionTableCount] = {

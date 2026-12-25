@@ -247,7 +247,8 @@ end
 
 -- o: folder (M.folder, Mods\StellarBladeOnline), off() true while SP must pause, log(line), words() (main/base.lua's),
 -- arrived() true once the run sbo sp start asked has arrived (SB's warp ended), menu_held() true while an SB menu is
--- held with the world running on (no_pause; nil: never), aggro() true once the aggro order's rows are in, actors(class, name) a class's actors
+-- held with the world running on (no_pause; nil: never), aggro() true once the aggro order's rows are in,
+-- foes() the enemies' GUIDs, half health and EVE's frost for the strains (nil: none read), actors(class, name) a class's actors
 -- (tests; core/unreal.lua's class hash when nil), controller() the player controller (tests; UEHelpers' when nil).
 -- Gives {frame, loaded, why, env}.
 function Host.start(o)
@@ -313,6 +314,8 @@ function Host.start(o)
     env.RL_SBO_MENU_HELD=o.menu_held
     -- SP sends its aggro order RL_AE_Aggro only while its rows are in (main.lua's rlAggroRows).
     env.RL_SBO_AGGRO_READY=o.aggro
+    -- SP's strains give their effects by GUID (main.lua's rlStrainRead). Without it frost, rage and shield stay off.
+    env.RL_SBO_FOES=o.foes
     -- SP's load calls math.randomseed(os.time()): that would reseed the generator every module shares. Lua 5.4 seeds it
     -- at random when it starts, so SP's numbers stay random.
     env.math=setmetatable({randomseed=function() end},{__index=math})

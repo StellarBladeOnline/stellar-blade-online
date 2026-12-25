@@ -1100,7 +1100,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   `native/src/online/modes/sp/sp_rows.h`, then the title's asks: none while SP is not installed, none on your own
   saves, then the batches `sp1` to `sp7` one at a time on the coop save files, each with only its tables, read back
   by name and ID; `ready()` names the first batch not in; a shut gate's refusal is asked again; the aggro order's
-  batch `spaggro` comes last and its refusal leaves `ready()` true;
+  batch `spaggro` and the strains' batch `strains` come last and a refusal of either leaves `ready()` true;
 - `world/teamshop/shop_test` checks that every row of `world/teamshop/rows.lua` goes into ItemTable, ShopItemTable or
   ShopTable with the ShopTable row last, then the team shop over a fake status text and tables: on your own save
   `sbo teamshop` refuses and the title asks nothing; on the coop save files the title asks once with the three
@@ -1727,6 +1727,10 @@ vectors, a flipped tag bit, another session and the other direction refused, the
 
 - `online_modes_sp_aggro_rows_test`: Survival Protocol's aggro order (`online/modes/sp/aggro_rows.h`): the fields of
   its effect row and its zone event row, with the template's StatType left alone;
+- `online_modes_sp_strain_rows_test`: the six effect rows of Survival Protocol's strains
+  (`online/modes/sp/strain_rows.h`): every field, a Flag of its own for each stat and every life at most 2.5 s;
+- `online_modes_sp_foes_test`: the walk behind the `spfoes=` line (`online/modes/sp/foes.h`) over fake memory: living
+  enemies only, half health, EVE's frost, the cap of 64, a broken map refused, then the line's text;
 - `rows_rows_test`: the Lion's, the Gardener's, the Tendril's, the Shock Bolt's, Matrix XIII's and the Night Operation
   shop's rows against fake memory laid out like the pinned build, each batch over its own module header's patches:
   - the recipes:

@@ -20,10 +20,11 @@
 //   classes: fight/classes/classes_rows.h
 //   raidgap: world/raids/gap_rows.h
 //   spaggro: online/modes/sp/aggro_rows.h
+//   strains: online/modes/sp/strain_rows.h
 // A Batch names its rows, its patches and the word its status line, log lines and request start with ("lion",
 // "gardener", "tendril", "bolt", "mxiii", "shop", "signal", "halls", "teamshop", "nikke", "sboxion", "sp1" to "sp7",
-// "onlinemap", "traits", "outlands", "characters", "classes", "raidgap", "spaggro": sbo-status.txt's shock line is
-// rows/shock.h's);
+// "onlinemap", "traits", "outlands", "characters", "classes", "raidgap", "spaggro", "strains": sbo-status.txt's
+// shock line is rows/shock.h's);
 // every batch shares the table checks, the block and the rules below. Each keeps its own Builder.
 //
 // SB reads CharacterTable, SkillTable and CharacterStanceTable by ID through maps that only its own AddRow fills (the

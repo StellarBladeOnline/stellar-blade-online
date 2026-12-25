@@ -39,7 +39,8 @@ items, conditions, turntable tracks and enemies. They also patch the 7 shipped b
 reaches stay out. `online/modes/sp/rows/rows.lua` asks the batches one after the other at the title on the coop save files while SP
 is installed, so the EventSpawn rows are in before `FSBGameWorld::Init` files them under their zones. Each batch reads
 `sp<n>=rows added=<n>/<n>` in `sbo-status.txt` once it is in. The aggro order's two rows (see Enemies go for EVE at once)
-follow as their own batch `spaggro`. No start waits for that one.
+follow as their own batch `spaggro`, then the strains' six effects (see The strains) as `strains`. No start waits for
+those two.
 SB builds its Boss Challenge stage map (client `+0x3628`) once, at the client's init before the title, from the rows
 BossChallengeTable holds then. So the map has no SP stage. `sbo sp start` adds the asked one (`BC_RL_D1` to `BC_RL_D6`)
 when the map has no key of that name, with SB's own steps for a new stage (`online/modes/sp/run.h`). The other stages
@@ -588,7 +589,10 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
   five events only. `sbo-status.txt` gets `spshow=<in|waiting|idle|off|refused|fault> queued=<n> dropped=<n>`
   (`queued` counts every event the senders saw). `UE4SS.log` gets `spshow: SB's NotifyShowEvent senders ... hooked`,
   `spshow: idle, SP's host does not ask ...` and a line for a refusal, a fault or events dropped on a full queue
-  (1024). The senders go in and back only at a frame with no SB logic task in flight. They go back 30 frames after the
+  (1024). While the host asks, the native part also writes SP's living enemies four times a second:
+  `spfoes=<in|idle|off|fault> frost=<0|1> <address>.<GUID>.<charId>.<low> ...`, at most 64 of them. The address is the
+  character's in hex, `low` is 1 at or below half its HP and `frost` is 1 while EVE carries a Rusher's slow
+  (`native/src/online/modes/sp/foes.h`). The senders go in and back only at a frame with no SB logic task in flight. They go back 30 frames after the
   host's last ask (the SP module off, SP's scripts not loaded), at `sbo off` and after a fault.
 - SP's PERF line counts the host's own work as `host keys` (SP's key binds read), `host poll` (SP's new-object
   watches listed) and `host shows` (SP's show events read and handled). A host frame of 100 ms or more logs `legacy: slow frame` with the time of the keys, the poll and

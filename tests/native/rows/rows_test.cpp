@@ -74,6 +74,7 @@
 #include "fight/classes/classes_rows.h"
 #include "world/raids/gap_rows.h"
 #include "online/modes/sp/aggro_rows.h"
+#include "online/modes/sp/strain_rows.h"
 #include "world/maps/outlands/outlands_rows.h"
 
 #include <algorithm>
@@ -230,6 +231,7 @@ struct Game {
     donor_rows(kClasses);
     donor_rows(kRaidgap);
     donor_rows(kSpaggro);
+    donor_rows(kStrains);
   }
   uint64_t vtable_at = 0;
 
@@ -1856,6 +1858,20 @@ int main() {
     const Answer b = hb.run(h, kBase, h.tables, h.block);
     assert(b.state == State::refused && b.why == Why::id && b.row == 0 && b.added == 0 && h.adds.empty());
     assert(describe(kSpaggro, b) == "spaggro rows refused RL_E_Aggro: ID 9105001 taken; 0/2 added");
+  }
+  {
+    // strains_rows_build: SP's strain effects, six rows of one table. The Rusher's row names the frost row. The stats
+    // of the templates stay except the Brute's ranged one.
+    Game g;
+    Builder rb(kStrains);
+    const Answer a = rb.run(g, kBase, g.tables, g.block);
+    assert(a.state == State::rows && a.why == Why::none && a.added == 6 && g.adds.size() == 6 && g.puts.empty());
+    verify(g, rb, kStrains, 0);
+    for (const Game::Add &add : g.adds)
+      assert(add.table == size_t(Table::effect));
+    assert(Game::field<float>(g.adds[0], 0x174) == -30 && g.adds[0].block[0x164] == g.adds[0].donor[0x164] &&
+           g.list_field(g.adds[1], 0x428, Kind::names) == "SBOStrain_Frost" && g.adds[5].block[0x164] == 31);
+    assert(describe(kStrains, a) == "strains rows: 6/6 added through SB's AddRow 0x1441815b0, 0 refused");
   }
   {
     // outlands_rows_build: Outlands' batch (world/maps/outlands/outlands_rows.h) on its own Builder adds its world row,

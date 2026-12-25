@@ -10,12 +10,16 @@
 -- request queue holds 32 lines, which the other title batches share. ready() tells the run whether every batch is in.
 -- The aggro order's batch spaggro (aggro_rows.h, listed in rows/aggro.lua) is asked after them. ready() leaves it out:
 -- a run or a raid starts without it and SP keeps its older pushes. aggro_ready() tells SP whether it is in.
+-- The strains' batch strains (strain_rows.h, rows/strains.lua) is asked last, also after a refused spaggro. ready()
+-- leaves it out too: without it the Rushers' frost, the Brutes' rage and the Juggernauts' shield stay off.
 local Enemy=require('core.enemy')
 local List=require('online.modes.sp.rows.list')
 local Aggro=require('online.modes.sp.rows.aggro')
+local Strains=require('online.modes.sp.rows.strains')
 local Rows={}
 Rows.LIST=List
 Rows.AGGRO=Aggro
+Rows.STRAINS=Strains
 
 -- o: log(m), status() the native status text, ask(line) its request (ok, message), installed() true while Survival
 -- Protocol is installed (economy.installed).
@@ -32,6 +36,7 @@ function Rows.new(o)
     local batches={}
     for i,b in ipairs(List) do batches[i]=batch(b) end
     local aggro,aggro_in=batch(Aggro),false
+    local strains,strains_in=batch(Strains),false
     -- A batch's line, parsed: in when it reads rows with every row added.
     local function line(b) return Enemy.parse(o.status(),b.word) end
     local function is_in(b)
@@ -43,18 +48,23 @@ function Rows.new(o)
         for _,b in ipairs(batches) do
             if not is_in(b) then return b.title(at_title,coop) end
         end
-        return aggro.title(at_title,coop)
+        aggro.title(at_title,coop)
+        local s=line(aggro)
+        if s and (s.state=='rows' or s.state=='refused') then strains.title(at_title,coop) end
     end
     -- Each 250 ms pass: the waits and read-backs.
     function self.tick()
         for _,b in ipairs(batches) do b.e.tick() end
         aggro.e.tick()
         aggro_in=aggro_in or is_in(aggro)
+        strains.e.tick()
+        strains_in=strains_in or is_in(strains)
     end
     -- sbo off: the title's waits end (the rows already in stay for the game run).
     function self.stop()
         for _,b in ipairs(batches) do b.stop(); b.e.stop() end
         aggro.stop(); aggro.e.stop()
+        strains.stop(); strains.e.stop()
     end
     -- true when every batch of the list is in; else false and the first batch's line that is not (or 'no <word> line').
     function self.ready()
@@ -69,6 +79,8 @@ function Rows.new(o)
     -- true once a tick saw the aggro order's rows in (they stay for the game run). SP asks for each enemy, outside the
     -- 250 ms pass, where a status read is a file read.
     function self.aggro_ready() return aggro_in end
+    -- The same for the strains' rows.
+    function self.strains_ready() return strains_in end
     return self
 end
 return Rows
