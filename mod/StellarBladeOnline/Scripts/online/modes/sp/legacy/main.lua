@@ -5662,7 +5662,8 @@ function rlPauseWatch()
                 end
             end
             rlGamePausedNow = paused                   -- (lua129) tier abilities wait while paused
-            if ann and ann.setPaused then ann.setPaused(paused or held) end
+            -- An SBO run that is won: SBO's win screen (ui/menu.lua) is up, and the wave count and the perks shone through it.
+            if ann and ann.setPaused then ann.setPaused(paused or held or (rlSboRun == true and rlVictory == true)) end
             if hz and hz.setPaused then hz.setPaused(paused) end
             if hz and hz.setHeld then hz.setHeld(held) end
             ExecuteWithDelay(250, tick)

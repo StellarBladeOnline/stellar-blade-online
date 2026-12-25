@@ -475,6 +475,7 @@ assert(f.menu.is_open() and f.shown.sp_menu==true,'the win screen did not open')
 assert(f.s.title==S.won_title and f.s.subtitle=='Bring It On' and #f.s.tabs==0 and #f.s.list==0 and f.s.wallet==nil)
 assert(labels(f)==S.tier:format(2)..'=Bring It On|'..S.won_waves..'=20 / 20|'..S.won_seeds..'=+67|'..S.won_back,labels(f))
 assert(f.s.row_at==4 and f.s.bg==2 and f.s.detail.art.tier==2)
+assert(f.s.detail.title=='','the heading and the first row name the difficulty already')
 assert(f.s.detail.desc==S.won_new:format('Midnight Sapphire ('..S.price:format(22)..'), Respirator ('
     ..S.price:format(37)..')'),f.s.detail.desc)
 assert(f.s.hints[1]==nil and f.s.hints[2][1]==S.won_go and f.s.hints[2][2]=='Positive' and f.s.hints[3]==nil)
