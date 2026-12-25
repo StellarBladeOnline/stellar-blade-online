@@ -80,7 +80,7 @@ local function new()
     logs,asked={},{}
     return Xion.new({log=function(m) logs[#logs+1]=m end,status=function() return 'mod=v\n'..line..'\nlast=x\n' end,
         ask=function(l) asked[#asked+1]=l; return true,'asked the native part: '..l end,paks=PAKS,read=read,
-        me=function() return nil end}) -- At the title: no EVE, so no engine read.
+        me=function() return nil end,slot=function() return true end}) -- At the title: no EVE, so no engine read.
 end
 local function logged(text) for _,l in ipairs(logs) do if l:find(text,1,true) then return l end end end
 local function count(text) local n=0; for _,l in ipairs(logs) do if l:find(text,1,true) then n=n+1 end end; return n end
@@ -121,6 +121,10 @@ assert(logged('sboxion rows: 2/2 in') and x.ok()==true and not logged('refused')
 clock=clock+20
 x.title(true,true)
 assert(#asked==1,'Once a game run')
+-- A way home asked while SB loads finds no EVE. Rows read back once stay in: sbo xion works after the load.
+local went,said=x.enter('city')
+assert(went==false and said:find('no EVE in the world',1,true),said)
+assert(x.ok()==true and not logged('refused') and x.can_enter(),'A load took the rows away for the game run')
 
 -- refused_once: a zone ID an SB update took. The refusal is logged once, ok() false.
 line='sboxion=off'

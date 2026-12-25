@@ -133,6 +133,7 @@ function Xion.new(o)
         verdict=false
     end
     -- How an ask of the batch ended: the rows in and read back, or a refusal that stays (a shut gate decides nothing).
+    -- Rows read back once stay in for the game run: an ask that fails later (no EVE while SB loads) decides nothing.
     local function decided(fine)
         if fine then
             if verdict~=true then log('sboxion rows: '..#Xion.ROWS..'/'..#Xion.ROWS..' in') end
@@ -140,6 +141,7 @@ function Xion.new(o)
             return
         end
         local s=Enemy.parse(o.status(),'sboxion')
+        if s and s.state=='rows' and verdict==true then return end
         if s and s.state=='rows' then refused('they read back other than written')
         elseif s and (s.state=='fault' or s.state=='refused' and not SHUT[s.why]) then refused(s.line) end
     end
