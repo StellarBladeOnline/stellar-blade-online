@@ -200,8 +200,8 @@ def test_load():
 
 def test_new_bosses():
     names = lambda *v: ('names', v)
-    rows = [('BossChallengeTable', f'BC_RL_D{d}', d, {'ResourceCacheCharacterAliases': ('strings', ('RL_B_ExoSuit_001',))},
-             False) for d in (3, 5, 6)]
+    cached = {'ResourceCacheCharacterAliases': ('strings', ('RL_B_ExoSuit_001', 'DED_M_ClriketADash_01', 'N_TachyNPC'))}
+    rows = [('BossChallengeTable', f'BC_RL_D{d}', d, cached, False) for d in (3, 5, 6)]
     ally = {'OverrideTribe': ('name', 'NPC'), 'ConditionList_OverrideTribe': names('Nest_10_Condition_031'), 'Z': ('i32', 7)}
     rows.append(('CharacterTable', 'RL_B_ExoSuit_001', 30, ally, False))
     for n, (p, s) in enumerate((('RL3', 1), ('RL5', 2), ('RL6', 2))):
@@ -217,9 +217,9 @@ def test_new_bosses():
     assert got['ZonePhaseEventTable', 'RL6_PB2_Mann'] == (
         537, {'ActiveEvent': names('RL6_B2_Mann_E_CharS_001'), 'Z': ('i32', 2)})
     # The stage preloads what its pool can draw, each character once.
+    SHARED = cached['ResourceCacheCharacterAliases'][1]
     stage = lambda d: got['BossChallengeTable', f'BC_RL_D{d}'][1]['ResourceCacheCharacterAliases'][1]
-    assert stage(3) == ('RL_B_ExoSuit_001', 'RL_B_WeaponMaster_001')
-    assert stage(5) == stage(6) == ('RL_B_ExoSuit_001', 'CHAL_XION_M_Mann_01')
+    assert stage(3) == (*SHARED, 'RL_B_WeaponMaster_001') and stage(5) == stage(6) == (*SHARED, 'CHAL_XION_M_Mann_01')
     # Providence never joins EVE's side: its row has no tribe override, here and in the generated header.
     assert got['CharacterTable', 'RL_B_ExoSuit_001'] == (
         30, {'OverrideTribe': ('name', 'None'), 'ConditionList_OverrideTribe': names(), 'Z': ('i32', 7)})

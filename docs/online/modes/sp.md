@@ -809,6 +809,23 @@ fake clock. It checks the bring at 45 s, the park at 90 s and a holder in battle
 A boss body belongs to the boss wave it came with (`bossBodies`, `rlBossOfWave`). `BOSS RESCUE` and the idle watch take
 only the bodies of the wave that runs. `tests/lua/online/modes/sp/legacy/boss_wave_test.lua` checks it.
 
+### Boss pools
+
+`RL_BOSS_POOLS` in `main.lua` holds the bosses a difficulty can draw. Wave 20's boss is also the raid's.
+
+| Difficulty | Wave 10 | Wave 20 |
+| --- | --- | --- |
+| 1 | Abaddon, Corrupter, Gigas, Brute | Brute, Stalker, Wasteland Gigas, Gigas |
+| 2 | Brute, Stalker, Gigas | Wasteland Stalker, Wasteland Abaddon, Juggernaut, Behemoth, Wasteland Gigas |
+| 3 | Juggernaut, Wasteland Stalker, Wasteland Abaddon, Belial, Karakuri, Wasteland Gigas | Corrupter Pack, Royal Guards, Karakuri, Behemoth |
+| 4 | Karakuri, Corrupter Pack, Royal Guards, Tachy, Juggernaut | Raven, Democrawler, Tachy, Behemoth |
+| 5 | Tachy, Raven, Democrawler, Karakuri, Scarlet | Elder, Providence, Mann, Scarlet, Raven |
+| Omega | Tachy, Raven, Democrawler, Corrupter Pack, Royal Guards, Scarlet | Providence, Mann, Scarlet, Elder, Raven |
+
+- Scarlet never comes in difficulties 1 to 4. No boss is in more than three difficulties.
+- The two bosses of a run are never of one family (`RL_BOSS_FAMILY`: a Wasteland boss and its plain version).
+- A family of the last run is drawn at 0.05 of its weight, of the run before at 0.2, of the third at 0.5.
+
 ### New bosses
 
 SBO adds three bosses of the raids to SP's pools (`RL_BOSS_POOLS` in `main.lua`):

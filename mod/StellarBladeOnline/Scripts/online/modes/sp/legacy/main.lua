@@ -1090,7 +1090,7 @@ BOSS_NAMES = {
 -- the wave-9 / wave-19 phases end the chain; the script picks the bosses for the run from the difficulty's tiers
 -- and starts the chosen phase once the wave before it is cleared.
 -- tiers: 1 = easier, 2 = mid, 3 = hardest. Per difficulty: { sub-boss tier, final-boss tier }
-local BOSS_TIERS_BY_DIFF = { { 1, 1 }, { 1, 2 }, { 2, 2 }, { 2, 3 }, { 3, 3 } }
+local BOSS_TIERS_BY_DIFF = { { 1, 1 }, { 1, 2 }, { 2, 2 }, { 2, 2 }, { 3, 3 } }   -- tier 3 has Scarlet: difficulty 5 and up only
 -- (v21) for the menu's detail panel: what kind of boss each difficulty draws
 do
     local TIER_WORD = { "standard", "elite", "apex" }
@@ -1104,25 +1104,27 @@ do
 end
 rlBossPick = nil
 -- (lua282, 0.1.3 full build, handoff §12.8) CURATED BOSS POOLS per difficulty: weights per slot (sub-boss wave 10, final
--- boss wave 20); the two bosses of a run never share a FAMILY; the last 3 runs' bosses (sp_state.lua) are avoided as far as
--- the pool allows (weight x0.2, never zero, so a draw can't get stuck). Keys = generated.lua G.BOSSPOOL keys; every SP key has
--- its RL_PB1_ / RL_PB2_ phases in the data for every arena. Belial, Mann and Providence have only those of the slots below. Omega (row 6): sub-boss = heavy T2 + light T3, final = any T3.
--- (lua287, boss pools) each tier has its
--- own identity: D2 final = the wasteland trio + Juggernaut (Karakuri moved to D3), D3 final = Royal Guards / Corrupter Pack,
--- D4 sub-boss leads with the pack fights, D5 final weighted to the two giants. Every boss is a final at most two tiers apart.
+-- boss wave 20); the two bosses of a run never share a FAMILY; the FAMILIES of the last 3 runs' bosses (sp_state.lua) are
+-- avoided as far as the pool allows (weight x0.05, x0.2, x0.5 by age, never zero, so a draw can't get stuck). Keys =
+-- generated.lua G.BOSSPOOL keys; every SP key has its RL_PB1_ / RL_PB2_ phases in the data for every arena. Belial, Mann and
+-- Providence have only those of the slots below.
+-- The lineup: 3 to 6 fights a slot, no boss in more than three difficulties, no Scarlet in difficulties 1 to 4.
+-- D1: light bosses open, stronger ones close. D2: the Wasteland versions and Behemoth. D3: Belial opens, Karakuri and the
+-- pair fights close. D4: Raven and Democrawler close, Tachy may open or close. D5: the story-end bosses start here, all at
+-- wave 20 but Scarlet. Omega (row 6): the same finals, Scarlet more often, pair fights at wave 10.
 RL_BOSS_POOLS = {
-    { { Brute = 1, Stalker = 1, Abaddon = 1, Corrupter = 1 },
-      { Gigas = 2, Brute = 1, Stalker = 1, Abaddon = 1, Corrupter = 1 } },
-    { { Brute = 1, Stalker = 1, Abaddon = 1, Corrupter = 1, Gigas = 1 },
-      { GigasWL = 1.5, StalkerWL = 1.5, AbaddonWL = 1, Juggernaut = 1 } },
-    { { Juggernaut = 1, StalkerWL = 1, AbaddonWL = 1, GigasWL = 1, Karakuri = 1.5, Belial = 1 },
-      { RoyalGuards = 1.5, DoubleTrouble = 1, Democrawler = 1, Karakuri = 0.5 } },
-    { { DoubleTrouble = 1.5, Democrawler = 1, RoyalGuards = 1, Karakuri = 1, Juggernaut = 0.5 },
-      { Tachy = 1.5, Raven = 1.5, Scarlet = 1 } },
-    { { Tachy = 1, Raven = 1, Scarlet = 1 },
-      { Elder = 1.5, Behemoth = 1.5, Providence = 1.5, Mann = 1, Scarlet = 0.5, Raven = 0.5, Tachy = 0.5 } },
-    { { RoyalGuards = 1, DoubleTrouble = 1, Democrawler = 1, Tachy = 1, Raven = 1, Scarlet = 1 },
-      { Elder = 1, Behemoth = 1, Tachy = 1, Raven = 1, Scarlet = 1, Providence = 1.5, Mann = 1 } },
+    { { Abaddon = 1, Corrupter = 1, Gigas = 1, Brute = 0.5 },
+      { Brute = 1, Stalker = 1, GigasWL = 1, Gigas = 1 } },
+    { { Brute = 1, Stalker = 1, Gigas = 1 },
+      { StalkerWL = 1, AbaddonWL = 1, Juggernaut = 1, Behemoth = 1, GigasWL = 1 } },
+    { { Juggernaut = 1, StalkerWL = 1, AbaddonWL = 1, Belial = 1, Karakuri = 0.5, GigasWL = 0.5 },
+      { DoubleTrouble = 1.5, RoyalGuards = 1, Karakuri = 1, Behemoth = 1 } },
+    { { Karakuri = 1.5, DoubleTrouble = 1, RoyalGuards = 1, Tachy = 1, Juggernaut = 0.5 },
+      { Raven = 1.5, Democrawler = 1.5, Tachy = 1, Behemoth = 0.5 } },
+    { { Tachy = 1, Raven = 1, Democrawler = 1, Karakuri = 1, Scarlet = 0.5 },
+      { Elder = 1.5, Providence = 1.5, Mann = 1, Scarlet = 0.75, Raven = 0.5 } },
+    { { Tachy = 1, Raven = 1, Democrawler = 1, DoubleTrouble = 1, RoyalGuards = 0.5, Scarlet = 0.75 },
+      { Providence = 1.5, Mann = 1, Scarlet = 1, Elder = 1, Raven = 0.5 } },
 }
 RL_BOSS_FAMILY = { AbaddonWL = "Abaddon", StalkerWL = "Stalker", GigasWL = "Gigas", DoubleTrouble = "Corrupter" }
 do                                          -- the menu's detail panel: how many bosses each slot can draw
@@ -1139,15 +1141,17 @@ function rlChooseBosses()
     local byKey = {}; for _, b in ipairs(pool) do byKey[b.key] = b end
     local d = rlFinalChallenge and 6 or (rlDifficulty or 1)
     local W = RL_BOSS_POOLS[d] or RL_BOSS_POOLS[1]
-    local recent = {}
-    for _, r in ipairs((rlState and rlState.runs) or {}) do if r.sub then recent[r.sub] = true end; if r.fin then recent[r.fin] = true end end
     local fam = function(k) return RL_BOSS_FAMILY[k] or k end
+    local seen, AGE = {}, { 0.05, 0.2, 0.5 }                -- family -> weight factor: the last run, the one before, the third
+    for i, r in ipairs((rlState and rlState.runs) or {}) do
+        for _, k in pairs({ r.sub, r.fin }) do seen[fam(k)] = math.min(seen[fam(k)] or 1, AGE[i] or 1) end
+    end
     local pick, notes = {}, {}
     for slot = 1, 2 do
         local cands, total = {}, 0
         for k, w in pairs(W[slot]) do
             if byKey[k] and not (pick[1] and fam(pick[1].key) == fam(k)) then
-                local ww = recent[k] and w * 0.2 or w
+                local ww = w * (seen[fam(k)] or 1)
                 cands[#cands + 1] = { b = byKey[k], w = ww }; total = total + ww
             end
         end
@@ -1162,7 +1166,7 @@ function rlChooseBosses()
         BOSSES[slot].match = rlBossMatch(chosen)
         BOSSES[slot].oldMatch = nil   -- (sp-coop-fixes) re-picks of the last run are forgotten
         BOSSES[slot].name = chosen.label
-        notes[slot] = string.format("%d candidates%s", #cands, recent[chosen.key] and ", repeat of a recent run (pool too small)" or "")
+        notes[slot] = string.format("%d candidates%s", #cands, seen[fam(chosen.key)] and ", repeat of a recent run (pool too small)" or "")
     end
     rlBossPick = pick
     if rlCoopApplyBosses then pcall(rlCoopApplyBosses, "bosses chosen") end   -- (lua392) a co-op guest uses the host's bosses
