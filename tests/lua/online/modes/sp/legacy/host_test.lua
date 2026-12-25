@@ -1002,7 +1002,7 @@ os.clock=real_clock
 
 -- l. SP's zone events pass RL_ZONE.allowed before the one guarded call (matchmaking_scan_test): kind 2 on 88 of the
 -- effect rows SP's scripts name and the game's heal row, 13 on SP's refill and LP rows, 32 on an arena's finish row, 22
--- on the 323 RL phase rows, 0 on SP's 150 split and Tachy spawn rows. Kind 0 or 22 on any other name (the arena
+-- on the 325 RL phase rows, 0 on SP's 150 split and Tachy spawn rows. Kind 0 or 22 on any other name (the arena
 -- starter rows too), the matchmaking kinds and any other RL row never fire. RL_AE_RavenPhase2 and RL_AE_ScarletPhase2
 -- stay refused: the game effect rows they attach could not be read.
 -- A refused row logs one line, once.
@@ -1014,11 +1014,11 @@ env.rlQuiesced,env.rlLoadInProgress=false,false
 local want={{2,'SE_10_E_ActorEff_011'},{2,'RL_HZ_E_Hurt05'},{2,'RL_MX_P_002'},{2,'RL_MX_M_082'},{2,'RL_AE_KillMobs'},
     {2,'RL_TA_Tag'},{13,'RL_ItemA_Refill_001'},{13,'RL_ZE_Refill_012'},{13,'RL_ItemA_LP_omega_a'},
     {32,'NK_Boss_Scarlet_ZoneE_011'},{22,'RL_Phase_001'},{22,'RL2_PB1_Gigas'},{22,'RL6_Phase_018'},{22,'RL4_Phase_010'},
-    {22,'RL3_PB2_RoyalGuards'},{22,'RL5_PB1_DoubleTrouble'},{22,'RL3_PB1_Belial'},{22,'RL6_PB2_Mann'},{0,'RL_SPLIT_01_E_CharS_001'},{0,'RL3_TACHY_E_CharS_001'},
+    {22,'RL3_PB2_RoyalGuards'},{22,'RL5_PB1_DoubleTrouble'},{22,'RL3_PB1_Belial'},{22,'RL6_PB2_Mann'},{22,'RL2_PB1_CorrupterWL'},{0,'RL_SPLIT_01_E_CharS_001'},{0,'RL3_TACHY_E_CharS_001'},
     {0,'RL6_SPLIT_12_E_CharS_002'},{0,'RL2_SPLIT_07_E_CharS_001'},{0,'RL_TACHY_E_CharS_001'}}
 local phases,spawns=0,0
 for _ in pairs(env.RL_ZONE.ROWS[22]) do phases=phases+1 end
-assert(phases==323,'kind 22 rows: '..phases)
+assert(phases==325,'kind 22 rows: '..phases)
 for _ in pairs(env.RL_ZONE.ROWS[0]) do spawns=spawns+1 end
 assert(spawns==150,'kind 0 rows: '..spawns)
 -- A spawn row (kind 0) or a phase (kind 22) that went out stamps SP's spawn ask (rlSpawnAskedAt, host.lua's spawn

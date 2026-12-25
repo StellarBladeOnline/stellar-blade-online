@@ -1107,15 +1107,15 @@ rlBossPick = nil
 -- boss wave 20); the two bosses of a run never share a FAMILY; the FAMILIES of the last 3 runs' bosses (sp_state.lua) are
 -- avoided as far as the pool allows (weight x0.05, x0.2, x0.5 by age, never zero, so a draw can't get stuck). Keys =
 -- generated.lua G.BOSSPOOL keys; every SP key has its RL_PB1_ / RL_PB2_ phases in the data for every arena. Belial, Mann and
--- Providence have only those of the slots below.
--- The lineup: 3 to 6 fights a slot, no boss in more than three difficulties, no Scarlet in difficulties 1 to 4.
+-- Providence have only those of the slots below, CorrupterWL too.
+-- The lineup: 4 to 6 fights a slot, no boss in more than three difficulties, no Scarlet in difficulties 1 to 4.
 -- D1: light bosses open, stronger ones close. D2: the Wasteland versions and Behemoth. D3: Belial opens, Karakuri and the
 -- pair fights close. D4: Raven and Democrawler close, Tachy may open or close. D5: the story-end bosses start here, all at
 -- wave 20 but Scarlet. Omega (row 6): the same finals, Scarlet more often, pair fights at wave 10.
 RL_BOSS_POOLS = {
     { { Abaddon = 1, Corrupter = 1, Gigas = 1, Brute = 0.5 },
-      { Brute = 1, Stalker = 1, GigasWL = 1, Gigas = 1 } },
-    { { Brute = 1, Stalker = 1, Gigas = 1 },
+      { Brute = 1, Stalker = 1, GigasWL = 1, CorrupterWL = 1, Gigas = 1 } },
+    { { Brute = 1, Stalker = 1, CorrupterWL = 1, Gigas = 1 },
       { StalkerWL = 1, AbaddonWL = 1, Juggernaut = 1, Behemoth = 1, GigasWL = 1 } },
     { { Juggernaut = 1, StalkerWL = 1, AbaddonWL = 1, Belial = 1, Karakuri = 0.5, GigasWL = 0.5 },
       { DoubleTrouble = 1.5, RoyalGuards = 1, Karakuri = 1, Behemoth = 1 } },
@@ -1126,7 +1126,8 @@ RL_BOSS_POOLS = {
     { { Tachy = 1, Raven = 1, Democrawler = 1, DoubleTrouble = 1, RoyalGuards = 0.5, Scarlet = 0.75 },
       { Providence = 1.5, Mann = 1, Scarlet = 1, Elder = 1, Raven = 0.5 } },
 }
-RL_BOSS_FAMILY = { AbaddonWL = "Abaddon", StalkerWL = "Stalker", GigasWL = "Gigas", DoubleTrouble = "Corrupter" }
+RL_BOSS_FAMILY = { AbaddonWL = "Abaddon", StalkerWL = "Stalker", GigasWL = "Gigas",
+                   DoubleTrouble = "Corrupter", CorrupterWL = "Corrupter" }
 do                                          -- the menu's detail panel: how many bosses each slot can draw
     local words = { "sub-boss", "final boss" }
     rlBossInfo = rlBossInfo or {}
@@ -2316,8 +2317,8 @@ end
 -- 26123051, the rows read in SP's installed pak): kind 2 AttachActorEffect on 88 of the effect rows SP's scripts name
 -- and on the game's heal row SE_10_E_ActorEff_011 (RL_AE_RavenPhase2, RL_AE_ScarletPhase2, RL_AE_ElderPhase2 and
 -- T_Item_RecoveryItems stay refused), kind 13 ItemAction on SP's refill and LP rows, kind 32 FinishBossChallenge on the
--- six arenas' finish rows, kind 22 ZonePhaseEvent on the 323 RL phase rows (RL_ to RL6_: Phase_001..008,
--- Phase_010..018, PB1_ and PB2_ of SP's 18 bosses, SBO's five rows for Belial, Mann and Providence). No other row. Every one of those phase rows runs only kinds 0 and 2
+-- six arenas' finish rows, kind 22 ZonePhaseEvent on the 325 RL phase rows (RL_ to RL6_: Phase_001..008,
+-- Phase_010..018, PB1_ and PB2_ of SP's 18 bosses, SBO's seven rows for Belial, Mann, Providence and the Wasteland Corrupter). No other row. Every one of those phase rows runs only kinds 0 and 2
 -- on SP's own spawn and effect rows and chains only through NextPhaseEvent to another of them. Kind 0 Spawn on SP's 150
 -- split and Tachy spawn rows (RL_ to RL6_: SPLIT_01..12_E_CharS_001/002 and TACHY_E_CharS_001). All five event arrays
 -- of each row are empty. Its characters and their effects name no zone event or phase row. The spawned actor fires
@@ -2364,7 +2365,8 @@ for p in ("RL RL2 RL3 RL4 RL5 RL6"):gmatch("%S+") do   -- (SBO port) kind 22: th
         RL_ZONE.ROWS[22][p .. "_PB1_" .. k], RL_ZONE.ROWS[22][p .. "_PB2_" .. k] = true, true
     end
 end
-for r in ("RL3_PB1_Belial RL5_PB2_Mann RL5_PB2_Providence RL6_PB2_Mann RL6_PB2_Providence"):gmatch("%S+") do   -- tools/sp/rows/gen.py, NEW_BOSSES
+for r in ("RL3_PB1_Belial RL5_PB2_Mann RL5_PB2_Providence RL6_PB2_Mann RL6_PB2_Providence RL_PB2_CorrupterWL "
+    .. "RL2_PB1_CorrupterWL"):gmatch("%S+") do   -- tools/sp/rows/gen.py, NEW_BOSSES
     RL_ZONE.ROWS[22][r] = true
 end
 function RL_ZONE.allowed(kind, name)

@@ -66,13 +66,15 @@ RENUMBER = {('EventActorEffectTable', 'RL_AE_Recover'): (1058, 1060),
 # The bosses SBO adds to SP's pools: (prefix, slot, key, character, EventSpawnTable ID, ZonePhaseEventTable ID), only the
 # arenas and slots whose pool draws them (RL_BOSS_POOLS in online/modes/sp/legacy/main.lua). Each copies the rows of
 # the same prefix's and slot's Raven. Neither SB's tables nor SP's rows use the IDs: SB has no EventSpawnTable ID from 1
-# to 199 past an arena's first (1291030000, 1892030000, 3191030000), SP's end at 128 there and at 533 in
+# to 199 past an arena's first (1692030000, 1593030000, 1291030000, 1892030000, 3191030000), SP's end at 128 there and at 533 in
 # ZonePhaseEventTable.
 NEW_BOSSES = [('RL3', 1, 'Belial', 'RL_B_WeaponMaster_001', 1291030129, 534),
               ('RL5', 2, 'Mann', 'CHAL_XION_M_Mann_01', 1892030134, 535),
               ('RL5', 2, 'Providence', 'RL_B_ExoSuit_001', 1892030135, 536),
               ('RL6', 2, 'Mann', 'CHAL_XION_M_Mann_01', 3191030134, 537),
-              ('RL6', 2, 'Providence', 'RL_B_ExoSuit_001', 3191030135, 538)]
+              ('RL6', 2, 'Providence', 'RL_B_ExoSuit_001', 3191030135, 538),
+              ('RL', 2, 'CorrupterWL', 'WLA_M_GrubShooterEliteB_01', 1692030129, 539),
+              ('RL2', 1, 'CorrupterWL', 'WLA_M_GrubShooterEliteB_01', 1593030129, 540)]
 # SP's Providence row has the override of SB's own: it is an NPC, so EVE's ally, while Zone_Nest_10's Nest_10_EnvS_029 is
 # Off (Nest_10_Condition_031) in the world Nest (Nest_10_Condition_033). Difficulty 5's arena is in Nest and that env
 # starts at Off, so it could never be fought there. SB skips an override of None (0x141a57fd0, 0x141a80790).
@@ -336,7 +338,8 @@ def header(batches):
              '// 26123051 gave the old IDs to Nest_10_E_ActorEff_025 and _026. Offsets and enum values come from each row',
              '// struct\'s FStructParams in Ghidra on build 26123051 (tools/sp/rows/layout.json).',
              f'// {2 * len(NEW_BOSSES)} rows are SBO\'s own: the spawn and phase rows of the bosses it adds to SP\'s pools',
-             '// (gen.py\'s NEW_BOSSES). The stage rows BC_RL_D5 and BC_RL_D6 also preload Mann for them.',
+             '// (gen.py\'s NEW_BOSSES). The stage rows BC_RL_D5 and BC_RL_D6 also preload Mann for them,',
+             '// BC_RL_D1 and BC_RL_D2 the Wasteland Corrupter.',
              f'// {HOSTILE} has no tribe override, SP\'s has one (gen.py\'s HOSTILE).',
              '#pragma once', '', '#include "rows/rows.h"', '', 'namespace sbo::lion {', '']
     for i, b in enumerate(batches, 1):

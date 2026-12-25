@@ -32,10 +32,10 @@ The game's own Exit or `sbo sp back` bring EVE back.
 ## SP's rows and its condition pak
 
 SP's old game tables pak `RoguelikeMode_P` carried 14 full SB tables, which must not ship as they are. SBO adds SP's
-own rows to SB's tables at run time instead: 1,627 rows in seven batches, `sp1` to `sp7`
+own rows to SB's tables at run time instead: 1,631 rows in seven batches, `sp1` to `sp7`
 (`native/src/online/modes/sp/sp_rows.h`, written by `tools/sp/rows/gen.py` from the diff of SP v0.1.8's tables against
 build 26123051). They hold the stage rows `BC_RL_D1` to `BC_RL_D6`, the wave, phase and zone event rows, SP's effects,
-items, conditions, turntable tracks and enemies. Ten of them are SBO's own (see [New bosses](#new-bosses)). They also
+items, conditions, turntable tracks and enemies. Fourteen of them are SBO's own (see [New bosses](#new-bosses)). They also
 patch the 7 shipped boss rows SP changes. The rows nothing reaches stay out. `online/modes/sp/rows/rows.lua` asks the batches one after the other at the title on the coop save files while SP
 is installed, so the EventSpawn rows are in before `FSBGameWorld::Init` files them under their zones. Each batch reads
 `sp<n>=rows added=<n>/<n>` in `sbo-status.txt` once it is in.
@@ -637,9 +637,9 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
   show whether their actions warp: an effect row's actions include `EffectAction_WarpCamp`.
   Kind 13 goes to SP's refill and LP rows. Kind 32 goes to the six arenas' finish
   rows. Any other row is refused.
-- Kind 22 (ZonePhaseEvent) goes to the 323 RL phase rows only: for each prefix `RL_`, `RL2_` .. `RL6_` the rows
+- Kind 22 (ZonePhaseEvent) goes to the 325 RL phase rows only: for each prefix `RL_`, `RL2_` .. `RL6_` the rows
   `Phase_001` to `Phase_008`, `Phase_010` to `Phase_018` and `PB1_<boss>`, `PB2_<boss>` for SP's 18 bosses of
-  `generated.lua`. Five more are SBO's own (see [New bosses](#new-bosses)). SP's waves, its boss waves (wave 10, wave 20 and a raid's final boss), a join at a wave, SP's wave
+  `generated.lua`. Seven more are SBO's own (see [New bosses](#new-bosses)). SP's waves, its boss waves (wave 10, wave 20 and a raid's final boss), a join at a wave, SP's wave
   kicks and resyncs and the host's phase relay therefore run in SBO. Why: SP's pak replaces the game's
   ZonePhaseEventTable. Each of those rows runs only kinds 0 and 2. Its spawns (kind 0) name SP's own spawn rows, whose
   event fields are all empty. Its actor effects (kind 2) name SP's own effect rows, which have no event field. It starts the next phase only
@@ -815,8 +815,8 @@ only the bodies of the wave that runs. `tests/lua/online/modes/sp/legacy/boss_wa
 
 | Difficulty | Wave 10 | Wave 20 |
 | --- | --- | --- |
-| 1 | Abaddon, Corrupter, Gigas, Brute | Brute, Stalker, Wasteland Gigas, Gigas |
-| 2 | Brute, Stalker, Gigas | Wasteland Stalker, Wasteland Abaddon, Juggernaut, Behemoth, Wasteland Gigas |
+| 1 | Abaddon, Corrupter, Gigas, Brute | Brute, Stalker, Wasteland Gigas, Wasteland Corrupter, Gigas |
+| 2 | Brute, Stalker, Wasteland Corrupter, Gigas | Wasteland Stalker, Wasteland Abaddon, Juggernaut, Behemoth, Wasteland Gigas |
 | 3 | Juggernaut, Wasteland Stalker, Wasteland Abaddon, Belial, Karakuri, Wasteland Gigas | Corrupter Pack, Royal Guards, Karakuri, Behemoth |
 | 4 | Karakuri, Corrupter Pack, Royal Guards, Tachy, Juggernaut | Raven, Democrawler, Tachy, Behemoth |
 | 5 | Tachy, Raven, Democrawler, Karakuri, Scarlet | Elder, Providence, Mann, Scarlet, Raven |
@@ -828,16 +828,18 @@ only the bodies of the wave that runs. `tests/lua/online/modes/sp/legacy/boss_wa
 
 ### New bosses
 
-SBO adds three bosses of the raids to SP's pools (`RL_BOSS_POOLS` in `main.lua`):
+SBO adds three bosses of the raids and the Wasteland Corrupter to SP's pools (`RL_BOSS_POOLS` in `main.lua`):
 
 | Boss | Where | Weight | Character | HP |
 | --- | --- | --- | --- | --- |
 | Belial | difficulty 3, wave 10 | 1 | `RL_B_WeaponMaster_001` | 73,600 |
 | Mann | difficulty 5 and Omega, wave 20 | 1 | `CHAL_XION_M_Mann_01` | 356,000 |
 | Providence | difficulty 5 and Omega, wave 20 | 1.5 | `RL_B_ExoSuit_001` | 523,380 |
+| Wasteland Corrupter | difficulty 1, wave 20, and difficulty 2, wave 10 | 1 | `WLA_M_GrubShooterEliteB_01` | 80,000 |
 
-- `NEW_BOSSES` in `tools/sp/rows/gen.py` makes a spawn row and a phase row for each of these five places. They are copies of
-  Raven's rows there. The stage rows of difficulty 5 and Omega also preload Mann.
+- `NEW_BOSSES` in `tools/sp/rows/gen.py` makes a spawn row and a phase row for each of these seven places. They are copies of
+  Raven's rows there. The stage rows of difficulty 5 and Omega also preload Mann, those of difficulty 1 and 2 the
+  Wasteland Corrupter.
 - `HOSTILE` in `gen.py` takes the tribe override out of SP's `RL_B_ExoSuit_001`. With it Providence is EVE's ally in the
   world Nest until the story sets `Nest_10_EnvS_029` to On. Difficulty 5's arena is in that world, so the wave could not
   end. The raids spawn the same row.

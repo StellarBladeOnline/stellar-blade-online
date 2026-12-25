@@ -54,7 +54,7 @@ for d,slots in ipairs(env.RL_BOSS_POOLS) do
             assert(names or key=='RoyalGuards',at..': no titles')
             for tier=0,names and 6 or -1 do assert(type(names[tier])=='string',at..': title '..tier) end
         end
-        assert(fights>=3 and fights<=6,'D'..d..' slot '..slot..': '..fights..' fights')
+        assert(fights>=4 and fights<=6,'D'..d..' slot '..slot..': '..fights..' fights')
     end
 end
 for key,ds in pairs(where) do
@@ -105,10 +105,11 @@ for key,w in pairs({AbaddonWL=0.05,Gigas=0.2,Stalker=0.5,Raven=1}) do
 end
 env.RL_BOSS_POOLS,env.rlState,env.rlDifficulty,env.math=pools,nil,nil,nil
 
--- Where SBO's three bosses are drawn, and nowhere their rows are missing.
+-- Where SBO's four bosses are drawn, and nowhere their rows are missing.
 local P=env.RL_BOSS_POOLS
-assert(P[3][1].Belial==1 and P[5][2].Mann==1 and P[5][2].Providence==1.5 and P[6][2].Mann==1 and P[6][2].Providence==1.5)
-for _,r in ipairs({'RL_PB1_Belial','RL3_PB2_Belial','RL5_PB1_Mann','RL4_PB2_Providence'}) do
+assert(P[3][1].Belial==1 and P[5][2].Mann==1 and P[5][2].Providence==1.5 and P[6][2].Mann==1 and P[6][2].Providence==1.5
+    and P[1][2].CorrupterWL==1 and P[2][1].CorrupterWL==1 and env.RL_BOSS_FAMILY.CorrupterWL=='Corrupter')
+for _,r in ipairs({'RL_PB1_Belial','RL3_PB2_Belial','RL5_PB1_Mann','RL4_PB2_Providence','RL_PB1_CorrupterWL','RL2_PB2_CorrupterWL'}) do
     assert(not env.RL_ZONE.allowed(22,r) and not rows['ZonePhaseEventTable '..r],r)
 end
 

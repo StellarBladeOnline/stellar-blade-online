@@ -201,25 +201,28 @@ def test_load():
 def test_new_bosses():
     names = lambda *v: ('names', v)
     cached = {'ResourceCacheCharacterAliases': ('strings', ('RL_B_ExoSuit_001', 'DED_M_ClriketADash_01', 'N_TachyNPC'))}
-    rows = [('BossChallengeTable', f'BC_RL_D{d}', d, cached, False) for d in (3, 5, 6)]
+    rows = [('BossChallengeTable', f'BC_RL_D{d}', d, cached, False) for d in (1, 2, 3, 5, 6)]
     ally = {'OverrideTribe': ('name', 'NPC'), 'ConditionList_OverrideTribe': names('Nest_10_Condition_031'), 'Z': ('i32', 7)}
     rows.append(('CharacterTable', 'RL_B_ExoSuit_001', 30, ally, False))
-    for n, (p, s) in enumerate((('RL3', 1), ('RL5', 2), ('RL6', 2))):
+    for n, (p, s) in enumerate((('RL3', 1), ('RL5', 2), ('RL6', 2), ('RL', 2), ('RL2', 1))):
         spawn = f'{p}_B{s}_Raven_E_CharS_001'
         rows += [('EventSpawnTable', spawn, 10 + n, {'CharacterAlias': names('RL_B_Raven_001'), 'Z': ('i32', n)}, False),
                  ('ZonePhaseEventTable', f'{p}_PB{s}_Raven', 20 + n, {'ActiveEvent': names(spawn), 'Z': ('i32', n)}, False)]
     out = gen.new_bosses(rows)
     got = {(t, n): (i, v) for t, n, i, v, shipped in out if not shipped}
-    assert len(out) == len(got) == len(rows) + 10
+    assert len(out) == len(got) == len(rows) + 14
     assert [gen.ORDER.index(r[0]) for r in out] == sorted(gen.ORDER.index(r[0]) for r in out), 'tables out of order'
     assert got['EventSpawnTable', 'RL3_B1_Belial_E_CharS_001'] == (
         1291030129, {'CharacterAlias': names('RL_B_WeaponMaster_001'), 'Z': ('i32', 0)})
     assert got['ZonePhaseEventTable', 'RL6_PB2_Mann'] == (
         537, {'ActiveEvent': names('RL6_B2_Mann_E_CharS_001'), 'Z': ('i32', 2)})
+    assert got['EventSpawnTable', 'RL_B2_CorrupterWL_E_CharS_001'] == (
+        1692030129, {'CharacterAlias': names('WLA_M_GrubShooterEliteB_01'), 'Z': ('i32', 3)})
     # The stage preloads what its pool can draw, each character once.
     SHARED = cached['ResourceCacheCharacterAliases'][1]
     stage = lambda d: got['BossChallengeTable', f'BC_RL_D{d}'][1]['ResourceCacheCharacterAliases'][1]
     assert stage(3) == (*SHARED, 'RL_B_WeaponMaster_001') and stage(5) == stage(6) == (*SHARED, 'CHAL_XION_M_Mann_01')
+    assert stage(1) == stage(2) == (*SHARED, 'WLA_M_GrubShooterEliteB_01')
     # Providence never joins EVE's side: its row has no tribe override, here and in the generated header.
     assert got['CharacterTable', 'RL_B_ExoSuit_001'] == (
         30, {'OverrideTribe': ('name', 'None'), 'ConditionList_OverrideTribe': names(), 'Z': ('i32', 7)})
