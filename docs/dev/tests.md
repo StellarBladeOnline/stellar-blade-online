@@ -954,6 +954,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   guard on the pass line, `photohunt=off` and a save that is not a coop one refusing the start;
 - `online/modes/sp/coop_test` covers the relay of SP's lines on a fake link and in-memory files (the seq rules, the
   lines not sent, the per-pass cap, the `link=` line, the host's offer, the guest's start and her answers).
+  It checks that a guest in Online is offered the run only after the SBO server took her invite.
   `offer_test` runs a host and a guest over one fake link with the guest's own run and Online outbox. `run/run_test`
   covers a run from the coop save (each Lua refusal with no file written, a native refusal removing the request on
   the next tick, the way out of SBO Xion, the request right

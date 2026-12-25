@@ -48,6 +48,8 @@ int main() {
   assert(api_route("POST", "/v1/me/sp/runs") && !api_route("GET", "/v1/me/sp/runs"));
   assert(api_route("POST", "/v1/me/sp/buy") && !api_route("GET", "/v1/me/sp/buy"));
   assert(api_route("POST", "/v1/me/sp/runs/sp-12/join") && api_route("POST", "/v1/me/sp/runs/sp-12/result"));
+  assert(api_route("POST", "/v1/me/sp/runs/sp-12/invite") && !api_route("GET", "/v1/me/sp/runs/sp-12/invite"));
+  assert(!api_route("POST", "/v1/me/sp/runs/sp-12/invites") && !api_route("POST", "/v1/me/sp/runs//invite"));
   assert(!api_route("GET", "/v1/me/sp/runs/sp-12/result") && !api_route("POST", "/v1/me/sp/runs/sp-12/end"));
   assert(!api_route("POST", "/v1/me/sp/runs/sp-12") && !api_route("POST", "/v1/me/sp/runs//join"));
   assert(!api_route("POST", "/v1/me/sp/runs/a b/join") && !api_route("POST", "/v1/me/sp/runs/sp-1/join/x"));

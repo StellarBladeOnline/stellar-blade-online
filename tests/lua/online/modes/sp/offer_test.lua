@@ -52,7 +52,9 @@ local function session()
             character=function() return 'c' end,
             call=function(_,url,body,answer) -- Answered at the next pass.
                 local function done(...) local a=table.pack(...) w.answer=function() answer(table.unpack(a,1,a.n)) end end
-                if url:find('/join$') then w.joins=w.joins+1 done(200,{run='sp-5',tier=1,open=true})
+                if url:find('/join$') then
+                    w.joins=w.joins+1
+                    if w.late then done(410,{error='late'}) else done(200,{run='sp-5',tier=1,open=true}) end
                 elseif url:find('/result$') then
                     w.results[#w.results+1]=url:match('(sp%-%d+)')..' '..body.ended..' '..body.waves
                     done(200,{verdict='ok',paid=0,held=0,seeds=0,unlocked={}})
@@ -146,4 +148,10 @@ assert(w.run.state().phase=='start')
 w.pass(8)
 assert(w.run.state().phase=='idle' and #w.results==1 and w.results[1]=='sp-5 left 0',table.concat(w.results,', '))
 assert(count(w.told,T.sp.start.over)==1,table.concat(w.told,'\n'))
+-- late: the host's result is in. She reads once that the run is over, not the server's word. No result, no second join.
+w=session()
+w.late,w.answers=true,{}
+w.pass(20)
+assert(w.run.state().phase=='idle' and w.joins==1 and #w.results==0,table.concat(w,'\n'))
+assert(#w.told==1 and w.told[1]==T.sp.start.over and count(w.sent,'22 spstate sp-5 no')==1,table.concat(w.told,'\n'))
 print('sp_offer_test ok')

@@ -5,8 +5,10 @@
 -- tier unlocks and the owned rewards per account (her decisions F1 and F2 of 2026-12-08). The mod never sends an
 -- amount: it asks a run id, posts SP's result and asks a purchase. The calls go through online.entry's API client
 -- (its entry_api export, one call at a time; SBO-Server docs/api.md, "Survival Protocol"):
---   GET /v1/me/sp                      {seeds, tiers:[{tier,open,clears,subwins,best}], owned:[id], open_run|null}
+--   GET /v1/me/sp                      {seeds, tiers:[{tier,open,clears,subwins,best}], owned:[id], open_run|null,
+--                                      invites: true (an older server has no such field and no invite route)}
 --   POST /v1/me/sp/runs                {character, tier, guest: SteamID or null} -> 201 {run, tier, expires_at}
+--   POST /v1/me/sp/runs/<run>/invite   {character, steamid} -> {run, steamid}
 --   POST /v1/me/sp/runs/<run>/join     {character} -> {run, tier, open}
 --   POST /v1/me/sp/runs/<run>/result   {ended, waves, subboss, final (booleans), joined} -> {verdict, paid, held,
 --                                      seeds, unlocked}
@@ -23,6 +25,7 @@ local Online={}
 Online.EVERY=2     -- Seconds between two works (each sends one call at most).
 Online.REFRESH=60  -- Seconds between two reads of the server's state.
 Online.POST=30     -- Seconds between two posts of one pending result.
+Online.INVITE=10   -- Seconds between two asks of one invite the server did not answer or refused for now.
 Online.STATE='sbo-sp-online.txt'
 -- What Online leaves out (DESIGN 5.10): world.raids' arena, fight.tiers' world batches and the local wallet.
 Online.NOT_HERE='not in Online: the SBO server keeps Survival Protocol\'s Beta Seeds there'
@@ -35,7 +38,8 @@ local REFUSED={run_open='an earlier Online run of this account is still open',lo
     character_unknown='no such character',character_deleted='the character was deleted',
     closed='Survival Protocol is closed on the SBO server',
     bad_request='the server did not take the request',no_run='the host\'s run is not open',
-    not_listed='the host started the run before you were linked',late='the host\'s run started too long ago',
+    not_listed='the host did not invite you into the run',
+    late='the run is over for you: your result or the host\'s is in',
     not_seated='you are not seated in the shared world yet',world_unreachable='the SBO server\'s world does not answer'}
 
 local function word(v) return type(v)=='table' and type(v.error)=='string' and v.error or nil end
@@ -48,7 +52,8 @@ local function int(v) return math.tointeger(v) end
 function Online.new(o)
     local files=o.files
     local self={}
-    local state=nil -- The server's last answer to GET /v1/me/sp: {seeds, tier={[t]={open,clears,subwins,best}}, owned, open_run, at}.
+    local state=nil -- The server's last answer to GET /v1/me/sp: {seeds, tier={[t]={open,clears,subwins,best}}, owned, open_run, invites, at}.
+    local invited={} -- By run and SteamID: true (on the run's list), false (never) or the clock of the next ask.
     local last=nil -- The last work's clock.
     local calling=false -- One of our calls waits for its answer.
     local due={} -- Pending results: run -> the clock of the next post.
@@ -132,7 +137,7 @@ function Online.new(o)
     -- A GET /v1/me/sp answer kept: true, or false when it is not one.
     local function take(v)
         if type(v)~='table' or not int(v.seeds) or type(v.tiers)~='table' then return false end
-        local s={seeds=int(v.seeds),tier={},owned={},at=o.clock()}
+        local s={seeds=int(v.seeds),tier={},owned={},invites=v.invites==true,at=o.clock()}
         for _,e in ipairs(v.tiers) do
             local t=type(e)=='table' and int(e.tier)
             if t and t>=1 and t<=6 then
@@ -304,6 +309,31 @@ function Online.new(o)
         end)
         if not ok then return false,why,true end
         return true
+    end
+    -- True when the server takes invites. Else its start route names the one guest it lets in.
+    function self.invites() return state~=nil and state.invites end
+    -- The host's invite of a guest into his run (coop.lua asks before each offer): true once the server has her on the
+    -- run's list, false when it never will, nil while its answer is out or an ask waits.
+    function self.invite(run,id)
+        local key=run..' '..id
+        local was=invited[key]
+        if type(was)=='boolean' then return was end
+        local a=api()
+        local char=a and a.character()
+        if not char or (was and o.clock()<was) then return nil end
+        call('POST','/v1/me/sp/runs/'..run..'/invite',{character=char,steamid=id},function(status,v)
+            local why=status==0 and 'no answer' or 'http '..status..', '..tostring(word(v))
+            if status==200 then
+                invited[key]=true
+                o.log('run '..run..': the SBO server lets '..id..' in')
+            elseif status>=400 and status<500 and status~=401 and status~=429 then
+                invited[key]=false
+                o.log('run '..run..': the SBO server refused the invite of '..id..' ('..why..'): not asked again')
+            else
+                invited[key]=o.clock()+Online.INVITE
+                once('run '..run..': the invite of '..id..' waits ('..why..'): asked again every '..Online.INVITE..' s')
+            end
+        end)
     end
     -- True for a run with a result of ours in the outbox: the server takes no second one.
     function self.done(run)

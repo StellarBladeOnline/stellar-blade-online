@@ -937,8 +937,9 @@ for i,word in ipairs({'run_open','http 503',false}) do
     f.now=i*Run.REJOIN-0.25 f.run.tick() assert(#f.events==i)
     f.now=i*Run.REJOIN f.run.tick() assert(#f.events==i+1 and f.events[i+1]=='server 2 guest sp-14 nil')
 end
+-- late: coop.lua tells her that the run is over. No second notice with the server's word.
 f.asked(nil,'refused','late') f.run.tick()
-assert(phase(f)=='idle' and #f.events==4)
+assert(phase(f)=='idle' and #f.events==4 and #f.told==1,table.concat(f.told,'\n'))
 -- a raid is not in Online
 f=fake()
 f.online=true

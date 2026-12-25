@@ -362,7 +362,7 @@ function Run.new(o)
             if not a.run then
                 local first=not t.wait -- The notice comes once.
                 local later=(a.word==nil or LATER[a.word] or a.word:find('^http 5')) and stay('server',Run.REJOIN)
-                if o.tell and first then
+                if o.tell and first and a.word~='late' then -- late: coop.lua says that the run is over for her.
                     o.tell(function(w) return a.word and w.sp.online.refused:format(a.word) or w.sp.online.no_answer end)
                 end
                 if later then t.sent=nil return end

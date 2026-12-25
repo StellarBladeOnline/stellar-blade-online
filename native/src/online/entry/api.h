@@ -35,7 +35,7 @@ inline bool api_id(std::string_view id) {
 }
 
 // Whether verb and path are one of Survival Protocol's routes: GET /v1/me/sp, POST /v1/me/sp/runs, POST
-// /v1/me/sp/buy, POST /v1/me/sp/runs/<run>/join and POST /v1/me/sp/runs/<run>/result (<run> as a character id).
+// /v1/me/sp/buy, POST /v1/me/sp/runs/<run>/invite, /join and /result (<run> as a character id).
 inline bool sp_route(std::string_view verb, std::string_view path) {
   constexpr std::string_view kRuns = "/v1/me/sp/runs/";
   if (path == "/v1/me/sp")
@@ -49,7 +49,7 @@ inline bool sp_route(std::string_view verb, std::string_view path) {
   if (slash == std::string_view::npos)
     return false;
   const std::string_view what = rest.substr(slash + 1);
-  return api_id(rest.substr(0, slash)) && (what == "join" || what == "result");
+  return api_id(rest.substr(0, slash)) && (what == "invite" || what == "join" || what == "result");
 }
 
 // A character id of the class and mission routes' query: 16 of 0-9 and a-f (SBO-Server's character_slots.id).

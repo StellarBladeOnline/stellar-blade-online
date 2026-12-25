@@ -92,7 +92,8 @@ local WORDS={coming=false,wait=false,hold=true,play=true,away=true,no=false}
 
 -- o: link (core/link.lua's, or a fake), files (core/link.lua's read, write, remove, rename), folder (the mod's) and
 -- sp_folder (SP's), run (run/run.lua's: start, state, back), me() our SteamID, done(run) (optional: true for a run whose
--- result of ours is in Online's outbox), off() true after sbo off, log(m), tell(build) (optional: an on-screen line,
+-- result of ours is in Online's outbox), invites() (optional: true when Online's server takes invites) and
+-- invite(run, SteamID) (its answer: true, false for never, nil for not yet), off() true after sbo off, log(m), tell(build) (optional: an on-screen line,
 -- main/base.lua's M.tell), after() (optional: called at the end of each pass), after_off() (optional: called in the
 -- passes after sbo off), installed() (optional: true while SP is installed; the relay's files wait for it).
 function C.new(o)
@@ -257,6 +258,14 @@ function C.new(o)
         end
         return t
     end
+    -- Whether the SBO server lets this guest into the host's run: true, false for never, nil until it has answered.
+    -- Without Online every guest may. A server without invites lets in only the guest the start named.
+    -- shortcut: after a Lua reload of the host in Online nothing of this is known: no one new is offered the run.
+    local function lets_in(st,id)
+        if not st.online then return true end
+        if o.invites and o.invites() then return o.invite(st.run,id) end
+        return id==st.guest
+    end
     -- The host's offer, every C.EVERY passes of his run (its phase run). A guest who holds a place keeps it. A guest on
     -- her way or waiting comes before a new one. A guest who said no, or who is not linked, is not named: one who links
     -- again is asked anew.
@@ -275,17 +284,20 @@ function C.new(o)
         for _,id in ipairs(guests()) do
             local word=answers[id]
             kept[id]=word
-            -- shortcut: in Online the server lets in only the guest the start named; every guest once it takes invites.
-            -- After a Lua reload of the host the start's guest is not known: no one is offered the run.
-            if not st.online or id==st.guest then
-                if WORDS[word] then players=players+1
-                elseif word==nil then new[#new+1]=id
-                elseif word~='no' then ids[#ids+1]=id end
-            end
+            if WORDS[word] then players=players+1
+            elseif word==nil then new[#new+1]=id
+            elseif word~='no' then ids[#ids+1]=id end
         end
         answers=kept
         for _,id in ipairs(new) do ids[#ids+1]=id end
-        local text=table.concat(ids,',',1,math.max(0,math.min(#ids,C.CAP-players)))
+        local names,places={},C.CAP-players
+        for _,id in ipairs(ids) do
+            if places<=0 then break end
+            local may=lets_in(st,id)
+            if may~=false then places=places-1 end -- One whose invite is on its way keeps her place.
+            if may then names[#names+1]=id end
+        end
+        local text=table.concat(names,',')
         if text~='' then
             link.mode_line(C.OFFER_WORD,string.format('%s %d %s %d %s',VERSION,st.tier,tostring(st.run),w.wave,text))
         end
@@ -344,9 +356,10 @@ function C.new(o)
             return false,'sbo sp start: a match lobby does not carry Survival Protocol: host a normal session'
         end
         local role=mode=='host' and 'host' or 'solo'
-        -- The host's first linked guest: Online's start route lists her SteamID for the join (run/run.lua uses it only
-        -- there).
-        return o.run.start(tier,role,nil,nil,role=='host' and guests()[1] or nil)
+        -- The host's first linked guest, for an SBO server without invites: its start route lists her SteamID for the
+        -- join (run/run.lua uses it only in Online). A server with invites is asked for each guest (announce).
+        local guest=role=='host' and not (o.invites and o.invites()) and guests()[1] or nil
+        return o.run.start(tier,role,nil,nil,guest)
     end
     -- The players: in a run (run.party() not 0) with someone linked, 1 + the linked members whose vitals carry our
     -- party id (a member who left the run counts no more). Else 1 + the linked members (2 in the loopback, which has

@@ -306,8 +306,15 @@ menu's Host a session). SP opens no session of its own: it runs inside SBO's. A 
   any number of guests linked.
 - `C.LAST_JOIN` is the last wave with an open door: 17. No offer goes from wave 18 on, nor once SP's wave file says
   `state=end`.
-- In Online the SBO server lets in only the guest its start route named. Only that guest is offered the run. After a
-  Lua reload of the host no one is offered it.
+- In Online the SBO server must know a guest before she joins. The host's game asks it with
+  `POST /v1/me/sp/runs/<run>/invite {character, steamid}` for each guest a place is free for. She is offered the run
+  only after the server said yes. An invite with no answer, an http 5xx or a 429 is asked again after 10 s. After any
+  other refusal the next guest gets the place. One run takes 16 different guests at most.
+- An older server has no `invites` in `GET /v1/me/sp`. Its start route names the first linked guest. Only that guest is
+  offered the run.
+- After a Lua reload of the host in Online no one new is offered the run.
+- A join the server answers with `late` (the host's result or her own is in) ends her trip. She reads that the run is
+  over for her.
 - The guest's SBO then starts its own run of that tier with role `guest`. SP decides whether the tier is open for the
   guest. A start her own SBO refuses is tried again after 10 s.
 - She answers at each change with `spstate <run id> <word> [reason]`:

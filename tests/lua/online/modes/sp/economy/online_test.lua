@@ -120,6 +120,35 @@ f.now=6 f.e.tick()
 assert(#f.calls==3,'a done result is never sent again')
 no_amount(f)
 
+-- invites: a server that says so gets one ask for each guest of the run. Her place is sure once it said yes. A refusal
+-- that a retry cannot change is never asked again. No answer, a busy one or a 429 is asked again after INVITE s.
+f=fake()
+assert(f.e.invites()==false)
+f.e.tick() f.answer(200,STATE)
+assert(f.e.invites()==false,'an older server takes no invite')
+f=fake()
+f.e.tick()
+f.answer(200,{seeds=40,tiers=STATE.tiers,owned={},invites=true})
+assert(f.e.invites()==true)
+f.trip=true
+assert(f.e.invite('sp-5','22')==nil)
+c=f.calls[2]
+assert(c.verb=='POST' and c.path=='/v1/me/sp/runs/sp-5/invite' and c.body.character=='c1' and c.body.steamid=='22')
+assert(f.e.invite('sp-5','22')==nil and f.e.invite('sp-5','33')==nil and #f.calls==2,'two calls at a time')
+f.answer(200,{run='sp-5',steamid='22'})
+assert(f.e.invite('sp-5','22')==true and #f.calls==2,'an invited guest is asked again')
+f.e.invite('sp-5','33') f.answer(409,{error='full'})
+assert(f.e.invite('sp-5','33')==false and #f.calls==3)
+for i,status in ipairs({0,503,429}) do
+    f.e.invite('sp-5','44') assert(#f.calls==3+i)
+    f.answer(status,nil)
+    f.now=f.now+Online.INVITE-1 assert(f.e.invite('sp-5','44')==nil and #f.calls==3+i)
+    f.now=f.now+1
+end
+f.e.invite('sp-6','22') assert(f.calls[#f.calls].path=='/v1/me/sp/runs/sp-6/invite','an invite counts for one run')
+f.answer(200,{})
+f.char=nil assert(f.e.invite('sp-7','22')==nil and f.pending==nil,'an invite with no character')
+
 -- the server down: the result waits and goes again every POST s; a 404 ends it as refused
 f=fake()
 f.e.tick() f.answer(200,STATE)

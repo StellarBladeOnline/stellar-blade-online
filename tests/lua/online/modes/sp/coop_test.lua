@@ -73,6 +73,7 @@ local run={
     state=function() return trip end,
 }
 local logs={}
+local invites,asked=nil,{} -- Online's server: its answer for each guest (true, false, nil while it is asked); the asks.
 local off=false
 local afters=0
 local function has(text)
@@ -87,6 +88,8 @@ local said={} -- The on-screen lines (o.tell), built over made-up words.
 local R=C.new({link=L,files=files,folder='SBO',sp_folder='SP',run=run,off=function() return off end,
     log=function(m) logs[#logs+1]=m end,after=function() afters=afters+1 end,
     me=function() return '1' end,
+    invites=function() return invites~=nil end,
+    invite=function(run,id) asked[#asked+1]=run..' '..id return invites[id] end,
     tell=function(build) said[#said+1]=build({sp={start={wait='WAIT',wait_theater='THEATER',wait_photo='PHOTO',
         version='VERSION',over='OVER'}}}) end})
 -- n passes. offers(): the offers sent so far.
@@ -303,6 +306,23 @@ assert(names()=='22')
 hear('spstate','sp-4 no','22'); assert(names()=='')
 trip={phase='run',tier=3,run='sp-5',online=true}
 assert(names()=='')
+-- online_invites: a server with invites is asked for each guest a place is free for. She is offered the run after its
+-- yes only. One it is still asked about keeps the place. One it never lets in leaves it to the next. The start names
+-- no guest then.
+invites={}
+trip={phase='run',tier=3,run='sp-6',online=true}
+assert(names()=='' and asked[#asked]=='sp-6 11',tostring(asked[#asked]))
+for _,a in ipairs(asked) do assert(a=='sp-6 11','a guest without a place was invited: '..a) end
+invites['11']=true; assert(names()=='11')
+invites['11']=false; assert(names()=='' and asked[#asked]=='sp-6 22')
+invites['22']=true; assert(names()=='22')
+hear('spstate','sp-6 play','22'); names()
+local before_asks=#asked; assert(names()=='' and #asked==before_asks,'invited with no place free')
+trip={phase='idle'}
+assert(R.start(3) and starts[#starts]=='3 host',starts[#starts])
+invites=nil
+trip={phase='run',tier=3,run='R10'}
+assert(names()=='11','a Coop run asks no server')
 trip={phase='idle'}
 disk['SP\\sbo-wave.txt']=nil
 L._members=nil
