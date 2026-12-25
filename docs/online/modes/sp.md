@@ -796,6 +796,25 @@ switch on logs `TINT switch <word> is on`.
 
 `tests/lua/online/modes/sp/legacy/tint_test.lua` loads `rlTintNew` from the source with fake meshes and materials.
 
+### The strains
+
+An enemy colour is a strain on screen. "Tier" is the difficulty's word there. The roster at the top right names each
+strain seen in the run and what it does (`splegacy.strains` in `ui/text/`). The code keeps the numbers 1 to 6
+(`TIERS`, `lastTier` in `legacy/main.lua`). Every effect touches only this game's own enemies and its own EVE.
+
+`legacy/main.lua` looks at the bodies each 400 ms (`taTick`). The effects in `RL_STRAIN_FX` are loaded off the frame
+and held by `core/keep.lua`. `rlStrainClear` ends everything at a run's start and end, a map load and `sbo off`.
+
+- **Green, Swarmer** (`rlStrainGreen`): each one that falls speeds up the other Swarmers within 20 m by 35 % for 6 s.
+  When the last living one dies, it leaves poison where it last stood. The pool lies 3 s and reaches 2 m. EVE loses
+  5 % of her HP (`RL_HZ_E_Hurt05`) at 0.5, 1.5 and 2.5 s while she stands in it. Two pools at most: a third closes
+  the oldest. The living Swarmers are counted over SP's registry, since the wave set is replaced at each count. A
+  downed one still lives. No pool comes while a split child is on its way, after the run or within 3 s of a kill SP
+  sent itself (`RL_AE_KillMobs`, `rlForceKill`). With no poison effect in memory the arrival shimmer stands in and
+  the log says so.
+
+`tests/lua/online/modes/sp/legacy/strains_test.lua` loads those functions from the source with fake bodies.
+
 ### Boss waves
 
 SP starts each boss phase itself. Its boss watchdog in `legacy/main.lua` starts the phase again when the boss has not

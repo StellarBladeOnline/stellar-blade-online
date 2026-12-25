@@ -774,6 +774,9 @@ function Host.start(o)
         -- SP's spawn hide shows the bodies it still holds (nothing while it holds none).
         local h=rawget(env,'rlHideClear')
         if type(h)=='function' then pcall(h,why,true) end
+        -- SP's strain effects end (a poison pool lies on until then).
+        local s=rawget(env,'rlStrainClear')
+        if type(s)=='function' then pcall(s) end
         local f=rawget(env,'rlShieldsOff')
         if type(f)=='function' then return f(why) end
     end

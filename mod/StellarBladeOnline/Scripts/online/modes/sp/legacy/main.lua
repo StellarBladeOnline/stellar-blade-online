@@ -261,15 +261,15 @@ end
 local INTRO_BLACKOUT_MS = 2500                              -- screen stays black while the intro races through
 
 -- enemy tiers: colour, speed (animation + AI time scale), size
-local TIERS = {   -- archetypes (data-side buffs for damage / splitting come in the next data build)
+local TIERS = {   -- the six strains; what each does stands in ui/text (splegacy.strains)
     -- (lua127, Rushers were less of a threat than Swarmers): every tier is now a step up from the one below
-    { name = "green", traits = "Pack hunters: each one that falls sends the rest into a frenzy",  title = "Swarmer",    plural = "Swarmers",    role = "swift: small and quick", color = { 0.10, 1.00, 0.15 }, speed = 1.30, scale = 0.80 },
-    { name = "blue", traits = "Blink-dash: close the gap to you in an instant",   title = "Rusher",     plural = "Rushers",     role = "relentless: never slows down", color = { 0.10, 0.35, 1.00 }, speed = 1.55, scale = 1.00 },
-    { name = "red", traits = "Ground-pound shockwave when you get in close",    title = "Brute",      plural = "Brutes",      role = "brute: big and fast",         color = { 1.00, 0.05, 0.05 }, speed = 1.45, scale = 1.35 },
-    { name = "purple", traits = "Can burst into Swarmers when cut down", title = "Splitter",   plural = "Splitters",   role = "splitter: fast and big",   color = { 0.70, 0.05, 1.00 }, speed = 1.65, scale = 1.15 },
-    { name = "gold", traits = "Telegraphed quake: clear the ring or get flattened",   title = "Juggernaut", plural = "Juggernauts", role = "juggernaut: huge",     color = { 1.00, 0.70, 0.05 }, speed = 1.40, scale = 1.60 },
+    { name = "green", title = "Swarmer",    plural = "Swarmers",    role = "swift: small and quick", color = { 0.10, 1.00, 0.15 }, speed = 1.30, scale = 0.80 },
+    { name = "blue", title = "Rusher",     plural = "Rushers",     role = "relentless: never slows down", color = { 0.10, 0.35, 1.00 }, speed = 1.55, scale = 1.00 },
+    { name = "red", title = "Brute",      plural = "Brutes",      role = "brute: big and fast",         color = { 1.00, 0.05, 0.05 }, speed = 1.45, scale = 1.35 },
+    { name = "purple", title = "Splitter",   plural = "Splitters",   role = "splitter: fast and big",   color = { 0.70, 0.05, 1.00 }, speed = 1.65, scale = 1.15 },
+    { name = "gold", title = "Juggernaut", plural = "Juggernauts", role = "juggernaut: huge",     color = { 1.00, 0.70, 0.05 }, speed = 1.40, scale = 1.60 },
     -- (v26) OMEGA PROTOCOL only: spectral white, fast and they blink behind Eve every few seconds
-    { name = "omega", traits = "Phase out and strike from behind you", title = "Revenant", plural = "Revenants", role = "revenant: teleports behind Eve", color = { 1.00, 0.38, 0.00 }, speed = 1.60, scale = 1.20, blink = true },
+    { name = "omega", title = "Revenant", plural = "Revenants", role = "revenant: teleports behind Eve", color = { 1.00, 0.38, 0.00 }, speed = 1.60, scale = 1.20, blink = true },
 }
 -- difficulties (title menu "Roguelike" -> boss challenge list); each caps the highest tier that can appear
 local DIFFICULTIES = {
@@ -2394,6 +2394,7 @@ local function runZoneEvent(zeType, alias)
         end
         return false
     end
+    if alias == "RL_AE_KillMobs" then rlCleanUpAt = os.clock() end
     local lib = StaticFindObject("/Script/SB.Default__SBBlueprintLibrary")
     if not valid(lib) then log("zone event: no SBBlueprintLibrary"); return false end
     -- (SBO port) the one guarded call matchmaking_scan_test allows; U.find and find_name are StaticFindObject and FName.
@@ -3047,6 +3048,7 @@ end
 local function resetLook(c)
     -- recycled bodies keep last wave's look unless we reset it
     -- (lua273, overnight: 2 freezes stopped right after "WAVE N batch of K" with no later crumb) a crumb per step
+    rlStrainForget(c:GetAddress())
     rlCrumb("look reset speed " .. tostring(className(c)))
     safe("reset speed", function() rlResetMobSpeed(c) end)
     rlCrumb("look reset size")
@@ -3061,8 +3063,9 @@ function rlSawTier(t)
     if rlSeenTiers[t] then return end
     rlSeenTiers[t] = true
     local list = {}
+    local words = (SBO_WORDS and SBO_WORDS() or require("ui.text").en).splegacy.strains
     for i, T in ipairs(TIERS) do
-        if rlSeenTiers[i] then list[#list + 1] = { title = T.plural, traits = T.traits, color = T.color, new = (i == t) } end
+        if rlSeenTiers[i] then list[#list + 1] = { title = T.plural, traits = words[i], color = T.color, new = (i == t) } end
     end
     if ann and ann.setRoster then ann.setRoster(list) end
     log("roster: first " .. TIERS[t].plural .. " of the run")
@@ -3119,6 +3122,7 @@ end
 
 -------------------------------------------------------------------------------
 -- (lua129) tier abilities - every tier now does something, not just speed / size:
+--   Swarmer (1): each one that falls speeds up the others near it (TA.frenzy). The last one leaves poison (rlStrainGreen)
 --   Rusher (2): every 8-12 s jumps up to 9 m toward Eve from 10-30 m out, through rlWarpToEve (shimmer and sound; never while it fights) (lua487)
 --   Brute (3): within 7 m, stomps every 6-9 s (small boom + jolt; 5% HP if Eve is within 3.5 m)
 --   Splitter (4): bursts into two small Swarmers when it dies (data v2.3 rows RL_SPLIT_nn)
@@ -3129,7 +3133,15 @@ RL_SPLIT_CHANCE = 0.2          -- (lua312) share of Splitter deaths that burst i
 RL_BLINK_MIN_M, RL_BLINK_MAX_M = 10, 30          -- (lua487) Settled 13: the Rusher blinks only from 10-30 m out
 RL_BLINK_GAP_MIN_S, RL_BLINK_GAP_MAX_S = 8, 12   -- (lua487) Settled 13: its next blink comes 8-12 s after a move
 RL_BLINK_RETRY_S = 2                             -- (lua487) Settled 13: its next try comes 2 s after a refused blink
-local TA = { gen = 0, next = {}, aliveSeen = {}, childSeen = {}, pending = {}, splitIdx = 0 }
+RL_POOL_S, RL_POOL_MAX = 3, 2                    -- the last Swarmer's poison: seconds it lies, pools at once
+RL_POOL_R_M, RL_POOL_Z_M = 2, 1.5                -- it reaches this far around its spot, this far up and down
+-- The strains' effects, best first. The keep loads them off the frame and holds them (core/keep.lua).
+RL_STRAIN_FX = {
+    poison = { "/Game/Art/FX/Char/Common/Status/NS_A_PoisonFloor_01.NS_A_PoisonFloor_01",
+        "/Game/Art/FX/Char/Monster/GDN/NS_GDN_ProjectileArea_01.NS_GDN_ProjectileArea_01" },
+}
+for _, paths in pairs(RL_STRAIN_FX) do require("core.keep").want(paths) end
+local TA = { gen = 0, next = {}, aliveSeen = {}, childSeen = {}, pending = {}, splitIdx = 0, green = {}, pools = {} }
 local function taEve() local p = getPawn(); if p and valid(p) then return p:K2_GetActorLocation(), p end end
 local function taDist(a, b) return math.sqrt((a.X - b.X) ^ 2 + (a.Y - b.Y) ^ 2) / 100 end
 local function taSfx(n) if ann and ann.sfx then ann.sfx(n) end end
@@ -3388,8 +3400,78 @@ function TA.frenzy(dead)
         if rlFrenzyN <= 5 or rlFrenzyN % 10 == 0 then log(string.format("SWARM FRENZY #%d: a Swarmer fell -> %d Swarmers nearby 35%% faster for 6 s", rlFrenzyN, n)) end
     end
 end
+-- the first path of a strain's effect list the keep holds, or nil (never a lookup that walks every object)
+function rlStrainFx(kind)
+    for _, p in ipairs(RL_STRAIN_FX[kind]) do if require("core.keep").get(p) then return p end end
+end
+-- fn after ms on the game thread, only in the same run and map
+function rlStrainLater(ms, what, fn)
+    local g, load = TA.gen, rlLoadCount
+    ExecuteWithDelay(ms, function() ExecuteInGameThread(function()
+        if g == TA.gen and load == rlLoadCount then safe(what, fn) end
+    end) end)
+end
+-- the ground under a body: its place less half its capsule
+function rlStrainFoot(c)
+    local l = c:K2_GetActorLocation()
+    return { X = l.X, Y = l.Y, Z = l.Z - c.CapsuleComponent:GetScaledCapsuleHalfHeight() }
+end
+function rlStrainPoolEnd(pool)
+    for i, p in ipairs(TA.pools) do if p == pool then table.remove(TA.pools, i); break end end
+    if pool.load == rlLoadCount then hz.fxStop(pool.fx) end
+end
+-- GREEN: the poison of the last Swarmer. 5 % of EVE's HP each second she stands in it, 15 % at most.
+function rlStrainPool(at)
+    if not rlRunActive or rlRunOver or rlVictory or rlSplitIncoming() then return false end
+    if os.clock() - (rlCleanUpAt or -100) < 3 then return false end      -- SP killed the enemies itself
+    local path = rlStrainFx("poison")
+    if not path and not TA.poolSaid then TA.poolSaid = true; log("STRAIN green: no poison effect in memory, the arrival shimmer stands in") end
+    local fx = hz and hz.fxAt and hz.fxAt(path or hz.BLINK_FX, at, 1)
+    if not fx then log("STRAIN green: no effect, so no poison"); return false end
+    if #TA.pools >= RL_POOL_MAX then rlStrainPoolEnd(TA.pools[1]) end
+    local pool = { fx = fx, at = at, load = rlLoadCount }
+    TA.pools[#TA.pools + 1] = pool
+    for s = 0.5, RL_POOL_S - 0.5 do
+        rlStrainLater(s * 1000, "strain poison", function()
+            local open = false
+            for _, p in ipairs(TA.pools) do open = open or p == pool end
+            local _, eve = taEve()
+            if not open or not eve or rlRunOver or rlVictory or (rlLoopsHold and rlLoopsHold()) then return end
+            local e = rlStrainFoot(eve)
+            if taDist(e, at) <= RL_POOL_R_M and math.abs(e.Z - at.Z) <= RL_POOL_Z_M * 100 then runZoneEvent(2, "RL_HZ_E_Hurt05") end
+        end)
+    end
+    rlStrainLater(RL_POOL_S * 1000, "strain poison end", function() rlStrainPoolEnd(pool) end)
+    log(string.format("STRAIN green: the last Swarmer left poison (wave %d)", wave or 0))
+    return true
+end
+-- the living Swarmers of the registry (rlWaveSet is replaced at each count) and the last ground place of each. One that
+-- died since the last look with none left alive leaves the poison. A downed one still lives.
+function rlStrainGreen()
+    local fell, living, at = nil, 0, {}
+    for a, c in pairs(rlRegistry or {}) do
+        if lastTier[a] == 1 and valid(c) then
+            if rlIsDeadNow(c) then fell = TA.green[a] or fell
+            elseif rlHid(c) ~= true then
+                living = living + 1
+                local flung = TA.green[a] and try(function() return c.CharacterMovement:IsFalling() end) == true
+                at[a] = flung and TA.green[a] or rlStrainFoot(c)
+            end
+        end
+    end
+    TA.green = at
+    if fell and living == 0 then rlStrainPool(fell) end
+end
+-- a body address is about to carry another enemy
+function rlStrainForget(a) TA.green[a] = nil end
+-- every strain effect ends: a run's start and end, a map load, sbo off (legacy/host.lua's halt)
+function rlStrainClear()
+    while TA.pools[1] do rlStrainPoolEnd(TA.pools[1]) end
+    TA.green = {}
+end
 local function taTick()
     local here = taEve(); if not here then return end
+    safe("strain green", rlStrainGreen)
     local now = os.clock()
     for a, c in pairs(rlRegistry or {}) do
         local t = lastTier[a]
@@ -3458,6 +3540,7 @@ function rlTierAbilitiesStart()
     TA.gen = TA.gen + 1
     local g = TA.gen
     TA.next, TA.aliveSeen, TA.childSeen, TA.pending = {}, {}, {}, {}
+    rlStrainClear()
     local function tick()
         if g ~= TA.gen then return end
         ExecuteInGameThread(function()
@@ -3469,7 +3552,7 @@ function rlTierAbilitiesStart()
     ExecuteWithDelay(400, tick)
     log("tier abilities on")
 end
-function rlTierAbilitiesStop() TA.gen = TA.gen + 1 end
+function rlTierAbilitiesStop() TA.gen = TA.gen + 1; rlStrainClear() end
 
 -- (v26) Revenant behaviour: every 5-8 s each one vanishes in a burst and reappears ~2.6 m behind Eve, facing her
 rlBlinkers = {}
@@ -4738,6 +4821,7 @@ rlPickedAt = pickedAt
 function rlForgetBodies()
     registry, pickedAt, batch = {}, {}, {}; rlRegistry = registry; rlPickedAt = pickedAt; for k in pairs(clsCache) do clsCache[k] = nil end
     if rlHideClear then rlHideClear("map load", false) end   -- (sp-coop-fixes) the bodies go with the map
+    rlStrainClear()
     rlPooledAt, rlDeadSeenAt, rlLastBatchAt, rlStallBlockLogged = {}, {}, nil, {}   -- (lua280 B1-a / G1) re-countability stamps and the stall-blocker log belong to this map's bodies
     for k in pairs(lastTier) do lastTier[k] = nil end      -- (lua119) a new run: no tier carried over from a body address of the last run
     if rlTint then rlTint.clear() end              -- (SBO) the tint records of the old bodies go with them
@@ -6942,6 +7026,7 @@ function rlForceKill(c, why, inRun)
     if not valid(c) or (RL_FLAGS and RL_FLAGS.noforcekill) then return false end
     local gs = StaticFindObject("/Script/Engine.Default__GameplayStatics")
     local pawn = getPawn()
+    rlCleanUpAt = os.clock()
     local ok, e = pcall(function() gs:ApplyDamage(c, 1000000.0, nil, pawn, nil) end)
     rlForceKillN = rlForceKillN + 1
     local cn = className(c) or "?"

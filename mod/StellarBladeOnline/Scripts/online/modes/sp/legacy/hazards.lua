@@ -1853,6 +1853,7 @@ function H.warnFx(loc, scale, ms)
     local comp = niagara(H.BLINK_FX, { X = loc.X, Y = loc.Y, Z = loc.Z + 10 }, scale or 2.0)
     if comp then local g = fxGen; later(ms or 1300, function() if g == fxGen then killComp(comp) end end) end
 end
+function H.fxStop(comp) killComp(comp) end
 function H.shakeCam(k) shake(k or 0.3) end
 -- (hz116) the arena's post-process volumes stream in with the arena: at the prewarm (Eve still in the corridor) none
 -- were found (10-14 07:03: tint / boss mood had 1 target). Rescanned once behind the intro blackout.
