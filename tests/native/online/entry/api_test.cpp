@@ -67,6 +67,10 @@ int main() {
   assert(api_route("POST", "/v1/me/missions/start") && api_route("POST", "/v1/me/missions/done"));
   assert(api_route("POST", "/v1/me/missions/framing") && !api_route("GET", "/v1/me/missions/start"));
   assert(!api_route("POST", "/v1/me/missions/mark") && !api_route("DELETE", "/v1/me/missions/start"));
+  // The Online raids (world/raids/online/trip.lua).
+  assert(api_route("POST", "/v1/me/raids/start") && api_route("POST", "/v1/me/raids/done"));
+  assert(api_route("POST", "/v1/me/raids/giveup") && !api_route("GET", "/v1/me/raids/start"));
+  assert(!api_route("POST", "/v1/me/raids") && !api_route("POST", "/v1/me/raids/start/x"));
   for (const char *what : {"step", "giveup", "invite", "join"})
     assert(api_route("POST", std::string("/v1/me/missions/") + what) &&
            !api_route("GET", std::string("/v1/me/missions/") + what));

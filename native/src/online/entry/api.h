@@ -9,7 +9,8 @@
 // /v1/rules; also Survival Protocol's five routes that
 // online/modes/sp/economy/online.lua calls in Online; also online.notices' GET /v1/announcements, GET /v1/notices and
 // POST /v1/appeals through online.entry's entry_api export; also the class record's and the missions' routes that
-// fight/classes/online/record.lua and story/escalation/online.lua call through that export). The glue posts the call
+// fight/classes/online/record.lua and story/escalation/online.lua call through that export, and the raids' that
+// world/raids/online/trip.lua calls). The glue posts the call
 // (glue/realm.h) and writes the answer to sbo-entry-api.txt as "sbo-api <seq> <status>\n<body>" (status 0: no
 // answer). A 401 asks one fresh sign-in, then the same call once more, as online/mmo/name.h does. Pure:
 // tests/native/online/entry/api_test.cpp checks it.
@@ -82,10 +83,17 @@ inline bool mission_route(std::string_view verb, std::string_view path) {
          what == "invite" || what == "join";
 }
 
+// Whether verb and path are one of the raid routes (world/raids/online/trip.lua): POST /v1/me/raids/start, done and
+// giveup.
+inline bool raid_route(std::string_view verb, std::string_view path) {
+  return verb == "POST" &&
+         (path == "/v1/me/raids/start" || path == "/v1/me/raids/done" || path == "/v1/me/raids/giveup");
+}
+
 // Whether verb and path are one of the Online flow's routes.
 inline bool api_route(std::string_view verb, std::string_view path) {
   constexpr std::string_view kChars = "/v1/me/characters", kOnline = "/v1/me/online?character=";
-  if (sp_route(verb, path) || class_route(verb, path) || mission_route(verb, path))
+  if (sp_route(verb, path) || class_route(verb, path) || mission_route(verb, path) || raid_route(verb, path))
     return true;
   if (path == "/v1/me/account")
     return verb == "GET" || verb == "PUT";
