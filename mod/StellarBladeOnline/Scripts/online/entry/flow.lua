@@ -68,10 +68,11 @@ Flow.TEMPLATE='B07 1'
 Flow.ONLINE_FILE='sbo-online.txt' -- online/saves/shell.h's kInput.
 -- 250 ms passes: the shell's write and switch at most; the world settled before the warp; the warp at most; the title
 -- still shown with no world after Continue (SB refused it: its slot popup, a fade held, the early map exit).
-Flow.SAVES_WAIT,Flow.SETTLE,Flow.XION_WAIT,Flow.TITLE_WAIT=120,8,240,240
--- Passes between two SBO Xion warps while EVE is not there yet, and the most warps asked. The first warp after the
--- reload came 2 s after the world showed and SB refused it (why=flow: not in game yet, 2026-12-07): asked again.
-Flow.XION_RETRY,Flow.XION_TRIES=12,5
+Flow.SAVES_WAIT,Flow.SETTLE,Flow.XION_WAIT,Flow.TITLE_WAIT=120,8,480,240
+-- Passes between two SBO Xion warps while EVE is not there yet. SB refuses a warp until its world is in game
+-- (why=flow): 2 s after the world showed on 2026-12-07, 18 s on a slow load on 2026-12-24. So it is asked for as long
+-- as XION_WAIT runs. The native part refuses a second warp while one is under way.
+Flow.XION_RETRY=12
 -- 250 ms passes after Continue for EVE to stand on the Online map once a world shows elsewhere; after Play's reload
 -- ask for EVE to stand on another map.
 Flow.MAP_WAIT,Flow.RELOAD_WAIT=240,240
@@ -830,11 +831,11 @@ function Flow.new(o)
                 log('entry: flow: EVE is not in SBO Xion '..(Flow.XION_WAIT//4)..' s after the warp: realm not asked')
                 load=nil
                 down()
-            elseif load.passes%Flow.XION_RETRY==0 and (load.tries or 1)<Flow.XION_TRIES then
+            elseif load.passes%Flow.XION_RETRY==0 then
                 load.tries=(load.tries or 1)+1
                 load_declared()
                 local _,why=o.enter_xion()
-                log(('entry: flow: SBO Xion warp again (%d of %d): %s'):format(load.tries,Flow.XION_TRIES,tostring(why)))
+                log(('entry: flow: SBO Xion warp again (ask %d): %s'):format(load.tries,tostring(why)))
             end
         end
     end

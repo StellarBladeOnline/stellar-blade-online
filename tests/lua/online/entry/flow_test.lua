@@ -418,11 +418,11 @@ assert(env.xion==1 and env.realm==0 and env.black)
 assert(loads[#loads-1]=='travel load' and loads[#loads]=='xion')
 f.tick()
 assert(env.xion==1 and env.realm==0 and env.black)
--- SB refused the first warp (not in game yet): asked again each XION_RETRY passes, XION_TRIES warps at most.
+-- SB refused the first warp (not in game yet): asked again each XION_RETRY passes for as long as the entry waits.
 for _=2,Flow.XION_RETRY do f.tick() end
-assert(env.xion==2 and has('SBO Xion warp again (2 of '..Flow.XION_TRIES..')'),env.xion)
-for _=1,Flow.XION_RETRY*(Flow.XION_TRIES+2) do if env.xion<Flow.XION_TRIES+1 then f.tick() end end
-assert(env.xion==Flow.XION_TRIES,'At most XION_TRIES warps: '..env.xion)
+assert(env.xion==2 and has('SBO Xion warp again (ask 2)'),env.xion)
+for _=1,Flow.XION_RETRY*8 do f.tick() end
+assert(env.xion==10,'A slow load (15 s and more) does not end the asks: '..env.xion)
 env.map='/game/sbo_world/xion_p'
 f.tick()
 assert(env.realm==1 and not f.loading() and not env.black and has('in SBO Xion as raven: the loading screen goes'))
