@@ -898,6 +898,15 @@ f=guest()
 assert(f.run.back())
 f.status=st({asks=1,start='1'}) f.run.tick()
 assert(phase(f)=='back' and f.events[#f.events-1]=='ask sprun back' and f.request==nil)
+-- The way back could not be asked when EVE travelled: asked at the next tick that can.
+f=guest()
+assert(f.run.back())
+f.noask=true
+f.status=st({asks=1,start='1'}) f.run.tick() f.run.tick()
+assert(phase(f)=='run' and f.events[#f.events]~='ask sprun back')
+f.noask=nil
+f.run.tick()
+assert(phase(f)=='back' and f.events[#f.events]=='ask sprun back',table.concat(f.events,', '))
 -- During SB's reload out of SBO Xion: once it is over, back to SBO Xion.
 f=guest(true)
 f.status=st({asks=1,verb='back',back='1'}) f.run.tick()

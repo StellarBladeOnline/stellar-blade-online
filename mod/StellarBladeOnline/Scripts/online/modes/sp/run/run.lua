@@ -467,6 +467,7 @@ function Run.new(o)
         if s and s.left=='1' then
             return finish('the game left the run on its own: load the coop save if EVE is at the title')
         end
+        if t.quit then return self.back() end -- The way back steps.start could not ask.
         if not t.seen then
             local ended=o.economy.ended(t.run)
             if not ended then return end
