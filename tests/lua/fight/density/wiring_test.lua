@@ -23,7 +23,13 @@ assert(M.density.line():find('^density=held why=nosave '),M.density.line())
 -- On Dusk the game side holds: a guest, an SP trip or Night Operation, a solo area, photo mode, a cutscene; then no
 -- EVE in the fixture's world.
 local tick=loops[#loops].f
-M.escalation={tier=function() return 2 end}
+local online=M.online
+local function dusk() -- The Online save with her run of a mission on Dusk in play.
+    M.online=function() return true end
+    M.escalation={tier=function() return nil end,in_play=function() return {run='a',mission=4,tier=2} end,
+        member=function() return nil end}
+end
+dusk()
 local function why(w) tick(); assert(M.density.line():find('^density=held why='..w..' '),w..': '..M.density.line()) end
 local zone_type=0
 rawset(M.link,'zone',function() return zone_type,'Zone_WLAN_10' end)
@@ -51,8 +57,6 @@ why('load')
 -- On the Online save the tier is that of the run in play, the host's run before her own. With none it holds.
 local own,joined
 M.escalation={tier=function() return 6 end,in_play=function() return own end,member=function() return joined end}
-local online=M.online
-M.online=function() return true end
 why('nosave')
 own={run='a',mission=4,tier=1}
 why('dawn')
@@ -64,8 +68,10 @@ link_mode='guest'
 why('guest')
 assert(M.density.line():find(' tier=2 ',1,true),M.density.line())
 link_mode='none'
+-- A coop save gets none, whatever its tier.
 M.online=online
-M.escalation={tier=function() return 2 end}
+why('nosave')
+dusk()
 -- sbo off or the module off: no tick.
 local real,n=M.density.tick,0
 M.density.tick=function(...) n=n+1 return real(...) end

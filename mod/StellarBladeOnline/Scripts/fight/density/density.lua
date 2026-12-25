@@ -1,17 +1,16 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- Enemy density: from Dusk on, more enemies in the open world, each one an extra of a living enemy's kind made near
+-- Enemy density: from Dusk on, more enemies in a memory mission, each one an extra of a living enemy's kind made near
 -- that enemy's spawn point with SB's create request (docs/fight/density.md). This file decides; the game side
 -- (fight/density/wiring.lua) reads the game and makes the call. Each tick (250 ms) it does at most one of: a share of
 -- the EventSpawnTable index, a share of the spawn point scan, one place settled and one create call. Its reading work
 -- stops after o.budget seconds a tick (os.clock).
 --
 -- g, the game side, at each tick: hold() why nothing runs (a word) or nil; tier() 1-6 or nil; coop() whether a guest
--- shares this game's world; epoch() the world, the zone and its reset count as one word, or nil with no zone now; eve() her place or nil; names() the
--- EventSpawnTable row names; row(name) its plain values (rules.lua's R.kind), with point= its SpawnPointName and
--- id= its Id;
--- spawn_points() the spawn point objects of her world; point(object, eve) its name and place, or nil past SCAN_CM;
+-- shares this game's world; epoch() the world, the zone and its reset count as one word, or nil with no zone now;
+-- eve() her place or nil; names() the EventSpawnTable row names; row(name) its plain values (rules.lua's R.kind), with
+-- point= its SpawnPointName and id= its Id; spawn_points() the spawn point objects of her world; point(object, eve) its name and place, or nil past SCAN_CM;
 -- bodies(eve) the places of the standing characters but EVE; settle(p0, spot) a place on the navmesh or nil and why;
 -- create(chr, at, yaw, key, index) SB's create request.
 local R=require('fight.density.rules')

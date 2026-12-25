@@ -1,9 +1,9 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The wiring of Enemy density (fight/density/): more enemies from Dusk on, solo and on the host of a Coop session. On
--- the Online save they come in a memory mission only, by the tier of the run in play.
--- density.lua decides; this file is its game side (g below). The difficulty tier comes from story.escalation's
+-- The wiring of Enemy density (fight/density/): more enemies from Dusk on in a memory mission of the Online save, by
+-- the tier of the run in play. A coop save never gets them.
+-- density.lua decides; this file is its game side (g below). The run comes from story.escalation's
 -- escalation export, an SP trip or Night Operation's run from online.modes.sp's sp_world export (busy()). Its own loop
 -- on the game thread ticks it every 250 ms, set up from the game thread's queue once the runtime's loops run; it does
 -- nothing after sbo off or while the module is off. sbo density is commands.lua's. Its lines go to UE4SS.log as
@@ -58,16 +58,16 @@ local g={
     hold=function()
         if not M.link then return 'native' end
         local mode=M.link.mode()
-        if mode=='guest' then return 'guest' end -- The host's game makes the extras of a Coop session.
+        if mode=='guest' then return 'guest' end -- The host's game makes the extras of a shared mission.
         if Link.solo((M.link.zone())) then return 'solo' end -- First: density.lua forgets the extras at it.
         if world.busy() then return 'busy' end
         if M.photo_state()~='0' then return 'photo' end
         if cutscene() then return 'cutscene' end
         return nil
     end,
-    -- nil with none or while that module is off. Online: the tier of the run in play, nil with none.
+    -- The tier of the run in play; nil with none, on a coop save and while that module is off.
     tier=function()
-        if M.online()~=true then return M.escalation.tier() end
+        if M.online()~=true then return nil end
         local r=M.escalation.member() or M.escalation.in_play()
         return r and r.tier
     end,

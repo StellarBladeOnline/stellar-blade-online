@@ -1,27 +1,27 @@
 # Enemy density
 
-Module `fight.density`. Untested in game. Its lines go to `UE4SS.log` as `[SBO][DENS]`.
+Module `fight.density`. Its lines go to `UE4SS.log` as `[SBO][DENS]`.
 
 ## What players see
 
-From Dusk on, the open world has more enemies. Each extra is a copy of an enemy kind that lives in that place now. It
+From Dusk on, a memory mission of the Online save has more enemies. Each extra is a copy of an enemy kind that lives in that place now. It
 stands 25 to 40 m from that enemy's spawn point. SB makes it with its own create request and a key of ours, so it
-fights, drops and pays as its kind does. Nothing is added on Dawn: every coop save starts there.
+fights, drops and pays as its kind does. Nothing is added on Dawn. A coop save never gets extras.
 
 The extras of one zone reset are made once. A camp rest, EVE's death or a zone change removes them in SB. The module
 then makes them again in the new reset, on the same anchors.
 
 ## When it runs
 
-Solo on a coop save and on the host of a Coop session. On the Online save it runs while a memory mission is in play, by
-the tier of that run. It holds (status line `density=held why=<word>`) while:
+On the Online save while a memory mission is in play, by the tier of that run. With a guest in the same mission only the
+host's game makes them. It holds (status line `density=held why=<word>`) while:
 
 | Word | Why |
 | --- | --- |
-| `nosave` | No difficulty tier: no coop save and no memory mission in play, or `story.escalation` is off |
-| `dawn` | The save or the run is on Dawn |
+| `nosave` | No memory mission in play, a coop save, or `story.escalation` is off |
+| `dawn` | The run is on Dawn |
 | `native` | The native part is not loaded |
-| `guest` | A guest of a Coop session: the host's game makes the extras |
+| `guest` | A guest in the host's mission: the host's game makes the extras |
 | `busy` | An SP trip or Night Operation's run (online.modes.sp's `sp_world.busy()`) |
 | `solo` | A solo area (training room, Boss Challenge, an SP arena and the other zone types `Link.solo` names) |
 | `photo` | Photo mode |
@@ -82,7 +82,7 @@ the highest number with a test behind it).
 "Near" counts the places of the extras made in this zone reset, not the bodies: Lua sees no body past about 60 m.
 A dead extra still counts until the zone resets. The made total bounds the logic actors that far extras keep.
 
-## Coop session
+## With a guest
 
 Only the host's game makes extras, by his tier. The shared enemies (`fight.enemies`, same spawns) send each key of the
 extras' range to the guest's game, which makes the same body and pairs it. Her game refuses one with `no such enemy`
@@ -118,11 +118,13 @@ a fail of the game test), `made 0x<key>: <character> (<Id>) at x,y,z, <m> m from
 
 ## Game test
 
-Test first in WLAN_10 (40 usable anchors, no scripted rows), not in WLA_10 (nearly every anchor there is scripted).
+Seen on 24 December 2026 in mission 4 on Extinction, one player: extras in WLA_10 and WLA_40, their HP and attack raised
+as the tier says, one fought EVE, new ones came after her death, and the frame rate stayed the same with the switch on
+and off.
 
-1. On a coop save on Dusk or higher (`sbo difficulty`), solo. Open the console (F10 twice) and type `sbo density`.
+1. In mission 4 on Dusk or higher, solo. Open the console (F10 twice) and type `sbo density`.
    Expect `density=on why=index` at first, then within about a minute `why=wait` with `rows=<n>/<n>` equal.
-2. Walk through WLAN_10. Expect `anchors=<alive>/<n>` to rise as EVE passes enemies. Then expect a log line
+2. Walk on into the Wasteland. Expect `anchors=<alive>/<n>` to rise as EVE passes enemies. Then expect a log line
    `made 0xE....04:` with a distance from EVE of 60 to 110 m.
 3. Walk to the place the line names. The extra's body appears at about 60 m. It must fight, go home after a chase, die
    and pay as its kind does, then vanish.
@@ -132,7 +134,7 @@ Test first in WLAN_10 (40 usable anchors, no scripted rows), not in WLA_10 (near
 6. Watch the frame gap line: no gap over 50 ms at the index or the scans. The `index:` line gives the time of the
    names' read.
 7. On Dawn: `density=held why=dawn` and no `made` line.
-8. Coop (after 1 to 7): the host's `made` lines, the guest's game shows the same extra (her log: `spawned` for the
+8. Two players in one mission (after 1 to 7): the host's `made` lines, the guest's game shows the same extra (her log: `spawned` for the
    key). A guest's own `sbo density` says `why=guest`.
 
 ## Tests

@@ -70,7 +70,7 @@ base <n> only`. A line without it means no difficulty tier. A guest on an older 
 Her game keeps the last line it read, or stays off. From this version on a guest's `UE4SS.log` says once that the host's
 line does not read. Both games need the same version: one from before the odds followed the tier rolls other tiers.
 
-From Dusk on the open world also has more enemies: see [enemy density](density.md). Those extras have no spawn row.
+From Dusk on a memory mission of the Online save also has more enemies: see [enemy density](density.md). Those extras have no spawn row.
 This module gives them the line of the difficulty tier, as every plain enemy. They never roll a tier, so they pay no
 Beta Seeds.
 
