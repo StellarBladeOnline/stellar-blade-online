@@ -25,7 +25,7 @@
 -- The SP clerk (xion/clerk.lua): a Xion guard at SBO Xion's vending kiosk whose choices open SP's menu on its
 -- PROTOCOL or REWARDS tab or world.raids' page (its raid_page export) on its raid rows. Ticked after SP's relay, after
 -- sbo off too.
--- SP's rows (rows/rows.lua): the native part's batches sp1 to sp7, asked at the title on the coop save files while SP is
+-- SP's rows (rows/rows.lua): the native part's batches sp1 to sp7, then spaggro, asked at the title on the coop save files while SP is
 -- installed, from the relay's tick below (also before any save loads), never after sbo off.
 -- Online (DESIGN 2026-12-08; M.online()): the economy calls go to economy/online.lua (the SBO server keeps the Beta
 -- Seeds, the unlocks and the owned rewards, through online.entry's entry_api), the start waits for the server's run id
@@ -340,6 +340,8 @@ legacy=require('online.modes.sp.legacy.host').start({folder=M.folder,log=log,wor
     -- The kit's menu_held (an SB menu held while the world runs on, no_pause), also with the kit off. False while the
     -- kit has none.
     menu_held=function() return M.kit~=nil and M.kit.menu_held~=nil and M.kit.menu_held(true)==true end,
+    -- The aggro order's rows are in (rows/rows.lua): SP sends its enemies at EVE through them.
+    aggro=function() return rows.aggro_ready() end,
     -- SP's show events (the native online/modes/sp/show.h): the next byte of their lines out of sbo_sp_show, 0 once
     -- none waits. The DLL links no Lua: the byte is how many of 127 arguments it hands back. nil without the DLL or
     -- with an older one.

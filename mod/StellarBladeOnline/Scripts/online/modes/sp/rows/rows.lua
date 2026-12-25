@@ -8,24 +8,30 @@
 -- installed. The EventSpawnTable rows must be in before a save loads: SB files every EventSpawn row under its zone
 -- once, in FSBGameWorld::Init. One batch at a time, in order (each asked once the one before it is in): the native
 -- request queue holds 32 lines, which the other title batches share. ready() tells the run whether every batch is in.
+-- The aggro order's batch spaggro (aggro_rows.h, listed in rows/aggro.lua) is asked after them. ready() leaves it out:
+-- a run or a raid starts without it and SP keeps its older pushes. aggro_ready() tells SP whether it is in.
 local Enemy=require('core.enemy')
 local List=require('online.modes.sp.rows.list')
+local Aggro=require('online.modes.sp.rows.aggro')
 local Rows={}
 Rows.LIST=List
+Rows.AGGRO=Aggro
 
 -- o: log(m), status() the native status text, ask(line) its request (ok, message), installed() true while Survival
 -- Protocol is installed (economy.installed).
 function Rows.new(o)
     local self={}
-    local batches={}
-    for i,b in ipairs(List) do
+    local function batch(b)
         local e=Enemy.new({log=function(m) o.log(b.word..' '..m) end,ask=o.ask,status=o.status},
             {word=b.word,name='Survival Protocol '..b.word,command='sbo sp',tag='[SP]',rows=Enemy.rows(b.rows),ids={}})
         local title,stop=e.title_batch(function()
             if o.installed() then return 'the coop save files and Survival Protocol installed' end
         end,'the next visit of the title')
-        batches[i]={word=b.word,count=#b.rows,e=e,title=title,stop=stop}
+        return {word=b.word,count=#b.rows,e=e,title=title,stop=stop}
     end
+    local batches={}
+    for i,b in ipairs(List) do batches[i]=batch(b) end
+    local aggro=batch(Aggro)
     -- A batch's line, parsed: in when it reads rows with every row added.
     local function line(b) return Enemy.parse(o.status(),b.word) end
     local function is_in(b)
@@ -37,12 +43,19 @@ function Rows.new(o)
         for _,b in ipairs(batches) do
             if not is_in(b) then return b.title(at_title,coop) end
         end
+        return aggro.title(at_title,coop)
     end
     -- Each 250 ms pass: the waits and read-backs.
-    function self.tick() for _,b in ipairs(batches) do b.e.tick() end end
+    function self.tick()
+        for _,b in ipairs(batches) do b.e.tick() end
+        aggro.e.tick()
+    end
     -- sbo off: the title's waits end (the rows already in stay for the game run).
-    function self.stop() for _,b in ipairs(batches) do b.stop(); b.e.stop() end end
-    -- true when every batch is in; else false and the first batch's line that is not (or 'no <word> line').
+    function self.stop()
+        for _,b in ipairs(batches) do b.stop(); b.e.stop() end
+        aggro.stop(); aggro.e.stop()
+    end
+    -- true when every batch of the list is in; else false and the first batch's line that is not (or 'no <word> line').
     function self.ready()
         for _,b in ipairs(batches) do
             if not is_in(b) then
@@ -52,6 +65,8 @@ function Rows.new(o)
         end
         return true
     end
+    -- true when the aggro order's rows are in.
+    function self.aggro_ready() return is_in(aggro) end
     return self
 end
 return Rows

@@ -120,9 +120,10 @@ patches, its recipes, its counts and its `Batch` constants):
 | `characters/characters_rows.h` | `characters` | `tools/characters/rows/gen.py` |
 | `fight/classes/classes_rows.h` | `classes` | hand |
 | `world/raids/gap_rows.h` | `raidgap` | hand |
+| `online/modes/sp/aggro_rows.h` | `spaggro` | hand |
 
 `rows/rows.h` keeps the engine, the generated `kTables` and one line per batch word naming its header. `glue/tick.cpp`
-includes the sixteen headers right after `rows/rows.h`. The Lua read-back lists follow the code that asks: the lion, bolt
+includes these headers right after `rows/rows.h`. The Lua read-back lists follow the code that asks: the lion, bolt
 and shop batches are asked by the Lion object, so their lists stay in `fight/bosses/lion_rows.lua`.
 
 A module that needs rows another module owns gets a generated copy in its own folder, never a `require` of the other

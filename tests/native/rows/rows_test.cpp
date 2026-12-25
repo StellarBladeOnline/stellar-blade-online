@@ -53,6 +53,8 @@
 // whole run; a taken ID stops it after the filters.
 // The gap rule's batch (world/raids/gap_rows.h, written by hand): six EffectTable rows copying one shipped row; a whole
 // run; a taken ID stops it at that row.
+// SP's aggro order (online/modes/sp/aggro_rows.h, written by hand): one EffectTable row, then the EventActorEffectTable
+// row naming it; a whole run, the effect's StatType still its template's; a taken ID stops it before any row goes in.
 // Outlands' batch (world/maps/outlands/outlands_rows.h, written by hand): one WorldTable row, then two ZoneTable rows
 // naming it, type 5, with SB's events and NPC transit of their donors cleared; IDs no other batch holds; a whole run; a
 // taken ID of the second zone stops it after the first.
@@ -71,6 +73,7 @@
 #include "fight/tiers/traits_rows.h"
 #include "fight/classes/classes_rows.h"
 #include "world/raids/gap_rows.h"
+#include "online/modes/sp/aggro_rows.h"
 #include "world/maps/outlands/outlands_rows.h"
 
 #include <algorithm>
@@ -226,6 +229,7 @@ struct Game {
       donor_rows(*b);
     donor_rows(kClasses);
     donor_rows(kRaidgap);
+    donor_rows(kSpaggro);
   }
   uint64_t vtable_at = 0;
 
@@ -1830,6 +1834,28 @@ int main() {
     const Answer b = hb.run(h, kBase, h.tables, h.block);
     assert(b.state == State::refused && b.why == Why::id && b.row == 3 && b.added == 3 && h.adds.size() == 3);
     assert(describe(kRaidgap, b) == "raidgap rows refused SBORaid_Take2: ID 9103004 taken; 3/6 added");
+  }
+  {
+    // spaggro_rows_build: SP's aggro order adds its two rows. The bytes of the effect's StatType stay the template's.
+    Game g;
+    Builder rb(kSpaggro);
+    const Answer a = rb.run(g, kBase, g.tables, g.block);
+    assert(a.state == State::rows && a.why == Why::none && a.added == 2 && g.adds.size() == 2 && g.puts.empty());
+    verify(g, rb, kSpaggro, 0);
+    const Game::Add &effect = g.adds[0], &event = g.adds[1];
+    assert(effect.table == size_t(Table::effect) && event.table == size_t(Table::aeffect) &&
+           effect.block[0x164] == effect.donor[0x164] && effect.block[0x164] != 0 && effect.block[0x401] == 1 &&
+           effect.block[0x2c8] == 44 && effect.block[0x68] == 3 && Game::field<float>(effect, 0x19c) == 3 &&
+           Game::field<uint64_t>(event, 0x14) == effect.name && Game::field<uint64_t>(event, 0x20) == g.name("RL_Mob") &&
+           event.block[0x1c] == 1 && event.block[0x38] == 1);
+    assert(describe(kSpaggro, a) == "spaggro rows: 2/2 added through SB's AddRow 0x1441815b0, 0 refused");
+    // spaggro_refuses_taken_id: an ID a later SB update takes stops the batch there.
+    Game h;
+    h.ids[{h.tables[size_t(Table::effect)], 9105001u}] = h.name("Other");
+    Builder hb(kSpaggro);
+    const Answer b = hb.run(h, kBase, h.tables, h.block);
+    assert(b.state == State::refused && b.why == Why::id && b.row == 0 && b.added == 0 && h.adds.empty());
+    assert(describe(kSpaggro, b) == "spaggro rows refused RL_E_Aggro: ID 9105001 taken; 0/2 added");
   }
   {
     // outlands_rows_build: Outlands' batch (world/maps/outlands/outlands_rows.h) on its own Builder adds its world row,
