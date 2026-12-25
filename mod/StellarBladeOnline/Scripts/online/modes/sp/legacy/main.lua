@@ -12477,6 +12477,34 @@ function rlStallBodies(anyTag)
     end
     return out
 end
+-- The game can hand a pooled body out again with no SP_MobAlive event. In arena 4 wave 14 such an enemy stood at the
+-- spawn point, 45 m from Eve: its record still said dead, it was on no list and the wave never ended. When no living enemy
+-- is left and the game still waits, such a body gets the event it missed: it is listed, brought to Eve and sent at her.
+-- Wave 16 met the second form: a new body at the address of a destroyed one. valid() and the name list still knew the old
+-- one, so both are left out here: every body of the game's own list exists.
+-- A body that fell less than RL_STALL_CORPSE_S ago can read as standing until the game hides it, so it is left alone.
+RL_STALL_CORPSE_S = 15
+function rlStallFindLost(now)
+    local found = 0
+    for _, c in ipairs(FindAllOf("SBCharacter") or {}) do
+        local a = c:IsValid() and c:GetAddress()
+        if a and not rlRegistry[a] then rlClsCache[a] = nil end
+        local cn = a and className(c) or ""
+        local life = a and RL_MOB_LIFE[a]
+        if a and isEnemyClass(cn) and not bossDef(c) and not (rlRetired and rlRetired[a])
+           and not (life and life.dead and now - life.at < RL_STALL_CORPSE_S)
+           and try(function() return c.bHidden end) == false and try(function() return c.bCharacterHiddenInGame end) ~= true
+           and try(function() return c.InteractionState end) == 0 and valid(try(function() return c.Controller end)) then
+            local l = try(function() return c:K2_GetActorLocation() end)
+            if l and dist3d(l, ARENA) <= ARENA_RADIUS_M then
+                found = found + 1
+                log("STALL GUARD: " .. cn .. " " .. tostring(a) .. " stands in the arena and nothing counts it -> its missed alive event")
+                rlMobLifeEvent("SP_MobAlive", a, rlLoopStartGen, rlLoadCount)
+            end
+        end
+    end
+    return found
+end
 function rlStallTick()
     if not rlRunActive and RL_STALL.w == -1 then ExecuteWithDelay(1000, rlStallTick) return end   -- (SBO perf) no run, state reset: no game-thread hop
     ExecuteInGameThread(function() safe("stall guard", function()
@@ -12517,6 +12545,7 @@ function rlStallTick()
             S.emptySince = S.emptySince or now
             if now - S.emptySince >= RL_STALL_EMPTY_S and now - S.since >= 8 and now >= (S.retryAt or 0) then
                 S.retryAt = now + RL_STALL_RETRY_S   -- (lua487) G07 fix 3: checked again every 15 s (was once per wave)
+                if rlStallFindLost(now) > 0 then S.emptySince = nil return end
                 local gate = (w == BOSSES[1].wave - 1) or (w == BOSSES[2].wave - 1)
                 if gate or RL_STALL_KICK then RL_NATIVE_CLEARED[w] = true end
                 log(string.format("STALL GUARD wave %d: no living enemy in the arena for %.0f s but the game still waits -> %s", w,

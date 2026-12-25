@@ -98,4 +98,37 @@ assert(env.rlRegistry[1],'alive and unaware: stays')
 assert(not env.rlRegistry[2] and not env.rlRegistry[3] and not env.rlRegistry[4],'dead, hidden and freed ones leave')
 assert(not env.rlRegistry[5],'no life record: the old signal decides')
 assert(env.rlRegistry[6],'another enemy is not this clean-up\'s')
+
+-- 6. a body handed out again with no event: the stall guard finds it standing in an arena it reads as empty
+assert(load(fn('rlStallFindLost'),'rlStallFindLost','t',env))()
+env.try=function(g) local ok,v=pcall(g) if ok then return v end end   -- as main.lua's: false stays false
+env.RL_STALL_CORPSE_S,env.ARENA,env.ARENA_RADIUS_M=15,{X=0},60
+env.bossDef=function(c) return c.boss end
+env.dist3d=function(l,o) return math.abs(l.X-o.X)/100 end
+local function stands(a,change)
+    local c=body(a,'CH_M_NA_14_Blueprint_C')
+    c.bHidden,c.bCharacterHiddenInGame,c.InteractionState,c.Controller,c.x=false,false,0,{},4500
+    c.IsValid=function(o) return not o.freed end
+    c.K2_GetActorLocation=function(o) return {X=o.x} end
+    for k,v in pairs(change or {}) do c[k]=v end
+    return c
+end
+local lost=stands(90)
+eve.IsValid=function() return true end
+reset(lost,eve)
+env.rlRetired={}
+env.rlGoneAddr[90],env.rlClsCache[90]=true,'old'
+env.className=function(c) return env.rlClsCache[c:GetAddress()] or c.cls end
+env.valid=function(c) return c~=nil and c~=false and not (c.GetAddress and env.rlGoneAddr[c:GetAddress()]) end
+env.RL_MOB_LIFE[90]={dead=true,at=100}
+assert(env.rlStallFindLost(300)==1)
+tick()
+assert(env.rlRegistry[90]==lost and env.RL_MOB_LIFE[90].dead==false,'listed and alive, as after the event')
+assert(env.rlGoneAddr[90]==nil and env.className(lost)=='CH_M_NA_14_Blueprint_C','a new body at a destroyed one\'s address')
+reset(stands(91),stands(92,{bHidden=true}),stands(93,{bCharacterHiddenInGame=true}),stands(94,{InteractionState=1}),
+    stands(95,{Controller=false}),stands(96,{x=9000}),stands(97,{boss=true}),stands(99),stands(100,{freed=true}),eve)
+env.RL_MOB_LIFE[91]={dead=true,at=290}
+env.rlRetired={[99]=true}
+assert(env.rlStallFindLost(300)==0 and #ticks==0,'fresh corpses, hidden, downed, far, boss and retired bodies are left alone')
+assert(select(2,fn('rlStallTick'):gsub('rlStallFindLost%(now%) > 0 then S%.emptySince = nil return end',''))==1,'the guard asks before it gives up')
 print('online/modes/sp/legacy/body_again_test ok')
