@@ -142,4 +142,22 @@ assert(env.rlFromWaveRow({ActorHasTag=function(_,n) return n=='RL_Mob' end}))
 assert(not env.rlFromWaveRow({ActorHasTag=function() return false end}) and not env.rlFromWaveRow({}))
 assert(select(2,s:gsub('strag%[#strag %+ 1%] = c',''))==2)
 assert(select(2,s:gsub('rlIsMobBody%(c%) and rlFromWaveRow%(c%)',''))==2)
+
+-- 8. the rescue asks for another, higher spot when the body does not fit; any other refusal ends it at once
+assert(load(fn('rlRescueBeside'),'rlRescueBeside','t',env))()
+env.rlD2SafePoint=function(p) return p end
+local asked,fits,no={},3,'move'
+env.rlWarpToEve=function(_,to,_,tag)
+    asked[#asked+1]=to
+    assert(tag=='verified inactive rescue')
+    if #asked==fits then return true end
+    return false,no
+end
+assert(env.rlRescueBeside({},40,{X=0,Y=0,Z=10},0)==true and #asked==3)
+assert(asked[1].Z==10 and asked[3].Z==130 and math.abs(asked[1].X-asked[2].X)>100,'other sides, each one higher')
+asked,fits={},9
+assert(env.rlRescueBeside({},40,{X=0,Y=0,Z=10},0)==false and #asked==4)
+asked,no={},'skill'
+assert(env.rlRescueBeside({},40,{X=0,Y=0,Z=10},0)==false and #asked==1,'an attacking enemy is left alone')
+assert(s:find('rescued=rlRescueBeside(c,a,e,st.rescues or 0)',1,true),'the watcher uses it')
 print('online/modes/sp/legacy/body_again_test ok')

@@ -12146,9 +12146,7 @@ function rlRescueTick()
                        and (not st.lastAttack or now-st.stillAt>=8 or idle>=25)
                        and (st.rescues or 0)<2 and now>=(st.retryAt or 0)
                        and now>=(RL_RESCUE.nextWarp or 0) then
-                        local angle=((a%360)+(st.rescues or 0)*137)*math.pi/180
-                        local to=rlD2SafePoint({X=e.X+math.cos(angle)*450,Y=e.Y+math.sin(angle)*450,Z=e.Z},1900)
-                        local rescued=rlWarpToEve(c,to,math.deg(math.atan(e.Y-to.Y,e.X-to.X)),"verified inactive rescue")
+                        local rescued=rlRescueBeside(c,a,e,st.rescues or 0)
                         st.retryAt=now+15
                         if rescued then st.rescues=(st.rescues or 0)+1;st.since=now;st.bestD=nil;RL_RESCUE.nextWarp=now+3 end
                         rlAggro(c)
@@ -12229,6 +12227,18 @@ function rlMobHook(c)
         local ok,err=hookOnce(cp .. ":NotifyShowEvent",rlShowDispatch)
         log("MOB LIFE class hook " .. cp .. " " .. tostring(ok or err))
     end
+end
+-- Four spots beside EVE, each on another side and 60 cm higher. The game refuses a spot the body does not fit into,
+-- so asking for the same one again would refuse it for ever.
+function rlRescueBeside(c, a, e, n)
+    for k = 0, 3 do
+        local angle = ((a % 360) + (n + k) * 137) * math.pi / 180
+        local to = rlD2SafePoint({ X = e.X + math.cos(angle) * 450, Y = e.Y + math.sin(angle) * 450, Z = e.Z + 60 * k }, 1900)
+        local ok, why = rlWarpToEve(c, to, math.deg(math.atan(e.Y - to.Y, e.X - to.X)), "verified inactive rescue")
+        if ok then return true end
+        if why ~= "move" then return false end
+    end
+    return false
 end
 function rlEnemyMoveBlocked(c, tag)
     if not isEnemyClass(className(c) or "") then return false end
