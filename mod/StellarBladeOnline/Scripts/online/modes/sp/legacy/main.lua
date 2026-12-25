@@ -11594,9 +11594,10 @@ function rlTachyInit()
         local event = try(function() return eventTag:get():ToString() end)
         if event == "SP_WavePhase" and rlNativePhaseCallback then return rlNativePhaseCallback(context, eventTag, custom) end
         if event == "SP_MobAlive" or event == "SP_MobDead" then
-            local address = try(function() return context:get():GetAddress() end)
+            local body = try(function() return context:get() end)
+            local address = body and try(function() return body:GetAddress() end)
             local generation, load = rlLoopStartGen, rlLoadCount
-            ExecuteInGameThread(function() rlMobLifeEvent(event, address, generation, load) end)
+            ExecuteInGameThread(function() rlMobLifeEvent(event, address, generation, load, body) end)
             return
         end
         if event ~= "SP_TachyDown" and event ~= "SP_TachyUp" then return end
@@ -12156,7 +12157,7 @@ ExecuteWithDelay(500,rlRescuePump)
 
 -- Native life events distinguish a zero-health corpse from an executable, living enemy.
 RL_MOB_LIFE = {}
-function rlMobLifeEvent(event, address, generation, load)
+function rlMobLifeEvent(event, address, generation, load, body)
     if not address or generation ~= rlLoopStartGen or load ~= rlLoadCount
        or not rlRunActive or rlRunOver or rlVictory then return end
     local dead = event == "SP_MobDead"
@@ -12168,6 +12169,18 @@ function rlMobLifeEvent(event, address, generation, load)
         if rec then rec.aware=nil end -- A recycled enemy has not fought in its new life.
         if RL_RESCUE then RL_RESCUE.bodies[address]=nil end
         if rlUpSeen then rlUpSeen[address]=nil end   -- (lua479) new life: not seen standing yet
+        -- A pooled body the game hands out again: listed like a new one. A floor tentacle leaves the list once it is
+        -- down. The game used one for wave 5: nothing counted it or brought it to Eve and the wave never ended.
+        if body and rlRegistry and not rlRegistry[address] and try(function() return body:IsValid() end) == true
+           and isEnemyClass(className(body) or "") then
+            if rlGoneAddr[address] then rlGoneAddr[address] = nil; rlNameOf[address] = nil end
+            rlBodyLoad[address] = rlLoadCount or 0; rlBodyAddr[address] = true
+            if liveMap then liveMap[address] = true end
+            if valid(body) then
+                rlRegistry[address] = body
+                log("MOB LIFE: " .. className(body) .. " left the enemy list and is alive again -> listed")
+            end
+        end
     end
     log("MOB LIFE " .. tostring(address) .. (dead and " zero HP" or " spawned"))
 end
