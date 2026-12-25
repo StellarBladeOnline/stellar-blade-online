@@ -113,7 +113,8 @@ void scrubs() {
   assert(once == "C:\\Users\\***\\AppData\\***" && scrub(once, kAna) == once);
 }
 
-// The line shapes of glue/steam.cpp's log_paks and write_header and of link/core/messages.inc's paks case.
+// The line shapes of glue/steam.cpp's log_paks and write_header, of link/core/messages.inc's paks case and of
+// online/saves/watch.h's note().
 void mods() {
   const std::string at = "2026-12-25T07:30:34.107Z ";
   assert(unlisted(at + "paks 22 beyond the base game, hash 13933768466790369104: ~mods/a b.pak, x/dekcns_p.pak (not "
@@ -129,6 +130,20 @@ void mods() {
                        "~mods/c)\n") ==
          at + "#7 Bo has mods we lack\n");
   assert(unlisted("a\n\nb") == "a\n\nb");
+  // The save watcher lists every file under SaveGames: another mod's file or folder there loses its name.
+  const std::string id = "76561198000000001\\";
+  for (const std::string &name : {id + "StellarBladeOnln00.sav", id + "Backup\\StellarBladeSetting_Old.sav",
+                                  id + "StellarCoopSaves.txt", std::string("StellarBladeSave00.sav")})
+    for (const char *what : {"added ", "changed ", "removed "}) {
+      const std::string line = at + "save " + what + name + " size=1200\n";
+      assert(unlisted(line) == line);
+    }
+  for (const std::string &name : {id + "ASKeyholeDressSaveData.sav", id + "Mods\\Some One\\MOD0.sav", id + "a size=1 b",
+                                  id + "Some Mod\\StellarBladeSave00.sav", std::string("DekCNS.sav")})
+    assert(unlisted(at + "save added " + name + " size=1200\n" + at + "save changed " + name + " size=1200->1201\n" +
+                    at + "save removed " + name + " size=1201\n") ==
+           at + "save added *** size=1200\n" + at + "save changed *** size=1200->1201\n" + at +
+               "save removed *** size=1201\n");
 }
 
 const std::string kStamp = "2026-12-25T07:31:00.000Z";
@@ -137,19 +152,32 @@ void descriptions() {
       "<CrashType>Crash</CrashType>\n<ErrorMessage>Unhandled 76561198000000001 in C:\\Users\\Bo\\x</ErrorMessage>\n"
       "<SecondsSinceStart>177</SecondsSinceStart>\n<CommandLine>SECRET1</CommandLine>\n<UserName>SECRET2</UserName>\n"
       "<MachineId>SECRET3</MachineId>\n<LoginId>SECRET4</LoginId>\n<EpicAccountId>SECRET5</EpicAccountId>\n"
-      "<PCallStackHash>341BBF</PCallStackHash>\n<PCallStack>\nSB 0x1 + 2\nSB 0x1 + 3\n</PCallStack>\n"
+      "<PCallStackHash>341BBF</PCallStackHash>\n<PCallStack>\nSB-Win64-Shipping 0x1 + 2\n"
+      "UE4SS   0x1 + 3\n</PCallStack>\n"
       "<RHI.AdapterName>RTX 3080</RHI.AdapterName>\n<RHI.UserDriverVersion>621.47</RHI.UserDriverVersion>\n";
   const std::string w = words(kRun, kStamp, xml, kAna);
   assert(w == "2026-12-25T07:30:34.098Z run a74f80ac mod 0.12 protocol 37 exe C:\\SB\\SB.exe stamp 6ad8eff1\n"
               "crashed 2026-12-25T07:31:00.000Z\nCrashType: Crash\nSecondsSinceStart: 177\nPCallStackHash: 341BBF\n"
               "RHI.AdapterName: RTX 3080\nRHI.UserDriverVersion: 621.47\n"
-              "ErrorMessage: Unhandled ***0001 in C:\\Users\\***\\x\nPCallStack:\nSB 0x1 + 2\nSB 0x1 + 3\n");
+              "ErrorMessage: Unhandled ***0001 in C:\\Users\\***\\x\nPCallStack:\nSB-Win64-Shipping 0x1 + 2\n"
+              "UE4SS   0x1 + 3\n");
+  // The game's real prefix holds this PC's IP address (IPv4 here, empty on some starts); only its engine part stays.
+  for (const char *ip : {"192.0.2.7", "2001:db8::7", ""}) {
+    const std::string real = "<ErrorMessage>UnknownJiraID+" + std::string(ip) +
+                             "+++UE4+Release-4.26-CL-0+Unhandled Exception: EXCEPTION_ACCESS_VIOLATION</ErrorMessage>";
+    assert(words(kRun, kStamp, real, kAna) ==
+           w.substr(0, w.find("CrashType")) +
+               "ErrorMessage: UE4+Release-4.26-CL-0+Unhandled Exception: EXCEPTION_ACCESS_VIOLATION\n");
+  }
+  // A module that is not the game's, SBO's, UE4SS's or Windows' can be a mod: its name goes, its place stays.
+  const std::string calls = "<PCallStack>\nNice Outfit   0x1 + 2\nntdll 0x3 + 4\nNice Outfit\n</PCallStack>";
+  assert(has(words(kRun, kStamp, calls, kAna), "PCallStack:\nother 0x1 + 2\nntdll 0x3 + 4\nother\n"));
   assert(words(kRun, kStamp, "", kAna) == w.substr(0, w.find("CrashType")));
   assert(words(kRun, kStamp, "<CrashType>cut", kAna) == w.substr(0, w.find("CrashType")));
 
   std::string stack;
   for (int i = 0; i < 200; ++i)
-    stack += "SB 0x00007ff6 + " + std::to_string(1000 + i) + "\n";
+    stack += "ntdll 0x00007ff6 + " + std::to_string(1000 + i) + "\n";
   const std::string many = words(kRun, kStamp, "<PCallStack>" + stack + "</PCallStack>", kAna);
   assert(many.size() <= kMaxWords && many.size() > kMaxWords - 40 && many.back() == '\n' && has(many, "+ 1001\n"));
   std::string wide;

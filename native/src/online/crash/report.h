@@ -3,7 +3,8 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The crash report of the run before this one, made and sent only with crash_reports=on in sbo-settings.txt: the
 // consent line, the run's window in its sbo-link.log, the body for POST /v1/bug-reports (SBO-Server docs/api.md) with
-// the Windows user name, the installed mods, SteamIDs and join codes taken out, and what each pass does with it.
+// the Windows user name, the installed mods and the PC's IP address taken out and SteamIDs and join codes masked, and
+// what each pass does with it.
 // glue/crash.h finds the crash, keeps the body in kFile and posts it. Pure:
 // tests/native/online/crash/report_test.cpp checks it.
 #pragma once
@@ -222,14 +223,28 @@ inline std::string scrub(std::string_view text, const Names &names) {
 }
 
 // The log's lines without the installed mods: the paks line keeps its count and hash (glue/steam.cpp's log_paks), the
-// loaded line each DLL's file name (its write_header), a friend's line of mods that differ no names (link/core/).
+// loaded line each DLL's file name (its write_header), a friend's line of mods that differ no names (link/core/), a
+// save watcher's line (online/saves/watch.h) the name only of a file of the game or SBO in the folders they use.
 inline std::string unlisted(std::string_view text) {
   constexpr std::string_view paks = " beyond the base game, hash ", differ = " has mods we lack", dll = ".dll=";
   std::string out;
   bool ended = false;
   while (!text.empty()) {
     std::string line(crash_detail::next_line(text, ended));
-    if (size_t at = line.find(paks); at != std::string::npos) {
+    size_t name = 0;
+    for (const char *what : {" save added ", " save changed ", " save removed "})
+      if (!crash_detail::stamp_of(line).empty() && line.find(what) == 24)
+        name = 24 + std::string_view(what).size();
+    if (name) {
+      const size_t size = std::max(name, std::min(line.rfind(" size="), line.size()));
+      const std::string file = line.substr(name, size - name);
+      const size_t base = file.rfind('\\') + 1; // 0 without a folder.
+      // The account's folder is digits.
+      const std::string folder = file.substr(0, base).erase(0, std::min(file.find_first_not_of("0123456789"), base));
+      if ((file.compare(base, 12, "StellarBlade") != 0 && file.compare(base, 11, "StellarCoop") != 0) ||
+          (!folder.empty() && folder != "\\" && folder != "\\Backup\\"))
+        line.replace(name, size - name, "***");
+    } else if (size_t at = line.find(paks); at != std::string::npos) {
       at += paks.size();
       while (at < line.size() && line[at] >= '0' && line[at] <= '9')
         ++at;
@@ -260,6 +275,25 @@ namespace crash_detail {
 inline std::string safe(std::string_view text, const Names &names) {
   return masked(scrub(unlisted(clean(text)), names));
 }
+// The ErrorMessage from its engine version on: "UnknownJiraID+<the PC's IP address>+++UE4+Release-4.26-CL-0+<text>".
+inline std::string_view addressless(std::string_view message) {
+  const size_t at = message.find("+UE4+");
+  return at == std::string_view::npos ? message : message.substr(at + 1);
+}
+// A call stack line, "<module> 0x<base> + <offset>", with "other" for a module that can be a mod's own DLL.
+inline std::string known_module(std::string_view line) {
+  const size_t at = std::min(line.rfind(" 0x"), line.size());
+  const std::string name = lower(trim(line.substr(0, at)));
+  for (const char *known :
+       {"",             "sb-win64-shipping", "stellarbladeonline", "ue4ss",        "unknown",        "ntdll",
+        "kernel32",     "kernelbase",        "user32",             "win32u",       "gdi32",          "combase",
+        "ole32",        "ucrtbase",          "msvcrt",             "vcruntime140", "vcruntime140_1", "msvcp140",
+        "d3d11",        "d3d12",             "d3d12core",          "dxgi",         "nvwgf2umx",      "amdxx64",
+        "xaudio2_7",    "x3daudio1_7",       "physx3_x64",         "steam_api64",  "steamclient64"})
+    if (name == known)
+      return std::string(line);
+  return "other" + std::string(line.substr(at));
+}
 } // namespace crash_detail
 
 // The description, kMaxWords bytes at most: the run's line of its log, the crash's time, then the seven tags of the
@@ -269,7 +303,7 @@ inline std::string words(std::string_view log, std::string_view stamp, std::stri
   std::string out = safe(log.substr(0, log.find('\n')), names) + "\ncrashed " + std::string(stamp) + "\n";
   for (const char *name : {"CrashType", "SecondsSinceStart", "PCallStackHash", "RHI.AdapterName",
                            "RHI.UserDriverVersion", "ErrorMessage"})
-    if (const std::string value = safe(tag(xml, name), names); !value.empty())
+    if (const std::string value = safe(addressless(tag(xml, name)), names); !value.empty())
       out += std::string(name) + ": " + value + "\n";
   if (out.size() > kMaxWords) {
     size_t n = kMaxWords;
@@ -285,7 +319,7 @@ inline std::string words(std::string_view log, std::string_view stamp, std::stri
     out += line;
     if (rest.empty())
       break;
-    line = std::string(next_line(rest, ended)) + "\n";
+    line = known_module(next_line(rest, ended)) + "\n";
   }
   return out;
 }

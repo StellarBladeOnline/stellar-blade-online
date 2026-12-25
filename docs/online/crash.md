@@ -29,8 +29,16 @@ was not sent yet. The next start deletes its file.
 - the time of the crash and, when Unreal wrote its crash details, the type, the message, the seconds played, the call
   stack and its hash, the graphics card and its driver version.
 
-Taken out before the report is written: the Windows user name in paths, the names of your installed mods, SteamIDs and
-join codes. The names of players you met can stay in the log. The crash dump itself is never read or sent.
+Taken out before the report is written:
+
+- the Windows user name in paths;
+- the names of your installed mods: in the list of `.pak` files, in the paths of DLLs and in the names of save files. A
+  save file keeps its name only when it belongs to the game or SBO. In the call stack, a DLL that SBO does not know
+  reads `other`;
+- your PC's IP address, which the game writes in front of the crash message.
+
+A SteamID in the log keeps its last 4 digits. A join code keeps its first 3 characters. The names of players you met can
+stay in the log. The rest of the crash message stays as Unreal wrote it. The crash dump itself is never read or sent.
 
 The server keeps a report for 90 days. Its backups keep it 30 days more. Only the SBO team reads it.
 
