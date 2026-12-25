@@ -57,6 +57,9 @@ C.AGAIN=40 -- From a guest's refused start to the next try.
 -- No offer names a waiting guest: her trip ends. Her passes go on while the host loads the arena right after his first
 -- offer (about 8 s on one PC), so this is far above C.EVERY.
 C.SILENT=240
+-- A guest of the run whose link is lost keeps her place this long: over the 60 s she waits for the link on her side
+-- (legacy/coop.lua's WAIT_S), so no one is let in whom she would make one too many.
+C.STAY=300
 C.OPENING=120 -- For the session to open before a friends or public run.
 C.IDLE=360 -- For a player from the session list to come into a public run, travel not counted.
 C.KEEP=64
@@ -142,6 +145,7 @@ function C.new(o)
     local alldown=false -- online.group's all-down on the host (all_down()): SP fails the run on fail=alldown.
     local rev,revParty=0,0 -- Teammates' revives of us in the run of party id revParty (revived()): the head's rev=<k>.
     local answers={} -- On the host: the run's id at run, then each linked guest's last spstate word by SteamID.
+    local gone={} -- On the host: passes a guest who dropped out of the run keeps her place, by SteamID.
     local beat,named=0,nil -- On the host: passes to the next offer; the names in the last one.
     -- On a guest: the offered run {run, quiet (passes since an offer named her), word (her state now), sent (as the host
     -- has it)}. over: runs she plays no more, by id: true, or 'version'. told: her notices, each once a run.
@@ -401,13 +405,14 @@ function C.new(o)
     end
     -- The host's offer, every C.EVERY passes of his run (its phase run). A guest who holds a place keeps it. A guest on
     -- her way or waiting comes before a new one. A guest who said no, or who is not linked, is not named: one who links
-    -- again is asked anew.
+    -- again is asked anew. A guest who drops out keeps her place for C.STAY passes: no one new is offered it meanwhile.
+    -- Back before that she comes before a new one.
     local function announce(s)
         if not (link and o.run) then return end
         local st=o.run.state()
         if st.phase=='idle' and not opening then open_to=nil end
-        if st.phase~='run' then answers,beat,named,door={},0,nil,nil return end
-        if answers.run~=st.run then answers,beat,named,door,late={run=st.run},0,nil,nil,{} end
+        if st.phase~='run' then answers,gone,beat,named,door={},{},0,nil,nil return end
+        if answers.run~=st.run then answers,gone,beat,named,door,late={run=st.run},{},0,nil,nil,{} end
         if s.linked and not met then beat=0 end
         met=s.linked
         beat=beat-1
@@ -421,16 +426,22 @@ function C.new(o)
         -- An Online run that named no guest on a server without invites: no one can come in any more.
         local shut=st.online and not st.guest and not (o.invites and o.invites())
         if w.wave<=C.LAST_JOIN and not shut then door={tier=st.tier,wave=w.wave} end
-        if not s.linked then return end
-        local kept,ids,new,players={run=st.run},{},{},1
+        local kept,ids,new,players,held,here={run=st.run},{},{},1,0,{}
         for _,id in ipairs(guests()) do
             local word=answers[id]
-            kept[id]=word
+            kept[id],here[id]=word,true
+            if word~=nil then gone[id]=nil end
             if WORDS[word] then players=players+1
-            elseif word==nil then new[#new+1]=id
+            elseif word==nil and not gone[id] then new[#new+1]=id
             elseif word~='no' then ids[#ids+1]=id end
         end
+        for id,word in pairs(answers) do if WORDS[word] and not here[id] then gone[id]=C.STAY end end
+        for id,left in pairs(gone) do
+            gone[id]=left>C.EVERY and left-C.EVERY or nil
+            if gone[id] and not here[id] then held=held+1 end
+        end
         answers=kept
+        if not s.linked then return end
         if not door or players>=C.CAP then
             local names={}
             for _,id in ipairs(new) do if not late[id] then names[#names+1]=id end end
@@ -440,7 +451,7 @@ function C.new(o)
         end
         if not door then return end
         for _,id in ipairs(new) do ids[#ids+1]=id end
-        local names,places={},C.CAP-players
+        local names,places={},C.CAP-players-held
         for _,id in ipairs(ids) do
             if places<=0 then break end
             local may=lets_in(st,id)

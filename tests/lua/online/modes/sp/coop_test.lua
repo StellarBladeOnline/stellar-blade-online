@@ -513,6 +513,26 @@ trip={phase='run',tier=3,run='R21'}
 wave('R21',2,'run'); pass(1); hear('spstate','R21 play','11'); pass(C.EVERY)
 L._members={{id='11',linked=true},{id='22',linked=true}}; pass(3*C.EVERY)
 assert(#nexts()==told+2 and nexts()[told+2]=='R21 22')
+-- her_place_is_kept: a guest of the run drops out. Nobody else is offered the run for C.STAY passes, also when no one
+-- was linked for a while. She is back within them, says her word again and is the only one in it. A guest who links with
+-- no word (her game is new) is asked before the other one.
+local A,B={id='11',linked=true},{id='22',linked=true}
+trip={phase='run',tier=3,run='R24'}
+L._linked,L._members=true,{A}; wave('R24',2,'run'); pass(1); hear('spstate','R24 play','11'); pass(C.EVERY)
+sent=#offers(); told=#nexts()
+L._linked,L._members=false,{}; pass(60)
+L._linked,L._members=true,{B}; pass(C.STAY-60-C.EVERY)
+assert(#offers()==sent and #nexts()==told,'her place went to another: '..tostring(offers()[#offers()]))
+L._members={B,A}; hear('spstate','R24 hold','11'); pass(2*C.EVERY)
+assert(#offers()==sent and #nexts()==told+1 and nexts()[told+1]=='R24 22')
+L._members={B}; pass(5*C.EVERY); assert(#offers()==sent)
+L._members={B,A}; pass(C.EVERY); assert(offers()[#offers()]==V..' 3 R24 2 11',offers()[#offers()])
+hear('spstate','R24 play','11'); pass(C.EVERY)
+-- After that time the other one gets the place.
+L._members={B}; pass(C.STAY-C.EVERY); assert(not offers()[#offers()]:find(' 22$'))
+pass(3*C.EVERY); assert(offers()[#offers()]==V..' 3 R24 2 22',offers()[#offers()])
+L._members={A}; wave('R21',2,'run'); trip={phase='run',tier=3,run='R21'}; pass(2)
+L._members={A,B}
 -- absent: the host's last word of a guest, for the all-down.
 assert(not R.absent('11') and not R.absent('22'))
 hear('spstate','R21 away','11'); pass(1); assert(R.absent('11'))
