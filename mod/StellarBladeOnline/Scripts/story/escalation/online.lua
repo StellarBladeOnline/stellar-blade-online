@@ -47,7 +47,7 @@
 -- answer or, for a member, the record said. What the end opened shows against the last record read before it. It is
 -- dropped once seen, at another Play, for another character, at a Start and at a join. The notice of the done is said
 -- only when no page will show it: she does not go home, or shows() is not true. A result dropped unseen at a Play of
--- the same character, a Start or a join gets that notice at the next quiet pass.
+-- the same character, a Start or a join gets that notice after CALM s of quiet.
 -- A done may count and its answer get lost. The next record then has no open run and the mark, and it can come before
 -- the done is sent again: she goes home by that record, with a result whose XP is not known (dup). A mark that the
 -- mission had before the run proves nothing once the run was replaced: she goes home without a result.
@@ -130,6 +130,7 @@ function Online.new(o)
     local before={} -- By run: the last record read while it was open.
     local kept=nil -- result()'s, with the count of Plays she played the mission at.
     local lost={} -- The results that no page can show any more, their notices not said yet.
+    local lost_at=nil -- The clock since when nothing holds her while a notice waits.
     local host_home={} -- run..SteamID of the host whose game said that he went home from it.
     local said={}
     local function once(m) if not said[m] then said[m]=true o.log(m) end end
@@ -186,7 +187,9 @@ function Online.new(o)
     -- The result is dropped before the page showed it: its notice is due. None for a dup, whose XP is not known, nor
     -- for another character.
     local function drop()
-        if kept and kept.verdict=='ok' and not kept.told and kept.character==character() then lost[#lost+1]=kept end
+        if kept and kept.verdict=='ok' and not kept.told and kept.character==character() then
+            lost[#lost+1],lost_at=kept,nil
+        end
         kept=nil
     end
     -- Her way home from the mission in play starts to wait: r is its result ({run, mission, tier, verdict, first, xp,
@@ -487,7 +490,11 @@ function Online.new(o)
         if home then homing() end
         invite_said()
         self.result() -- Dropped at another Play while no page asks for it too.
-        if lost[1] and (not o.quiet or o.quiet()) then say_done(table.remove(lost,1)) end
+        -- CALM s of quiet: after a Start or a join it is still quiet for the seconds before the load.
+        if lost[1] then
+            lost_at=(not o.quiet or o.quiet()) and (lost_at or t) or nil
+            if lost_at and t-lost_at>=Online.CALM then say_done(table.remove(lost,1)) end
+        end
         if done(c) or step(c) or invite_members(c) then return end
         -- A member reads again every POST seconds: the host's done comes from another game.
         if not at or t-at>=(member and Online.POST or Online.REFRESH) then refresh(c) end

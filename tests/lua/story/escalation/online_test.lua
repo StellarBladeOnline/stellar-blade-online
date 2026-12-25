@@ -831,6 +831,13 @@ do
     end
     way.quiet=false ticks(57300) assert(count(WON)==0)
     way.quiet=true ticks(57400) assert(count(WON)==1,'the result of the page is said')
+    -- A Start: quiet still holds for the seconds before its load. The notice comes after the load, not into it.
+    ends(57440,record({verdict='ok',mission=2,run_tier=2,xp=800,first=true,marks=M2}))
+    assert(x.start(1,2,function() end)==true) answer(201,{run=HRUN,mission=1,tier=2})
+    for t=57442,57446,2 do go(t) if pending() then answer(200,record({marks=M2})) end end
+    assert(count(WON)==0,'not said before the load')
+    way.quiet=false go(57448) if pending() then answer(200,record({marks=M2})) end
+    way.quiet=true ticks(57460) assert(count(WON)==1)
     way.plays=1 -- The same with no page that asks for it. An answer sent again has no XP to say.
     ends(57500,record({verdict='ok',mission=2,run_tier=2,xp=800,first=true,marks=M2}))
     way.plays=2 ticks(57600) assert(count(WON)==1 and x.result()==nil)
