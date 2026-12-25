@@ -2041,12 +2041,18 @@ end
 
 local seenClassLog = {}
 -- (v23) the current wave's enemies that are still standing (hazards end with their wave)
+-- A body the game hands out again within a wave joins the list a second time. It is one enemy and counts once: with
+-- two entries the rules for the last enemy of a wave never ran.
 function rlAliveWaveBodies()
-    local out = {}
+    local out, seen = {}, {}
     for _, c in ipairs(rlWaveBodies or {}) do
         -- (lua184, playtest: Second Wind did not work): corpses stay visible ~10-15 s and were still
         -- counted here, so "half the wave is down" never happened (and hazards ended late). Dead bodies are left out now.
-        if valid(c) and not rlIsDeadNow(c) and (rlHid(c) ~= true or rlShownInArena(c)) then out[#out + 1] = c end
+        local a = valid(c) and try(function() return c:GetAddress() end)
+        if a and not seen[a] and not rlIsDeadNow(c) and (rlHid(c) ~= true or rlShownInArena(c)) then
+            seen[a] = true
+            out[#out + 1] = c
+        end
     end
     return out
 end
@@ -2284,6 +2290,9 @@ local function isMob(c)
     return true                                     -- (state 3 bodies outside the rule above = parked spares)
 end
 rlIsMobBody = function(c) return isMob(c) and not bossDef(c) end   -- (lua237) wave watchdog: regular enemies only
+-- Every wave row gives its enemies the RL_Mob tag. An enemy that splits off another one has no tag. Arena 4 took such a one
+-- for the next wave while an enemy of wave 16 still stood: the counter ran one ahead and the run was one wave short.
+function rlFromWaveRow(c) return try(function() return c:ActorHasTag(FName("RL_Mob")) end) == true end
 
 -------------------------------------------------------------------------------
 -- running the game's own data events from script (v17.5)
@@ -10574,6 +10583,21 @@ function rlZombieWatch()
     ExecuteWithDelay(1000, rlZombieWatch)
 end
 ExecuteWithDelay(13000, rlZombieWatch)
+-- (lua265, overnight 10-19 23:13: UE4SS +0x71b7df crash = a deleted object read from Lua, during a long wave-18 stall
+-- full of summoned floor tentacles). The moment a floor tentacle (CH_M_NA_14) is down or hidden it leaves the enemy list
+-- (its class name is read from the address cache, not from the body). One the game says is alive stays: rlBodyDead reads
+-- an unaware body (InteractionState 1) as dead. The game waited on such a tentacle in wave 5 and nothing brought it to Eve.
+function rlPruneTentacles()
+    local pruned = 0
+    for a, c in pairs(rlRegistry or {}) do
+        if rlClsCache and rlClsCache[a] and rlClsCache[a]:find("^CH_M_NA_14_") then
+            local life = RL_MOB_LIFE and RL_MOB_LIFE[a]
+            local alive = life and life.dead == false
+            if not valid(c) or rlHid(c) == true or (not alive and rlBodyDead(c)) then rlRegistry[a] = nil; pruned = pruned + 1 end
+        end
+    end
+    if pruned > 0 then rlTentPruned = (rlTentPruned or 0) + pruned end
+end
 local wdWave, wdT0, wdTries = -1, 0, 0
 wdStragAt = nil
 local function rlWaveWatch()
@@ -10591,16 +10615,7 @@ local function rlWaveWatch()
         if (rlWaveLoad or -1) ~= (rlLoadCount or 0) or (rlLoadTrace and os.clock() - rlLoadTrace < 30) then wdWave = -1; return end
         -- (lua263, hands-on 10-19 21:32: crash in UE4SS (+0x71b7df, a freed object read from Lua) 3 s after the final boss
         -- died, while this watchdog walked the enemy list): nothing here runs in the final-boss wave or after the victory
-        -- (lua265, overnight 10-19 23:13: UE4SS +0x71b7df crash = a deleted object read from Lua, during a long wave-18 stall
-        -- full of summoned floor tentacles). Tentacles (CH_M_NA_14) are destroyed, never re-used: the moment one is down
-        -- or hidden it leaves the enemy list (its class name is read from the address cache, not from the body)
-        local pruned = 0
-        for a, c in pairs(rlRegistry or {}) do
-            if rlClsCache and rlClsCache[a] and rlClsCache[a]:find("^CH_M_NA_14_") then
-                if not valid(c) or rlHid(c) == true or rlBodyDead(c) then rlRegistry[a] = nil; pruned = pruned + 1 end
-            end
-        end
-        if pruned > 0 then rlTentPruned = (rlTentPruned or 0) + pruned end
+        rlPruneTentacles()
         if rlVictory or rlRunOver then return end      -- (lua278 P5) wave 20 runs the stuck mover too; rlVictory is the lua263 post-win guard
         -- (lua237, Vera P3 "random invisible enemies that can still be targeted and killed") safety net: a living
         -- enemy in the arena that the actor is hidden on, although neither the game's pool nor our retire list hides
@@ -11081,7 +11096,7 @@ local function rlWaveWatch()
                        return type(is) == "number" and s ~= nil and os.clock() - s < 15
                    end)()
                    and not (rlPickedAt and rlPickedAt[a] and rlPickedAt[a] > since)
-                   and rlIsMobBody and rlIsMobBody(c) and not className(c):find("^CH_M_NA_14_")
+                   and rlIsMobBody and rlIsMobBody(c) and rlFromWaveRow(c) and not className(c):find("^CH_M_NA_14_")
                    and (try(function() return dist3d(c:K2_GetActorLocation(), ARENA) end) or 1e9) <= ARENA_RADIUS_M then
                     strag[#strag + 1] = c
                 end
@@ -11117,7 +11132,7 @@ local function rlWaveWatch()
                        return type(is) == "number" and since ~= nil and os.clock() - since < 15
                    end)()
                    and not (rlPickedAt and rlPickedAt[a] and rlPickedAt[a] > since) and not (rlBossActor == c)
-                   and rlIsMobBody and rlIsMobBody(c) and not className(c):find("^CH_M_NA_14_")
+                   and rlIsMobBody and rlIsMobBody(c) and rlFromWaveRow(c) and not className(c):find("^CH_M_NA_14_")
                    and (try(function() return dist3d(c:K2_GetActorLocation(), ARENA) end) or 1e9) <= ARENA_RADIUS_M then
                     strag[#strag + 1] = c
                 end
@@ -12426,7 +12441,9 @@ function rlRescueTick()
                         if not rlUpSeen[a] then rlUpSeen[a]=true end
                     end
                     local down=rlIsDowned(c)
-                    local active=not pooled and objectState~=0
+                    -- A re-used body can fight with CharacterObjectState 0 (None). A body counted in this wave is in play.
+                    local spawned=objectState~=0 or (rlWaveSet and rlWaveSet[a])
+                    local active=not pooled and spawned
                         and (rlWaveSet and rlWaveSet[a] or (life and not life.dead))
                         and not (RL_NATIVE_CLEARED and RL_NATIVE_CLEARED[wave])
                         and (interaction==0 or (interaction==1 and not down))
@@ -12451,7 +12468,7 @@ function rlRescueTick()
                         rlAggro(c)
                         log(string.format("INACTIVE RESCUE w%d %s idle=%.1f still=%.1f IS=%s moved=%s",wave,className(c),idle,now-st.stillAt,tostring(interaction),tostring(rescued)))
                     end
-                    if not pooled and objectState~=0 and (active or down) and idle>=15 and now-(st.diagAt or -100)>=15 then
+                    if not pooled and spawned and (active or down) and idle>=15 and now-(st.diagAt or -100)>=15 then
                         st.diagAt=now
                         log(string.format("RESCUE STATE w%d %s distance=%.1f IS=%s down=%s attack=%s interaction=%s rescues=%d",wave,className(c),targetD,tostring(interaction),tostring(down),tostring(attacking),tostring(interacting),st.rescues or 0))
                     end
@@ -12468,6 +12485,36 @@ function rlRescuePump()
 end
 ExecuteWithDelay(500,rlRescuePump)
 
+-- A pooled body the game hands out again is listed like a new one. A floor tentacle leaves the enemy list once it is
+-- down. The game used one for wave 5: nothing counted it or brought it to Eve and the wave never ended. The event
+-- gives an address only (host.lua), so the next tick finds the bodies of all such events in one list of the characters.
+function rlRelistSoon(address)
+    local now = os.clock()
+    local waiting = rlAgain and next(rlAgain) ~= nil and now - (rlAgainAt or 0) < 1
+    if not waiting then rlAgain, rlAgainAt = {}, now end
+    rlAgain[address] = true
+    if waiting then return end
+    local generation, load = rlLoopStartGen, rlLoadCount
+    ExecuteWithDelay(1, function() ExecuteInGameThread(function() safe("body again", function()
+        local again = rlAgain or {}
+        rlAgain = {}
+        if generation ~= rlLoopStartGen or load ~= rlLoadCount or not rlRunActive or rlRunOver or rlVictory then return end
+        for _, c in ipairs(FindAllOf("SBCharacter") or {}) do
+            local a = try(function() return c:GetAddress() end)
+            if a and again[a] and not rlRegistry[a] then
+                rlClsCache[a] = nil   -- another body may have been built at the address
+                local cn = className(c) or ""
+                if isEnemyClass(cn) then
+                    rlGoneAddr[a] = nil; rlNameOf[a] = nil
+                    rlBodyLoad[a] = rlLoadCount or 0; rlBodyAddr[a] = true
+                    if liveMap then liveMap[a] = true end
+                    rlRegistry[a] = c
+                    log("MOB LIFE: " .. cn .. " " .. tostring(a) .. " left the enemy list and is alive again -> listed")
+                end
+            end
+        end
+    end) end) end)
+end
 -- Native life events distinguish a zero-health corpse from an executable, living enemy.
 RL_MOB_LIFE = {}
 function rlMobLifeEvent(event, address, generation, load)
@@ -12482,6 +12529,7 @@ function rlMobLifeEvent(event, address, generation, load)
         if rec then rec.aware=nil end -- A recycled enemy has not fought in its new life.
         if RL_RESCUE then RL_RESCUE.bodies[address]=nil end
         if rlUpSeen then rlUpSeen[address]=nil end   -- (lua479) new life: not seen standing yet
+        if not (rlRegistry and rlRegistry[address]) then rlRelistSoon(address) end
     end
     log("MOB LIFE " .. tostring(address) .. (dead and " zero HP" or " spawned"))
 end
@@ -12746,6 +12794,35 @@ function rlStallBodies(anyTag)
     end
     return out
 end
+-- The game can hand a pooled body out again with no SP_MobAlive event. In arena 4 wave 14 such an enemy stood at the
+-- spawn point, 45 m from Eve: its record still said dead, it was on no list and the wave never ended. When no living enemy
+-- is left and the game still waits, such a body gets the event it missed: it is listed, brought to Eve and sent at her.
+-- Wave 16 met the second form: a new body at the address of a destroyed one. valid() and the name list still knew the old
+-- one, so both are left out here: every body of the game's own list exists.
+-- The guard also looks once per wave, RL_STALL_LOOK_S after its count, so such an enemy attacks with the others.
+-- A body that fell less than RL_STALL_CORPSE_S ago can read as standing until the game hides it, so it is left alone.
+RL_STALL_CORPSE_S, RL_STALL_LOOK_S = 15, 3
+function rlStallFindLost(now)
+    local found = 0
+    for _, c in ipairs(FindAllOf("SBCharacter") or {}) do
+        local a = c:IsValid() and c:GetAddress()
+        if a and not rlRegistry[a] then rlClsCache[a] = nil end
+        local cn = a and className(c) or ""
+        local life = a and RL_MOB_LIFE[a]
+        if a and isEnemyClass(cn) and not bossDef(c) and not (rlRetired and rlRetired[a])
+           and (not rlRegistry[a] or life and life.dead) and not (life and life.dead and now - life.at < RL_STALL_CORPSE_S)
+           and try(function() return c.bHidden end) == false and try(function() return c.bCharacterHiddenInGame end) ~= true
+           and try(function() return c.InteractionState end) == 0 and valid(try(function() return c.Controller end)) then
+            local l = try(function() return c:K2_GetActorLocation() end)
+            if l and dist3d(l, ARENA) <= ARENA_RADIUS_M then
+                found = found + 1
+                log("STALL GUARD: " .. cn .. " " .. tostring(a) .. " stands in the arena and nothing counts it -> its missed alive event")
+                rlMobLifeEvent("SP_MobAlive", a, rlLoopStartGen, rlLoadCount)
+            end
+        end
+    end
+    return found
+end
 function rlStallTick()
     if not rlRunActive and RL_STALL.w == -1 then ExecuteWithDelay(1000, rlStallTick) return end   -- (SBO perf) no run, state reset: no game-thread hop
     ExecuteInGameThread(function() safe("stall guard", function()
@@ -12760,10 +12837,11 @@ function rlStallTick()
         if S.w ~= w or S.load ~= rlLoadCount then
             -- (lua487) retryAt replaces done; the straggler records and the last-body clock start again each wave
             S.w, S.load, S.since, S.emptySince, S.isSince, S.brought, S.broughtAt, S.retryAt = w, rlLoadCount, now, nil, {}, {}, {}, nil
-            S.strag, S.last, S.untaggedAt = {}, nil, nil
+            S.strag, S.last, S.untaggedAt, S.looked = {}, nil, nil, nil
         end
         local pawn = getPawn(); local e = pawn and try(function() return pawn:K2_GetActorLocation() end)
         if not e then return end
+        if not S.looked and now - S.since >= RL_STALL_LOOK_S then S.looked = true rlStallFindLost(now) end
         local alive = rlStallBodies()
         S.untagged = false
         if #alive == 0 then   -- (lua487) G07 fix 3: no tagged body left, so look for untagged ones (squid summons, cause 6)
@@ -12786,6 +12864,7 @@ function rlStallTick()
             S.emptySince = S.emptySince or now
             if now - S.emptySince >= RL_STALL_EMPTY_S and now - S.since >= 8 and now >= (S.retryAt or 0) then
                 S.retryAt = now + RL_STALL_RETRY_S   -- (lua487) G07 fix 3: checked again every 15 s (was once per wave)
+                if rlStallFindLost(now) > 0 then S.emptySince = nil return end
                 local gate = (w == BOSSES[1].wave - 1) or (w == BOSSES[2].wave - 1)
                 if gate or RL_STALL_KICK then RL_NATIVE_CLEARED[w] = true end
                 log(string.format("STALL GUARD wave %d: no living enemy in the arena for %.0f s but the game still waits -> %s", w,
