@@ -21,7 +21,12 @@ do
         assert(require('world.raids.zones.bodies').name(r.id,r.rank,W),r.id)
         assert(z.world==last or not seen[z.world],'one map after the other')
         last,seen[z.world]=z.world,true
-        if r.out then assert(r.out.map and r.out.camp and r.out.at:match('^%-?[%d.]+ %-?[%d.]+ %-?[%d.]+ %-?[%d.]+$'),r.id) end
+        assert(r.out.map and r.out.camp,r.id)
+        local x,y,_,yaw=r.out.at:match('^(%-?%d+) (%-?%d+) (%-?%d+) (%-?%d+)$')
+        x,y=z.at[1]-tonumber(x),z.at[2]-tonumber(y)
+        local off=(math.deg(math.atan(y,x))-tonumber(yaw)+540)%360-180
+        local far=(x*x+y*y)^0.5/100
+        assert(far>=40 and far<90 and math.abs(off)<10,r.id..': she arrives in sight of the spot')
     end
     assert(List.of('gigas').mission==3 and List.of('gigas').rank==1)
 end

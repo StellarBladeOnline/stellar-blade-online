@@ -38,8 +38,8 @@ sword glow stay off there. `world/raids/online/list.lua` holds the raids:
 | Belial | 10 | 4 | G1, Great Desert |
 | Elder | 15 | 5 | G2, Great Desert |
 
-A raid opens once its mission was done at any difficulty. A locked raid hides its boss's name. A raid without a walked
-arrival place (`out` in the list) is not offered.
+A raid opens once its mission was done at any difficulty. A locked raid hides its boss's name. Each raid has an
+arrival place 40 to 75 m from the boss (`out` in the list), where a revive brings her back too.
 
 `world/raids/online/trip.lua` runs one raid. The server opens the run (`POST /v1/me/raids/start`). `online.entry` writes
 the save with the raid's place and SB reloads it there. The boss comes once EVE is within 90 m of its spot, at the raid's
