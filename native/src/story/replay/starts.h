@@ -120,17 +120,38 @@ inline constexpr Start kStarts[] = {
      kRifle | kBurst | kTachy | kDoubleJump},
     // Eidos 9, where the story brings her. The camp DED40_EnvS_124 is the first save point there, 466 m further on.
     // The place and yaw are those of DEDA_Camp_00 in F01_LD_Respawn. Entering Zone_DED40 gives Quest_Epic_Hidden
-    // (ZoneTable EnterEvents DED40_E_Quest_001).
-    {9, "F01", "DED40_EnvS_124", {-3117.2117f, -55964.516f, 16234.297f}, -208.4742f, nullptr, 30},
+    // (ZoneTable EnterEvents DED40_E_Quest_001). From here to mission 12 she has all four modes, as in mission 8.
+    {9,
+     "F01",
+     "DED40_EnvS_124",
+     {-3117.2117f, -55964.516f, 16234.297f},
+     -208.4742f,
+     nullptr,
+     30,
+     kRifle | kBurst | kTachy | kDoubleJump},
     // Spire 4, the way in: where the story puts her when she comes from Eidos 9 (EventZoneWarpTable
     // DED40_E_ZoneWarp_001, SE01_Camp_00). The camp SE_01_EnvS_049 is the save point there. Its TargetCamp
     // SE01_Camp_01_SV has the same place and yaw in B07_LD_Respawn. Zone_SE_01's trigger MV_SE01_Intro gives
     // Quest_Epic_10 (EventQuestTable SE_01_E_Quest_001) and plays the arrival.
-    {10, "B07", "SE_01_EnvS_049", {13640.34375f, -25483.515625f, 4870.05810546875f}, 177.1876983642578f, nullptr, 23},
+    {10,
+     "B07",
+     "SE_01_EnvS_049",
+     {13640.34375f, -25483.515625f, 4870.05810546875f},
+     177.1876983642578f,
+     nullptr,
+     23,
+     kRifle | kBurst | kTachy | kDoubleJump},
     // Spire 4, at the cargo lift. The camp SE_07_EnvS_076 is the save point there. The place and yaw are those of its
     // TargetCamp SE07_Camp_01_SV in B07_LD_Respawn. SB's repair of a save whose camp is SE_06_EnvS_071 (0x1421eb870)
     // uses this camp, place and yaw too, in whole numbers. Quest_Epic_10 again, whose giver is back in Zone_SE_01.
-    {11, "B07", "SE_07_EnvS_076", {259685.5f, -216768.4375f, 2150.571044921875f}, -137.81241f, "Zone_SE_07", 23},
+    {11,
+     "B07",
+     "SE_07_EnvS_076",
+     {259685.5f, -216768.4375f, 2150.571044921875f},
+     -137.81241f,
+     "Zone_SE_07",
+     23,
+     kRifle | kBurst | kTachy | kDoubleJump},
     // Wasteland, where the story lands her after Xion. The place and yaw are those of WLA10_Camp_04_SV in
     // E03_LD_Respawn. The camp WLA_10_EnvS_179 is the save point 341 m away. The triggers of the first steps of
     // Quest_Epic_12 (QuestTable 25), WLA_10_ZTrigger_017, 018 and 016, lie 112 m, 171 m and 213 m ahead. The mark is
@@ -149,7 +170,7 @@ inline constexpr Start kStarts[] = {
      -172.68597f,
      "Zone_WLA_10",
      25,
-     0,
+     kRifle | kBurst | kTachy | kDoubleJump,
      {},
      {"Complete_Quest_Quest_Epic_11"}},
     // The three finales: the Nest (WorldTable 18), 96 m before the last door, Nest_10_ZTrigger_014. The place and yaw

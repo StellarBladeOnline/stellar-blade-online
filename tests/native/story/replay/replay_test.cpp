@@ -404,11 +404,11 @@ int main() {
                held_quest("Quest_Epic_06", 3, 2)},
         Begins{8, "E05_GreatDesert_P", "WLB_10_EnvS_050", 41404.06f, -19094.875f, -19952.912f, -34.81776f,
                rp::kRifle | rp::kBurst | rp::kTachy | rp::kDoubleJump},
-        Begins{9, "F01", "DED40_EnvS_124", -3117.2117f, -55964.516f, 16234.297f, -208.4742f},
-        Begins{10, "B07", "SE_01_EnvS_049", 13640.344f, -25483.516f, 4870.058f, 177.1877f},
-        Begins{11, "B07", "SE_07_EnvS_076", 259685.5f, -216768.44f, 2150.571f, -137.81241f},
-        Begins{12, "E03_WasteLand_P", "WLA_10_EnvS_179", -42510.914f, -14641.882f, -2682.1282f, -172.68597f, 0, "",
-               {"Complete_Quest_Quest_Epic_11"}},
+        Begins{9, "F01", "DED40_EnvS_124", -3117.2117f, -55964.516f, 16234.297f, -208.4742f, all_modes},
+        Begins{10, "B07", "SE_01_EnvS_049", 13640.344f, -25483.516f, 4870.058f, 177.1877f, all_modes},
+        Begins{11, "B07", "SE_07_EnvS_076", 259685.5f, -216768.44f, 2150.571f, -137.81241f, all_modes},
+        Begins{12, "E03_WasteLand_P", "WLA_10_EnvS_179", -42510.914f, -14641.882f, -2682.1282f, -172.68597f,
+               all_modes, "", {"Complete_Quest_Quest_Epic_11"}},
         finale(13, hidden_done(), "Nest_10_EnvS_013", {door, "Ach_LV_Quest_Epic_Hidden_Clear", write}),
         finale(14, "", "Nest_10_EnvS_013", {door, write}), finale(15, "", "Nest_10_EnvS_012", {door, write})}) {
     std::string online, again;
