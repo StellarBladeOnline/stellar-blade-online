@@ -17,7 +17,7 @@ local Ask={}
 -- Seconds before the game's input comes back; 250 ms ticks with no key; seconds before it takes a choice.
 local BACK,IDLE,ARM=0.15,240,1
 local AGAIN,SHOWS=5,3 -- Seconds before it shows again after a close from outside with no key pressed; shows at most.
-Ask.WIDE,Ask.BODY=78,10 -- Columns a body row (18 layout units each, as the feed's); body rows.
+Ask.WIDE,Ask.BODY=74,10 -- Columns a body row (18 layout units each, as the feed's); body rows.
 local ROWS={'no','yes'}
 -- o: {kit=ui.kit.kit's, link=, settings= (main.lua's, changed in place: crash_reports), theme=ui.THEME, words=function()
 -- -> the player's words, say=function(text,en) (a notice, en: the same in English), log=function(line),
