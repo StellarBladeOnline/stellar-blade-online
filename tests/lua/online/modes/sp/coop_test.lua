@@ -559,6 +559,15 @@ assert(not R.host_left()); L._mode,L._linked='none',false; pass(1); assert(R.hos
 idle('guest',{{id='7',linked=true}}); L.rejoining=function() return L._mode=='none' end
 L._mode,L._linked='none',false; pass(1); assert(not R.host_left())
 L.rejoining=nil; pass(1); assert(not R.host_left(),'a lost link reads as a host who left')
+-- the_host_leaves_the_run: the session stays open. He says no before SP's result, so she reads that he left. Not after a
+-- result, not for another run of his.
+idle('guest',{{id='7',linked=true}}); trip={phase='run',tier=3,run='G25',party='R25',role='guest'}
+hear('spstate','R25 play','7'); pass(1); assert(not R.host_left())
+hear('spstate','R24 no','7'); pass(1); assert(not R.host_left())
+hear('spstate','R25 no','7'); pass(1); assert(R.host_left(),'she reads only RUN OVER')
+idle('host',{{id='11',linked=true}}); trip={phase='run',tier=3,run='R26'}; pass(1); assert(last()=='R26 coming',last())
+trip.phase='back'; k=#states(); pass(3); assert(last()=='R26 no' and #states()==k+1,last())
+trip={phase='run',tier=3,run='R27'}; pass(1); trip.ended='fail'; trip.phase='back'; pass(3); assert(last()=='R27 coming',last())
 idle('host')
 
 -- anyone: the same with C.PUBLIC on. The lobby is public, the players at the door are let in unasked and the offer

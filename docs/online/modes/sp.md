@@ -412,7 +412,7 @@ before the search. Two players who press Quick join together both host.
   | `hold` | In the arena, held until the next wave |
   | `play` | In the run |
   | `away` | In the run, with the pause menu or a held menu open for more than 30 s |
-  | `no` | Out of this run. She is not named again |
+  | `no` | Out of this run. She is not named again. From the host: he left the run before its result |
 
   `hold`, `play` and `away` come from her `sbo-wave.txt`. The host counts a word for its sender only. A guest who links again
   is asked anew.

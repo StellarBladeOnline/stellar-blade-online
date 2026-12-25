@@ -317,12 +317,17 @@ function C.new(o)
             mine.sent=word
         end
     end
-    -- The host's own word, for the group's lines on his guests' screens.
+    -- The host's own word, for the group's lines on his guests' screens. no: he leaves the run before SP's result. It
+    -- names him as the one who ended it (host_left).
     local function speak(s)
         local st=o.run and o.run.state()
-        if s.mode~='host' or not s.linked or open_to=='me' or not st or st.phase~='run' then spoken=nil return end
+        local leaves=st~=nil and st.phase=='back' and st.run~=nil and not st.ended
+        if s.mode~='host' or not s.linked or open_to=='me' or not st or st.phase~='run' and not leaves then
+            spoken=nil
+            return
+        end
         local w=self.wave()
-        local line=st.run..' '..(not (w and w.run==st.run) and 'coming' or w.away and 'away' or 'play')
+        local line=st.run..' '..(leaves and 'no' or not (w and w.run==st.run) and 'coming' or w.away and 'away' or 'play')
         if line~=spoken and link.mode_line(C.STATE_WORD,line)~=false then spoken=line end
     end
     -- She came into a public run by the session list and does not play it: she leaves the session, so another player
@@ -613,8 +618,12 @@ function C.new(o)
         local h=heard[id]
         if h and h.run==run then return h.word end
     end
-    -- True on a guest whose session with the host is over and was not lost before: he left (or removed her).
-    function self.host_left() return not self.status.linked and not waited end
+    -- True on a guest whose host left the run (his last word for it is no). Also when her session with him is over and
+    -- was not lost before: he left it (or removed her).
+    function self.host_left()
+        local h=link and link.host and link.host()
+        return h~=nil and self.word(h.id,o.run.state().party)=='no' or not self.status.linked and not waited
+    end
     -- sbo sp players: n 1 to 4 sets the fake count, nil clears it. Returns the count.
     function self.set_fake(n) fake=n return n end
     -- on true: every player of our run is down (online.group's read on the host); the head carries fail=alldown.
