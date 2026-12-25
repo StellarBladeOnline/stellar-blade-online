@@ -779,7 +779,7 @@ function Host.start(o)
         if type(h)=='function' then pcall(h,why,true) end
         -- SP's strain effects end (a poison pool lies on until then).
         local s=rawget(env,'rlStrainClear')
-        if type(s)=='function' then pcall(s) end
+        if type(s)=='function' then pcall(s,true) end
         local f=rawget(env,'rlShieldsOff')
         if type(f)=='function' then return f(why) end
     end

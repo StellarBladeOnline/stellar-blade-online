@@ -3744,8 +3744,13 @@ function rlStrainForget(a)
     TA.green[a], TA.rage[a], TA.given[a], TA.foe[a], TA.guard[a], TA.self[a], TA.copy[a] = nil, nil, nil, nil, nil, nil, nil
 end
 -- every strain effect ends: a run's start and end, a map load, sbo off (legacy/host.lua's halt). TA.copy stays: a copy
--- that outlives it must not split.
-function rlStrainClear()
+-- that outlives it must not split. off: sbo off alone, where the bodies stay: a protected one gets its own colour back.
+function rlStrainClear(off)
+    if off then
+        for a, g in pairs(TA.guard) do
+            if valid(g.c) then safe("strain gold", function() rlStrainGold(g.c, a, false) end) end
+        end
+    end
     while TA.pools[1] do rlStrainPoolEnd(TA.pools[1]) end
     TA.green, TA.foe, TA.rage, TA.given, TA.guard, TA.linkAt, TA.self = {}, {}, {}, {}, {}, 0, {}
     TA.frost = false

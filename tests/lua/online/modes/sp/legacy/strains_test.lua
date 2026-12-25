@@ -501,6 +501,16 @@ do
     tint={}
     env.rlStrainForget(first[1])
     assert(env.TA.guard[first[1]]==nil and next(tint)==nil)
+    -- sbo off gives the protected bodies their own look back; a map load or a run's end takes the bodies anyway
+    for _,off in ipairs({false,true}) do
+        g=start(2)
+        env.lastTier[g[2].addr]=3
+        look()
+        assert(env.TA.guard[g[2].addr])
+        tint={}
+        env.rlStrainClear(off)
+        assert(tint[g[2]]==(off and env.TIERS[3].color or nil) and next(env.TA.guard)==nil)
+    end
 end
 -- Purple: one Splitter in five leaves two copies of its own kind. Each is found by class and place, loses two thirds of
 -- its health once while hidden, joins the wave and never splits.
@@ -730,7 +740,7 @@ assert(fn('rlForceKill'):find('rlCleanUpAt = os.clock()',1,true)
     and fn('runZoneEvent','local function '):find('"RL_AE_KillMobs" then rlCleanUpAt',1,true))
 do
     local h=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/host.lua','r'))
-    assert(h:read('a'):match('legacy%.halt=function.-\n    end\n'):find("'rlStrainClear'",1,true),'sbo off leaves the pools')
+    assert(h:read('a'):match('legacy%.halt=function.-\n    end\n'):find("'rlStrainClear'"..'.-pcall%(s,true%)'),'sbo off leaves the pools')
     h:close()
 end
 
