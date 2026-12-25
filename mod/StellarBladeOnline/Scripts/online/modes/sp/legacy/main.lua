@@ -2916,8 +2916,8 @@ function rlTintNew(o)
             for _, mid in ipairs(own) do bodyTint(mid, col) end
         end
         -- no glow anywhere: the body tint alone has to show the colour. A tint of at most 1 only
-        -- darkens the red skin of CH_M_NA_14: its green and its blue were black
-        if #own == 0 then
+        -- darkens the red skin of CH_M_NA_14: its green and its blue were black. Any other body keeps the usual tint
+        if #own == 0 and cls:find("^CH_M_NA_14_") then
             local g = Tint.BARE_GAIN
             for _, mid in ipairs(plain) do
                 mid:SetVectorParameterValue(o.FName(Tint.BASE), { R = col[1] * g, G = col[2] * g, B = col[3] * g, A = 1 })

@@ -122,14 +122,24 @@ do
     assert(logs[1]=='TINT CH_GLOW: glow, placeholder slots tinted: 1',logs[1])
 end
 
--- A body with placeholder slots alone glows nowhere: 5 times the colour as body tint.
+-- A body with placeholder slots alone glows nowhere: 5 times the colour as body tint on a floor tentacle,
+-- the usual body tint on any other.
 do
     local none,marks=material('M_None'),material('M_Marks')
     marks.mask='DefaultTexture_RGB'
     local c=enemy({none,marks},{})
     local t=make({})
-    t.apply(c,'CH_BARE',RED)
+    t.apply(c,'CH_M_NA_14_Blueprint_C',RED)
     assert(near(c.Mesh.slots[2].values['Base Color Tint'],5,0.25,0.25),'5 times the colour')
+    assert(c.Mesh.slots[1].values['Base Color Tint']==nil)
+end
+do
+    local none,marks=material('M_None'),material('M_Marks')
+    marks.mask='DefaultTexture_RGB'
+    local c=enemy({none,marks},{})
+    local t=make({})
+    t.apply(c,'CH_M_NA_05_Blueprint_C',RED)
+    assert(near(c.Mesh.slots[2].values['Base Color Tint'],1,0.6675,0.6675),'the usual tint')
     assert(c.Mesh.slots[1].values['Base Color Tint']==nil)
 end
 
