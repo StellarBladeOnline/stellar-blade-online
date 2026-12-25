@@ -283,6 +283,8 @@ assert(f.e.check()==true and f.e.request(1,'solo',nil,'sp-2',nil,true))
 -- abandon: a run the server made that no trip plays
 f.e.abandon('sp-20','host')
 assert(f.files[OUT]:find('sp%-20 pending host quit 0 0 0 1'),f.files[OUT])
+-- done: a run the outbox names, posted or not
+assert(f.e.done('sp-20') and not f.e.done('sp-2'))
 
 -- the buy: the item and an idem key, never a price; the answer's seeds and owned set; a refusal's notice
 f=fake()

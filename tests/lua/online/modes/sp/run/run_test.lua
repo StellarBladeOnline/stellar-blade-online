@@ -493,7 +493,7 @@ f.run.tick()
 assert(phase(f)=='idle' and not f.run.left())
 -- run_sends_party_on_and_off: sprun party <FNV-1a 32 of the run id> once the phase is run (the native part's solo
 -- area exemption between players of one run), sprun party off once it is idle again or after sbo off. A guest's party
--- is the host's run id from his start line. An ask that failed goes again at the next tick.
+-- is the host's run id from his offer. An ask that failed goes again at the next tick.
 assert(Run.party_id('')==0x811c9dc5 and Run.party_id('a')==0xe40c292c and Run.party_id('foobar')==0xbf9cf968)
 f=fake()
 f.run.tick()
@@ -791,26 +791,145 @@ f.now=Run.ASK f.run.tick()
 assert(phase(f)=='idle')
 late('sp-9',true)
 events(f,'server 2 host nil 76561','abandon sp-9 host')
--- the guest: the join of the host's run; her run id and party id are the host's; the warp home after a refused start
+-- the guest: the join of the host's run; her run id and party id are the host's; the warp home once she left SBO Xion
 f=fake()
 f.online=true
 f.mode='guest'
+f.me=XION
 f.run.tick()
 assert(f.run.start(2,'guest',nil,'sp-14'))
 f.run.tick()
 f.asked('sp-14',false)
 f.run.tick()
-events(f,'server 2 guest sp-14 nil','request 2 guest','ask sprun start 2 Stage_b')
+f.status=st({asks=1,verb='back',back='1',returned='1'})
+f.me=nil
+f.run.tick() f.run.tick()
+f.now=Run.SETTLE f.run.tick()
+events(f,'server 2 guest sp-14 nil','ask sprun back','request 2 guest','ask sprun start 2 Stage_b')
 assert(f.request.run=='sp-14' and f.request.open==false)
-f.status=st({asks=1,why='inzone'})
+f.status=st({asks=2,why='newest'})
 f.run.tick()
-events(f,'server 2 guest sp-14 nil','request 2 guest','ask sprun start 2 Stage_b','abandon sp-14 guest','unrequest')
+events(f,'server 2 guest sp-14 nil','ask sprun back','request 2 guest','ask sprun start 2 Stage_b',
+    'abandon sp-14 guest','unrequest')
 assert(phase(f)=='home')
 f.nohome='the rows are not in'
-f.now=Run.SETTLE f.run.tick()
+f.now=2*Run.SETTLE f.run.tick()
 assert(phase(f)=='home' and f.logs[#f.logs]:find('rows are not in',1,true))
-f.now=Run.RETURN+1 f.run.tick()
+f.now=Run.SETTLE+Run.RETURN+1 f.run.tick()
 assert(phase(f)=='idle' and f.told[#f.told]==T.sp.online.home)
+-- guest_waits: a refusal that passes keeps her trip: SP's request goes, sprun start is asked again every Run.RETRY s,
+-- nothing is posted (abandon). state() names why she waits.
+local function guest(xion)
+    local g=fake()
+    g.online,g.mode,g.me=true,'guest',xion and XION or nil
+    g.run.tick()
+    assert(g.run.start(2,'guest',nil,'sp-14'))
+    g.run.tick()
+    g.asked('sp-14',true)
+    g.run.tick()
+    return g
+end
+f=guest()
+f.status=st({asks=1,why='theater'})
+f.run.tick()
+events(f,'server 2 guest sp-14 nil','request 2 guest','ask sprun start 2 Stage_b','unrequest')
+local w=f.run.state()
+assert(w.phase=='start' and w.wait=='theater' and w.role=='guest' and w.party=='sp-14' and w.online==true)
+f.now=Run.RETRY-0.25 f.run.tick() assert(#f.events==4)
+f.now=Run.RETRY f.run.tick()
+assert(#f.events==6 and f.events[5]=='request 2 guest' and f.events[6]=='ask sprun start 2 Stage_b')
+f.status=st({asks=2,why='logic'})
+f.run.tick()
+f.now=2*Run.RETRY f.run.tick()
+f.status=st({asks=3,start='1'})
+f.run.tick()
+assert(phase(f)=='run' and f.run.state().wait==nil and f.request.run=='sp-14')
+for _,e in ipairs(f.events) do assert(not e:find('^abandon') and e~='home',e) end
+-- every_passing_word: each of run.h's words that pass. The others end her trip. A host's trip ends with any.
+for _,word in ipairs({'flow','phase','warp','camp','reload','logic','theater','photo','nosave','inzone','queue','dying',
+    'busy'}) do
+    f=guest()
+    f.status=st({asks=1,why=word}) f.run.tick()
+    assert(phase(f)=='start' and f.run.state().wait==word,word)
+end
+for _,word in ipairs({'newest','key','run','game','unsaved','stuck'}) do
+    f=guest()
+    f.status=st({asks=1,why=word}) f.run.tick()
+    assert(phase(f)=='idle' and f.events[#f.events-1]=='abandon sp-14 guest',word)
+end
+f=fake()
+f.mode='host'
+f.run.tick()
+assert(f.run.start(1,'host'))
+f.status=st({asks=1,why='theater'}) f.run.tick()
+assert(phase(f)=='idle')
+-- guest_waits_in_xion: the way out of SBO Xion refused: asked again. She is in SBO Xion when the wait ends: out of it
+-- first. Each way out settles for Run.SETTLE s.
+f=guest(true)
+f.status=st({asks=1,verb='back',why='photo'})
+f.run.tick()
+assert(phase(f)=='xion' and f.run.state().wait=='photo')
+f.now=2 f.run.tick()
+events(f,'server 2 guest sp-14 nil','ask sprun back','ask sprun back')
+f.status=st({asks=2,verb='back',back='1',returned='1'}) f.me=nil
+f.run.tick() f.run.tick()
+f.now=2+Run.SETTLE f.run.tick()
+assert(f.events[#f.events]=='ask sprun start 2 Stage_b')
+f.status=st({asks=3,why='inzone'}) f.me=XION
+f.run.tick()
+f.now=f.now+Run.RETRY f.run.tick()
+assert(phase(f)=='xion' and f.events[#f.events]=='ask sprun back')
+f.status=st({asks=4,verb='back',back='1',returned='1'}) f.me=nil
+local n=#f.events
+f.run.tick() f.run.tick()
+f.now=f.now+Run.SETTLE-0.25 f.run.tick() assert(#f.events==n,'the second way out did not settle')
+f.now=f.now+0.25 f.run.tick() assert(f.events[#f.events]=='ask sprun start 2 Stage_b')
+-- guest_leaves_while_she_waits: Leave the run ends the trip at once: one abandon, no warp from the open world.
+f=guest()
+f.status=st({asks=1,why='theater'}) f.run.tick()
+ok,why=f.run.back()
+assert(ok and phase(f)=='idle' and f.events[#f.events]=='abandon sp-14 guest',why)
+-- While the native part's answer is out: at its refusal, or the way back once EVE travels.
+f=guest()
+assert(f.run.back() and phase(f)=='start')
+f.status=st({asks=1,why='theater'}) f.run.tick()
+assert(phase(f)=='idle')
+f=guest()
+assert(f.run.back())
+f.status=st({asks=1,start='1'}) f.run.tick()
+assert(phase(f)=='back' and f.events[#f.events-1]=='ask sprun back' and f.request==nil)
+-- During SB's reload out of SBO Xion: once it is over, back to SBO Xion.
+f=guest(true)
+f.status=st({asks=1,verb='back',back='1'}) f.run.tick()
+assert(f.run.back() and phase(f)=='xion')
+f.status=st({asks=1,verb='back',back='1',returned='1'}) f.me=nil
+f.run.tick()
+f.now=Run.SETTLE f.run.tick()
+assert(phase(f)=='home' and f.request==nil)
+-- While the SBO server is asked: an answer after that closes the run.
+f=fake()
+f.online,f.mode=true,'guest'
+f.run.tick()
+assert(f.run.start(2,'guest',nil,'sp-14'))
+f.run.tick()
+assert(f.run.back() and phase(f)=='idle')
+f.asked('sp-14',true)
+assert(f.events[#f.events]=='abandon sp-14 guest')
+-- guest_join_refused_for_now: no answer, an earlier run still open or an http 5xx: asked again after Run.REJOIN s, one
+-- notice. A refusal for good ends the trip.
+f=fake()
+f.online,f.mode=true,'guest'
+f.run.tick()
+assert(f.run.start(2,'guest',nil,'sp-14'))
+f.run.tick()
+for i,word in ipairs({'run_open','http 503',false}) do
+    f.asked(nil,'refused',word or nil) f.run.tick()
+    assert(phase(f)=='ask' and f.run.state().wait=='server' and #f.told==1)
+    f.now=i*Run.REJOIN-0.25 f.run.tick() assert(#f.events==i)
+    f.now=i*Run.REJOIN f.run.tick() assert(#f.events==i+1 and f.events[i+1]=='server 2 guest sp-14 nil')
+end
+f.asked(nil,'refused','late') f.run.tick()
+assert(phase(f)=='idle' and #f.events==4)
 -- a raid is not in Online
 f=fake()
 f.online=true

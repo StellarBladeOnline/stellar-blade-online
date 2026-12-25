@@ -2,8 +2,8 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The wiring of Survival Protocol (online/modes/sp/): the relay (coop.lua) of SP's lines on mode line word sp and of
--- SBO's start on word spstart. SP is a mode played inside SBO's one Coop session: it hosts, joins, invites and leaves
--- nothing of its own (sbo host, join, invite and leave do).
+-- SBO's offer of the host's run (words spoffer and spstate). SP is a mode played inside SBO's one Coop session: it
+-- hosts, joins, invites and leaves nothing of its own (sbo host, join, invite and leave do).
 -- Ghosts, revive and shared enemies stay in online.partner, online.group and fight.enemies.
 -- main/pass.lua ticks M.sp every 250 ms, also after sbo off (the relay then writes link=down once).
 -- The economy (economy/economy.lua) pays SP's runs in Beta Seeds and sells SP's rewards. The run (run/run.lua) ticks
@@ -161,7 +161,7 @@ local notice=require('online.modes.sp.ui.notice').new({
     log=log,
 })
 -- The relay: SP's lines through SP's sbo-link-out.txt and our sbo-sp-link-in.txt; sbo sp start's role (solo or
--- host) and the host's start sent to the guest.
+-- host) and the host's offer of his run to the linked guests.
 M.sp=require('online.modes.sp.coop').new({
     link=M.link,
     files=require('core.link').files,
@@ -170,7 +170,9 @@ M.sp=require('online.modes.sp.coop').new({
     run=run,
     off=function() return M.off end,
     log=log,
-    tell=M.tell, -- sbo sp start's pair-only refusal on screen.
+    tell=M.tell, -- Why a guest waits, or is out of the run.
+    me=online_economy.ids, -- Our SteamID, in Coop too.
+    done=function(run) return M.online() and online_economy.done(run) end,
     after=function() run.tick(); notice.tick() end,
     after_off=notice.tick, -- The pass after sbo off skips after(): the line must still go.
     installed=economy.installed, -- Without SP its two files are neither read nor written.

@@ -773,7 +773,12 @@ return {
         won_open='Artık açık',won_opened='Survival Protocol: %s seviyesi artık açık.',won_done='Survival Protocol: protokol tamamlandı.',
         won_timer="%d sn sonra Stellar Blade Online'a dönüş"},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='SP sunucusu · katılıma açık (%d/%d)'},start={pair_only='Survival Protocol şimdilik 2 oyuncu içindir'},online={refused='Survival Protocol: SBO sunucusu oyunu reddetti (%s).',
+    sp={notice={open='SP sunucusu · katılıma açık (%d/%d)'},start={wait='Survival Protocol: oyun yolculuk yapabildiğinde katılacaksın.',
+        wait_theater='Survival Protocol: ara sahneden sonra katılacaksın.',
+        wait_photo='Survival Protocol: fotoğraf modundan sonra katılacaksın.',
+        version='Survival Protocol: sen ve sunucu aynı SBO sürümünü kullanmalısınız.',
+        over='Survival Protocol: bu oyun senin için bitti. Sonrakinde oynayacaksın.'},
+        online={refused='Survival Protocol: SBO sunucusu oyunu reddetti (%s).',
         no_answer='Survival Protocol: SBO sunucusu yanıt vermiyor. Birazdan yeniden deneyin.',
         bought='Survival Protocol: %s satın alındı. %d Beta Seeds kaldı.',
         buy_refused='Survival Protocol: SBO sunucusu satın almayı reddetti (%s).',

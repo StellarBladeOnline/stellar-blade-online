@@ -776,7 +776,12 @@ return {
         won_open='Nyt auki',won_opened='Survival Protocol: taso %s on nyt auki.',won_done='Survival Protocol: protokolla suoritettu.',
         won_timer='Paluu Stellar Blade Onlineen %d s kuluttua'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='SP-isäntä · avoin liittyville (%d/%d)'},start={pair_only='Survival Protocol on toistaiseksi 2 pelaajalle'},online={refused='Survival Protocol: SBO-palvelin hylkäsi kierroksen (%s).',
+    sp={notice={open='SP-isäntä · avoin liittyville (%d/%d)'},start={wait='Survival Protocol: pääset mukaan heti kun peli voi matkustaa.',
+        wait_theater='Survival Protocol: pääset mukaan välianimaation jälkeen.',
+        wait_photo='Survival Protocol: pääset mukaan kuvaustilan jälkeen.',
+        version='Survival Protocol: sinä ja isäntä tarvitsette saman SBO-version.',
+        over='Survival Protocol: tämä kierros on osaltasi ohi. Pelaat seuraavassa.'},
+        online={refused='Survival Protocol: SBO-palvelin hylkäsi kierroksen (%s).',
         no_answer='Survival Protocol: SBO-palvelin ei vastaa. Yritä hetken päästä uudelleen.',
         bought='Survival Protocol: %s ostettu. Beta Seedsejä jäljellä %d.',
         buy_refused='Survival Protocol: SBO-palvelin hylkäsi oston (%s).',

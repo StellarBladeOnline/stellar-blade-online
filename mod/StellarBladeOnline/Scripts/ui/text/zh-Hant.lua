@@ -628,7 +628,12 @@ return {
         won_open='新開放',won_opened='Survival Protocol：層級%s已開放。',won_done='Survival Protocol：協議完成。',
         won_timer='%d秒後返回Stellar Blade Online'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='SP 主機 · 可加入 (%d/%d)'},start={pair_only='Survival Protocol 目前僅支援 2 名玩家'},online={refused='Survival Protocol: SBO 伺服器拒絕了本局 (%s)。',
+    sp={notice={open='SP 主機 · 可加入 (%d/%d)'},start={wait='Survival Protocol: 遊戲可以傳送後你將立即加入。',
+        wait_theater='Survival Protocol: 過場動畫結束後你將加入。',
+        wait_photo='Survival Protocol: 退出拍照模式後你將加入。',
+        version='Survival Protocol: 你和主機需要相同的 SBO 版本。',
+        over='Survival Protocol: 本局對你已結束。你將參加下一局。'},
+        online={refused='Survival Protocol: SBO 伺服器拒絕了本局 (%s)。',
         no_answer='Survival Protocol: SBO 伺服器沒有回應。請稍後再試。',
         bought='Survival Protocol: 已購買%s。剩餘 %d Beta Seeds。',
         buy_refused='Survival Protocol: SBO 伺服器拒絕了購買 (%s)。',

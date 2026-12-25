@@ -305,6 +305,11 @@ function Online.new(o)
         if not ok then return false,why,true end
         return true
     end
+    -- True for a run with a result of ours in the outbox: the server takes no second one.
+    function self.done(run)
+        local id=self.ids()
+        return id~=nil and find(out_read(id),run)~=nil
+    end
     -- A run the server made that no trip plays now (a refused trip, a start answered too late): quit, or left for a
     -- guest, through the outbox.
     function self.abandon(run,role)

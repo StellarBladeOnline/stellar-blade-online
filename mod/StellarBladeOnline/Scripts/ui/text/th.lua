@@ -722,7 +722,12 @@ return {
         won_open='เปิดแล้ว',won_opened='Survival Protocol: ระดับ %s เปิดแล้ว',won_done='Survival Protocol: โปรโตคอลสำเร็จ',
         won_timer='กลับสู่ Stellar Blade Online ใน %d วิ'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='โฮสต์ SP · เปิดให้เข้าร่วม (%d/%d)'},start={pair_only='Survival Protocol รองรับผู้เล่น 2 คนในตอนนี้'},online={refused='Survival Protocol: เซิร์ฟเวอร์ SBO ปฏิเสธรอบนี้ (%s)',
+    sp={notice={open='โฮสต์ SP · เปิดให้เข้าร่วม (%d/%d)'},start={wait='Survival Protocol: คุณจะเข้าร่วมทันทีที่เกมเดินทางได้',
+        wait_theater='Survival Protocol: คุณจะเข้าร่วมหลังจบคัตซีน',
+        wait_photo='Survival Protocol: คุณจะเข้าร่วมหลังออกจากโหมดถ่ายภาพ',
+        version='Survival Protocol: คุณและโฮสต์ต้องใช้ SBO เวอร์ชันเดียวกัน',
+        over='Survival Protocol: รอบนี้จบแล้วสำหรับคุณ คุณจะได้เล่นรอบถัดไป'},
+        online={refused='Survival Protocol: เซิร์ฟเวอร์ SBO ปฏิเสธรอบนี้ (%s)',
         no_answer='Survival Protocol: เซิร์ฟเวอร์ SBO ไม่ตอบกลับ ลองใหม่อีกครั้งในอีกสักครู่',
         bought='Survival Protocol: ซื้อ %s แล้ว เหลือ Beta Seeds %d',
         buy_refused='Survival Protocol: เซิร์ฟเวอร์ SBO ปฏิเสธการซื้อ (%s)',

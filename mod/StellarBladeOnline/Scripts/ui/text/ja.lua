@@ -681,7 +681,12 @@ return {
         won_open='新たに解放',won_opened='Survival Protocol：ティア「%s」が解放されました。',won_done='Survival Protocol：プロトコル完了。',
         won_timer='%d秒後にStellar Blade Onlineに戻ります'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='SPホスト · 参加受付中 (%d/%d)'},start={pair_only='Survival Protocolは現在2人プレイのみです'},online={refused='Survival Protocol: SBOサーバーがランを拒否しました (%s)。',
+    sp={notice={open='SPホスト · 参加受付中 (%d/%d)'},start={wait='Survival Protocol: 移動できるようになり次第参加します。',
+        wait_theater='Survival Protocol: カットシーンの後に参加します。',
+        wait_photo='Survival Protocol: フォトモードの後に参加します。',
+        version='Survival Protocol: ホストと同じSBOバージョンが必要です。',
+        over='Survival Protocol: このランは終了です。次のランに参加します。'},
+        online={refused='Survival Protocol: SBOサーバーがランを拒否しました (%s)。',
         no_answer='Survival Protocol: SBOサーバーが応答しません。しばらくしてからもう一度お試しください。',
         bought='Survival Protocol: %sを購入しました。残りのBeta Seeds: %d。',
         buy_refused='Survival Protocol: SBOサーバーが購入を拒否しました (%s)。',

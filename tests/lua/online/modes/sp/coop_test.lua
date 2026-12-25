@@ -6,8 +6,8 @@
 -- is linked, the .tmp while the file is missing, SP's seq kept while neither is there, SP's seq starting over, no out
 -- file at the first pass); mode line sp to sbo-sp-link-in.txt (the link line, a seq that goes on after the old
 -- file's, the newest 64, link=down at the first pass, at the session's end and at sbo off, a failed write tried
--- again); the start on mode word spstart (the host's once SB's entry returned 1, the guest's own run with role guest);
--- no session request of its own (the Coop session is SBO's). The lines here are made up.
+-- again); the host's offer on mode word spoffer (every 2 s, who it names, when it stops) and the guest's start and her
+-- answers on spstate; no session request of its own (the Coop session is SBO's). The lines here are made up.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local C=require('online.modes.sp.coop')
 
@@ -57,15 +57,19 @@ local function hear(word,text,from)
     table.insert(L._inbox[word],{from=from or '7',text=text})
 end
 
+local V=require('online.modes.sp.legacy.coop').VERSION
 local trip={phase='idle'}
-local starts={}
+local starts,backs={},0
+local refuse=nil -- The next starts are refused with this.
 local run={
     start=function(tier,role,_,party,guest)
         starts[#starts+1]=tier..' '..role..(party and ' '..party or '')..(guest and ' with '..guest or '')
         if role=='solo' and L._mode~='none' then return false,'solo only' end
-        trip={phase='start',tier=tier,run='R'..tier}
+        if refuse then return false,refuse end
+        trip={phase='start',tier=tier,run='R'..tier,role=role,party=party or 'R'..tier,guest=guest}
         return true,'started'
     end,
+    back=function() backs=backs+1 trip={phase='idle'} return true end,
     state=function() return trip end,
 }
 local logs={}
@@ -82,7 +86,17 @@ out(1,3) -- SP's lines from before this Lua load.
 local said={} -- The on-screen lines (o.tell), built over made-up words.
 local R=C.new({link=L,files=files,folder='SBO',sp_folder='SP',run=run,off=function() return off end,
     log=function(m) logs[#logs+1]=m end,after=function() afters=afters+1 end,
-    tell=function(build) said[#said+1]=build({sp={start={pair_only='PAIR'}}}) end})
+    me=function() return '1' end,
+    tell=function(build) said[#said+1]=build({sp={start={wait='WAIT',wait_theater='THEATER',wait_photo='PHOTO',
+        version='VERSION',over='OVER'}}}) end})
+-- n passes. offers(): the offers sent so far.
+local function pass(n) for _=1,n do R.tick() end end
+local function offers()
+    local t={}
+    for _,l in ipairs(L._sent) do t[#t+1]=l:match('^spoffer (.+)$') end
+    return t
+end
+local function wave(run,n,state) disk['SP\\sbo-wave.txt']=string.format('run=%s wave=%d seq=1 state=%s\n',run,n,state) end
 
 -- First pass: link=down, the old lines kept, nothing of SP's old lines sent.
 R.tick()
@@ -150,55 +164,64 @@ assert(f[1]=='link=down role=none n=1' and not disk[IN]:find('late'),disk[IN])
 local ok,why=R.start(2)
 assert(ok and starts[1]=='2 solo')
 trip={phase='idle'}
-L._mode,L._linked='host',true
+L._mode,L._linked,L._members='host',true,{{id='11',linked=true}}
 R.tick()
 ok,why=R.start(3)
-assert(ok and starts[2]=='3 host',why)
-local sent=#L._sent
-R.tick()
-assert(#L._sent==sent,'not sent before SB entered the run')
+assert(ok and starts[2]=='3 host with 11',why)
+pass(20)
+assert(#offers()==0,'not offered before SB entered the run')
+-- offer_repeats: the guest's name goes at once and again every C.EVERY passes, with SP's version, the tier, the run and
+-- the wave.
 trip.phase='run'
 R.tick()
-assert(L._sent[#L._sent]=='spstart 3 R3',L._sent[#L._sent])
-R.tick()
-assert(#L._sent==sent+1,'sent once')
--- A host start that ends before the run sends nothing.
+assert(L._sent[#L._sent]=='spoffer '..V..' 3 R3 0 11',L._sent[#L._sent])
+pass(C.EVERY-1); assert(#offers()==1)
+wave('R3',4,'run')
+R.tick(); assert(#offers()==2 and offers()[2]==V..' 3 R3 4 11',offers()[2])
+-- A host start that ends before the run offers nothing.
+local sent=#offers()
 trip={phase='idle'}
 ok=R.start(4)
 assert(ok)
 trip={phase='idle'}
-R.tick(); trip={phase='run',tier=4,run='R4'}; R.tick()
-assert(#L._sent==sent+1)
-trip={phase='idle'}
+pass(10)
+assert(#offers()==sent)
 L._mode='guest'
 local n=#starts
 ok,why=R.start(5)
 assert(not ok and why:find('host starts') and #starts==n,why)
--- The guest hears the host's start: its own run, role guest. A bad line or one heard as host starts nothing.
-hear('spstart','6 R6')
-R.tick()
-assert(starts[#starts]=='6 guest R6' and has('the host started tier 6 (run R6)'),table.concat(logs,'\n'))
+-- The guest hears an offer that names her: her own run, role guest. One that names someone else, a bad line or one heard
+-- as host starts nothing.
+disk['SP\\sbo-wave.txt']=nil
+hear('spoffer',V..' 6 R6 0 11,12'); R.tick()
+assert(#starts==n,'an offer for others started a run')
+hear('spoffer',V..' 6 R6 3 11,1'); R.tick()
+assert(starts[#starts]=='6 guest R6' and has('the host offers tier 6 (run R6, wave 3)'),table.concat(logs,'\n'))
+hear('spoffer',V..' 6 R6 3 1'); R.tick()
 n=#starts
-hear('spstart','7 R7'); hear('spstart','x'); R.tick()
+assert(starts[n-1]~='6 guest R6','a repeated offer started a second run')
+-- A tier no run has and a line of another shape.
+trip={phase='idle'}
+hear('spoffer',V..' 7 R7 0 1'); hear('spoffer','x'); R.tick()
 assert(#starts==n and has('not read'))
 L._mode='host'
-hear('spstart','2 R2'); R.tick()
-assert(#starts==n and has('SP start line from 7 refused: only the host'),table.concat(logs,'\n'))
--- host_only_start: on a guest, a start or an h line from a member who is not her host is refused and logged once; a g
+hear('spoffer',V..' 2 R2 0 1'); R.tick()
+assert(#starts==n and has('SP offer line from 7 refused: only the host'),table.concat(logs,'\n'))
+-- host_only_offer: on a guest, an offer or an h line from a member who is not her host is refused and logged once; a g
 -- line from that member still goes to SP.
 L._mode,L._linked,L._host='guest',true,'9'
-hear('spstart','3 R3'); hear('spstart','3 R3'); hear('sp','h sp forged'); hear('sp','g sp fine'); R.tick()
-assert(#starts==n and has('SP start line from 7 refused')==1 and has('SP host line from 7 refused')==1,
+hear('spoffer',V..' 3 F3 0 1'); hear('spoffer',V..' 3 F3 0 1'); hear('sp','h sp forged'); hear('sp','g sp fine'); R.tick()
+assert(#starts==n and has('SP offer line from 7 refused')==1 and has('SP host line from 7 refused')==1,
     table.concat(logs,'\n'))
 assert(not disk[IN]:find('forged') and disk[IN]:find('|7|g sp fine',1,true),disk[IN])
 L._host=nil
-hear('spstart','3 R3'); R.tick()
-assert(starts[#starts]=='3 guest R3',tostring(starts[#starts]))
+hear('spoffer',V..' 3 F3 0 1'); R.tick()
+assert(starts[#starts]=='3 guest F3',tostring(starts[#starts]))
 n=#starts
 L._mode='host'
 
 -- start_from_normal_session: a host session opened by the normal session path (sbo host's line), one guest linked:
--- the start sends spstart once SB's entry returned 1. In a match lobby (link.match()) the start is refused.
+-- the run is offered once SB's entry returned 1. In a match lobby (link.match()) the start is refused.
 trip={phase='idle'}
 L._mode,L._linked,L._members='none',false,nil
 R.tick()
@@ -212,7 +235,7 @@ ok,why=R.start(2)
 assert(ok and starts[#starts]=='2 host with 11',tostring(starts[#starts]))
 trip.phase='run'
 R.tick()
-assert(L._sent[#L._sent]=='spstart 2 R2',L._sent[#L._sent])
+assert(L._sent[#L._sent]=='spoffer '..V..' 2 R2 0 11',L._sent[#L._sent])
 trip={phase='idle'}
 R.tick()
 L.match=function() return {state='open',mode='race'} end
@@ -220,60 +243,133 @@ n=#starts
 ok,why=R.start(2)
 assert(not ok and why:find('match lobby') and #starts==n,why)
 L.match=nil
-L._members=nil
 
--- start_pair_only: stage 1 is pair-only. With 2 guests linked the host's start is refused with an on-screen line.
-L._mode,L._linked,L._members='host',true,{{id='11',linked=true},{id='22',linked=true}}
+-- two_guests_one_starts: with C.CAP 2 the start goes with two guests linked. The offer names the first one only.
+L._members={{id='11',linked=true},{id='22',linked=true},{id='33',linked=true}}
 trip={phase='idle'}
 R.tick()
-n=#starts
-ok,why=R.start(3)
-assert(not ok and why=='Survival Protocol takes 2 players for now' and #starts==n,why)
-assert(said[#said]=='PAIR',tostring(said[#said]))
--- A lost member does not count.
-L._members={{id='11',linked=true},{id='22',linked=true,lost=true}}
-assert(R.start(3))
-trip={phase='idle'}
-R.tick()
-
--- announce_to_late_guest: a guest linked while the run is in its phase run gets spstart once for that run when no other
--- guest is in it. One who joins while another guest is in the run gets none (pair-only): it is logged once.
-L._mode,L._linked,L._members='host',true,{{id='11',linked=true}}
-trip={phase='idle'}
-R.tick()
-assert(R.start(3))
+assert(R.start(3) and starts[#starts]=='3 host with 11')
 trip.phase='run'
-R.tick()
-assert(L._sent[#L._sent]=='spstart 3 R3')
-sent=#L._sent
-L._members={{id='11',linked=true},{id='22',linked=true}}
-R.tick(); R.tick()
-assert(#L._sent==sent,'22 joined while 11 is in the run: no start')
-assert(has('guest 22 joined while another guest is in the run')==1,table.concat(logs,' / '))
--- 11 leaves: 22 is the pair's guest now and gets the start.
-L._members={{id='11',linked=false},{id='22',linked=true}}
-R.tick()
-assert(#L._sent==sent+1 and L._sent[#L._sent]=='spstart 3 R3','late guest 22 got the start')
--- announce_once_per_guest_per_run: neither guest is told again; a guest who relinks is not told twice; a new run tells all.
-R.tick(); R.tick()
-assert(#L._sent==sent+1)
-L._members={{id='11',linked=true},{id='22',linked=false}}
-R.tick()
-L._members={{id='11',linked=true},{id='22',linked=true}}
-R.tick()
-assert(#L._sent==sent+1,'relink of 22 in the same run is not told again')
--- announce_two_new_guests: a run that reaches phase run with 2 guests linked and none told sends nothing: the start
--- line goes to every member, so both would start (pair-only). Logged once. When one leaves, the other gets the start.
-trip={phase='run',tier=5,run='R5'}
-R.tick(); R.tick()
-assert(#L._sent==sent+1,'two new guests: no start line')
-assert(has('2 guests linked at the start of run R5: no start')==1,table.concat(logs,' / '))
-L._members={{id='11',linked=true},{id='22',linked=false}}
-R.tick()
-assert(L._sent[#L._sent]=='spstart 5 R5' and #L._sent==sent+2,'the pair gets the start')
-R.tick()
-assert(#L._sent==sent+2)
+pass(3*C.EVERY)
+for _,o in ipairs({table.unpack(offers(),#offers()-2)}) do assert(o==V..' 3 R3 0 11',o) end
+-- She is on her way, then waits: named still. In the run: her place is taken, no one is named.
+local function names() -- The next offer's names, '' for none.
+    local before=#offers()
+    pass(C.EVERY)
+    local t=offers()
+    assert(#t<=before+1,'more than one offer in '..C.EVERY..' passes')
+    return #t>before and t[#t]:match('(%S+)$') or ''
+end
+hear('spstate','R3 coming','11'); assert(names()=='11')
+hear('spstate','R3 wait theater','11'); assert(names()=='11')
+hear('spstate','R3 hold','11'); assert(names()=='')
+hear('spstate','R3 play','11'); assert(names()=='')
+hear('spstate','R3 away','11'); assert(names()=='')
+assert(has('guest 11: R3 wait theater'),table.concat(logs,'\n'))
+-- Only her own word counts, for this run, and only a word of the list.
+hear('spstate','R2 no','11'); hear('spstate','R3 asleep','11'); hear('spstate','R3 no','44'); assert(names()=='')
+-- She is out: the next one gets the place. The one who said no is not asked again.
+hear('spstate','R3 no','11'); assert(names()=='22')
+hear('spstate','R3 no version','22'); assert(names()=='33')
+hear('spstate','R3 no','33'); assert(names()=='')
+-- One who links again is asked anew. The one on her way keeps her turn before an earlier member.
+L._members={{id='11',linked=true},{id='22',linked=true}}; names()
+L._members={{id='11',linked=true},{id='22',linked=true},{id='33',linked=true}}
+assert(names()=='33')
+hear('spstate','R3 coming','33')
+L._members={{id='22',linked=true},{id='33',linked=true}}; names()
+L._members={{id='11',linked=true},{id='22',linked=true},{id='33',linked=true}}
+assert(names()=='33')
+-- A silent or lost member is not named.
+L._members={{id='11',linked=true},{id='22',linked=true},{id='33',linked=true,lost=true}}
+assert(names()=='11')
+-- cap_three: with a cap of 3 two are named, then the one place left.
+C.CAP=3
+L._members={{id='11',linked=true},{id='22',linked=true},{id='33',linked=true}}
+trip={phase='run',tier=3,run='R8'}
+assert(names()=='11,22')
+hear('spstate','R8 play','22'); assert(names()=='11')
+C.CAP=2
+-- door_closes: offered in wave C.LAST_JOIN, not from the next one, nor after SP's result (the phase is run still).
+trip={phase='run',tier=3,run='R9'}
+wave('R9',C.LAST_JOIN,'run'); assert(names()=='11')
+wave('R9',C.LAST_JOIN+1,'run'); assert(names()=='')
+wave('R9',5,'run'); assert(names()=='11')
+wave('R9',5,'end'); assert(names()=='')
+wave('R3',19,'end'); assert(names()=='11','the wave file of an earlier run closed the door')
+-- online_listed_guest: in Online the server knows the guest the start named, no other.
+trip={phase='run',tier=3,run='sp-4',online=true,guest='22'}
+assert(names()=='22')
+hear('spstate','sp-4 no','22'); assert(names()=='')
+trip={phase='run',tier=3,run='sp-5',online=true}
+assert(names()=='')
 trip={phase='idle'}
+disk['SP\\sbo-wave.txt']=nil
+L._members=nil
+pass(C.SILENT)
+
+-- The guest's half. states(): her spstate lines so far.
+local function states()
+    local t={}
+    for _,l in ipairs(L._sent) do t[#t+1]=l:match('^spstate (.+)$') end
+    return t
+end
+local function last() local t=states() return t[#t] end
+L._mode,L._linked='guest',true
+R.tick()
+said={}
+n=#starts
+-- guest_words: each change once: on her way, why she waits (on screen once a reason), held, in the run, out.
+hear('spoffer',V..' 2 G1 0 1'); pass(2)
+assert(#starts==n+1 and last()=='G1 coming',last())
+local count=#states()
+pass(3); assert(#states()==count)
+trip.wait='theater'; pass(2); assert(last()=='G1 wait theater' and said[#said]=='THEATER')
+trip.wait='logic'; pass(2); assert(last()=='G1 wait logic' and said[#said]=='WAIT')
+trip.wait='theater'; pass(2); assert(#said==2,table.concat(said,' '))
+trip.wait='server'; pass(2); assert(last()=='G1 wait server' and #said==2)
+trip.wait,trip.phase=nil,'run'; pass(2); assert(last()=='G1 coming')
+wave('R2',5,'hold'); pass(2); assert(last()=='G1 hold',last())
+wave('R2',6,'run'); pass(2); assert(last()=='G1 play')
+-- A host who names a guest in the run has not heard her: she says it again.
+count=#states(); hear('spoffer',V..' 2 G1 6 1'); pass(2)
+assert(#states()==count+1 and last()=='G1 play' and #starts==n+1)
+wave('R2',6,'end'); pass(2); assert(last()=='G1 no')
+trip={phase='idle'}; pass(2)
+assert(#said==2,'SP\'s own screens end a run she played')
+-- left_run_not_taken_again: a later offer of that run starts nothing. It is told once and the host hears no again.
+count=#states()
+hear('spoffer',V..' 2 G1 7 1'); pass(2); hear('spoffer',V..' 2 G1 7 1'); pass(2)
+assert(#starts==n+1 and #said==3 and said[3]=='OVER' and #states()==count+2 and last()=='G1 no')
+-- silent_host: she waits and no offer names her for C.SILENT passes: her trip ends. An offer starts the count again.
+hear('spoffer',V..' 2 G2 0 1'); R.tick()
+trip.wait='theater'
+pass(C.SILENT-2); hear('spoffer',V..' 2 G2 0 1'); pass(C.SILENT-1)
+assert(backs==0 and trip.phase=='start')
+pass(3); assert(backs==1 and trip.phase=='idle' and last()=='G2 no' and said[#said]=='OVER',last())
+-- ended_trip_is_over: the offer of the pass after a trip's end (a refusal that does not pass) starts no second one.
+hear('spoffer',V..' 2 G3 0 1'); pass(2)
+n=#starts
+trip={phase='idle'}
+hear('spoffer',V..' 2 G3 0 1'); pass(2)
+assert(#starts==n and last()=='G3 no')
+-- other_version: one notice, the answer no, no start.
+local before=#said
+hear('spoffer','019 2 G4 0 1'); pass(2); hear('spoffer','019 2 G4 0 1'); pass(2)
+assert(#starts==n and #said==before+1 and said[#said]=='VERSION' and last()=='G4 no')
+hear('spoffer','019 2 G5 0 11'); pass(2)
+assert(#said==before+1 and last()=='G4 no','another guest\'s offer was answered')
+-- refused_start: her own start refused (Night Operation runs): tried again C.SILENT passes later, told once.
+refuse='busy'
+hear('spoffer',V..' 2 G6 0 1'); pass(2)
+assert(#starts==n+1 and said[#said]=='WAIT' and trip.phase=='idle')
+hear('spoffer',V..' 2 G6 0 1'); pass(2); assert(#starts==n+1)
+refuse=nil
+pass(C.SILENT); hear('spoffer',V..' 2 G6 0 1'); pass(2)
+assert(#starts==n+2 and trip.phase=='start' and last()=='G6 coming')
+trip={phase='idle'}; pass(1)
+disk['SP\\sbo-wave.txt']=nil
+L._mode='host'
 R.tick()
 
 -- sbo off: link=down role=none, nothing relayed, the run's tick not called.
@@ -399,13 +495,18 @@ L._mode,L._linked='none',false
 P.poll(); assert(P.n()==3) -- the fake count is kept for the next unlinked time
 P.set_fake(nil); assert(P.n()==1 and not P.status_line():find('fake'))
 -- n_in_run_counts_run_members: in a run (run.party() not 0) n is 1 + the linked members whose vitals carry our party
--- id. A member who left the run (party 0) but stays in the session no longer counts. Out of a run the pair is 2.
+-- id. A member who left the run (party 0) but stays in the session no longer counts. Out of a run each
+-- linked member counts, and 2 for a link with no member (the loopback).
 local party,vits=0,{}
 run.party=function() return party end
 L.vitals=function(id) return vits[id] end
 L.mate=function() return vits.host end
 L._mode,L._linked,L._members='host',true,{{id='11',slot=1,linked=true},{id='22',slot=2,linked=false}}
 P.poll(); assert(P.n()==2)
+-- n_out_of_run: every linked member counts.
+L._members={{id='11',slot=1,linked=true},{id='22',slot=2,linked=true},{id='33',slot=3,linked=true}}
+assert(P.n()==4,P.n())
+L._members={{id='11',slot=1,linked=true},{id='22',slot=2,linked=false}}
 party,vits['11'],vits['22']=77,{party=77},{party=77}
 assert(P.n()==2,P.n()) -- 22 is not linked.
 vits['11'].party=0

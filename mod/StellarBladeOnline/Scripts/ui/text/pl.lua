@@ -767,7 +767,12 @@ return {
         won_open='Teraz otwarty',won_opened='Survival Protocol: poziom %s jest już otwarty.',won_done='Survival Protocol: protokół ukończony.',
         won_timer='Powrót do Stellar Blade Online za %d s'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='Host SP · otwarta dla chętnych (%d/%d)'},start={pair_only='Survival Protocol na razie obsługuje 2 graczy'},online={refused='Survival Protocol: serwer SBO odrzucił rozgrywkę (%s).',
+    sp={notice={open='Host SP · otwarta dla chętnych (%d/%d)'},start={wait='Survival Protocol: dołączysz, gdy tylko gra pozwoli na podróż.',
+        wait_theater='Survival Protocol: dołączysz po przerywniku.',
+        wait_photo='Survival Protocol: dołączysz po trybie fotograficznym.',
+        version='Survival Protocol: ty i host musicie mieć tę samą wersję SBO.',
+        over='Survival Protocol: ta gra już się dla ciebie skończyła. Zagrasz w następnej.'},
+        online={refused='Survival Protocol: serwer SBO odrzucił rozgrywkę (%s).',
         no_answer='Survival Protocol: serwer SBO nie odpowiada. Spróbuj ponownie za chwilę.',
         bought='Survival Protocol: Kupiono: %s. Pozostało %d Beta Seeds.',
         buy_refused='Survival Protocol: serwer SBO odrzucił zakup (%s).',

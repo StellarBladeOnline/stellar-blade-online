@@ -926,11 +926,17 @@ return {
     -- notes, the state, the open kills' seeds; the name of the module and of its page; paid, a batch of kills paid
     -- (the seeds, the new total, SP's name of the best kill); cap, the hourly cap of respawned enemies' seeds reached.
     -- why_...: why the state is held or off, or why a row refuses (page.lua's WHY).
-    -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers. start.pair_only:
-    -- sbo sp start's refusal while the host has 2 or more guests linked (online/modes/sp/coop.lua). online: SP in
-    -- Online (online/modes/sp/economy/online.lua, run/run.lua): the server's refusal of a run (its word), no answer, a
-    -- purchase done (the reward, the Beta Seeds left) or refused (its word), the way back that did not reach SBO Xion.
-    sp={notice={open='SP host · open to join (%d/%d)'},start={pair_only='Survival Protocol takes 2 players for now'},online={refused='Survival Protocol: the SBO server refused the run (%s).',
+    -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers. start: a guest who
+    -- was offered the host's run (online/modes/sp/coop.lua): why she waits, a host with another SBO version, a run she
+    -- cannot join any more. online: SP in Online (online/modes/sp/economy/online.lua, run/run.lua): the server's refusal
+    -- of a run (its word), no answer, a purchase done (the reward, the Beta Seeds left) or refused (its word), the way
+    -- back that did not reach SBO Xion.
+    sp={notice={open='SP host · open to join (%d/%d)'},start={wait='Survival Protocol: you join as soon as the game can travel.',
+        wait_theater='Survival Protocol: you join after the cutscene.',
+        wait_photo='Survival Protocol: you join after photo mode.',
+        version='Survival Protocol: you and the host need the same SBO version.',
+        over='Survival Protocol: this run is over for you. You play in the next one.'},
+        online={refused='Survival Protocol: the SBO server refused the run (%s).',
         no_answer='Survival Protocol: the SBO server does not answer. Try again in a moment.',
         bought='Survival Protocol: %s bought. %d Beta Seeds left.',
         buy_refused='Survival Protocol: the SBO server refused the purchase (%s).',

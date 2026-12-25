@@ -216,8 +216,8 @@ refuses it like the other test words. The log lines start with
    for now (a cutscene, photo mode, the death screen past its prompt) is asked again every 2 s.
 6. The run's Beta Seeds are paid on that save once (see [Payout](#payout)).
 
-`sbo sp back` and the page's Leave the run end a run at once. The game's own Exit buttons still lead to the title:
-load the coop save there.
+`sbo sp back` and the page's Leave the run end a run at once. A host or a solo player waits
+until her start is answered. The game's own Exit buttons still lead to the title: load the coop save there.
 
 SBO removes the request after a refusal, a result, the game leaving the run and at each Lua load with no run on. It
 tries again each tick until the file is gone, so a request left behind never arms a later run.
@@ -298,14 +298,43 @@ A run is played in the normal SBO Coop session: any session we host that is not 
 menu's Host a session). SP opens no session of its own: it runs inside SBO's. A match lobby does not carry SP's lines:
 `sbo sp start` refuses there.
 
-- The host's `sbo sp start <tier>` (or the page) starts the host's run. Once SB's entry has started it, SBO sends
-  `spstart <tier> <run id>` on the mode line.
-- Stage 1 is pair-only. With 2 or more guests linked the host's start is refused with the on-screen line
-  `Survival Protocol takes 2 players for now` (`sp.start.pair_only` in every `ui/text/` file). A guest who joins
-  while another guest is in the run gets no `spstart`: she stays in the open world. The host's `UE4SS.log` says so.
+- The host's `sbo sp start <tier>` (or the page) starts the host's run. Once SB's entry has started it, SBO offers it
+  to the linked guests every 2 s: `spoffer <SP's version> <tier> <run id> <wave> <SteamID>[,<SteamID>…]` on the mode
+  line. The line reaches every member, so it names who is meant.
+- `C.CAP` in `coop.lua` is the number of players of one run, the host included: 2 for now. Named are the first linked
+  guests who are not in the run, as long as a place is free. A guest on her way keeps her turn. The start goes with
+  any number of guests linked.
+- `C.LAST_JOIN` is the last wave with an open door: 17. No offer goes from wave 18 on, nor once SP's wave file says
+  `state=end`.
+- In Online the SBO server lets in only the guest its start route named. Only that guest is offered the run. After a
+  Lua reload of the host no one is offered it.
 - The guest's SBO then starts its own run of that tier with role `guest`. SP decides whether the tier is open for the
-  guest. A refused guest start shows only in the guest's `UE4SS.log`.
-- Only the host of the Coop session starts a run. An `spstart` line from any other member is refused. So is an SP
+  guest. A start her own SBO refuses is tried again after 10 s.
+- She answers at each change with `spstate <run id> <word> [reason]`:
+
+  | Word | Meaning |
+  | --- | --- |
+  | `coming` | On her way to the arena |
+  | `wait <reason>` | Her game cannot travel now: the native part's refusal, or `server` |
+  | `hold` | In the arena, held until the next wave |
+  | `play` | In the run |
+  | `away` | Paused. Not sent yet |
+  | `no` | Out of this run. She is not named again |
+
+  `hold` and `play` come from her `sbo-wave.txt`. The host counts a word for its sender only. A guest who links again
+  is asked anew.
+- A refusal that passes by itself (`flow`, `phase`, `warp`, `camp`, `reload`, `logic`, `theater`, `photo`, `nosave`,
+  `inzone`, `queue`, `dying`, `busy`) keeps the guest's trip. SBO removes SP's request, then writes it and asks
+  `sprun start` again every 2 s. The same goes for `sprun back` out of SBO Xion. In Online a join that got no answer, an
+  http 5xx or a word that passes is asked again after 10 s. A notice says once why she waits. Any other refusal ends
+  her trip. A host's or a solo start is never tried again.
+- Leave the run works while she waits. Her trip also ends when no offer has named her for 10 s of play (40 passes, so a
+  loading screen does not count).
+- A run she has left is over for her: SBO never takes it up again. In Online the outbox names it, also after a Lua
+  reload. A Coop run left before a Lua reload is taken again when the host offers it.
+- A host whose SP has another version gets `no`. She reads `Survival Protocol: you and the host need the same SBO
+  version.` once. Her game neither joins nor travels.
+- Only the host of the Coop session offers a run. A `spoffer` line from any other member is refused. So is an SP
   line that speaks as the host (`h` first). Each sender's first refusal is logged.
 - SP's own lines go through SBO as they are. SBO never reads them. The host's SP keeps the newest line of each guest
   (`legacy/coop.lua`). It counts a guest while her line says `arena` or `run` in his run and is at most 8 s old. A
@@ -321,7 +350,8 @@ The relay's files:
   `link=<up|down> role=<host|guest|none> n=<players>` with ` rev=<k>` (online.group's revives of us in this run, none
   while 0) and ` fail=alldown` when they apply, then `<seq>|<steamid>|<line>` for each `sp` line heard, with its
   sender's SteamID, the newest 64. The seq only rises. The first pass, the session's end and `sbo off` write `link=down`. Without SP installed the file is not
-  written. `n` is 2 while the pair is linked. Otherwise it is the fake count of `sbo sp players`, or 1.
+  written. `n` is 1 + the linked members, in a run 1 + the linked members of that run. With no one linked it is the
+  fake count of `sbo sp players`, or 1.
 - SP writes `sbo-wave.txt` in its folder: `run=<id> wave=<n> seq=<k> state=<hold|run|end> joined=<n>`, with
   `down=<0|1>` once SP writes it. `joined` is the first wave the player plays. The
   `sp_party` export (`n()`, `in_run()`, `wave()`) hands the player count, the run's phase (`in_run()` is true while
@@ -498,7 +528,7 @@ A later check, buy or request writes it again only when the SteamID changed.
 | --- | --- |
 | `wiring.lua` | Builds the economy, the run, the relay (`M.sp`), the page (`M.sp_page`), the spots (`M.sp_spots`) and the clerk. `uses` Night Operation (the wallet), the SBO lobby (its record) and raid bosses (its `raid_page`, for the clerk) |
 | `commands.lua` | `sbo sp` and its words |
-| `coop.lua` | The relay of SP's lines and SBO's `spstart`. `sbo sp start` picks the role here: solo, or host in a session |
+| `coop.lua` | The relay of SP's lines, the host's offer `spoffer` and the guest's answers `spstate`. `sbo sp start` picks the role here: solo, or host in a session |
 | `run/run.lua` | The run: the checks, the way out of SBO Xion, the request, `sprun start`, SP's result, `sprun back`, the request's removal |
 | `economy/` | Beta Seeds: the catalogue and result files, the ledger, the shop, the payout, the run request |
 | `ui/page.lua` | SP's page on the SBO menu's Modes tab |
@@ -970,11 +1000,15 @@ file.
 `tests/lua/online/modes/sp/off_test.lua` checks load isolation.
 `tests/lua/online/modes/sp/sp_test.lua` checks `sbo sp`.
 `tests/lua/online/modes/sp/coop_test.lua` checks the relay on a fake link and in-memory files: the seq rules, the
-lines not sent, the per-pass cap, the `link=` line, the host's `spstart` and the guest's start.
+lines not sent, the per-pass cap, the `link=` line, whom the host's offer names and when it stops, the guest's start
+and her answers.
+`tests/lua/online/modes/sp/offer_test.lua` runs a host and a guest over one fake link, the guest with her own run and
+Online outbox: a start refused twice and then accepted posts one result.
 `tests/lua/online/modes/sp/run/run_test.lua` checks the run: each refusal with no file written (a missing
 `zSBO_SPConditions_P` file among them), the way out of SBO
 Xion, the order of the request and `sprun start`, the result and the way back, the request's removal and a Lua
 reload mid-run. It also checks the hold after a won run: the confirm, the 30 s timeout and the trip's ends during it.
+It checks a guest's trip that waits: each word that passes, SBO Xion, Leave the run and the server's refusals.
 With no win screen shown it checks the notice of the opened tiers, the won notice when none opened and no notice
 after a lost run.
 `tests/lua/online/modes/sp/legacy/result_test.lua` checks each result of a run with more than one player against a

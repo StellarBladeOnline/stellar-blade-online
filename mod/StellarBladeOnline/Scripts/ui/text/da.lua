@@ -763,7 +763,12 @@ return {
         won_open='Nu åben',won_opened='Survival Protocol: niveau %s er nu åbent.',won_done='Survival Protocol: protokol fuldført.',
         won_timer='Tilbage til Stellar Blade Online om %d s'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='SP-vært · åben for deltagelse (%d/%d)'},start={pair_only='Survival Protocol er kun for 2 spillere indtil videre'},online={refused='Survival Protocol: SBO-serveren afviste runden (%s).',
+    sp={notice={open='SP-vært · åben for deltagelse (%d/%d)'},start={wait='Survival Protocol: du kommer med, så snart spillet kan rejse.',
+        wait_theater='Survival Protocol: du kommer med efter mellemsekvensen.',
+        wait_photo='Survival Protocol: du kommer med efter fototilstanden.',
+        version='Survival Protocol: du og værten skal have samme SBO-version.',
+        over='Survival Protocol: denne runde er slut for dig. Du er med i den næste.'},
+        online={refused='Survival Protocol: SBO-serveren afviste runden (%s).',
         no_answer='Survival Protocol: SBO-serveren svarer ikke. Prøv igen om lidt.',
         bought='Survival Protocol: %s købt. %d Beta Seeds tilbage.',
         buy_refused='Survival Protocol: SBO-serveren afviste købet (%s).',

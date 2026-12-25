@@ -17,7 +17,8 @@ Run.ANSWER=10  -- Seconds for the native part's answer to sprun back.
 Run.SAVE=60    -- Seconds for its answer to sprun start, which comes after SB's save is written (30 s at most there).
 Run.WAIT=3     -- Seconds from SP's result to sprun back.
 Run.HOLD=30    -- Seconds from a won run's result to sprun back while no one confirms the win screen.
-Run.RETRY=2    -- Seconds between two sprun back the native part refused.
+Run.RETRY=2    -- Seconds between two sprun back the native part refused, and between two starts of a guest who waits.
+Run.REJOIN=10  -- Seconds between two joins the SBO server refused for now.
 Run.RETURN=120 -- Seconds for SB's reload to bring EVE back to the coop save.
 -- Seconds from returned=1 out of SBO Xion to SP's request and sprun start. returned=1 comes on the frame SB's map
 -- load ends. A start on that frame crashed SB in the stage's load on 3 December (a null object at +0x1371).
@@ -38,6 +39,13 @@ Run.NO_TABLES='sbo sp start: Survival Protocol\'s data is not ready (%s). Its ro
     ..'effects load: no run or raid starts without both'
 -- sprun back refusals that a later ask cannot change: the trip ends with them (run.h's Why words).
 local FINAL={left=true,nostart=true,notrun=true,stuck=true,off=true,fault=true,build=true,verb=true,slot=true}
+-- Refusals of a start, or of the way out of SBO Xion, that pass by themselves (run.h's Why words). A guest's trip stays
+-- and asks again: its end would use up her one result of the host's run. A host's or a solo trip ends.
+local PASSING={flow=true,phase=true,warp=true,camp=true,reload=true,logic=true,theater=true,photo=true,nosave=true,
+    inzone=true,queue=true,dying=true,busy=true}
+-- The SBO server's refusals of a guest's join that pass too. So do no answer and an http 5xx with no word.
+local LATER={run_open=true,rate_limited=true,not_seated=true,not_together=true,world_unreachable=true}
+local GIVEN_UP='EVE left the run before the arena'
 -- A run's party id for the native part: FNV-1a 32 of its run id (a string), 1 to 2^32-1 (0 means none, so 0 reads 1).
 function Run.party_id(run)
     local h=0x811c9dc5
@@ -126,6 +134,14 @@ function Run.new(o)
         t.awaited=nil
         return nil,'no answer of the native part in '..limit..' s (sbo-link.log says why)'
     end
+    -- A guest's trip refused for now: it stays and is asked again in s seconds (true), unless back() was asked. SP's
+    -- request goes until then: one on disk at a map load is stale for SP.
+    local function stay(why,s)
+        if t.role~='guest' or t.quit then return false end
+        if t.wait~=why then o.log('the run waits ('..why..'): asked again every '..s..' s') end
+        t.wait,t.again,drop=why,o.clock()+s,true
+        return true
+    end
     -- SP's request, then sprun start. A refusal ends the trip.
     local function start_now()
         local ok,run=o.economy.request(t.tier,t.role,t.kind,t.run,t.party,t.open)
@@ -161,8 +177,10 @@ function Run.new(o)
         o.log('a run is on: watched again ('..(r and 'run '..r.run or 'no request on disk: EVE goes back')..')')
     end
 
-    -- After the SBO server's run id in Online: out of SBO Xion first, else the start at once.
+    -- After the SBO server's run id in Online, and for each new try of a guest who waits: out of SBO Xion first, else
+    -- the start at once.
     local function go()
+        t.again,t.home=nil,nil -- Each way out of SBO Xion settles anew.
         local me=o.me()
         if me and me.map==XION then
             local asked,aw=ask('sprun back',Run.ANSWER)
@@ -170,12 +188,12 @@ function Run.new(o)
             t.phase='xion'
             return
         end
-        t.away=true
+        if t.role~='guest' then t.away=true end -- A guest who waits in the open world stays where she is.
         start_now()
     end
     -- sbo sp start <tier>, the page's start and the cabinet's start. role: solo (the default), host or guest (an online
     -- session's; a guest's tier is not checked here, SP decides). kind: nil, or raid (world.raids' arena trip). party:
-    -- the run id players of the run share (a guest's: the host's, from his start line), our own run id when nil. guest:
+    -- the run id players of the run share (a guest's: the host's, from his offer), our own run id when nil. guest:
     -- the host's linked guest's SteamID or nil (Online: the server lists her for the join). True, what happens and the
     -- run id the request carries (taken now, written to SP's request later; nil in Online until the server answers), or
     -- false and why.
@@ -276,7 +294,8 @@ function Run.new(o)
     -- (kind raid) ended, whatever its end. False while either goes on; false and why after a leave that failed after
     -- its ask (a refusal, no answer, the title).
     function self.left() return out,out_why end
-    -- sbo sp back and the page's "Leave the run": the way back now. True and what happens, or false and why.
+    -- sbo sp back and the page's "Leave the run": the way back now. A guest leaves before the arena too: at once while
+    -- she waits, else once the native part has answered. True and what happens, or false and why.
     function self.back()
         if t.phase=='idle' then
             local s=line()
@@ -285,6 +304,10 @@ function Run.new(o)
             take_up(n,s)
         end
         if t.phase=='ask' or t.phase=='xion' or t.phase=='start' then
+            if t.role=='guest' then
+                if t.phase=='ask' or t.again then finish(GIVEN_UP) else t.quit=true end
+                return true,'Survival Protocol: EVE leaves the run'
+            end
             return false,'sbo sp back: the start is under way: wait for its answer'
         end
         if t.phase=='back' or t.phase=='home' then return true,'Survival Protocol: EVE is on the way back' end
@@ -306,7 +329,8 @@ function Run.new(o)
     end
     -- The trip for the page: {phase, tier, run, why, won} (why: the last trip's end or refusal, nil after a way home).
     -- won while a won run waits for its confirm: {tier, name, waves, earned, kind, new, opened, left (whole seconds to
-    -- the way back)}, else nil.
+    -- the way back)}, else nil. For coop.lua also role, party (the run id its players share), wait (a guest's trip
+    -- refused for now: the native part's word, or server), online and guest (the SteamID the host's start named).
     function self.state()
         local w=t.won
         if w and not w.ok and t.phase=='run' then
@@ -315,7 +339,8 @@ function Run.new(o)
         else
             w=nil
         end
-        return {phase=t.phase,tier=t.tier,run=t.run,why=t.why,won=w}
+        return {phase=t.phase,tier=t.tier,run=t.run,why=t.why,won=w,role=t.role,party=t.party or t.run,wait=t.wait,
+            online=t.online,guest=t.guest}
     end
     -- Our party id (Run.party_id of the shared run id) while the phase is run and coop is on, else 0.
     function self.party()
@@ -328,16 +353,23 @@ function Run.new(o)
     -- Online: the SBO server's run id (economy.ask, asked again while the API client is busy), then go(). An answer
     -- that comes after the trip ended closes the server's run with quit.
     function steps.ask()
+        if t.again then
+            if o.clock()<t.again then return end
+            t.again,t.due=nil,o.clock()+Run.ASK
+        end
         if t.answer then
             local a=t.answer
             t.answer=nil
             if not a.run then
-                if o.tell then
+                local first=not t.wait -- The notice comes once.
+                local later=(a.word==nil or LATER[a.word] or a.word:find('^http 5')) and stay('server',Run.REJOIN)
+                if o.tell and first then
                     o.tell(function(w) return a.word and w.sp.online.refused:format(a.word) or w.sp.online.no_answer end)
                 end
+                if later then t.sent=nil return end
                 return finish('the run did not start: '..tostring(a.why))
             end
-            t.run,t.open=a.run,a.open
+            t.run,t.open,t.wait=a.run,a.open,nil
             o.log('run '..a.run..': the SBO server made it (open='..tostring(a.open)..')')
             return go()
         end
@@ -381,12 +413,19 @@ function Run.new(o)
         t.again=now+Run.RETRY
     end
     function steps.xion(s)
+        if t.again then
+            if o.clock()>=t.again then go() end
+            return
+        end
         if t.awaited then
             local a,why=answer(s)
             if a==false then return end
             if not a then return finish('EVE did not leave SBO Xion: '..why) end
-            if a.why~='none' then return finish('EVE did not leave SBO Xion: the native part refused ('..a.why..')') end
-            t.due=o.clock()+Run.RETURN
+            if a.why~='none' then
+                if PASSING[a.why] and stay(a.why,Run.RETRY) then return end
+                return finish('EVE did not leave SBO Xion: the native part refused ('..a.why..')')
+            end
+            t.due,t.wait=o.clock()+Run.RETURN,nil
             return
         end
         if s and s.returned=='1' then
@@ -395,6 +434,7 @@ function Run.new(o)
                 o.log('EVE is back on the coop save: the run starts in '..Run.SETTLE..' s')
             end
             if o.clock()-t.home<Run.SETTLE then return end
+            if t.quit then return finish(GIVEN_UP) end
             if not t.leave then return start_now() end
             o.log('EVE is out of SBO Xion: the raid goes on')
             t,out={phase='idle'},true
@@ -406,12 +446,20 @@ function Run.new(o)
         if o.clock()>=t.due then return finish("SB's reload out of SBO Xion did not end in "..Run.RETURN..' s') end
     end
     function steps.start(s)
+        if t.again then
+            if o.clock()>=t.again then go() end
+            return
+        end
         local a,why=answer(s)
         if a==false then return end
         if not a then return finish('the run did not start: '..why) end
-        if a.why~='none' then return finish('the run did not start: the native part refused ('..a.why..')') end
-        t.phase='run'
+        if a.why~='none' then
+            if PASSING[a.why] and stay(a.why,Run.RETRY) then return end
+            return finish('the run did not start: the native part refused ('..a.why..')')
+        end
+        t.phase,t.wait,t.away='run',nil,t.online
         o.log('run '..tostring(t.run)..": SB's entry returned 1: EVE travels to the arena")
+        if t.quit then self.back() end
     end
     function steps.run(s)
         if s and s.state=='fault' then

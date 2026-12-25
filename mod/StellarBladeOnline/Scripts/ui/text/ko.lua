@@ -682,7 +682,12 @@ return {
         won_open='새로 열림',won_opened='Survival Protocol: 티어 %s이(가) 열렸습니다.',won_done='Survival Protocol: 프로토콜 완료.',
         won_timer='%d초 후 Stellar Blade Online으로 돌아갑니다'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
-    sp={notice={open='SP 호스트 · 참가 가능 (%d/%d)'},start={pair_only='Survival Protocol은 현재 2인 전용입니다'},online={refused='Survival Protocol: SBO 서버가 런을 거부했습니다 (%s).',
+    sp={notice={open='SP 호스트 · 참가 가능 (%d/%d)'},start={wait='Survival Protocol: 이동할 수 있게 되면 바로 참가합니다.',
+        wait_theater='Survival Protocol: 컷신이 끝나면 참가합니다.',
+        wait_photo='Survival Protocol: 사진 모드가 끝나면 참가합니다.',
+        version='Survival Protocol: 호스트와 같은 SBO 버전이 필요합니다.',
+        over='Survival Protocol: 이번 런은 끝났습니다. 다음 런에 참가합니다.'},
+        online={refused='Survival Protocol: SBO 서버가 런을 거부했습니다 (%s).',
         no_answer='Survival Protocol: SBO 서버가 응답하지 않습니다. 잠시 후 다시 시도하세요.',
         bought='Survival Protocol: %s 구매 완료. 남은 Beta Seeds: %d.',
         buy_refused='Survival Protocol: SBO 서버가 구매를 거부했습니다 (%s).',
