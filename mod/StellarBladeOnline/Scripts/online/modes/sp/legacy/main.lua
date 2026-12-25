@@ -1009,6 +1009,7 @@ RL_ARENAS.n05 = { key = "n05", name = "Nest - Exospine stage", centre = { X = -3
 RL_ARENAS.nk = { key = "nk", name = "NIKKE - Scarlet's Arena (Omega)", centre = { X = 100.0, Y = -100.0, Z = 220.0 }, radius = 70,
     spawn = { X = -103.0, Y = 5067.0, Z = -110.0 }, arc = 220, gateR = 1500, intro = "Scarlet", revive = "^%$never%$",
     finish = "NK_Boss_Scarlet_ZoneE_011", prefix = "RL6_", tag = "ARENA OMEGA", calibrate = true, recon = true, measured = true,
+    bossAt = { X = 100.0, Y = 1400.0, Z = 270.0 },                       -- (sp stuck) where a boss starts, see rlBossStart
     floorZ = 210.0, spawnR = 10.0,                                       -- (lua302) Eve's floor Z 192..225 in the 04:33 run
     start = { X = 100.0, Y = -1000.0, Z = 330.0, yaw = 91.9 } }
 RL_ARENA_OF_DIFF = { "e04", "e05", "m11", "s04", "n05" }
@@ -2094,6 +2095,35 @@ function rlNamesOf(list)
     for _, c in ipairs(list) do t[#t + 1] = (className(c):gsub("_Blueprint_C$", ""):gsub("_BP_C$", "")) .. string.format("(is=%s)", tostring(try(function() return c.InteractionState end))) end
     return table.concat(t, ", ")
 end
+-- (sp stuck) Omega's stage builds a boss at its entrance, 51 m from the fight floor. The Democrawler stood there for 10 minutes
+-- on 2026-12-25, too far from Eve to see her. An arena with bossAt starts each boss of the wave there, side by side and
+-- facing Eve, before its entrance effects and camera. Both PCs of a Coop session use the same spot. True when one moved.
+function rlBossStart(list, w)
+    local at = rlArena and rlArena.bossAt
+    if not at then return false end
+    local n, moved = 0, false
+    for _, c in ipairs(list) do
+        if valid(c) and bossDef(c, w) and not rlIsDeadNow(c) then
+            n = n + 1
+            local a = try(function() return c:GetAddress() end)
+            local l = try(function() return c:K2_GetActorLocation() end)
+            local out = l and math.sqrt((l.X - ARENA.X) ^ 2 + (l.Y - ARENA.Y) ^ 2) / 100 or 0
+            -- a body just back from retirement is never teleported right away (lua138, a crash): the nudge at 5 s asks again
+            if a and out > 25 and not (rlUnretiredAt and rlUnretiredAt[a] and os.clock() - rlUnretiredAt[a] < 3) then
+                local x = at.X + (n // 2) * 500 * (n % 2 == 0 and 1 or -1)
+                local e = try(function() return getPawn():K2_GetActorLocation() end) or ARENA
+                local yaw, ok = math.deg(math.atan(e.Y - at.Y, e.X - x)), false
+                for _, up in ipairs({ 0, 200 }) do      -- a large one may not fit right on the floor
+                    ok = ok or rlMoveActor(c, { X = x, Y = at.Y, Z = at.Z + up }, yaw, "boss start") == true
+                end
+                moved = moved or ok
+                log(string.format("BOSS START: %s stood %.0f m from the centre -> %s", (className(c) or "?"):gsub("_Blueprint_C$", ""), out,
+                    ok and "put on the fight floor" or "the move was refused"))
+            end
+        end
+    end
+    return moved
+end
 -- (lua278, P5) bosses are nudged 5 s and 12 s after their entrance: battle state, focus, move if still out of
 -- battle or more than 12 m from Eve (active test 2: the Stalker stood off for a long time)
 function rlBossNudge(boss)
@@ -2104,6 +2134,7 @@ function rlBossNudge(boss)
             local pawn = rlGetPawnG and rlGetPawnG(); if not valid(pawn) then return end
             local d = dist3d(boss:K2_GetActorLocation(), pawn:K2_GetActorLocation())
             local bat = try(function() return boss:IsBattle() end)
+            if bat ~= true and d > 40 then rlBossStart({ boss }) end   -- (sp stuck) still at the stage entrance
             if bat == true and d <= 12 then log(string.format("BOSS NUDGE +%d s: %s in battle %.0f m from Eve - nothing to do", ms / 1000, className(boss), d)); return end   -- (lua279) logged (active test 3: no NUDGE lines at all)
             local ctrl = try(function() return boss:GetController() end)
             if not (ctrl and valid(ctrl)) then log(string.format("BOSS NUDGE +%d s: %s has no controller (bat=%s d=%.0f m) - left alone", ms / 1000, className(boss), tostring(bat), d)); return end
@@ -5133,6 +5164,7 @@ local function handleBatch()
                 if a and a ~= boss.actor:GetAddress() then bossBodies[a] = true; pcall(rlBossNudge, c) end
             end
         end
+        safe("boss start", function() rlBossStart(fresh, wave) end)   -- (sp stuck) before its puff and camera
         log(string.format("BOSS %s (%s): %s", className(boss.actor), boss.def.label, t >= 1 and (TIERS[t].name .. " tier") or "normal"))
         if rlBossNudge then pcall(rlBossNudge, boss.actor) end   -- (lua278 P5)
         if rlBossEntranceShield then pcall(rlBossEntranceShield, boss.actor) end   -- (lua432)
@@ -6635,7 +6667,7 @@ function rlBossRescue(c, why)
     end
     local d0 = try(function() return dist3d(c:K2_GetActorLocation(), ARENA) end) or -1
     local ang = math.random() * 6.283
-    local base = SPAWN or ARENA
+    local base = rlArena and rlArena.bossAt or SPAWN or ARENA
     local to = { X = base.X + math.cos(ang) * 500, Y = base.Y + math.sin(ang) * 500, Z = base.Z + 80 }
     pcall(function() c:SetActorHiddenInGame(false) end)
     pcall(function() c:SetActorEnableCollision(true) end)
@@ -12244,7 +12276,7 @@ function rlEnemyMoveBlocked(c, tag)
     if not isEnemyClass(className(c) or "") then return false end
     if bossDef(c) and not AUTOTEST and tag ~= "mob size lift" and tag ~= "tier lift"
        and tag ~= "boss phase return" and tag ~= "boss frozen" and tag ~= "boss hp hold"
-       and tag ~= "boss double" and tag ~= "boss holder" then return true end   -- (lua448) phase fixes and rlParkBody may move a boss
+       and tag ~= "boss double" and tag ~= "boss holder" and tag ~= "boss start" then return true end   -- (lua448) phase fixes and rlParkBody may move a boss
     return rlIsDeadNow(c) or (not AUTOTEST and rlIsDowned(c))
 end
 function rlTachyRecoveryClock(fallback)

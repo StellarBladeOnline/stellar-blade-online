@@ -805,6 +805,11 @@ come 10 s after the start: every 8 s, at most 4 times. After the 4th try it pick
 `tests/lua/online/modes/sp/legacy/boss_arena_test.lua` loads those functions from the source with fake bodies and a
 fake clock. It checks the bring at 45 s, the park at 90 s and a holder in battle left alone for 10 min, moving or still.
 
+Omega's stage builds a boss at its entrance, 51 m from the fight floor. A boss that stands there does not see EVE. An
+arena with `bossAt` (`RL_ARENAS` in `main.lua`, only Omega's) starts each boss of the wave there instead (`rlBossStart`),
+before its entrance effects and camera. A boss refused at first is asked again by the nudge at 5 s and at 12 s.
+`tests/lua/online/modes/sp/legacy/boss_start_test.lua` checks it.
+
 ### The waiting notice
 
 During a solo run while you host with no one linked, one line sits on the right edge of the screen (`ui/notice.lua`,
