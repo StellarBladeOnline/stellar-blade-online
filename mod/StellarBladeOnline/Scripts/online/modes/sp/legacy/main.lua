@@ -145,6 +145,7 @@ if RL_ONELOOP then
             if not ok then rlBossCameraFrame = nil end
         end
         if RL_HIDE and RL_HIDE.n > 0 then pcall(rlHideTick) end   -- (sp-coop-fixes) spawn hide: every frame while it holds a body
+        if RL_ARRIVE and next(RL_ARRIVE.frame) then rlArriveFrame() end   -- (sp arrivals) what moves every frame
         if clock() < RL_TQ_NEXT then return end
         local t0 = clock()
         local now = t0
@@ -4741,6 +4742,8 @@ end
 --   first: s until the first body, instead of RL_ARRIVE_FIRST_S. heavyLand, heavySound: the last one's own.
 --   up, out: the body starts up cm over the ground and out cm behind its gate, then comes down on the gate. leap is its
 --     speed upwards there, below 0 downwards. burst goes off where it starts.
+--   grow, growS: "rise" lifts the body's mesh out of the ground, "light" lets it appear (RL_ARRIVE_GROW), in growS seconds.
+--     burstSound plays as it starts. burstMs ends a burst that would loop.
 -- The effects and sounds were read from the paks of build 26123051. shortcut: every height, speed and time below is
 -- calculated, not seen in game. Tune them after the first film.
 RL_ARRIVE_SHOWS = {     -- the first class name that fits
@@ -4783,15 +4786,37 @@ RL_ARRIVALS = {
         heavySound = "/Game/Sound/World/SE/SE_Metal_Impact_L_Cue.SE_Metal_Impact_L_Cue",
         deep = 95, up = 300, leap = -400,            -- as if it already fell the first metres: 0.5 s
     },
+    n05 = {   -- the Nest: they crawl up out of the growth, the diggers with their own shows
+        mark = "/Game/Art/FX/Char/Monster/Tentacle/NS_D_Tentacle_BurrowDecal_01.NS_D_Tentacle_BurrowDecal_01", markScale = 1.0,
+        markSound = "/Game/Sound/MON/Hydra/M_Hydra_Skill_InvisibleOff_riser_Cue.M_Hydra_Skill_InvisibleOff_riser_Cue",
+        burst = "/Game/Art/FX/Enviroment/Nest/NS_A_EggExplosion_02.NS_A_EggExplosion_02", burstScale = 1.0,
+        burstSound = "/Game/Sound/Skill/Monster/Cocoon/M_Cocoon_ThornAttack_Splash_Cue.M_Cocoon_ThornAttack_Splash_Cue",
+        land = "/Game/Art/FX/Char/Monster/Tentacle/NS_D_Tentacle_ImpactDust_Dirt_01.NS_D_Tentacle_ImpactDust_Dirt_01",
+        heavyLand = "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Dirt_M_01.NS_Radial_Dirt_M_01",
+        landSound = "/Game/Sound/FootSteps/Monster/Bodyfall/Mon_bodyfall_wet_S_Cue.Mon_bodyfall_wet_S_Cue",
+        heavySound = "/Game/Sound/Skill/Monster/Tentacle/M_tentacle_Summon_normal_Cue.M_tentacle_Summon_normal_Cue",
+        deep = 95, first = 1.0, grow = "rise", growS = 0.7,
+        shows = RL_ARRIVE_SHOWS,
+    },
+    nk = {   -- Omega's simulation: they are built up out of light
+        mark = "/Game/DLC_2/Art/FX/MiniGame/Monster/Spawn/NS_A_MosterSpawn_1.NS_A_MosterSpawn_1", markScale = 1.0,   -- SB's spelling
+        markSound = "/Game/Sound/Skill/Monster/WeaponMaster/M_WeaponMaster_Riser4_Cue.M_WeaponMaster_Riser4_Cue",
+        burst = "/Game/Art/FX/Char/Monster/Common/TrainRoom/NS_A_TrainRoomSpawn.NS_A_TrainRoomSpawn", burstScale = 1.0, burstMs = 400,
+        burstSound = "/Game/Sound/UI/TrainingRoom/UI_TrainingRoom_Spawn_FX_Cue.UI_TrainingRoom_Spawn_FX_Cue",
+        land = "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Default_S_01.NS_Radial_Default_S_01",
+        heavyLand = "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Default_M_01.NS_Radial_Default_M_01",
+        heavySound = "/Game/Sound/World/SE/Earthquake/SE_Earth_impact_M_Cue.SE_Earth_impact_M_Cue",
+        deep = 95, first = 1.0, grow = "light", growS = 0.5,
+    },
 }
 RL_ARRIVE_FIRST_S, RL_ARRIVE_STEP_S, RL_ARRIVE_SPAN_S = 0.55, 0.12, 0.5   -- the first body, the beat, first to last at most
 RL_ARRIVE_ROW_S = 1.1                                    -- the rows' LifeTime
 RL_ARRIVE_KEYS_S = 0.3                                   -- how long the order waits for spawn keys (rlArriveKeys)
 RL_ARRIVE_BANNER_S = 1.0                                 -- the wave's name fades in its last 0.45 s: from the first reveal on
-RL_ARRIVE = { gen = 0, at = -100, n = 0, marks = {} }
+RL_ARRIVE = { gen = 0, at = -100, n = 0, marks = {}, grow = {}, frame = {} }
 for _, key in ipairs({ "e05", "e04", "m11", "s04", "n05", "nk" }) do
     local A = RL_ARRIVALS[key] or {}
-    for _, f in ipairs({ "mark", "markSound", "burst", "land", "landSound", "heavyLand", "heavySound" }) do
+    for _, f in ipairs({ "mark", "markSound", "burst", "land", "landSound", "burstSound", "heavyLand", "heavySound" }) do
         require("core.keep").want({ A[f] })
     end
     for _, x in ipairs(A.shows or {}) do require("core.keep").want({ x.show }) end
@@ -4821,6 +4846,20 @@ function rlArriveTurn(ms, what, fn)
         fn()
     end)
 end
+-- fn(): each frame from SP's loop until it gives no true or raises. A timer comes every second frame at best.
+function rlArriveEach(fn)
+    local load = rlLoadCount
+    RL_ARRIVE.frame[{}] = function() return load == rlLoadCount and fn() end
+end
+function rlArriveFrame()
+    local list = {}
+    for k, fn in pairs(RL_ARRIVE.frame) do list[k] = fn end      -- a step may start another one
+    for k, fn in pairs(list) do
+        local ok, more = pcall(fn)
+        if not ok then log("ARRIVE: a move ended: " .. tostring(more)) end
+        if not (ok and more) then RL_ARRIVE.frame[k] = nil end
+    end
+end
 -- an effect or a sound the keep holds, else nothing: never a load
 function rlArriveFx(path, at, scale)
     if require("core.keep").get(path) then return hz.fxAt(path, at, scale) end
@@ -4838,12 +4877,14 @@ function rlArriveSound(path, volume)
         StaticFindObject("/Script/Engine.Default__GameplayStatics"):PlaySound2D(eve, cue, volume, 1.0, 0.0, nil, nil, false)
     end
 end
--- every pending step and mark ends. show = false at a map load: the marks went with the map.
+-- every pending step and mark ends, a body half built up gets its look back. show = false at a map load: they
+-- all went with the map.
 function rlArriveClear(show)
     local S = RL_ARRIVE
-    local marks = S.marks
-    S.gen, S.key, S.n, S.marks = S.gen + 1, nil, 0, {}
+    local marks, grow = S.marks, S.grow
+    S.gen, S.key, S.n, S.marks, S.grow, S.frame = S.gen + 1, nil, 0, {}, {}, {}
     if not show then return end
+    for _, stop in pairs(grow) do stop() end
     for _, fx in pairs(marks) do hz.fxStop(fx) end
 end
 -- still a body. Not valid(): that one can miss a recycled body until SP's live list refreshes.
@@ -4851,7 +4892,7 @@ function rlArriveLive(m)
     local a = try(function() return m:GetAddress() end)
     return a ~= nil and not (rlGoneAddr and rlGoneAddr[a]) and try(function() return m:IsValid() end) == true
 end
--- how this body arrives: "show" with its entry and GUID, "leap" (a fall too) or "plain"
+-- how this body arrives: "show" with its entry and GUID, "grow", "leap" (a fall too) or "plain"
 function rlArriveHow(m, A)
     local want, cls = RL_ARRIVE_KIND, className(m) or ""
     if want == "plain" then return "plain" end
@@ -4866,7 +4907,8 @@ function rlArriveHow(m, A)
         end
     end
     -- without the sand the body would pop up in the open
-    return require("core.keep").get(A.burst) and "leap" or "plain"
+    if not require("core.keep").get(A.burst) then return "plain" end
+    return A.grow and want ~= "leap" and "grow" or "leap"
 end
 -- the spawn keys still missing, from the enemy list: how many it has none for. The list is up to 0.5 s old, so a body
 -- just built is often not in it yet.
@@ -4887,6 +4929,64 @@ function rlArriveOrder(list)
     table.sort(list, function(a, b)
         for k = 1, 5 do if keys[a][k] ~= keys[b][k] then return keys[a][k] < keys[b][k] end end
         return false
+    end)
+end
+-- the ways a body is built up. Each reads what it will change, then gives set(v): 0 is nothing yet, 1 the body as it was.
+-- UFunction names read in Ghidra on build 26123051: USceneComponent.K2_SetRelativeLocation 0x146648868 and GetAttachParent
+-- 0x146648a90, UMeshComponent.SetScalarParameterValueOnMaterials 0x1465e2200. The material calls: RL_TINT above.
+RL_ARRIVE_GROW = {
+    -- the mesh climbs out of the ground while the capsule stands on it
+    rise = function(m, mesh)
+        local l, deep = mesh.RelativeLocation, 2 * m.CapsuleComponent:GetUnscaledCapsuleHalfHeight()
+        local x, y, z = l.X, l.Y, l.Z
+        return function(v)
+            -- a mesh taken off its body (a corpse) has no place of its own to go back to
+            if not require("core.unreal").valid(mesh:GetAttachParent()) then return end
+            mesh:K2_SetRelativeLocation({ X = x, Y = y, Z = z - (1 - v) * deep }, false, {}, false)
+        end
+    end,
+    -- DitherAmount of SB's monster materials, 1.0 as shipped: SB's own M_Common_InvisibleOn runs it. A slot without it, or
+    -- an opaque one (the bots, Skullings, GrubDashes and a few more), shows at once inside the light.
+    light = function(m, mesh)
+        local U = require("core.unreal")
+        local was, made = {}, {}
+        for i = 0, mesh:GetNumMaterials() - 1 do was[i] = U.valid(mesh:GetMaterial(i)) end
+        return function(v)
+            mesh:SetScalarParameterValueOnMaterials(FName("DitherAmount"), v)
+            for i, w in pairs(was) do
+                local live = U.valid(mesh:GetMaterial(i))
+                -- The first call made an instance on each slot without one. It goes again, else the next strain tint would
+                -- take it for the game's own. A tinted slot keeps its instance, the tint's reset gives that one back.
+                if v == 0 then made[i] = live and U.address(live) ~= U.address(w) and U.address(live)
+                elseif v == 1 and live and made[i] == U.address(live) then mesh:SetMaterial(i, w) end
+            end
+        end
+    end,
+}
+-- m, still hidden, is built up over A.growS seconds from its reveal on. Then over(). Whatever ends it leaves m whole.
+function rlArriveGrow(m, A, over)
+    local mesh = try(function() return require("core.unreal").valid(m.Mesh) end)
+    local set = mesh and try(function() return RL_ARRIVE_GROW[A.grow](m, mesh) end)
+    local function to(v)
+        if set and rlArriveLive(m) and mesh:IsValid() then try(function() set(v) end) end
+    end
+    local key = {}
+    local function stop() RL_ARRIVE.grow[key] = nil; to(1) end
+    RL_ARRIVE.grow[key] = stop
+    to(0)
+    rlArriveLater(17, "arrive reveal", function()
+        if not rlHideReveal(m, "arrive") then return stop() end
+        rlArriveSound(A.burstSound, 0.6)
+        local t0 = os.clock()
+        local function step()
+            local v = (os.clock() - t0) / A.growS
+            if v >= 1 then stop(); over(); return false end
+            to(v)
+            if A.grow == "light" then rlArriveTurn(120, "arrive grow", step) end
+            return true
+        end
+        -- a material change takes its turn among all bodies, a move comes every frame
+        if A.grow == "light" then rlArriveTurn(120, "arrive grow", step) else rlArriveEach(step) end
     end)
 end
 -- the ground's height as the profile has it (the desert's without its 95 cm: see deep)
@@ -4941,13 +5041,20 @@ function rlArriveBody(m, A, at, floor, heavy, still)
             rlArriveFx(heavy and A.heavyLand or A.land, l and { X = l.X, Y = l.Y, Z = floor.Z } or floor, heavy and 1.4 or 1.0)
         end)
     end
+    local function burst(to)
+        if A.burstMs then rlArriveFxFor(A.burst, to, A.burstScale, A.burstMs) else rlArriveFx(A.burst, to, A.burstScale) end
+    end
+    if how == "grow" then
+        rlArriveTurn(1, "arrive burst", function() burst(floor) end)
+        return rlArriveTurn(17, "arrive grow", function() rlArriveGrow(m, A, landed) end)
+    end
     -- the body shows on the ground inside the sand and leaps up out of it. One from above has only its burst,
     -- where it starts.
     if A.up and not still then
-        rlArriveTurn(1, "arrive burst", function() rlArriveFx(A.burst, from, A.burstScale) end)
+        rlArriveTurn(1, "arrive burst", function() burst(from) end)
     else
         rlArriveTurn(1, "arrive cover", function() rlArriveFx(A.land, floor, A.coverScale) end)
-        rlArriveTurn(17, "arrive burst", function() rlArriveFx(A.burst, floor, A.burstScale) end)
+        rlArriveTurn(17, "arrive burst", function() burst(floor) end)
     end
     rlArriveLater(80, "arrive reveal", function()
         if not rlHideReveal(m, "arrive") then return end

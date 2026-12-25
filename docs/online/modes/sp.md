@@ -764,8 +764,8 @@ and shows it only once it stands at its gate or ring point, inside the arrival p
 
 ### The arrivals
 
-An arena with an entry in `RL_ARRIVALS` (`legacy/main.lua`) has an arrival of its own. Three have one. An arena
-needs one table entry: the mark, its sound, the burst, the landing effect, the thud, the speed of the leap and the
+An arena with an entry in `RL_ARRIVALS` (`legacy/main.lua`) has an arrival of its own. All but Spire 4 have one. An
+arena needs one table entry: the mark, its sound, the burst, the landing effect, the thud, the speed of the leap and the
 classes with a digging-out show. `core/keep.lua` loads them all at the title off the frame. Without one in memory that
 effect or sound stays out. Nothing is loaded during a run.
 
@@ -789,11 +789,15 @@ The other arenas differ in the way in:
 | --- | --- | --- |
 | Xion's Presence Chamber (`e04`) | 0.55 s | They start 3 m up and 2.5 m behind their gate in a burst of crumbs. They come down on the gate 0.8 s later. |
 | Matrix 11 (`m11`) | 0.55 s | They start 3 m up under a rain of sparks at 4 m/s downwards. They land 0.5 s later. |
+| Nest (`n05`) | 1.0 s | The mesh of each climbs out of the ground within 0.7 s. Antlions, Hydras, LesserLurkers and Lurkers dig themselves out as in the desert. |
+| Omega (`nk`) | 1.0 s | Each stands in SB's training room light and appears within 0.5 s (`DitherAmount` from 0 to 1). A slot whose material has no such value shows at once. |
 
 - The last one of several lands with the arena's heavy dust and sound and a short shake.
 - `floorZ` is the height of EVE's body centre. The marks lie `deep` (95 cm) under it. An enemy's own feet give the
   height of its burst and its dust.
-- An enemy just back from retirement leaps where it stands.
+- An enemy just back from retirement leaps, climbs or appears where it stands.
+- Whatever cuts an arrival short (`rlArriveClear`) gives a half-built enemy its mesh place and its materials
+  back.
 - `RL_ARRIVALS.<arena> = nil`, or no entry, gives that arena the arrival above back.
 - The heights, speeds and times are calculated. They were not seen in the game yet.
 
@@ -805,7 +809,7 @@ teleported. Its mark and its burst come where it stands. Its place in the count 
 not shift. A wave with such an enemy draws its marks once the order is known. In the desert the game brings most of them
 back at its own spawn point, 30 m from the arena's centre (`rlD2Outside`). Such an enemy moves to its gate at its own
 turn, still hidden. The wave's line says `from outside`.
-At most one effect, teleport or row starts in a frame (`rlArriveTurn`). Boss waves, raids and the bench words
+At most one effect, teleport, row or material change starts in a frame (`rlArriveTurn`). Boss waves, raids and the bench words
 `nogates` and `noarrivalfx` keep the arrival above. Split children keep their shimmer.
 
 `RL_ARRIVE_OFF = true` turns the arena's arrival off. `RL_ARRIVE_KIND = "show"`, `"leap"` or `"plain"` forces one kind.

@@ -5,7 +5,7 @@
 -- whatever order their bodies come in, marks before anybody shows, small ones first, a digging-out row by GUID a frame
 -- before its body shows, the leap out of the sand and the thud, today's arrival for every other arena, boss wave and raid, no
 -- body left hidden whatever is missing, a body just back from retirement, at most one effect, teleport or row a frame, and the clears.
--- Section 9 has the five other arenas: the fall. After
+-- Section 9 has the five other arenas: the fall, the climb out of the ground and the build-up out of light. After
 -- each of them, whatever cuts it short, every body is shown, at its place, with its own look.
 -- main.lua runs only in game, so this test loads the functions it needs from the source with fakes and a fake clock.
 local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','r'))
@@ -76,13 +76,13 @@ env.require=function(name)
 end
 env.FName=function(n) return n end
 env.RL_SBO_ARRIVE=function() if rows_in then return {foes=foes} end end
-for _,pat in ipairs({'\n(RL_HIDE = {[^\n]+)','\n(RL_ARRIVE_SHOWS = {.-\n})\n','\n(RL_ARRIVALS = {.-\n})\n','\n(RL_ARRIVE_FIRST_S.-\n)function rlArrivalOf'}) do
+for _,pat in ipairs({'\n(RL_HIDE = {[^\n]+)','\n(RL_ARRIVE_SHOWS = {.-\n})\n','\n(RL_ARRIVALS = {.-\n})\n','\n(RL_ARRIVE_GROW = {.-\n})\n','\n(RL_ARRIVE_FIRST_S.-\n)function rlArrivalOf'}) do
     assert(load(assert(s:match(pat),pat),pat,'t',env))()
 end
 for _,name in ipairs({'rlSeededPick','rlHideHas','rlHideHold','rlHidePlaced','rlHideReveal','rlHideInView','rlHideOrder',
     'rlHidePooled','rlHideTick','rlHideClear','rlGateCheck','rlArrivalOf','rlArriveLater','rlArriveTurn','rlArriveFx',
     'rlArriveSound','rlArriveClear','rlArriveLive','rlArriveHow','rlArriveKeys','rlArriveOrder','rlArriveBody','rlArrive','rlD2Outside',
-    'rlArriveFxFor','rlArriveGround'}) do
+    'rlArriveFxFor','rlArriveEach','rlArriveFrame','rlArriveGrow','rlArriveGround'}) do
     assert(load(fn(name),name,'t',env))()
 end
 local spread=assert(load(fn('spread','local function ')..'return spread','spread','t',env))()
@@ -125,6 +125,7 @@ local function run(to)
         table.sort(due,function(a,b) return a.at<b.at end)
         for _,t in ipairs(due) do t.g() end
         env.rlHideTick()
+        env.rlArriveFrame()
     end
 end
 local function fresh()
@@ -527,7 +528,8 @@ local function whole(list,why)
         local r=c.Mesh.RelativeLocation
         assert(r.X==1 and r.Y==2 and r.Z==-c.half,why..': body '..i..' stands '..r.Z+c.half..' off its place')
     end
-    assert(not next(env.RL_ARRIVE.marks) ,why..': something of the arrival is left')
+    assert(not next(env.RL_ARRIVE.marks) and not next(env.RL_ARRIVE.grow)
+        and not next(env.RL_ARRIVE.frame),why..': something of the arrival is left')
     for _,d in ipairs(pods) do assert(d.gone,why..': a capsule is left') end
 end
 local function crowd(n)
@@ -535,7 +537,7 @@ local function crowd(n)
     for k=1,n do list[k]=man(k==n and HOG or 'CH_M_NA_19_Blueprint_C',k==n and 140 or 60+k,k) end
     return list
 end
-for _,key in ipairs({'e04','m11'}) do
+for _,key in ipairs({'e04','m11','n05','nk'}) do
     local A=assert(env.RL_ARRIVALS[key],key)
     for _,n in ipairs({1,4,10}) do
         arena(key)
@@ -689,4 +691,21 @@ for _,key in ipairs({'e04','m11'}) do
         assert(not A[f] or wanted[A[f]],key..' '..f)
     end
 end
+-- the Nest's diggers keep the desert's shows, standing where they are shown
+arena('n05')
+local digger=man(ANT,60,1)
+spread({digger})
+run(112)
+assert(#all('row')==1 and all('row')[1].id==9106001 and not digger.climbs and digger.at.Z<digger.rest+3)
+-- it dies on its way up and the game takes its mesh off: left alone
+arena('n05')
+local corpse=man('CH_M_NA_19_Blueprint_C',60,1)
+spread({corpse})
+run(101.3)
+corpse.loose=true
+local climbs=corpse.climbs
+run(112)
+assert(climbs>5 and corpse.climbs==climbs and not corpse.thrown,'a corpse is moved')
+-- SP's loop runs the moves each frame.
+assert(s:find('if RL_ARRIVE and next(RL_ARRIVE.frame) then rlArriveFrame() end',1,true))
 print('arrivals_test ok')

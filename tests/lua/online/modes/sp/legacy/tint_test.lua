@@ -225,6 +225,10 @@ do
     local at=assert(s:find('\n    local function old(r, cls, col, f)',1,true))
     local stop=assert(s:find('\n    end\n',at+1,true))
     local rest=s:sub(1,at)..s:sub(stop)
+    -- The arrivals write DitherAmount, no glow power. They give each slot its material back (arrivals_test.lua).
+    local dither='mesh:SetScalarParameterValueOnMaterials(FName("DitherAmount"), v)'
+    local from,to=rest:find(dither,1,true)
+    if from then rest=rest:sub(1,from-1)..rest:sub(to+1) end
     assert(not rest:find(':SetScalarParameterValueOnMaterials(',1,true),'no glow power outside the old path')
     assert(not rest:find(':SetVectorParameterValueOnMaterials(',1,true),'no every-slot write outside the old path')
     assert(s:find('tintflags.txt',1,true),'the switches have a file SBO reads')
