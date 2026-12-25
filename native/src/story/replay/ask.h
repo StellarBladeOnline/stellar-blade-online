@@ -90,7 +90,7 @@ private:
   int source_ = -1; // With marked_ only.
 };
 
-// A mission's start on the Online save (replay eidos7 online <zone> <number> <mission>): glue/steam.cpp writes the
+// A mission's start on the Online save (replay eidos7 online <zone> <number> <mission> <run>): glue/steam.cpp writes the
 // Online save again through online.saves' play, with shape() between the shell and its write, then SB reloads it.
 // Shaped, the save is a replay save's: build() leaves its story state out and puts EVE at the mission's start
 // (starts.h), so quest.h's ask runs on it. Its achievement list also opens the hair salon (replay.h's kOnlineOpen). The

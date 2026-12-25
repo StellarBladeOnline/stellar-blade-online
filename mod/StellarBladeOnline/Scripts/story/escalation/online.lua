@@ -47,7 +47,7 @@
 -- answer or, for a member, the record said. What the end opened shows against the last record read before it. It is
 -- dropped once seen, at another Play, for another character, at a Start and at a join. The notice of the done is said
 -- only when no page will show it: she does not go home, or shows() is not true. A result dropped unseen at a Play of
--- the same character, a Start or a join gets that notice at the next quiet pass, not behind the loading screen.
+-- the same character, a Start or a join gets that notice at the next quiet pass.
 -- A done may count and its answer get lost. The next record then has no open run and the mark, and it can come before
 -- the done is sent again: she goes home by that record, with a result whose XP is not known (dup). A mark that the
 -- mission had before the run proves nothing once the run was replaced: she goes home without a result.

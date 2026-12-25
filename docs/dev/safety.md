@@ -296,6 +296,7 @@ feature or drops the input.
   own AddRow, on the game thread with no logic task in flight, after a check of each table's vtable, AddRow slot and row
   size, under their own SEH latch. No shipped row changes, no row is added twice and nothing is written to disk.
 - `sbo off` stops engine access, the link and every feature until the game restarts, even across a Lua reload,
-  because the native part keeps the flag.
+  because the native part keeps the flag. The limit on SB's route search for the quest marker stays in, since SB's own
+  search can run without an end in a mission (`native/src/story/escalation/route.h`). Its fault guard stays too.
 - The DLL pins itself in memory, so a Lua reload that frees the script's libraries never unloads code the worker is
   running. It also pins Steam's DLLs, so a call in flight at game exit returns into mapped code.
