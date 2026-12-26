@@ -3159,7 +3159,7 @@ RL_STRAIN_FX = {
     poison = { "/Game/Art/FX/Char/Common/Status/NS_A_PoisonFloor_01.NS_A_PoisonFloor_01",
         "/Game/Art/FX/Char/Monster/GDN/NS_GDN_ProjectileArea_01.NS_GDN_ProjectileArea_01" },
     roar = { "/Game/Art/FX/Char/Monster/Lion/NS_Lion_RoarShockWv.NS_Lion_RoarShockWv" },
-    stomp = { "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Default_M_01.NS_Radial_Default_M_01" },
+    stomp = { "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Default_LX_01.NS_Radial_Default_LX_01" },
     roarSound = { "/Game/Sound/Voice/Monster/GorillaB/mon_GorillaB_voice_roar_L_Cue.mon_GorillaB_voice_roar_L_Cue" },
 }
 for _, paths in pairs(RL_STRAIN_FX) do require("core.keep").want(paths) end

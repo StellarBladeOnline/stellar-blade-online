@@ -828,7 +828,7 @@ and held by `core/keep.lua`. `rlStrainClear` ends everything at a run's start an
   its speed. Ice shows at the screen's edge while the native part sees the slow on EVE (`rlStrainFrost`). Her body
   glows blue for half a second: `rows/frost_glow.lua` builds that Show and writes it into the row. It no longer leaps.
 - **Red, Brute** (`rlStrainRage`): at half health it roars once. From then on it gets `SBOStrain_Rage` and
-  `SBOStrain_RageRange`, 50 % more damage. Its stomp shows `NS_Radial_Default_M_01` on the ground. It takes 10 % of EVE's HP every 3 to 4 s. It was 5 % every 6 to 9 s.
+  `SBOStrain_RageRange`, 50 % more damage. Its stomp shows `NS_Radial_Default_LX_01` on the ground. It takes 10 % of EVE's HP every 3 to 4 s. It was 5 % every 6 to 9 s.
   It stays enraged when healed.
 - **Yellow, Juggernaut** (`rlStrainGuard`): while one lives, up to 6 other enemies within 12 m of it lose 60 % less HP
   and shield (`SBOStrain_GuardHP`, `SBOStrain_GuardShield`). Never a boss or another Juggernaut. Two Juggernauts in
