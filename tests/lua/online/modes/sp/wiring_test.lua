@@ -277,6 +277,27 @@ do
     trip.state,trip.party=state,party
     M.off=was
 end
+-- card_keys: the cards' key read keeps one controller and one function. It takes a new controller after a map load or once
+-- the old one is gone, and reads nothing without one.
+do
+    local UE,env,was_name=require('UEHelpers'),legacy.env,rawget(_G,'FName')
+    local get,load,names,asked=UE.GetPlayerController,rawget(env,'rlLoadCount'),0,0
+    FName=function(n) names=names+1 return n end
+    local function pc() return {live=true,IsValid=function(c) return c.live end,IsInputKeyDown=function(c,k) return k.KeyName==c.key end} end
+    local mine=pc()
+    UE.GetPlayerController=function() asked=asked+1 return mine end
+    rawset(env,'rlLoadCount',7)
+    mine.key='Six'
+    local down=row_o.down()
+    assert(down('Six') and not down('Five') and row_o.down()==down and down('Six') and asked==1 and names==2)
+    rawset(env,'rlLoadCount',8); assert(row_o.down()==down and asked==2,'the controller of the last map is kept')
+    mine.live=false; mine=pc(); mine.key='Five'
+    assert(row_o.down()('Five') and asked==3)
+    mine.live=false; assert(row_o.down()==nil)
+    UE.GetPlayerController=function() error('no world') end
+    assert(row_o.down()==nil)
+    UE.GetPlayerController=get; rawset(env,'rlLoadCount',load); FName=was_name
+end
 -- Main.lua has what the wiring calls.
 do
     local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','r'))

@@ -770,7 +770,7 @@ return {
         back='переподключается',out='вне забега'},
         cards={own='Карта улучшения: выберите одну',team='Карта врагов: команда голосует',
             voted='Карта врагов: ваш голос учтён',left='%d с',votes='Голоса: %d',
-            keys='Удерживайте 1, 2 или 3  ·  RB + D-pad Left: следующая карта  ·  RB + D-pad Right: взять'},
+            keys='Удерживайте 5, 6 или 7  ·  RB + D-pad Left: следующая карта  ·  RB + D-pad Right: взять'},
         notice={open='Хост SP · открыто для входа (%d/%d)'},start={wait='Survival Protocol: вы войдёте, как только игра сможет переместить вас.',
         wait_theater='Survival Protocol: вы войдёте после катсцены.',
         wait_photo='Survival Protocol: вы войдёте после фоторежима.',

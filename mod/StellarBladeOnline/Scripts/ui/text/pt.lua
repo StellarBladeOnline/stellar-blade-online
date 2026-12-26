@@ -787,7 +787,7 @@ return {
         back='a religar',out='fora da partida'},
         cards={own='Carta de melhoria: escolhe uma',team='Carta inimiga: a equipa vota',
             voted='Carta inimiga: o teu voto já conta',left='%d s',votes='Votos: %d',
-            keys='Mantém 1, 2 ou 3 premido  ·  RB + D-pad Left: carta seguinte  ·  RB + D-pad Right: ficar com ela'},
+            keys='Mantém 5, 6 ou 7 premido  ·  RB + D-pad Left: carta seguinte  ·  RB + D-pad Right: ficar com ela'},
         notice={open='Host SP · aberto para entrar (%d/%d)'},start={wait='Survival Protocol: entras assim que o jogo puder viajar.',
         wait_theater='Survival Protocol: entras depois da cinemática.',
         wait_photo='Survival Protocol: entras depois do modo fotografia.',

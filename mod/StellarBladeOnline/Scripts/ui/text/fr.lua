@@ -793,7 +793,7 @@ return {
         back='reconnexion',out='hors de la partie'},
         cards={own='Carte d\'amélioration : choisissez-en une',team='Carte ennemie : l\'équipe vote',
             voted='Carte ennemie : votre vote est pris en compte',left='%d s',votes='Votes : %d',
-            keys='Maintenez 1, 2 ou 3  ·  RB + D-pad Left : carte suivante  ·  RB + D-pad Right : la prendre'},
+            keys='Maintenez 5, 6 ou 7  ·  RB + D-pad Left : carte suivante  ·  RB + D-pad Right : la prendre'},
         notice={open='Hôte SP · ouvert aux joueurs (%d/%d)'},start={wait='Survival Protocol: vous rejoignez dès que le jeu peut voyager.',
         wait_theater='Survival Protocol: vous rejoignez après la cinématique.',
         wait_photo='Survival Protocol: vous rejoignez après le mode photo.',

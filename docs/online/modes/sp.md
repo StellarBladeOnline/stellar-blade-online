@@ -250,11 +250,12 @@ Tachy Unbound is no card.
 
 | Pick | Keyboard and mouse | Gamepad |
 | --- | --- | --- |
-| Take a card | Hold 1, 2 or 3 for 0.4 s | Hold RB, press D-pad Right: the marked card |
+| Take a card | Hold 5, 6 or 7 for 0.4 s | Hold RB, press D-pad Right: the marked card |
 | Mark the next card | - | Hold RB, press D-pad Left |
 
 With no press the first card is hers when the time ends. A card she marked and did not take is hers in the last second.
-The game gets these presses too: SB leaves no button free. D-pad Left held 0.3 s still opens the emote wheel and D-pad
+1 to 4 are SB's own Beta and Burst skill keys and 5 to 0 are bound to nothing, so each card shows 5, 6 or 7 before its
+name. The game gets the pad's presses too: SB leaves no button free. D-pad Left held 0.3 s still opens the emote wheel and D-pad
 Right held 1 s the function wheel. The row hides and reads no key under a menu, while the chat box is open and in photo
 mode. Its time goes on then, except in the pause menu of a player alone.
 
@@ -1157,8 +1158,8 @@ file.
 
 ## Not done yet
 
-- The upgrade cards have not run in game: the row's place beside SB's own HUD, what SB does with 1 to 3 and with RB and
-  the D-pad in a fight, two players over the link. The cards' names and effects are SP's English in every language.
+- The upgrade cards have not run in game: the row's place beside SB's own HUD, what SB does with RB and the
+  D-pad in a fight, two players over the link. The cards' names and effects are SP's English in every language.
 - Tested in game on 3 December 2026, solo by keyboard: SP's leave, a death paid once, the page's start and leave, no
   second payout, both spots in SBO Xion and the cabinet's start. Not tested yet: the way back from a clear, a buy, the
   pad, two players over the link.

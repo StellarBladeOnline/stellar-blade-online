@@ -778,7 +778,7 @@ return {
         back='yeniden bağlanıyor',out='oyun dışı'},
         cards={own='Geliştirme kartı: birini seç',team='Düşman kartı: takım oyluyor',
             voted='Düşman kartı: oyun kaydedildi',left='%d sn',votes='Oylar: %d',
-            keys='1, 2 veya 3 basılı tut  ·  RB + D-pad Left: sonraki kart  ·  RB + D-pad Right: al'},
+            keys='5, 6 veya 7 basılı tut  ·  RB + D-pad Left: sonraki kart  ·  RB + D-pad Right: al'},
         notice={open='SP sunucusu · katılıma açık (%d/%d)'},start={wait='Survival Protocol: oyun yolculuk yapabildiğinde katılacaksın.',
         wait_theater='Survival Protocol: ara sahneden sonra katılacaksın.',
         wait_photo='Survival Protocol: fotoğraf modundan sonra katılacaksın.',

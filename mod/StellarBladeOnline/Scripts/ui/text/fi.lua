@@ -781,7 +781,7 @@ return {
         back='yhdistää uudelleen',out='ei enää mukana'},
         cards={own='Päivityskortti: valitse yksi',team='Viholliskortti: tiimi äänestää',
             voted='Viholliskortti: äänesi on laskettu',left='%d s',votes='Ääniä: %d',
-            keys='Pidä 1, 2 tai 3 pohjassa  ·  RB + D-pad Left: seuraava kortti  ·  RB + D-pad Right: ota se'},
+            keys='Pidä 5, 6 tai 7 pohjassa  ·  RB + D-pad Left: seuraava kortti  ·  RB + D-pad Right: ota se'},
         notice={open='SP-isäntä · avoin liittyville (%d/%d)'},start={wait='Survival Protocol: pääset mukaan heti kun peli voi matkustaa.',
         wait_theater='Survival Protocol: pääset mukaan välianimaation jälkeen.',
         wait_photo='Survival Protocol: pääset mukaan kuvaustilan jälkeen.',

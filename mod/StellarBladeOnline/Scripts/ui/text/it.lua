@@ -793,7 +793,7 @@ return {
         back='riconnessione',out='fuori dalla partita'},
         cards={own='Carta potenziamento: scegline una',team='Carta nemici: vota la squadra',
             voted='Carta nemici: il tuo voto è registrato',left='%d s',votes='Voti: %d',
-            keys='Tieni premuto 1, 2 o 3  ·  RB + D-pad Left: carta successiva  ·  RB + D-pad Right: prendila'},
+            keys='Tieni premuto 5, 6 o 7  ·  RB + D-pad Left: carta successiva  ·  RB + D-pad Right: prendila'},
         notice={open='Host SP · aperto per unirsi (%d/%d)'},start={wait='Survival Protocol: ti unisci appena il gioco può viaggiare.',
         wait_theater='Survival Protocol: ti unisci dopo il filmato.',
         wait_photo='Survival Protocol: ti unisci dopo la modalità foto.',

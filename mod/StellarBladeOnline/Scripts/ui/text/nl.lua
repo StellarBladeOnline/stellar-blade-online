@@ -779,7 +779,7 @@ return {
         back='verbindt opnieuw',out='niet meer in de run'},
         cards={own='Upgradekaart: kies er een',team='Vijandkaart: het team stemt',
             voted='Vijandkaart: je stem telt mee',left='%d s',votes='Stemmen: %d',
-            keys='Houd 1, 2 of 3 ingedrukt  ·  RB + D-pad Left: volgende kaart  ·  RB + D-pad Right: nemen'},
+            keys='Houd 5, 6 of 7 ingedrukt  ·  RB + D-pad Left: volgende kaart  ·  RB + D-pad Right: nemen'},
         notice={open='SP-host · open voor deelname (%d/%d)'},start={wait='Survival Protocol: je doet mee zodra het spel kan reizen.',
         wait_theater='Survival Protocol: je doet mee na het tussenfilmpje.',
         wait_photo='Survival Protocol: je doet mee na de fotomodus.',

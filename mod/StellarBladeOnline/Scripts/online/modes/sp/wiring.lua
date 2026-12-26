@@ -471,7 +471,15 @@ cards=require('online.modes.sp.cards.cards').new({
     clock=os.clock,
     log=log,
 })
-local card_key={} -- The keys' FKey tables, each made once.
+-- The cards' key read, as legacy/host.lua's: each key's FKey table is made once, the controller is kept while it is valid
+-- and no map load came since.
+local card_key,card_pc,card_load={},nil,nil
+local function card_valid(pc) return pc:IsValid() end
+local function card_down(name)
+    local key=card_key[name]
+    if not key then key={KeyName=FName(name)}; card_key[name]=key end
+    return card_pc:IsInputKeyDown(key)==true
+end
 card_row=require('online.modes.sp.ui.cards').new({
     kit=function() return M.kit end,
     theme=require('ui.kit.kit').THEME,
@@ -480,12 +488,16 @@ card_row=require('online.modes.sp.ui.cards').new({
     off=function() return M.off==true end,
     world=function() return M.hud_shown==true end,
     down=function()
-        local ok,pc=pcall(UE.GetPlayerController)
-        if not (ok and pc and pc:IsValid()) then return nil end
-        return function(name)
-            card_key[name]=card_key[name] or {KeyName=FName(name)}
-            return pc:IsInputKeyDown(card_key[name])==true
-        end
+        local load=legacy.env and legacy.env.rlLoadCount
+        local ok,fine=false,false
+        if card_pc and card_load==load then ok,fine=pcall(card_valid,card_pc) end
+        if ok and fine then return card_down end
+        card_pc=nil
+        local got,pc=pcall(UE.GetPlayerController)
+        if got and pc then ok,fine=pcall(card_valid,pc) else ok=false end
+        if not (ok and fine) then return nil end
+        card_pc,card_load=pc,load
+        return card_down
     end,
     log=log,
 })

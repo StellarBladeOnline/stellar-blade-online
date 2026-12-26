@@ -4,9 +4,11 @@
 -- The upgrade cards on screen (cards/cards.lua's shown()): a row of three above the wave counter. The fight goes on
 -- under it: no pause, no cursor, no game input taken. Each card has its name, what it gives and what it costs in SP's
 -- English. A team card shows its votes.
--- Input, read each frame with the player controller's IsInputKeyDown only while the row is up. The game gets each press
--- as well:
--- - Keyboard and mouse: 1, 2 or 3 held for HOLD s takes that card. A tap takes nothing.
+-- Input, read with the player controller's IsInputKeyDown only while the row is up, every READ_S at most: each read makes
+-- garbage (legacy/host.lua's key reads). So a read makes no table and no closure of its own. The game gets each press as
+-- well:
+-- - Keyboard and mouse: 5, 6 or 7 held for HOLD s takes that card. A tap takes nothing. SB's own settings bind 1 to 4 to
+--   Beta and Burst skills and the number pad to other actions. 5 to 0 are bound to nothing.
 -- - Gamepad: with RB held, D-pad Left marks the next card and D-pad Right takes the marked one. SB, the class wheel, the
 --   chat (LB) and the two wheels (D-pad held) leave no single button free. D-pad Up and Down use her items.
 -- A key that was down as the row came up counts once it was let go. The row hides, with no input, under a menu of the
@@ -15,19 +17,21 @@ local T=require('ui.text')
 local View={}
 View.HOLD=0.4
 View.PLACE={x=1440,y=1640,w=1728,h=340} -- Kit layout units (3840 by 2160).
-View.KEYS={{'One','NumPadOne'},{'Two','NumPadTwo'},{'Three','NumPadThree'}}
+View.READ_S=1/30
+View.KEYS,View.LABELS={'Five','Six','Seven'},{'5','6','7'}
 View.SHOULDER,View.NEXT,View.TAKE='Gamepad_RightShoulder','Gamepad_DPad_Left','Gamepad_DPad_Right'
 local CARD,GAP,TOP,PAD=560,24,56,20
 local RIGHT={X=1,Y=0}
 
 -- o: kit() (the UI kit or nil), theme (ui.kit.kit's THEME), settings (ui_language), cards (cards.lua's object), off()
 -- (true after sbo off), world() (true while our HUD may show), down() (gives a function: a key's name to its down state,
--- or nil when no input can be read), log(line).
+-- the same one each time, or nil when no input can be read), log(line).
 function View.new(o)
     local self={}
     local added,failed,shown=false,false,false
     local held={} -- By card: when its key went down, or false for one that does not count until it is let go.
     local pad={}
+    local due=0 -- The time of the next read.
 
     local function add(kit)
         added=true
@@ -53,7 +57,7 @@ function View.new(o)
             and o.cards.shown() or nil
         if shown~=(s~=nil) then
             shown=s~=nil
-            held,pad={false,false,false},{next=true,take=true}
+            held[1],held[2],held[3],pad.next,pad.take=false,false,false,true,true
             kit.show('sp_cards',shown)
         end
         local v=s and kit.view('sp_cards')
@@ -64,7 +68,7 @@ function View.new(o)
         v.keys.set(s.picked and '' or w.keys)
         for i,d in ipairs(s.cards) do
             local c=v[i]
-            c.name.set(i..'  '..d.name)
+            c.name.set(View.LABELS[i]..'  '..d.name)
             c.up.set('+ '..d.up)
             c.down.set('- '..d.down)
             c.votes.set(s.votes and w.votes:format(s.votes[i]) or '')
@@ -75,18 +79,25 @@ function View.new(o)
     local function input(now)
         local down=o.down()
         if not down then return end
-        for i,names in ipairs(View.KEYS) do
-            if not (down(names[1]) or down(names[2])) then held[i]=nil
+        for i=1,3 do
+            if not down(View.KEYS[i]) then held[i]=nil
             elseif held[i]==nil then held[i]=now
             elseif held[i] and now-held[i]>=View.HOLD then held[i]=false; return o.cards.pick(i) end
         end
         local shoulder=down(View.SHOULDER)
         local next_,take=down(View.NEXT),down(View.TAKE)
-        local was=pad
-        pad={next=next_,take=take}
+        local had_next,had_take=pad.next,pad.take
+        pad.next,pad.take=next_,take
         if not shoulder then return end
-        if take and not was.take then o.cards.confirm()
-        elseif next_ and not was.next then o.cards.move() end
+        if take and not had_take then o.cards.confirm()
+        elseif next_ and not had_next then o.cards.move() end
+    end
+    local function read(now)
+        local kit,mark,picked=o.kit(),o.cards.marked()
+        if not mark or not kit or kit.holding() then return end
+        input(now)
+        local mark_now,picked_now=o.cards.marked()
+        if mark_now~=mark or picked_now~=picked then step() end
     end
     local function guarded(run,...)
         if failed then return end
@@ -101,15 +112,9 @@ function View.new(o)
     function self.tick() guarded(step) end
     -- Each frame, now in seconds. It reads nothing while the row is down.
     function self.frame(now)
-        if not shown or failed then return end
-        guarded(function()
-            local kit,s=o.kit(),o.cards.shown()
-            if not s or not kit or kit.holding() then return end
-            local mark,picked=s.mark,s.picked
-            input(now)
-            s=o.cards.shown()
-            if not s or s.mark~=mark or s.picked~=picked then step() end
-        end)
+        if not shown or failed or now<due then return end
+        due=now+View.READ_S
+        guarded(read,now)
     end
     return self
 end

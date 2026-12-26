@@ -113,6 +113,11 @@ function Cards.new(o)
             cards={o.mods[now.places[1]],o.mods[now.places[2]],o.mods[now.places[3]]},
             votes=now.team and now.shared and now.vote.counts() or nil}
     end
+    -- The marked card and the one she took (nil: none yet), or nothing without cards. It makes no table: the input asks
+    -- 30 times a second.
+    function self.marked()
+        if now then return now.mark,now.picked end
+    end
     -- Every 250 ms.
     function self.tick()
         local t=o.clock()

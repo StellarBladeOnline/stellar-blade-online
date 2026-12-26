@@ -727,7 +727,7 @@ return {
         back='กำลังเชื่อมต่อใหม่',out='ออกจากรอบแล้ว'},
         cards={own='การ์ดอัปเกรด: เลือกหนึ่งใบ',team='การ์ดศัตรู: ทีมโหวต',
             voted='การ์ดศัตรู: นับโหวตของคุณแล้ว',left='%d วิ',votes='โหวต: %d',
-            keys='กด 1, 2 หรือ 3 ค้าง  ·  RB + D-pad Left: การ์ดถัดไป  ·  RB + D-pad Right: เลือกใบนี้'},
+            keys='กด 5, 6 หรือ 7 ค้าง  ·  RB + D-pad Left: การ์ดถัดไป  ·  RB + D-pad Right: เลือกใบนี้'},
         notice={open='โฮสต์ SP · เปิดให้เข้าร่วม (%d/%d)'},start={wait='Survival Protocol: คุณจะเข้าร่วมทันทีที่เกมเดินทางได้',
         wait_theater='Survival Protocol: คุณจะเข้าร่วมหลังจบคัตซีน',
         wait_photo='Survival Protocol: คุณจะเข้าร่วมหลังออกจากโหมดถ่ายภาพ',

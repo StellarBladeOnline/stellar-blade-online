@@ -634,7 +634,7 @@ return {
         back='重新连接中',out='已离开对局'},
         cards={own='强化卡：选择一张',team='敌人卡：全队投票',
             voted='敌人卡：你已投票',left='%d 秒',votes='票数：%d',
-            keys='按住 1、2 或 3  ·  RB + D-pad Left：下一张  ·  RB + D-pad Right：选择'},
+            keys='按住 5、6 或 7  ·  RB + D-pad Left：下一张  ·  RB + D-pad Right：选择'},
         notice={open='SP 主机 · 可加入 (%d/%d)'},start={wait='Survival Protocol: 游戏可以传送后你将立即加入。',
         wait_theater='Survival Protocol: 过场动画结束后你将加入。',
         wait_photo='Survival Protocol: 退出拍照模式后你将加入。',
