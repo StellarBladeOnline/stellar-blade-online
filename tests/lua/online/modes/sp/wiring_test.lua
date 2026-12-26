@@ -121,7 +121,7 @@ assert(legacy_o.aggro()==true,'the aggro order never comes on')
 status_text=status_text..'spfoes=in frost=1 7ff61000.4294967295.985040102.1 1a0.12.9.0\n'
 M.sp.tick()
 assert(legacy_o.foes()==nil,'the strains are on without their rows')
-status_text=status_text..'strains=rows added=7/7\n'
+status_text=status_text..'strains=rows added=39/39\n'
 M.sp.tick()
 local seen=legacy_o.foes()
 assert(seen and seen.frost==true and seen.foes[0x7ff61000].guid==4294967295 and seen.foes[0x7ff61000].char==985040102
