@@ -819,7 +819,7 @@ and held by `core/keep.lua`. `rlStrainClear` ends everything at a run's start an
 - **Orange, Revenant** (`rlRevenantWarn`, `rlRevenantStrike`): every 5 to 8 s it shimmers where it stands and at a
   spot 1.8 m behind EVE, with the sound `tier_warn`. The shimmer is `NS_A_Crawler_warp_01`, a ring that grows. SP's
   usual one flashes six times a second. `NS_monsterWarp_Small` shows once as it comes. Half a second later it stands on that spot, facing her. It does
-  not come when EVE is more than 3 m from where she stood, after the run, while paused or when it is dead or downed.
+  not come when EVE is more than 3 m from where she stood, after the run, while paused or when it is dead.
   It tries again 2 s later. One Revenant warns at a time. As it comes it gets the row
   `SBOStrain_Swing<n>` of its kind, whose UseSkill starts a close attack at once. The spitter and the one that blows
   up have none and only come. The log line `STRAIN orange: <n> strikes, <n> swings, cancelled: ...` counts them.
@@ -833,14 +833,15 @@ and held by `core/keep.lua`. `rlStrainClear` ends everything at a run's start an
   It stays enraged when healed.
 - **Yellow, Juggernaut** (`rlStrainGuard`): while one lives, up to 6 other enemies within 12 m of it lose 60 % less HP
   and shield (`SBOStrain_GuardHP`, `SBOStrain_GuardShield`). Never a boss or another Juggernaut. Two Juggernauts in
-  reach count once. A protected body turns half gold. Every 0.8 s three shimmers run from the Juggernaut to it. It
+  reach count once. A protected body turns half gold. Every 0.8 s three puffs of blue motes run from the Juggernaut to it. It
   gets its own colour back when the shield ends, at most 2.5 s before the rows run out. The shockwave is gone.
 - **Purple, Splitter** (`rlStrainSplitter`, `rlStrainCopies`): one in five that dies leaves two smaller copies of itself
   (`RL_SPLIT_CHANCE`). Not tested in the game yet. See the next part.
 
 The rows go to an enemy by its GUID (`core/effect.lua`), at most 8 requests a look. Each lasts 2.5 s, so nothing takes
-one off. The Splitter's `SBOStrain_Third` is the exception: it acts once. None goes to a boss, to a dead or downed
-enemy, while paused or after the run. Without the native part's `spfoes` line these effects stay off.
+one off. The Splitter's `SBOStrain_Third` is the exception: it acts once. None goes to a boss, to a dead enemy,
+while paused or after the run. A living enemy counts as living even when the game marks it for an execution
+(`InteractionState` 1): on difficulty 4 enemies in full battle carried that mark for half a minute. Without the native part's `spfoes` line these effects stay off.
 
 `tests/lua/online/modes/sp/legacy/strains_test.lua` loads those functions from the source with fake bodies.
 

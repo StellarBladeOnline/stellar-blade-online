@@ -36,6 +36,7 @@ env.ExecuteWithDelay=function(ms,g) timers[#timers+1]={at=now+ms/1000,g=g} end
 env.rlIsDeadNow=function(c) return c.dead==true end
 env.rlHid=function(c) return c.pooled==true end
 env.rlBodyDead=function(c) return c.dead==true or c.pooled==true or c.downed==true end
+env.rlBodyGone=function(c) return c.dead==true or c.pooled==true end
 env.rlLoopsHold=function() return env.held==true end
 env.runZoneEvent=function(kind,row) assert(kind==2) rows[#rows+1]={row=row,at=now} return true end
 env.hz={BLINK_FX='shimmer',
@@ -206,7 +207,7 @@ do
     env.taSfx=function(n) sounds[#sounds+1]=n end
     env.rlAggro=function(c) pushed[#pushed+1]=c end
     env.className=function() return 'CH_M_NA_41' end
-    env.rlIsDeadish=function(c) return c.dead==true or c.downed==true end
+    env.rlIsDeadish=function(c) return c.dead==true end
     env.rlMoveActor=function(c,to,yaw) if env.refuse then return false end moved[#moved+1]={c=c,to=to,yaw=yaw,at=now} return true end
     eve.GetActorForwardVector=function() return {X=1,Y=0,Z=0} end
     eve.K2_GetActorLocation=function(self) return self.at end
@@ -243,7 +244,7 @@ do
         assert(#asks==(row and 1 or 0) and (not row or asks[1].id==row and asks[1].guid==77),char)
     end
     for why,set in pairs({['Eve moved away']=function() eve.at={X=301,Y=0,Z=90} end,
-        paused=function() env.held=true end,dead=function(c) c.downed=true end,
+        paused=function() env.held=true end,dead=function(c) c.dead=true end,
         ['run over']=function() env.rlVictory=true end,['move refused']=function() env.refuse=true end}) do
         b=start()
         env.rlRevenantWarn(b,eve)
@@ -257,6 +258,13 @@ do
     run(101)
     assert(#moved==0,'a strike after a map load')
     assert(fn('rlAddBlinker'):find('rlRevenantWarn(b, pawn)',1,true))
+    -- An enemy in full battle that reads as downed keeps its blink.
+    local e=setmetatable({rlIsDowned=function() return true end},{__index=env})
+    local gone=assert(load(fn('rlIsDeadish')..'\nreturn rlIsDeadish','deadish','t',e))()
+    b=start() b.c.Controller={IsValid=function() return true end}
+    assert(not gone(b.c),'a downed one is dead')
+    b.c.dead=true
+    assert(gone(b.c))
 end
 -- The strains' rows. foes(list): the native part sees them with GUIDs 1, 2, ...
 local function foes(list,low,frost)
@@ -271,12 +279,12 @@ do
     local a,b=s:find('\nlocal TIERS = {.-\n}\n')
     assert(load(s:sub(a,b):gsub('\nlocal ','\n'),'TIERS','t',env))()
 end
--- Blue: every living Rusher gets the frost row at once and again after 1.5 s. A dead or downed one, a boss, one the
--- native part does not see and the other strains get none.
+-- Blue: every living Rusher gets the frost row at once and again after 1.5 s, a downed one too: the game marks an enemy
+-- in full battle so. A dead one, a boss, one the native part does not see and the other strains get none.
 do
     local g=fresh(2,6)
     foes(g)
-    g[2].dead,g[3].downed=true,true
+    g[2].dead,g[1].downed,g[3].dead=true,true,true
     env.bossBodies[g[4].addr]=true
     env.RL_SBO_FOES().foes[g[5].addr]=nil
     env.lastTier[g[6].addr]=4
@@ -445,17 +453,18 @@ do
     local tint={}
     env.rlTint={apply=function(c,_,col) tint[c]=col end,reset=function(c) tint[c]='reset' end}
     local dots
-    env.hz.warnFx=function(l,scale,_,p) assert(p==env.RL_STRAIN_FX.warn[1] and scale==0.12) dots[#dots+1]=l end
+    env.hz.warnFx=function(l,scale,_,p) assert(p==env.RL_STRAIN_FX.link[1] and scale==0.4) dots[#dots+1]=l end
     local function count(guid) local n=0 for _,r in ipairs(asks) do if r.guid==guid then n=n+1 end end return n end
     local function start(n)
         tint,dots={}, {}
         local g=fresh(1,n)
-        held[env.RL_STRAIN_FX.warn[1]]=true
+        held[env.RL_STRAIN_FX.link[1]]=true
         foes(g)
         env.lastTier[g[1].addr]=5
         return g
     end
     local g=start(5)
+    g[1].downed,g[2].downed=true,true   -- both in full battle
     g[3].at.X=500+1201          -- g[1] stands at 1 m, g[5] at 5 m
     env.bossBodies[g[4].addr]=true
     env.lastTier[g[5].addr]=5   -- two Juggernauts in reach of g[2]: one renewal
@@ -475,7 +484,7 @@ do
     assert(tint[g[2]] and math.abs(tint[g[2]][1]-1)<1e-9)
     -- both Juggernauts die: no more renewals or dots, its own colour back
     local before=#asks
-    g[1].dead,g[5].downed=true,true
+    g[1].dead,g[5].dead=true,true
     dots={}
     now=now+3 look()
     run(now+1)

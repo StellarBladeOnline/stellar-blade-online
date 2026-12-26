@@ -3162,6 +3162,7 @@ RL_STRAIN_FX = {
     stomp = { "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Default_LX_01.NS_Radial_Default_LX_01" },
     -- a ring of light that grows: the shimmer of SB's training room flashes six times a second
     warn = { "/Game/Art/FX/Char/Monster/Crawler/NS_A_Crawler_warp_01.NS_A_Crawler_warp_01" },
+    link = { "/Game/Art/FX/Char/Monster/Crawler/NS_A_Crawler_warp_particles_01_fast.NS_A_Crawler_warp_particles_01_fast" },   -- motes with no light: the ring's would flood the floor at each beat
     strike = { "/Game/Art/FX/Char/Monster/Common/Warp/NS_monsterWarp_Small.NS_monsterWarp_Small" },   -- one flash
     roarSound = { "/Game/Sound/Voice/Monster/GorillaB/mon_GorillaB_voice_roar_L_Cue.mon_GorillaB_voice_roar_L_Cue" },
 }
@@ -3409,14 +3410,14 @@ function TA.frenzy(dead)
     TA.frenzyAt = now
     local n, g = 0, TA.gen
     for a2, o in pairs(rlRegistry or {}) do
-        if lastTier[a2] == 1 and o ~= dead and valid(o) and not rlBodyDead(o) then
+        if lastTier[a2] == 1 and o ~= dead and valid(o) and not rlBodyGone(o) then
             local l = try(function() return o:K2_GetActorLocation() end)
             if l and taDist(l, l0) < 20 then
                 n = n + 1
                 safe("frenzy speed", function() rlSetMobSpeed(o, TIERS[1].speed * 1.35 * (rlMobSpeedMul or 1.0), false) end)
                 TA.frenzyUntil = TA.frenzyUntil or {}; TA.frenzyUntil[a2] = now + 6
                 ExecuteWithDelay(6100, function() ExecuteInGameThread(function()
-                    if g ~= TA.gen or not valid(o) or rlBodyDead(o) then return end
+                    if g ~= TA.gen or not valid(o) or rlBodyGone(o) then return end
                     if (TA.frenzyUntil[a2] or 0) > os.clock() then return end          -- a newer frenzy owns it
                     if lastTier[a2] == 1 then safe("frenzy end", function() rlSetMobSpeed(o, TIERS[1].speed * (rlMobSpeedMul or 1.0), false) end) end
                 end) end)
@@ -3534,7 +3535,7 @@ function rlStrainGuard(on, now)
     local was, is, golds, n = TA.guard, {}, {}, 0
     local function living(a, c)
         local copy = TA.copy[a]                          -- the shield would weaken the row that leaves it a third
-        return TA.foe[a] and valid(c) and not bossBodies[a] and not rlBodyDead(c) and (not copy or copy.done)
+        return TA.foe[a] and valid(c) and not bossBodies[a] and not rlBodyGone(c) and (not copy or copy.done)
     end
     for a, c in pairs(on and rlRegistry or {}) do
         if lastTier[a] == 5 and living(a, c) then golds[#golds + 1] = c:K2_GetActorLocation() end
@@ -3561,7 +3562,7 @@ function rlStrainGuard(on, now)
     TA.linkAt = now + RL_GUARD_LINK_S
     for i = 1, 3 do
         rlStrainLater(200 * (i - 1), "strain link", function()
-            local fx = rlStrainFx("warn")
+            local fx = rlStrainFx("link")
             for _, g in pairs(TA.guard) do
                 local k = i / 4
                 hz.warnFx({ X = g.from.X + (g.at.X - g.from.X) * k, Y = g.from.Y + (g.at.Y - g.from.Y) * k,
@@ -3591,7 +3592,7 @@ function rlStrainEach(now)
         if now - at >= RL_STRAIN_RENEW_S then due[#due + 1] = { c = c, a = a, kind = kind, at = at } end
     end
     for a, c in pairs(rlRegistry or {}) do
-        if TA.foe[a] and valid(c) and not bossBodies[a] and not rlBodyDead(c) then
+        if TA.foe[a] and valid(c) and not bossBodies[a] and not rlBodyGone(c) then
             if lastTier[a] == 2 then want(c, a, "frost")
             elseif lastTier[a] == 3 and rlStrainRage(c) then want(c, a, "rage") end
         end
@@ -3770,7 +3771,7 @@ local function taTick()
     for a, c in pairs(rlRegistry or {}) do
         local t = lastTier[a]
         if t and t >= 1 and t <= 5 and valid(c) then
-            local dead = rlBodyDead(c)
+            local dead = rlBodyGone(c)       -- rlBodyDead calls a living enemy dead for as long as it can be executed
             if t == 4 then safe("tier split", function() rlStrainSplitter(c, a) end)
             elseif t == 1 then
                 if dead then if TA.aliveSeen[a] then pcall(TA.frenzy, c) end; TA.aliveSeen[a] = nil else TA.aliveSeen[a] = true end
@@ -3822,7 +3823,7 @@ function rlTierAbilitiesStop() TA.gen = TA.gen + 1; rlStrainClear() end
 -- (v26) Revenant behaviour: every 5-8 s each one shimmers and appears behind Eve, facing her
 rlBlinkers = {}
 RL_BLINK_BACK, RL_BLINK_SIDE = 180, 40           -- cm behind Eve and to each side: most melee skills find a target up to 2 m
-RL_WARN_SCALE, RL_LINK_SCALE = 0.4, 0.12         -- the ring's size at a Revenant and on a Juggernaut's link
+RL_WARN_SCALE, RL_LINK_SCALE = 0.4, 0.4          -- the ring's size at a Revenant, the motes' on a Juggernaut's link
 RL_WARN_MS, RL_WARN_SLIP_M = 500, 3              -- the warning before it comes; Eve this far from where she stood: it does not
 rlWarnUntil, rlStrikes, rlStrikeCancels = -100, 0, {}
 -- ORANGE: a shimmer where it stands and one at the spot behind Eve, with a sound. One Revenant warns at a time.
@@ -3879,7 +3880,8 @@ local blinkLoop = false
 local deathProbed = false
 function rlIsDeadish(c)
     if not valid(c) then return true end
-    if rlIsDeadNow(c) or (rlIsDowned and rlIsDowned(c)) then return true end
+    -- not rlIsDowned: a living enemy in full battle reads as downed for half a fight and lost its blink for good
+    if rlIsDeadNow(c) then return true end
     if rlHid(c) == true then return true end
     -- (no death flag on SBCharacter - the probe found none) a dying body loses its AI controller and is no longer
     -- part of the current wave
