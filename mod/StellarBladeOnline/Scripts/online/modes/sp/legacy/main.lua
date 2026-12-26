@@ -2796,7 +2796,8 @@ function rlAddModifier(place, w, splash)
     rlMods[#rlMods + 1] = d
     rlMobSpeedMul = math.min(RL_MODSPEED_MAX, rlMobSpeedMul * (d.mobSpeed or 1.0))
     local n = 0
-    for _, row in ipairs(d.eve) do if rlRunZoneEvent(2, row) then n = n + 1 end end
+    -- (online) not to a down player: she gets them as she stands up (rlEveRows)
+    if not rlDown then for _, row in ipairs(d.eve) do if rlRunZoneEvent(2, row) then n = n + 1 end end end
     for _, row in ipairs(d.mobs) do rlRunZoneEvent(2, row) end
     applyEveSpeed()
     log(string.format("MODIFIER on wave %d: %s (+ %s / - %s) | %d Eve effects, %d enemy effects, eve speed x%.2f, enemy speed x%.2f%s%s%s%s%s",
@@ -2809,6 +2810,22 @@ function rlAddModifier(place, w, splash)
             ann.splash(d.name:upper(), "+ " .. d.up .. "    - " .. d.down, { 1.0, 0.78, 0.2 }, 3.2)
         end) end) end) end
     end
+end
+-- (online) every modifier's EVE rows and her speed once more, a second after she stands up: a respawn gives her a new pawn.
+-- A row twice on one pawn does not add up (RL_HURT_ROWS: shared rows don't stack), so a revive sends them too.
+-- Not seen in game yet: whether a revive on the same pawn keeps the effects.
+function rlEveRows()
+    if #rlMods == 0 then return end
+    local load = rlLoadCount
+    ExecuteWithDelay(1000, function() ExecuteInGameThread(function() safe("eve rows", function()
+        if load ~= rlLoadCount or not rlRunActive or rlRunOver or rlDown then return end
+        local sent, n = {}, 0
+        for _, d in ipairs(rlMods) do for _, row in ipairs(d.eve) do
+            if not sent[row] then sent[row] = true; if rlRunZoneEvent(2, row) then n = n + 1 end end
+        end end
+        applyEveSpeed()
+        log(string.format("MODIFIERS: %d Eve effects again after she stood up", n))
+    end) end) end)
 end
 -- (online) upgrade cards (online/modes/sp/cards/cards.lua, read by wiring.lua). The run as the cards need it: nil outside
 -- a wave run she plays. A won, lost or raid run and a wait for the next wave have no cards.
@@ -7189,6 +7206,7 @@ function rlDownClear(why, line)   -- line: the log line in place of 'DOWN: up ag
     rlDeathExitAt, rlDeathExitDone = nil, nil   -- ESC opens the pause menu again
     log(line or ("DOWN: up again (" .. tostring(why) .. ")"))
     if rlWaveFile then rlWaveFile("run") end    -- sbo-wave.txt without down=1
+    safe("eve rows", rlEveRows)
     return true
 end
 -- SBO's group revived us on the same pawn (coop v13: the head's rev=<k> rose): no respawn comes, so stand up here

@@ -59,7 +59,7 @@ local function game(o)
         part('\n(RL_WAVE1_SIZE, RL_ARENA_MAX, RL_EXTRAS_WAIT_TRIES = [^\n]+)')}) do
         assert(load(text,text,'t',g))()
     end
-    for _,name in ipairs({'rlRunId','rlRunRandom','rlModSlowsGroup','rlModsCompatible','rlTeamMods','rlModFits','rlModPick','rlAddModifier','rollModifier','rlCardRun','rlCardFits',
+    for _,name in ipairs({'rlRunId','rlRunRandom','rlModSlowsGroup','rlModsCompatible','rlTeamMods','rlModFits','rlModPick','rlAddModifier','rlEveRows','rlDownClear','rlDownRespawn','rlRevived','rollModifier','rlCardRun','rlCardFits',
         'rlTakeCard','rlHostCard','rlTeamCardDue','rlModMobKnobs',
         'rlArriveKeys','rlArriveOrder','rlArriveLive','rlBodyKeys','rlBodyRandom','tierRange','shuffle','promoteWave',
         'rlHzTierUp','rlOmegaSpeed','rlJoinCatchUp','onWaveCounted','rlJoinedNow','rlJoinAtWave','rlPh','taSplit','rlExtraCount','rlWaveSize','rlWaveExtras','rlWaveTopUp'}) do
@@ -351,6 +351,34 @@ do
     g.rlTakeCard(PLACE['Glass Cannon'],4,false)
     g.rlAddModifier(PLACE['Glass Cannon'],5,true)
     assert(#g.rlMods==1 and #g.rlTeamMods()==1)
+end
+-- A card taken while she is down: its EVE effects reach her once she stands up, with those of the cards from before. Each
+-- row goes once. Nothing is sent to the down pawn, or after the run, or when she is down again.
+for _,up in ipairs({'respawn','revive'}) do
+    local g=game({run='sp-1',players=2,noise=1})
+    local rows,due,speeds={},{},0
+    g.rlRunZoneEvent=function(_,row) rows[#rows+1]=row return true end
+    g.applyEveSpeed=function() speeds=speeds+1 end
+    g.ExecuteWithDelay=function(_,run) due[#due+1]=run end
+    local function stand()
+        if up=='respawn' then assert(g.rlDownRespawn('respawn')) else assert(g.rlRevived(1)) end
+    end
+    g.rlTakeCard(PLACE['Last Stand'],4,false)
+    g.rlDown,rows=true,{}
+    assert(g.rlTakeCard(PLACE['Burst Junkie'],14,false) and #rows==0,'effects sent to a down pawn')
+    stand()
+    assert(#due==1 and #rows==0) speeds=0 due[1]()
+    local n={}
+    for _,r in ipairs(rows) do n[r]=(n[r] or 0)+1 end
+    for _,name in ipairs({'Last Stand','Burst Junkie'}) do
+        for _,r in ipairs(GEN.MODS[PLACE[name]].eve) do assert(n[r]==1,up..': '..name..' has '..tostring(n[r])..' of '..r) end
+    end
+    assert(speeds==1)
+    for _,k in ipairs({'rlDown','rlRunOver'}) do
+        rows,g.rlDown={},true
+        stand() g[k]=true due[#due]() g[k]=nil
+        assert(#rows==0,k)
+    end
 end
 -- No card slows the enemies of a shared run. Alone it may.
 for players=1,2 do

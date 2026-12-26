@@ -279,6 +279,9 @@ The team vote (`cards/vote.lua`) uses three mode words:
 `spvote` and `spchosen` count from the host of the Coop session only. The enemy card also goes on the host's state line
 as `<on>:<place>`, waves 11 to 14. A guest who missed the result or joins later takes it from there. Alone the vote is her pick.
 
+A down player picks too. Her game sends the EVE effects of all her modifiers again a second after she stands up
+(`rlEveRows`), since a respawn gives her a new pawn.
+
 The cards end with the run, a map load, `sbo off` and a Lua reload. EVE's death ends them in a run alone. A guest who
 lost the link gets her open cards again. A team vote comes back with the time that is left.
 
