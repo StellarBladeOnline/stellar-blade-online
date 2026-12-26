@@ -817,7 +817,8 @@ and held by `core/keep.lua`. `rlStrainClear` ends everything at a run's start an
   kill SP sent itself (`RL_AE_KillMobs`, `rlForceKill`). With no poison effect in memory the arrival shimmer stands in and
   the log says so.
 - **Orange, Revenant** (`rlRevenantWarn`, `rlRevenantStrike`): every 5 to 8 s it shimmers where it stands and at a
-  spot 1.8 m behind EVE, with the sound `tier_warn`. Half a second later it stands on that spot, facing her. It does
+  spot 1.8 m behind EVE, with the sound `tier_warn`. The shimmer is `NS_A_Crawler_warp_01`, a ring that grows. SP's
+  usual one flashes six times a second. `NS_monsterWarp_Small` shows once as it comes. Half a second later it stands on that spot, facing her. It does
   not come when EVE is more than 3 m from where she stood, after the run, while paused or when it is dead or downed.
   It tries again 2 s later. One Revenant warns at a time. As it comes it gets the row
   `SBOStrain_Swing<n>` of its kind, whose UseSkill starts a close attack at once. The spitter and the one that blows

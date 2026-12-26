@@ -3160,6 +3160,9 @@ RL_STRAIN_FX = {
         "/Game/Art/FX/Char/Monster/GDN/NS_GDN_ProjectileArea_01.NS_GDN_ProjectileArea_01" },
     roar = { "/Game/Art/FX/Char/Monster/Lion/NS_Lion_RoarShockWv.NS_Lion_RoarShockWv" },
     stomp = { "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Default_LX_01.NS_Radial_Default_LX_01" },
+    -- a ring of light that grows: the shimmer of SB's training room flashes six times a second
+    warn = { "/Game/Art/FX/Char/Monster/Crawler/NS_A_Crawler_warp_01.NS_A_Crawler_warp_01" },
+    strike = { "/Game/Art/FX/Char/Monster/Common/Warp/NS_monsterWarp_Small.NS_monsterWarp_Small" },   -- one flash
     roarSound = { "/Game/Sound/Voice/Monster/GorillaB/mon_GorillaB_voice_roar_L_Cue.mon_GorillaB_voice_roar_L_Cue" },
 }
 for _, paths in pairs(RL_STRAIN_FX) do require("core.keep").want(paths) end
@@ -3558,10 +3561,11 @@ function rlStrainGuard(on, now)
     TA.linkAt = now + RL_GUARD_LINK_S
     for i = 1, 3 do
         rlStrainLater(200 * (i - 1), "strain link", function()
+            local fx = rlStrainFx("warn")
             for _, g in pairs(TA.guard) do
                 local k = i / 4
                 hz.warnFx({ X = g.from.X + (g.at.X - g.from.X) * k, Y = g.from.Y + (g.at.Y - g.from.Y) * k,
-                    Z = g.from.Z + (g.at.Z - g.from.Z) * k }, 0.5, 500)
+                    Z = g.from.Z + (g.at.Z - g.from.Z) * k }, fx and RL_LINK_SCALE or 0.5, 500, fx)
             end
         end)
     end
@@ -3818,6 +3822,7 @@ function rlTierAbilitiesStop() TA.gen = TA.gen + 1; rlStrainClear() end
 -- (v26) Revenant behaviour: every 5-8 s each one shimmers and appears behind Eve, facing her
 rlBlinkers = {}
 RL_BLINK_BACK, RL_BLINK_SIDE = 180, 40           -- cm behind Eve and to each side: most melee skills find a target up to 2 m
+RL_WARN_SCALE, RL_LINK_SCALE = 0.4, 0.12         -- the ring's size at a Revenant and on a Juggernaut's link
 RL_WARN_MS, RL_WARN_SLIP_M = 500, 3              -- the warning before it comes; Eve this far from where she stood: it does not
 rlWarnUntil, rlStrikes, rlStrikeCancels = -100, 0, {}
 -- ORANGE: a shimmer where it stands and one at the spot behind Eve, with a sound. One Revenant warns at a time.
@@ -3830,7 +3835,10 @@ function rlRevenantWarn(b, pawn)
     local from = b.c:K2_GetActorLocation()
     local side = (math.random() - 0.5) * 2 * RL_BLINK_SIDE
     local to = { X = e.X - f.X * RL_BLINK_BACK - f.Y * side, Y = e.Y - f.Y * RL_BLINK_BACK + f.X * side, Z = from.Z }
-    if hz and hz.warnFx then hz.warnFx(from, 1.0, RL_WARN_MS + 100); hz.warnFx(to, 1.0, RL_WARN_MS + 100) end
+    if hz and hz.warnFx then
+        local fx = rlStrainFx("warn")   -- nil: not in memory, the shimmer stands in
+        for _, l in ipairs({ from, to }) do hz.warnFx(l, fx and RL_WARN_SCALE or 1.0, RL_WARN_MS + 100, fx) end
+    end
     taSfx("tier_warn")
     local at = { X = e.X, Y = e.Y }
     rlStrainLater(RL_WARN_MS, "revenant strike", function() rlRevenantStrike(b, to, at) end)
@@ -3858,7 +3866,7 @@ function rlRevenantStrike(b, to, at)
         b.nxt = os.clock() + 2
     else
         rlStrikes = rlStrikes + 1
-        if hz and hz.blinkFx then hz.blinkFx(to) end
+        if hz and hz.blinkFx then hz.blinkFx(to, rlStrainFx("strike")) end
         rlAggro(b.c)
         if rlRevenantSwing(b.c) then rlSwings = (rlSwings or 0) + 1 end
     end

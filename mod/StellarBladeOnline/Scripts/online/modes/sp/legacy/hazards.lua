@@ -959,11 +959,11 @@ local function blinkHold(comps, ms)
         if g == fxGen then for _, c in ipairs(comps) do killComp(c) end end
     end)
 end
-function H.blinkFx(loc)
+function H.blinkFx(loc, path)   -- path: a kept effect in place of the shimmer
     -- (v27) a Naytiba warp-in shimmer, not the barrel explosion (explosions belong to the spawn point only)
     -- (v27 perf) this effect loops: switch it off after 1.4 s (47 of them were still running by wave 17)
     if not blinkSlot("blink") then return end
-    local comp = niagara(H.BLINK_FX, { X = loc.X, Y = loc.Y, Z = loc.Z + 20 }, 0.8)
+    local comp = niagara(path or H.BLINK_FX, { X = loc.X, Y = loc.Y, Z = loc.Z + 20 }, 0.8)
     if comp then blinkHold({ comp }, 1400) end
 end
 -- (v48, an enemy teleported to Eve arrives with a strong shimmering
@@ -1849,8 +1849,8 @@ end
 -- map change: every reference above dies with the old map
 -- (hz117) tier abilities (main.lua): effects at a spot, a warning shimmer that switches itself off, a camera jolt
 function H.fxAt(path, loc, scale) return niagara(path or H.BOOM_FX, loc, scale) end
-function H.warnFx(loc, scale, ms)
-    local comp = niagara(H.BLINK_FX, { X = loc.X, Y = loc.Y, Z = loc.Z + 10 }, scale or 2.0)
+function H.warnFx(loc, scale, ms, path)   -- path as for blinkFx
+    local comp = niagara(path or H.BLINK_FX, { X = loc.X, Y = loc.Y, Z = loc.Z + 10 }, scale or 2.0)
     if comp then local g = fxGen; later(ms or 1300, function() if g == fxGen then killComp(comp) end end) end
 end
 function H.fxStop(comp) killComp(comp) end

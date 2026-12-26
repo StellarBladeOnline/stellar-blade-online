@@ -195,11 +195,15 @@ end
 -- Orange: warns at both ends, comes 0.5 s later to the marked spot and faces EVE where she then stands.
 do
     for line in s:gmatch('\n(RL_BLINK_BACK, [^\n]+)') do assert(load(line,'back','t',env))() end
+    for line in s:gmatch('\n(RL_WARN_SCALE, [^\n]+)') do assert(load(line,'scale','t',env))() end
     for line in s:gmatch('\n(RL_WARN_MS, [^\n]+)') do assert(load(line,'warn','t',env))() end
     for _,name in ipairs({'rlRevenantSwing','rlRevenantWarn','rlRevenantStrike'}) do assert(load(fn(name),name,'t',env))() end
     local warned,moved,blinked,sounds,pushed
-    env.hz.warnFx=function(l,_,ms) assert(ms==600) warned[#warned+1]=l end
-    env.hz.blinkFx=function(l) blinked[#blinked+1]=l end
+    -- the calm ring of its own, never the shimmer that flashes. Without it in memory the shimmer stands in.
+    local ring,flash=env.RL_STRAIN_FX.warn[1],env.RL_STRAIN_FX.strike[1]
+    held[ring],held[flash]=true,true
+    env.hz.warnFx=function(l,k,ms,p) assert(ms==600 and p==ring and k==0.4) warned[#warned+1]=l end
+    env.hz.blinkFx=function(l,p) assert(p==flash) blinked[#blinked+1]=l end
     env.taSfx=function(n) sounds[#sounds+1]=n end
     env.rlAggro=function(c) pushed[#pushed+1]=c end
     env.className=function() return 'CH_M_NA_41' end
@@ -441,7 +445,7 @@ do
     local tint={}
     env.rlTint={apply=function(c,_,col) tint[c]=col end,reset=function(c) tint[c]='reset' end}
     local dots
-    env.hz.warnFx=function(l,scale) dots[#dots+1]=l end
+    env.hz.warnFx=function(l,scale,_,p) assert(p==env.RL_STRAIN_FX.warn[1] and scale==0.12) dots[#dots+1]=l end
     local function count(guid) local n=0 for _,r in ipairs(asks) do if r.guid==guid then n=n+1 end end return n end
     local function start(n)
         tint,dots={}, {}
