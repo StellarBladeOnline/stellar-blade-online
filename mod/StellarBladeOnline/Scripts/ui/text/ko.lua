@@ -685,6 +685,9 @@ return {
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
     sp={party={fight='전투 중',wait='대기 중',way='이동 중',away='자리 비움',
         back='재접속 중',out='런에서 나감'},
+        cards={own='강화 카드: 하나를 선택',team='적 카드: 팀 투표',
+            voted='적 카드: 투표 완료',left='%d초',votes='투표: %d',
+            keys='1, 2, 3 길게 누르기  ·  RB + D-pad Left: 다음 카드  ·  RB + D-pad Right: 선택'},
         notice={open='SP 호스트 · 참가 가능 (%d/%d)'},start={wait='Survival Protocol: 이동할 수 있게 되면 바로 참가합니다.',
         wait_theater='Survival Protocol: 컷신이 끝나면 참가합니다.',
         wait_photo='Survival Protocol: 사진 모드가 끝나면 참가합니다.',

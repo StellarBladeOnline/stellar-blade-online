@@ -805,6 +805,39 @@ L._mode='host'; P.tick(); assert(lines(disk[IN])[1]=='link=up role=host n=2',dis
 L.friend,L.rejoining=friend,nil
 L._mode,L._linked='none',false
 P.poll()
+-- card_vote: the host's offer and result reach the cards, no other member's do. Votes come from everyone. The players who
+-- may vote: linked and in the waves of our run (a down one says play), not one who waits, is on her way or left.
+do
+    local got,said={},{}
+    local V=C.new({link=L,files=files,folder='SBO',sp_folder='SP',run=run,log=function(m) said[#said+1]=m end,
+        card_line=function(word,from,text) got[#got+1]=word..' '..from..' '..text end})
+    local was=trip
+    trip={phase='run',run='own',party='R7',role='guest'}
+    L._mode,L._linked='guest',true
+    hear('spvote','R7 10 3 14 50'); hear('spvote','R7 10 1 2 3','22'); hear('spvoted','R7 10 2','22')
+    hear('spchosen','R7 10 14'); hear('spchosen','R7 10 1','22'); hear('spchosen','R7 10 1','22')
+    V.poll()
+    assert(table.concat(got,',')=='spvote 7 R7 10 3 14 50,spvoted 22 R7 10 2,spchosen 7 R7 10 14',table.concat(got,','))
+    local n=0
+    for _,m in ipairs(said) do if m:find('card line from 22 refused',1,true) then n=n+1 end end
+    assert(n==1,'a forged card line is logged '..n..' times')
+    L._mode='host'; hear('spvote','R7 10 1 2 3','22'); hear('spchosen','R7 10 1','22'); V.poll()
+    assert(#got==3,'a guest offers cards to the host')
+    L._mode='guest'
+    L._members={{id='7',linked=true},{id='22',linked=true},{id='33',linked=true},{id='44',linked=true},
+        {id='55',linked=false},{id='66',linked=true}}
+    for id,word in pairs({['7']='play',['22']='away',['33']='hold',['44']='coming',['55']='play'}) do
+        hear('spstate','R7 '..word,id)
+    end
+    hear('spstate','R6 play','66') -- Another run.
+    V.poll()
+    assert(table.concat(V.voters(),',')=='7,22',table.concat(V.voters(),','))
+    hear('spstate','R7 no','22'); V.poll()
+    assert(table.concat(V.voters(),',')=='7')
+    trip={phase='back',run='own',party='R7',role='guest'}
+    assert(#V.voters()==0)
+    trip,L._mode,L._linked,L._members=was,'none',false,nil
+end
 -- wave_file_parse
 local w=C.parse_wave('run=R9 wave=4 seq=7 state=run down=1\n')
 assert(w.run=='R9' and w.wave==4 and w.seq==7 and w.state=='run' and w.down==true)

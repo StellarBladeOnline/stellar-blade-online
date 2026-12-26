@@ -13,7 +13,8 @@ local run=Loader.run
 Loader.run=function(state,list) M=state; return run(state,list) end
 local Host=require('online.modes.sp.legacy.host')
 local host_start,legacy_o=Host.start
-Host.start=function(o) legacy_o=o; return host_start(o) end
+local legacy
+Host.start=function(o) legacy_o,legacy=o,host_start(o) return legacy end
 local Clerk,Picks=require('online.modes.sp.xion.clerk'),require('core.picks')
 local clerk_new,watcher,clerk_o,picks_o=Clerk.new,Picks.watcher
 Clerk.new=function(o) clerk_o=o; return clerk_new(o) end
@@ -28,11 +29,15 @@ Economy.new=function(o)
 end
 local Trip,Notice=require('online.modes.sp.run.run'),require('online.modes.sp.ui.notice')
 local trip_new,notice_new,trip,trip_o,notice_o=Trip.new,Notice.new,nil,nil,nil
+local Cards,Row=require('online.modes.sp.cards.cards'),require('online.modes.sp.ui.cards')
+local cards_new,row_new,cards_o,cards,row_o=Cards.new,Row.new,nil,nil,nil
+Cards.new=function(o) cards_o,cards=o,cards_new(o) return cards end
+Row.new=function(o) row_o=o return row_new(o) end
 Trip.new=function(o) trip_o,trip=o,trip_new(o) return trip end
 Notice.new=function(o) notice_o=o return notice_new(o) end
 load_main(true)
 Host.start,Clerk.new,Picks.watcher,Economy.new=host_start,clerk_new,watcher,economy_new
-Trip.new,Notice.new=trip_new,notice_new
+Trip.new,Notice.new,Cards.new,Row.new=trip_new,notice_new,cards_new,row_new
 -- wiring_sp_clerk_held: the clerk's page waits and its picks watcher looks as on a game screen while an SB menu is held
 -- with the world running on (no_pause), also with the kit off.
 do
@@ -237,6 +242,48 @@ do
     on='idle'; M.sp.tick(); assert(#notice_o.party()==0)
     trip.state,trip.party,M.link.members,M.link.vitals=state,party,members,vitals
     M.off=was
+end
+-- wiring_cards: the cards come from SP's own scripts through the relay's pass and go on through them. A line of the vote
+-- reaches them, sbo off takes them away, an error of theirs never stops the pass.
+do
+    local was=M.off
+    M.off=false
+    local state,party=trip.state,trip.party
+    trip.state=function() return {phase='run',run='R1',party='R1',role='solo'} end
+    trip.party=function() return 0 end
+    local env,real=legacy.env,{}
+    if not env then env={}; legacy.env=env end
+    for _,k in ipairs({'rlCardRun','rlCardFits','rlTakeCard','rlHostCard'}) do real[k]=rawget(env,k) end
+    local at,took={wave=4,cleared=true},{}
+    rawset(env,'rlCardRun',function() return at and {id='R1',wave=at.wave,cleared=at.cleared,joined=1} end)
+    rawset(env,'rlCardFits',function() return function() return true end end)
+    rawset(env,'rlTakeCard',function(place,wave,team) took[#took+1]=place..' '..wave..' '..tostring(team) end)
+    rawset(env,'rlHostCard',function() return false end)
+    M.sp.tick()
+    local s=cards.shown()
+    assert(s and s.wave==4 and #s.cards==3 and row_o.cards==cards,'no cards after wave 4')
+    M.off=true; pcall(M.sp.tick)
+    assert(cards_o.run()==nil and row_o.off()==true)
+    M.off=false; M.sp.tick()
+    assert(cards.pick(2) and took[1]:find('^%d+ 4 false$'),tostring(took[1]))
+    at={wave=10,cleared=true}; M.sp.tick()
+    assert(cards.shown().team)
+    trip.state=function() return {phase='idle'} end; M.sp.tick()
+    assert(cards.shown()==nil,'the cards stay after the run')
+    rawset(env,'rlCardRun',function() error('boom') end)
+    trip.state=function() return {phase='run',run='R1',party='R1',role='solo'} end
+    assert(pcall(M.sp.tick) and pcall(M.sp_frame),'an error of the cards stops the pass')
+    for _,k in ipairs({'rlCardRun','rlCardFits','rlTakeCard','rlHostCard'}) do rawset(env,k,real[k]) end
+    trip.state,trip.party=state,party
+    M.off=was
+end
+-- Main.lua has what the wiring calls.
+do
+    local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','r'))
+    local text=f:read('a') f:close()
+    for _,k in ipairs({'rlCardRun()','rlCardFits(team)','rlTakeCard(place, w, team)','rlHostCard()'}) do
+        assert(text:find('\nfunction '..k,1,true),k)
+    end
 end
 -- wiring_public_runs_off: sbo sp find and quick are unknown words in Online and out of it. With C.PUBLIC on they answer
 -- in Online only. Find a run opens the Sessions screen with the public runs alone.

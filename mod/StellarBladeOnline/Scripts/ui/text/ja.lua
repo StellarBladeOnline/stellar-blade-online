@@ -684,6 +684,9 @@ return {
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
     sp={party={fight='戦闘中',wait='待機中',way='移動中',away='離席中',
         back='再接続中',out='ランから離脱'},
+        cards={own='強化カード: 1枚選択',team='敵カード: チームで投票',
+            voted='敵カード: 投票済み',left='%d秒',votes='票: %d',
+            keys='1、2、3を長押し  ·  RB + D-pad Left: 次のカード  ·  RB + D-pad Right: 決定'},
         notice={open='SPホスト · 参加受付中 (%d/%d)'},start={wait='Survival Protocol: 移動できるようになり次第参加します。',
         wait_theater='Survival Protocol: カットシーンの後に参加します。',
         wait_photo='Survival Protocol: フォトモードの後に参加します。',

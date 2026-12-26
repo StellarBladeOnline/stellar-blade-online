@@ -779,6 +779,9 @@ return {
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
     sp={party={fight='taistelee',wait='odottaa',way='matkalla',away='poissa',
         back='yhdistää uudelleen',out='ei enää mukana'},
+        cards={own='Päivityskortti: valitse yksi',team='Viholliskortti: tiimi äänestää',
+            voted='Viholliskortti: äänesi on laskettu',left='%d s',votes='Ääniä: %d',
+            keys='Pidä 1, 2 tai 3 pohjassa  ·  RB + D-pad Left: seuraava kortti  ·  RB + D-pad Right: ota se'},
         notice={open='SP-isäntä · avoin liittyville (%d/%d)'},start={wait='Survival Protocol: pääset mukaan heti kun peli voi matkustaa.',
         wait_theater='Survival Protocol: pääset mukaan välianimaation jälkeen.',
         wait_photo='Survival Protocol: pääset mukaan kuvaustilan jälkeen.',

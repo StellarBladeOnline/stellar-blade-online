@@ -21,6 +21,8 @@
 -- world.raids.
 -- The class export (sp_class): the wallet and the spend of a class respec through the one ledger, for fight.classes.
 -- The waiting notice (ui/notice.lua) is a line on the screen's right edge in a solo run while we host with no one linked.
+-- The upgrade cards (cards/cards.lua, ui/cards.lua) after waves 4, 10 and 14: legacy/main.lua says where the run is and
+-- puts a card on, the relay carries the team vote. Their row is ticked with the relay and reads its keys in sp_frame.
 -- The party export (sp_party): the player count (a fake one from sbo sp players), the run's phase and SP's wave file.
 -- The SP clerk (xion/clerk.lua): a Xion guard at SBO Xion's vending kiosk whose choices open SP's menu on its
 -- PROTOCOL or REWARDS tab or world.raids' page (its raid_page export) on its raid rows. Ticked after SP's relay, after
@@ -177,6 +179,12 @@ local notice=require('online.modes.sp.ui.notice').new({
     world=function() return M.hud_shown==true end,
     log=log,
 })
+local cards,card_row -- The upgrade cards and their row, made after SP's own scripts, which they read.
+local card_error -- The cards' last error, logged once until another one: it never stops the relay's pass.
+local function card_pass(pass,...)
+    local ok,e=pcall(pass,...)
+    if not ok and e~=card_error then card_error=e; log('cards: '..tostring(e)) end
+end
 local find -- Quick join, made after the relay, which ticks it.
 -- The relay: SP's lines through SP's sbo-link-out.txt and our sbo-sp-link-in.txt; sbo sp start's role (solo or
 -- host) and the host's offer of his run to the linked guests.
@@ -194,8 +202,9 @@ M.sp=require('online.modes.sp.coop').new({
     invites=function() return M.online() and online_economy.invites() end,
     invite=online_economy.invite,
     online=function() return M.online() end,
-    after=function() party.tick(); run.tick(); find.tick(); notice.tick() end,
-    after_off=notice.tick, -- The pass after sbo off skips after(): the line must still go.
+    card_line=function(word,from,text) card_pass(cards.line,word,from,text) end,
+    after=function() party.tick(); run.tick(); find.tick(); notice.tick(); card_pass(cards.tick); card_row.tick() end,
+    after_off=function() notice.tick(); card_row.tick() end, -- The pass after sbo off skips after(): the lines must still go.
     installed=economy.installed, -- Without SP its two files are neither read nor written.
 })
 -- The SBO lobby's B screen shows its Survival Protocol row only while this is true (online/lobby/wiring.lua).
@@ -434,6 +443,52 @@ legacy=require('online.modes.sp.legacy.host').start({folder=M.folder,log=log,wor
         for i=1,127 do zeros[i]=0 end
         return function() return select('#',f(table.unpack(zeros,1,127))) end
     end)()})
+-- The upgrade cards. SP's scripts run in an env of their own: their functions are read from it at each call.
+local function sp_call(name,...)
+    local f=legacy.env and legacy.env[name]
+    if f then return f(...) end
+end
+cards=require('online.modes.sp.cards.cards').new({
+    mods=require('online.modes.sp.legacy.generated').MODS,
+    run=function()
+        local st=run.state()
+        if M.off or st.phase~='run' then return nil end
+        local r=sp_call('rlCardRun')
+        if not r then return nil end
+        r.role,r.me=st.role or 'solo',(online_economy.ids())
+        r.frozen=#M.sp.voters()==0 and r.role~='guest' and M.kit~=nil and M.kit.paused(true)==true
+        return r
+    end,
+    fits=function(team) return sp_call('rlCardFits',team) end,
+    take=function(place,wave,team) sp_call('rlTakeCard',place,wave,team==true) end,
+    caught=function() return sp_call('rlHostCard')==true end,
+    voters=function() return M.sp.voters() end,
+    may=function(id)
+        for _,v in ipairs(M.sp.voters()) do if v==id then return true end end
+        return false
+    end,
+    send=function(word,text) return M.link.mode_line(word,text) end,
+    clock=os.clock,
+    log=log,
+})
+local card_key={} -- The keys' FKey tables, each made once.
+card_row=require('online.modes.sp.ui.cards').new({
+    kit=function() return M.kit end,
+    theme=require('ui.kit.kit').THEME,
+    settings=M.settings or {},
+    cards=cards,
+    off=function() return M.off==true end,
+    world=function() return M.hud_shown==true end,
+    down=function()
+        local ok,pc=pcall(UE.GetPlayerController)
+        if not (ok and pc and pc:IsValid()) then return nil end
+        return function(name)
+            card_key[name]=card_key[name] or {KeyName=FName(name)}
+            return pc:IsInputKeyDown(card_key[name])==true
+        end
+    end,
+    log=log,
+})
 -- SP's menu each frame (not after sbo off: M.sp.tick stops it then); the page's open once the SBO menu gave the input
 -- back.
 local function menu_tick()
@@ -454,6 +509,7 @@ end
 local said -- The menu's last error, logged once until another one.
 M.sp_frame=function()
     local ok,e=pcall(legacy.frame)
+    card_row.frame(os.clock())
     local done,why=pcall(menu_tick) -- A menu error is logged here and never stops SP's loops.
     if not done and why~=said then log('sp menu: '..tostring(why)) end
     said=not done and why or nil

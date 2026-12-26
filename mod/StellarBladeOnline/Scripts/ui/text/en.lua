@@ -936,6 +936,9 @@ return {
     -- party: what each other player of the run does, on the group's lines and the end page.
     sp={party={fight='fighting',wait='waiting',way='on the way',away='away',
         back='reconnecting',out='out of the run'},
+        cards={own='Upgrade card: pick one',team='Enemy card: the team votes',
+            voted='Enemy card: your vote is in',left='%d s',votes='Votes: %d',
+            keys='Hold 1, 2 or 3  ·  RB + D-pad Left: next card  ·  RB + D-pad Right: take it'},
         notice={open='SP host · open to join (%d/%d)'},start={wait='Survival Protocol: you join as soon as the game can travel.',
         wait_theater='Survival Protocol: you join after the cutscene.',
         wait_photo='Survival Protocol: you join after photo mode.',

@@ -744,6 +744,9 @@ return {
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
     sp={party={fight='في القتال',wait='في الانتظار',way='في الطريق',away='غائب',
         back='يعيد الاتصال',out='خارج الجولة'},
+        cards={own='بطاقة ترقية: اختر واحدة',team='بطاقة الأعداء: الفريق يصوّت',
+            voted='بطاقة الأعداء: تم تسجيل صوتك',left='%d ث',votes='الأصوات: %d',
+            keys='اضغط مطولًا على 1 أو 2 أو 3  ·  RB + D-pad Left: البطاقة التالية  ·  RB + D-pad Right: خذها'},
         notice={open='مضيف SP · مفتوح للانضمام (%d/%d)'},start={wait='Survival Protocol: ستنضم فور أن تسمح اللعبة بالانتقال.',
         wait_theater='Survival Protocol: ستنضم بعد المشهد السينمائي.',
         wait_photo='Survival Protocol: ستنضم بعد وضع التصوير.',

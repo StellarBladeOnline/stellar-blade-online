@@ -777,6 +777,9 @@ return {
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
     sp={party={fight='vecht',wait='wacht',way='onderweg',away='afwezig',
         back='verbindt opnieuw',out='niet meer in de run'},
+        cards={own='Upgradekaart: kies er een',team='Vijandkaart: het team stemt',
+            voted='Vijandkaart: je stem telt mee',left='%d s',votes='Stemmen: %d',
+            keys='Houd 1, 2 of 3 ingedrukt  ·  RB + D-pad Left: volgende kaart  ·  RB + D-pad Right: nemen'},
         notice={open='SP-host · open voor deelname (%d/%d)'},start={wait='Survival Protocol: je doet mee zodra het spel kan reizen.',
         wait_theater='Survival Protocol: je doet mee na het tussenfilmpje.',
         wait_photo='Survival Protocol: je doet mee na de fotomodus.',

@@ -27,8 +27,9 @@
 -- (she waits for the next wave), play, away (paused for over 30 s), no (out of this run). The host counts it for its
 -- sender only.
 -- Mode word spnext: "<run> <SteamID>[,<SteamID>...]", once for each guest who comes too late or finds the run full.
--- A spoffer or spnext line or an SP line that speaks as host (h first) is taken only from the host of the Coop session
--- (link.host()): any other member's is refused and logged once.
+-- The team vote on an enemy card (cards/vote.lua): mode words spvote, spvoted and spchosen, handed to card_line.
+-- A spoffer, spnext, spvote or spchosen line or an SP line that speaks as host (h first) is taken only from the host of
+-- the Coop session (link.host()): any other member's is refused and logged once.
 -- Who can join (start's second word): me (no one is offered the run), friends (the linked guests are) or public (they
 -- are, players who wait at the door are let in unasked, the offer ends with " public"). public is there only while
 -- C.PUBLIC is on. With no session friends and public first open one with C.CAP places: the run starts once it is there.
@@ -40,6 +41,7 @@
 -- Without SP installed (o.installed() false) neither file is opened or written: the relay stays dormant.
 -- Game calls are passed in (link, files, run), so tests run with plain Lua.
 local VERSION=require('online.modes.sp.legacy.coop').VERSION -- SP's own: another one does not play along.
+local Vote=require('online.modes.sp.cards.vote')
 local C={}
 C.MODE_WORD='sp'
 C.OFFER_WORD='spoffer'
@@ -131,7 +133,7 @@ local WORDS={coming=false,wait=false,hold=true,play=true,away=true,no=false}
 -- Online), done(run) (optional: true for a run whose result of ours is in Online's outbox), invites() (optional: true
 -- when Online's server takes invites) and invite(run, SteamID) (its answer: true, false for never, nil for not yet),
 -- off() true after sbo off, log(m), tell(build) (optional: an on-screen line, main/base.lua's M.tell), after()
--- (optional: called at the end of each pass), after_off() (optional: called in the passes after sbo off), installed() (optional: true while SP is installed; the relay's files wait for it).
+-- (optional: called at the end of each pass), card_line(word, SteamID, text) (optional: a line of the card vote), after_off() (optional: called in the passes after sbo off), installed() (optional: true while SP is installed; the relay's files wait for it).
 function C.new(o)
     local link,files,log=o.link,o.files,o.log or function() end
     local inPath=files and o.folder and o.folder..'\\'..C.IN
@@ -513,6 +515,13 @@ function C.new(o)
                     else tell(run,'next',function(w) return w.sp.start.next end) end
                 end
             end
+            for _,word in ipairs({Vote.OFFER,Vote.CAST,Vote.CHOSEN}) do
+                for _,m in ipairs(link.take_mode(word) or {}) do
+                    if o.card_line and (word==Vote.CAST or host(m,'card')) then
+                        o.card_line(word,tostring(m.from),tostring(m.text))
+                    end
+                end
+            end
             for _,m in ipairs(link.take_mode(C.STATE_WORD) or {}) do
                 local run,word=tostring(m.text):match('^(%S+) (%l+)[ %l]*$')
                 if WORDS[word]~=nil then heard[tostring(m.from)]={run=run,word=word} end
@@ -618,6 +627,17 @@ function C.new(o)
     function self.word(id,run)
         local h=heard[id]
         if h and h.run==run then return h.word end
+    end
+    -- The other players of our run who may vote on a card: linked and in its waves, a down one too. One who waits for
+    -- the next wave or is on her way may not.
+    function self.voters()
+        local st,t=o.run and o.run.state(),{}
+        if not st or st.phase~='run' then return t end
+        for _,id in ipairs(guests()) do
+            local word=self.word(id,st.party)
+            if word=='play' or word=='away' then t[#t+1]=id end
+        end
+        return t
     end
     -- True on a guest whose host left the run (his last word for it is no). Also when her session with him is over and
     -- was not lost before: he left it (or removed her).
