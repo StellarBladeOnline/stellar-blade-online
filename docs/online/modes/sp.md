@@ -226,11 +226,55 @@ A Lua reload during a run takes it up again from the native part's status line.
 
 The outcome of a run goes to `UE4SS.log` as `[SBO][SP] run over: …`. No notice shows on screen.
 
-The run's modifiers (rolled on waves 5 and 15) show as chips in the right column under the enemy roster: an icon and
+The run's modifiers (two rolled on waves 5 and 15 plus the [upgrade cards](#upgrade-cards)) show as chips in the right column under the enemy roster: an icon and
 the name on a dark plate, with a few words of the upside (green) and the downside (red) under the name
 (`upShort` and `downShort` in `legacy/generated.lua`). The full text shows in the splash as the modifier is rolled. The chips stay clear of the partner card, the feed and chat, the
-hazard banner, the wave counter, EVE's HP and the game's skill point gauge that shows after a kill (the second chip sits
-under it).
+hazard banner, the wave counter, EVE's HP and the game's skill point gauge that shows after a kill (the second chip and
+the ones after it sit under it). Five chips fit: two random modifiers and three cards.
+
+### Upgrade cards
+
+After waves 4, 10 and 14 a row of three cards shows above the wave counter for 12 s. The fight goes on: no pause, no
+cursor. A wave break shorter than that leaves the row up into the next wave. After wave 10 and in a wave whose end SP does
+not report the row comes with the count of the next wave.
+
+A card is one of SP's run modifiers (`legacy/generated.lua`). It shows the modifier's name, its full upside and its full
+downside, so a card that takes jumping, sprinting or dash attacks away says so. The random modifiers of waves 5 and 15
+stay. A card is on for the rest of the run and gets a chip. No card comes twice in a run and none is a modifier she has.
+Tachy Unbound is no card.
+
+| After wave | Cards | Who picks |
+| --- | --- | --- |
+| 4 and 14 | Her own: 30 modifiers that change EVE alone | Each player her own, for her game only |
+| 10 | Enemy cards: 19 modifiers that change the enemies' effects, speed, size or strains | The team, one vote each |
+
+| Pick | Keyboard and mouse | Gamepad |
+| --- | --- | --- |
+| Take a card | Hold 1, 2 or 3 for 0.4 s | Hold RB, press D-pad Right: the marked card |
+| Mark the next card | - | Hold RB, press D-pad Left |
+
+With no press the first card is hers when the time ends. A card she marked and did not take is hers in the last second.
+The game gets these presses too: SB leaves no button free. D-pad Left held 0.3 s still opens the emote wheel and D-pad
+Right held 1 s the function wheel. The row hides and reads no key under a menu, while the chat box is open and in photo
+mode. Its time goes on then, except in the pause menu of a player alone.
+
+Her own three are picked from the run id, her SteamID and the wave (`cards/cards.lua`). No line is sent. Her own cards are
+left out when a shared run picks its random modifiers, so every game still rolls the same ones (`rlTeamMods`).
+
+The team vote (`cards/vote.lua`) uses three mode words:
+
+- `spvote <run> <id> <a> <b> <c>`, the host's offer: `id` is the wave, the cards are places in `GEN.MODS`. Every game
+  shows these three.
+- `spvoted <run> <id> <1-3>`, a player's vote, to everyone. The first one of each player counts. A down player votes. One
+  who waits for the next wave or is on her way does not.
+- `spchosen <run> <id> <place>`, the host's result: the card with the most votes, the lower number at a tie. It comes once
+  everyone has voted or the time is over.
+
+`spvote` and `spchosen` count from the host of the Coop session only. The enemy card also goes on the host's state line
+as `10:<place>`. A guest who missed the result or joins later takes it from there. Alone the vote is her pick.
+
+The cards end with the run, a map load, `sbo off` and a Lua reload. EVE's death ends them in a run alone. A guest who has
+to wait for the next wave after a lost link gets her open cards again.
 
 ### The end page
 
@@ -429,11 +473,11 @@ before the search. Two players who press Quick join together both host.
   reload. A Coop run left before a Lua reload is taken again when the host offers it.
 - A host whose SP has another version gets `no`. She reads `Survival Protocol: you and the host need the same SBO
   version.` once. Her game neither joins nor travels.
-- Only the host of the Coop session offers a run. A `spoffer` or `spnext` line from any other member is refused. So is an SP
+- Only the host of the Coop session offers a run. A `spoffer`, `spnext`, `spvote` or `spchosen` line from any other member is refused. So is an SP
   line that speaks as the host (`h` first). Each sender's first refusal is logged.
 - SP's own lines go through SBO as they are. SBO never reads them. The host's SP keeps the newest line of each guest
   (`legacy/coop.lua`). It counts a guest while her line says `arena` or `run` in his run and is at most 8 s old. A
-  guest's SP reads the host's line only. The lines carry SP's own version (020). Lines of another version are not
+  guest's SP reads the host's line only. The lines carry SP's own version (021). Lines of another version are not
   used.
 - The host's SP also sends a state line: `h spst <version> <run> <modifiers> <events>`. The modifiers are
   `<wave>:<place in GEN.MODS>`, joined with `/`. The events are his last 3 phase events, `<number>:<type>:<name>`. The
@@ -441,8 +485,8 @@ before the search. Two players who press Quick join together both host.
   It is not repeated. The host line names only the newest event: a guest who missed one between two reads takes it from
   the state line and runs both in order.
 - A guest who joins past wave 1 gets what the earlier waves set for the whole run (`rlJoinCatchUp`): one life, the
-  modifiers of waves 5 and 15 and Omega's faster enemies. The state line names the modifiers. Without it she picks them
-  from the run id.
+  modifiers of waves 5 and 15, the enemy card of wave 10 and Omega's faster enemies. The state line names the modifiers
+  and the card. Without it she picks the modifiers from the run id.
 
 The relay's files:
 
@@ -637,6 +681,9 @@ A later check, buy or request writes it again only when the SteamID changed.
 | `run/run.lua` | The run: the checks, the way out of SBO Xion, the request, `sprun start`, SP's result, `sprun back`, the request's removal |
 | `economy/` | Beta Seeds: the catalogue and result files, the ledger, the shop, the payout, the run request |
 | `ui/page.lua` | SP's page on the SBO menu's Modes tab |
+| `cards/cards.lua` | The upgrade cards: which modifiers are cards, the offers, the 12 s, the pick |
+| `cards/vote.lua` | The team vote: its lines, the count, the tie |
+| `ui/cards.lua` | The cards' row on screen and its input |
 | `xion/spots.lua` | The cabinet spot and Kaya's shop in SBO Xion and their hint |
 | `xion/clerk.lua` | The SP clerk: his rows, `spclerk on`, his spawn and despawn, his picks. A copy of Night Operation's recruiter spawn and Roxanne's choices |
 | `native/src/online/modes/sp/xion/clerk.h` | The clerk's select cache swap with no Windows call, a copy of Night Operation's `roxanne.h`. `run_game.inc` runs it on the game thread, `run_worker.inc` takes `spclerk on` and `off` |
@@ -1110,6 +1157,8 @@ file.
 
 ## Not done yet
 
+- The upgrade cards have not run in game: the row's place beside SB's own HUD, what SB does with 1 to 3 and with RB and
+  the D-pad in a fight, two players over the link. The cards' names and effects are SP's English in every language.
 - Tested in game on 3 December 2026, solo by keyboard: SP's leave, a death paid once, the page's start and leave, no
   second payout, both spots in SBO Xion and the cabinet's start. Not tested yet: the way back from a clear, a buy, the
   pad, two players over the link.
@@ -1158,6 +1207,9 @@ copy of the SBO server's rule.
 leaves, another version and a guest who hears the other guests. It also checks the state line, a missed phase event and
 a late joiner's modifiers. It checks a lost link of 5, 45 and 61 s, a silent host, a run that ended meanwhile and
 wave 20.
+`tests/lua/online/modes/sp/cards/cards_test.lua` checks the upgrade cards over fake games of one run: the two kinds, the
+offers, the time, the vote, forged lines, a late joiner and the clean end. `cards/vote_test.lua` checks the vote's lines
+and count, `ui/cards_test.lua` the row and both inputs, `legacy/shared_picks_test.lua` the cards beside the shared rolls.
 `tests/lua/online/modes/sp/ui/page_test.lua` checks the page's rows and selects.
 `tests/lua/online/modes/sp/ui/party_test.lua` checks who has a line in the group, each state, a lost link and the end
 page's list.

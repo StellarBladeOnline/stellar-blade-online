@@ -963,7 +963,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   the next tick, the way out of SBO Xion, the request right
   before `sprun start`, the result and the way back, a Lua reload mid-run, the party id sent as `sprun party` while
   the phase is `run` and `off` after it). `run/find_test` covers Quick join on a fake link: the best row, the tries, the
-  run of its own and the cancel in each state. `ui/party_test` covers the group's
+  run of its own and the cancel in each state. `cards/cards_test` and
+  `cards/vote_test` cover the upgrade cards and the team vote, `ui/cards_test` their row and its input. `ui/party_test` covers the group's
   lines and the end page's list, `ui/notice_test` where they stand. `ui/page_test` covers SP's page and
   `xion/spots_test` the SBO Xion spots.
   `online/modes/sp/sp_test` covers `sbo sp` including a public host with `friends_ask=on`. It also covers the four
