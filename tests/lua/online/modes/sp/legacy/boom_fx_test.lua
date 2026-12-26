@@ -14,7 +14,7 @@ end
 
 local now,loaded,misses=0,{},0
 local env=setmetatable({},{__index=_G})
-env.H={BOOM_FX='/G/barrel.barrel',BOOM_LIST={'/G/missile1.missile1','/G/missile2.missile2'}}
+env.H={mapMiss={},BOOM_FX='/G/barrel.barrel',BOOM_LIST={'/G/missile1.missile1','/G/missile2.missile2'}}
 env.os={clock=function() return now end}
 env.log=function() end
 env.valid=function(o) return o~=nil end
@@ -45,4 +45,19 @@ local first=assert(steps:find('findObj(H.BOOM_LIST[1])',1,true),'the first missi
 assert(steps:find('H.boomFx()',first,true),'the explosion is not chosen at the prewarm')
 local _,searches=s:gsub('findObj%(H%.BOOM_FX%)','')
 assert(searches==1,'the barrel is searched for in '..searches..' places')
+-- 6. a fire the arena has not got is searched for once a run, at the prewarm
+do
+    env.FIRE_LOOPS={['/G/fire1.fire1']=true,['/G/fire2.fire2']=true}
+    env.H.mapMiss=env.FIRE_LOOPS
+    assert(load(part('local function findObj(')..part('function H.clearMiss(')..part('function H.realFire('),'fire','t',env))()
+    misses=0
+    assert(env.H.realFire()==nil and misses==2)
+    now=now+100000
+    assert(env.H.realFire()==nil and misses==2,'a missing fire is searched for again in a fight')
+    loaded['/G/fire2.fire2']=true
+    env.H.clearMiss()
+    assert(env.H.realFire()=='/G/fire2.fire2','the next run finds its fire')
+    assert(s:find('for p in pairs(FIRE_LOOPS) do H.mapMiss[p] = true end',1,true))
+    assert(steps:find('findObj(H.FIRE_FX)',1,true) and steps:find('H.realFire()',1,true),'the fires have no step')
+end
 print('online/modes/sp/legacy/boom_fx_test ok')

@@ -472,11 +472,13 @@ local residentLogged = {}
 -- (v6, playtest 10-17) a lookup of an object that is NOT loaded costs ~35 ms (Ion Storm: 3 misses per strike = 100 ms
 -- hitches every 2.5 s, wave 11 fell to 84 fps). Misses are remembered for 8 s; H.ensureFx() clears them once it loads.
 local missAt = {}
+-- (SBO perf) the arena has these or it never gets them: a miss counts until the next run's wave 1 (H.clearMiss)
+H.mapMiss = {}
 local function findObj(path)
     local m = missAt[path]
     -- (v12/v14 perf) a miss is remembered (30 s; 120 s for arena assets that are never force-loaded): the spawn puff
     -- still cost ~110 ms at 20 wave starts in the 15:36 session
-    if m and os.clock() - m < (RESIDENT_ONLY[path] and 120 or 30) then return nil end
+    if m and (H.mapMiss[path] or os.clock() - m < (RESIDENT_ONLY[path] and 120 or 30)) then return nil end
     local c = StaticFindObject(path)
     if valid(c) then missAt[path] = nil; return c end
     missAt[path] = os.clock()
@@ -677,6 +679,7 @@ local function clearFire() for _, f in ipairs(H.fires) do killComp(f.comp) end; 
 -- incendiary IMPACT burst (NS_A_ImpactExo_Fire), which reads as sparks. Fire hazards now need a real looping fire in memory;
 -- otherwise another hazard is rolled. (Loading one behind the loading screen was considered: loading assets while the map
 -- streams crashed the async loader in v4 / v11, so nothing is force-loaded.)
+for p in pairs(FIRE_LOOPS) do H.mapMiss[p] = true end
 function H.realFire()
     for p in pairs(FIRE_LOOPS) do if valid(findObj(p)) then return p end end
     return nil
@@ -1886,6 +1889,9 @@ function H.prewarm()
         -- (SBO perf) the explosion of this map is chosen here. The first one of a fight searched for 120 ms.
         function() findObj(H.BOOM_LIST[1]) end,
         function() H.boomFx() end,
+        -- the two looping fires: the hazard pick of a late wave searched for them, 110 ms in one frame
+        function() findObj(H.FIRE_FX) end,
+        function() H.realFire() end,
     }
     local i = 0
     local function nxt()
