@@ -201,7 +201,6 @@ do
     local warned,moved,blinked,sounds,pushed
     -- the calm ring of its own, never the shimmer that flashes. Without it in memory the shimmer stands in.
     local ring,flash=env.RL_STRAIN_FX.warn[1],env.RL_STRAIN_FX.strike[1]
-    held[ring],held[flash]=true,true
     env.hz.warnFx=function(l,k,ms,p) assert(ms==600 and p==ring and k==0.4) warned[#warned+1]=l end
     env.hz.blinkFx=function(l,p) assert(p==flash) blinked[#blinked+1]=l end
     env.taSfx=function(n) sounds[#sounds+1]=n end
@@ -213,6 +212,7 @@ do
     eve.K2_GetActorLocation=function(self) return self.at end
     local function start()
         fresh()
+        held[ring],held[flash]=true,true
         warned,moved,blinked,sounds,pushed={}, {}, {}, {}, {}
         env.rlWarnUntil,env.rlStrikes,env.rlStrikeCancels,env.refuse,env.rlPauseShield=-100,0,{},nil,nil
         return {c=body(2000),nxt=0}
@@ -450,6 +450,7 @@ do
     local function start(n)
         tint,dots={}, {}
         local g=fresh(1,n)
+        held[env.RL_STRAIN_FX.warn[1]]=true
         foes(g)
         env.lastTier[g[1].addr]=5
         return g
