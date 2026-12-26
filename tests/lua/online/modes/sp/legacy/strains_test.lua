@@ -266,6 +266,13 @@ do
     assert(not gone(b.c),'a downed one is dead')
     b.c.dead=true
     assert(gone(b.c))
+    -- Its strike is no rescue move: only a dead one is left where it is.
+    e.isEnemyClass,e.bossDef=function() return true end,function() end
+    local blocked=assert(load(fn('rlEnemyMoveBlocked')..'\nreturn rlEnemyMoveBlocked','blocked','t',e))()
+    b=start()
+    assert(blocked(b.c,'track bring') and not blocked(b.c,'blinker'),'its strike is refused')
+    b.c.dead=true
+    assert(blocked(b.c,'blinker'))
 end
 -- The strains' rows. foes(list): the native part sees them with GUIDs 1, 2, ...
 local function foes(list,low,frost)

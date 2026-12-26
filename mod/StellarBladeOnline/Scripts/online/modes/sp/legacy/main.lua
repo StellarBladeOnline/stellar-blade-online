@@ -12711,7 +12711,8 @@ function rlEnemyMoveBlocked(c, tag)
     if bossDef(c) and not AUTOTEST and tag ~= "mob size lift" and tag ~= "tier lift"
        and tag ~= "boss phase return" and tag ~= "boss frozen" and tag ~= "boss hp hold"
        and tag ~= "boss double" and tag ~= "boss holder" then return true end   -- (lua448) phase fixes and rlParkBody may move a boss
-    return rlIsDeadNow(c) or (not AUTOTEST and rlIsDowned(c))
+    -- a Revenant strikes while it reads as downed: so does a living enemy in full battle
+    return rlIsDeadNow(c) or (not AUTOTEST and tag ~= "blinker" and rlIsDowned(c))
 end
 function rlTachyRecoveryClock(fallback)
     local time = try(function()
