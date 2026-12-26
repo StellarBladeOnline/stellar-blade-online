@@ -7072,6 +7072,8 @@ function rlRaidWaves(signal)
     rlSbo.why = "waves"
     rlRunFailed("raid: the waves started", "The waves started - returning to Stellar Blade Online")
 end
+-- (online) SBO's end page (ui/menu.lua) came on screen: SP's fail screen lies above it and would cover its title
+function rlEndPageShown() if ann then ann.hide() end end
 function rlRunFailed(why, hint, ended, won)   -- (online) ended: the result's word (default fail; host = the host ended it); won: the host won (no death record, no fail screen)
     local w0 = (wave > 0 and wave) or rlRunLastWave or 0
     local raid = rlRaidLive and rlRaidLive()   -- (lua493) read before rlSboResult clears rlSbo

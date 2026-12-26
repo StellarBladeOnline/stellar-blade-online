@@ -256,7 +256,11 @@ menu=require('online.modes.sp.ui.menu').new({
         if find.on() and (step or M.link.mode()=='none') then return {step=step} end
     end,
     confirm=run.confirm, -- The win screen's confirm: the way back after a won run.
-    shown=run.shown, -- The win screen came on screen: the way back adds no notice of the opened tiers.
+    shown=function() -- The end page came on screen: SP's fail screen goes. The way back adds no notice of the opened tiers.
+        local clear=legacy and legacy.env and rawget(legacy.env,'rlEndPageShown')
+        if clear then pcall(clear) end
+        run.shown()
+    end,
     run=function(...) return M.run(...) end,
     legacy=function() return legacy and legacy.env end,
     world=function() return M.hud_shown==true end,

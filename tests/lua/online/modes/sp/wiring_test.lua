@@ -13,7 +13,6 @@ local run=Loader.run
 Loader.run=function(state,list) M=state; return run(state,list) end
 local Host=require('online.modes.sp.legacy.host')
 local host_start,legacy_o=Host.start
-Host.start=function(o) legacy_o=o; return host_start(o) end
 local Clerk,Picks=require('online.modes.sp.xion.clerk'),require('core.picks')
 local clerk_new,watcher,clerk_o,picks_o=Clerk.new,Picks.watcher
 Clerk.new=function(o) clerk_o=o; return clerk_new(o) end
@@ -30,7 +29,12 @@ local Trip,Notice=require('online.modes.sp.run.run'),require('online.modes.sp.ui
 local trip_new,notice_new,trip,trip_o,notice_o=Trip.new,Notice.new,nil,nil,nil
 Trip.new=function(o) trip_o,trip=o,trip_new(o) return trip end
 Notice.new=function(o) notice_o=o return notice_new(o) end
+local SpMenu=require('online.modes.sp.ui.menu')
+local menu_new,menu_o,legacy_got=SpMenu.new,nil,nil
+SpMenu.new=function(o) menu_o=o return menu_new(o) end
+Host.start=function(o) legacy_o=o; legacy_got=host_start(o) return legacy_got end
 load_main(true)
+SpMenu.new=menu_new
 Host.start,Clerk.new,Picks.watcher,Economy.new=host_start,clerk_new,watcher,economy_new
 Trip.new,Notice.new=trip_new,notice_new
 -- wiring_sp_clerk_held: the clerk's page waits and its picks watcher looks as on a game screen while an SB menu is held
@@ -177,6 +181,18 @@ m.close=function() closed=closed+1 end
 M.ui_reset()
 assert(closed==1,'sbo ui reset did not close the SP menu')
 m.is_open,m.close=is_open,close
+-- wiring_end_page_clears_fail: SP's fail screen lies above SBO's end page, so it goes when the page comes on screen.
+do
+    local was,cleared=legacy_got.env,0
+    legacy_got.env={rlEndPageShown=function() cleared=cleared+1 error('SP') end}
+    menu_o.shown()
+    assert(cleared==1,'the fail screen stays over the end page')
+    legacy_got.env=was
+    local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','r'))
+    assert(f:read('a'):find('function rlEndPageShown() if ann then ann.hide() end end',1,true))
+    f:close()
+    menu_o.shown()
+end
 -- A closed menu opened out of the game world refuses with why and the player's words.
 local ok,why,shown=m.open('rewards')
 assert(ok==false and type(why)=='string' and type(shown)=='string',tostring(why))
