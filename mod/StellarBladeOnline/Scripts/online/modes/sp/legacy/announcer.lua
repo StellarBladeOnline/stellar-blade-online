@@ -304,6 +304,7 @@ end
 local function getHud()
     if hud and valid(hud.w) and valid(hud.big) then return hud end
     hud = nil
+    if rlLoadInProgress then return nil end  -- (a HUD built in the map that goes away dies with it)
     local ok, h = pcall(buildHud)
     if ok then hud = h else log("announcer: HUD build failed: " .. tostring(h)) end
     return hud
@@ -752,7 +753,7 @@ end
 
 function A.forget()
     animGen = animGen + 1; A._cgen = (A._cgen or 0) + 1; A._rgen = (A._rgen or 0) + 1; A.paused = false
-    if hud then pcall(function() if hud.veil and valid(hud.veil) then hud.veil:SetRenderOpacity(0) end; if hud.hint then hud.hint:SetRenderOpacity(0) end end) end
+    if hud then pcall(function() if hud.veil and valid(hud.veil) then hud.veil:SetRenderOpacity(0) end; if hud.hint and valid(hud.hint) then hud.hint:SetRenderOpacity(0) end end) end
     hud = nil
 end
 
