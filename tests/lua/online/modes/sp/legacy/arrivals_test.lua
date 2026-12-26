@@ -521,7 +521,7 @@ for _,key in ipairs({'e04','m11','s04','n05','nk'}) do
         -- small ones first, the heavy one last, all in time
         local before=0
         for i,c in ipairs(list) do
-            assert(c.shown and c.shown>=before and c.shown<100+(A.first or 0.55)+(A.cloud and A.cloudS or 0)+0.5+0.6,key..': body '..i..' at '..tostring(c.shown))
+            assert(c.shown and c.shown>=before and c.shown<100+(A.first or 0.55)+(A.cloud and A.cloudS or 0)*(i==n and n>1 and 2 or 1)+0.5+0.6,key..': body '..i..' at '..tostring(c.shown))
             before=c.shown
             assert(first(c) and first(c)>=c.shown,key..': no order')
             -- on the ground, at the place both PCs reckon
@@ -536,8 +536,8 @@ for _,key in ipairs({'e04','m11','s04','n05','nk'}) do
                 local at,thick
                 for _,d in ipairs(all('teleport')) do if d.c==c and d.at<=c.shown then at=d.to end end
                 for _,d in ipairs(all('fx',A.cloud)) do
-                    thick=thick or c.shown-d.at>=A.cloudS-0.1 and c.shown-d.at<1
-                        and math.abs(d.loc.X-at.X)+math.abs(d.loc.Y-at.Y)<150 and math.abs(d.loc.Z-(A.up and at.Z-c.half or GROUND))<20
+                    thick=thick or c.shown-d.at>=A.cloudS-0.1 and c.shown-d.at<A.cloudS+0.6
+                        and math.abs(d.loc.X-at.X)+math.abs(d.loc.Y-at.Y)<200 and math.abs(d.loc.Z-(A.up and at.Z-c.half or GROUND))<20
                 end
                 assert(thick,key..': body '..i..' of '..n..' shows in the open')
             end

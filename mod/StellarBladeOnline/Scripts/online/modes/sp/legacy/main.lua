@@ -4745,7 +4745,8 @@ end
 --   grow, growS: "rise" lifts the body's mesh out of the ground, "light" lets it appear (RL_ARRIVE_GROW), in growS seconds.
 --     burstSound plays as it starts. burstMs ends a burst that would loop.
 --   cloud: thick smoke where a body starts in the air or at the capsule's hatch, cloudS seconds before it shows. cloudScale
---     is for a body as tall as EVE, a taller one gets more. The capsule gets it all around its foot and at its hatch too.
+--     is for a body as tall as EVE, a taller one gets more. Filmed in Spire 4: this one hides EVE after 0.6 s
+--     and is gone 1 s later. The capsule gets it all around its foot and at its hatch too.
 --   pod: one capsule for all bodies of the spread (rlArrivePod). They leap out of it.
 -- The effects and sounds were read from the paks of build 26123051. shortcut: every height, speed and time below is
 -- calculated, not seen in game. Tune them after the first film.
@@ -4776,7 +4777,7 @@ RL_ARRIVALS = {
         heavyLand = "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Rock_L_01.NS_Radial_Rock_L_01",
         landSound = "/Game/Sound/World/SE/Earthquake/SE_Earth_impact_S_Cue.SE_Earth_impact_S_Cue",
         heavySound = "/Game/Sound/World/SE/Earthquake/SE_Rock_Impact_M_Cue.SE_Rock_Impact_M_Cue",
-        cloud = "/Game/Art/FX/Enviroment/OrbitElev/Cinematic/MV_SE04_WeaponMaster_RunAway/NS_D_ImpactSmoke_01.NS_D_ImpactSmoke_01", cloudScale = 1.0, cloudS = 0.3,
+        cloud = "/Game/Art/FX/Enviroment/Beach/Cinematic/EnvObj_SD10_GuardnerAttack/NS_B_RockSmoke_01.NS_B_RockSmoke_01", cloudScale = 0.35, cloudS = 0.6,
         deep = 95, up = 300, out = 250, leap = 0,   -- 0.8 s in the air
     },
     -- The cranes' lowest beam is 8.3 m over the gates.
@@ -4788,7 +4789,7 @@ RL_ARRIVALS = {
         heavyLand = "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Metal_L_01.NS_Radial_Metal_L_01",
         landSound = "/Game/Sound/World/PhysicObjs/Impact/Metal/SE_PhyObj_impact_metal_L2_Cue.SE_PhyObj_impact_metal_L2_Cue",
         heavySound = "/Game/Sound/World/SE/SE_Metal_Impact_L_Cue.SE_Metal_Impact_L_Cue",
-        cloud = "/Game/Art/FX/Enviroment/OrbitElev/Cinematic/MV_SE04_WeaponMaster_RunAway/NS_D_ImpactSmoke_01.NS_D_ImpactSmoke_01", cloudScale = 1.0, cloudS = 0.3,
+        cloud = "/Game/Art/FX/Enviroment/Beach/Cinematic/EnvObj_SD10_GuardnerAttack/NS_B_RockSmoke_01.NS_B_RockSmoke_01", cloudScale = 0.35, cloudS = 0.6,
         deep = 95, up = 300, leap = -400,            -- as if it already fell the first metres: 0.5 s
     },
     s04 = {   -- Spire 4: a supply capsule slams down and they come out
@@ -4799,7 +4800,7 @@ RL_ARRIVALS = {
         heavyLand = "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Metal_L_01.NS_Radial_Metal_L_01",
         landSound = "/Game/Sound/World/PhysicObjs/Impact/Metal/SE_PhyObj_impact_metal_L2_Cue.SE_PhyObj_impact_metal_L2_Cue",
         heavySound = "/Game/Sound/World/SE/SE_Metal_Impact_L_Cue.SE_Metal_Impact_L_Cue",
-        cloud = "/Game/Art/FX/Enviroment/OrbitElev/Cinematic/MV_SE04_WeaponMaster_RunAway/NS_D_ImpactSmoke_01.NS_D_ImpactSmoke_01", cloudScale = 1.0, cloudS = 0.3,
+        cloud = "/Game/Art/FX/Enviroment/Beach/Cinematic/EnvObj_SD10_GuardnerAttack/NS_B_RockSmoke_01.NS_B_RockSmoke_01", cloudScale = 0.35, cloudS = 0.6,
         deep = 95, first = 1.3, leap = 350,          -- 0.7 s in the air
         -- SB's drop pod: 5.3 m high, its foot 24 cm over its origin, its opening at the mesh's +Y, no collision here.
         -- It falls up cm at speed cm/s to land at hit s. The ceiling over the gates is 19.7 m up.
@@ -4907,7 +4908,7 @@ function rlArriveCloud(A, at, half)
     for _, c in ipairs(RL_ARRIVE.clouds) do if now - c.t < 0.4 then near[#near + 1] = c end end
     RL_ARRIVE.clouds = near
     for _, c in ipairs(near) do
-        if math.abs(c.X - at.X) + math.abs(c.Y - at.Y) < 150 and c.half >= half then return true end
+        if math.abs(c.X - at.X) + math.abs(c.Y - at.Y) < 200 and c.half >= half then return true end
     end
     near[#near + 1] = { X = at.X, Y = at.Y, t = now, half = half }
     rlArriveTurn(1, "arrive cloud", function()
