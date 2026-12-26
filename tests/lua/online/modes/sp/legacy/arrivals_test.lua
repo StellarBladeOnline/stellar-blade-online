@@ -536,8 +536,10 @@ for _,key in ipairs({'e04','m11','s04','n05','nk'}) do
                 local at,thick
                 for _,d in ipairs(all('teleport')) do if d.c==c and d.at<=c.shown then at=d.to end end
                 for _,d in ipairs(all('fx',A.cloud)) do
+                    -- 2 m upwind for EVE's size: it drifts over the body while it gets thick
+                    local k=200*d.fx.scale/A.cloudScale
                     thick=thick or c.shown-d.at>=A.cloudS-0.1 and c.shown-d.at<A.cloudS+0.6
-                        and math.abs(d.loc.X-at.X)+math.abs(d.loc.Y-at.Y)<200 and math.abs(d.loc.Z-(A.up and at.Z-c.half or GROUND))<20
+                        and math.abs(d.loc.X+k-at.X)+math.abs(d.loc.Y-k-at.Y)<200 and math.abs(d.loc.Z-(A.up and at.Z-c.half or GROUND))<20
                 end
                 assert(thick,key..': body '..i..' of '..n..' shows in the open')
             end

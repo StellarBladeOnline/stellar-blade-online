@@ -4912,7 +4912,9 @@ function rlArriveCloud(A, at, half)
     end
     near[#near + 1] = { X = at.X, Y = at.Y, t = now, half = half }
     rlArriveTurn(1, "arrive cloud", function()
-        rlArriveFxFor(A.cloud, { X = at.X, Y = at.Y, Z = at.Z + (A.cloudUp or 0) }, A.cloudScale * math.min(2.2, math.max(1, half / 95)), 3000)
+        -- it drifts 2 m to +X and -Y until it is thick (filmed in three arenas): it starts that far on the other side
+        local k = math.min(2.2, math.max(1, half / 95))
+        rlArriveFxFor(A.cloud, { X = at.X - 200 * k, Y = at.Y + 200 * k, Z = at.Z + (A.cloudUp or 0) }, A.cloudScale * k, 3000)
     end)
     return true
 end
