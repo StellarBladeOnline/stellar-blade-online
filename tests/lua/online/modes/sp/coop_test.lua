@@ -497,8 +497,8 @@ idle('host'); n,before=#starts,#said
 closed='tier 2 is locked'; ok,why=R.start(2,'friends'); assert(not ok and why==closed); closed=nil
 assert(R.start(2,'friends') and not L._reqs[#L._reqs]:find('leave')); pass(5); assert(#starts==n and said[#said]=='FIRST')
 assert(R.start(2,'me') and #starts==n+1 and starts[#starts]=='2 host' and not R.opening())
-idle('host'); assert(R.start(2,'friends')); pass(5); L._mode='none'; pass(1)
-assert(#starts==n+1 and not R.opening() and not R.open() and said[#said]=='NOT OPEN')
+idle('host'); assert(R.start(2,'friends')); pass(5); before=#said; L._mode='none'; pass(1)
+assert(#starts==n+1 and not R.opening() and not R.open() and #said==before,'her own leave is no failure')
 -- no_false_door: a run that named no guest there is open to no one. A friend who links reads that she plays in the next.
 idle('host'); assert(R.start(2)); trip.phase,trip.online='run',true; pass(C.EVERY); assert(not R.open())
 told=#nexts(); sent=#offers(); L._linked,L._members=true,{{id='11',linked=true}}; pass(3*C.EVERY)
