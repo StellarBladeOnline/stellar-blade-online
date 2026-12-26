@@ -4800,7 +4800,7 @@ RL_ARRIVALS = {
         heavyLand = "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Metal_L_01.NS_Radial_Metal_L_01",
         landSound = "/Game/Sound/World/PhysicObjs/Impact/Metal/SE_PhyObj_impact_metal_L2_Cue.SE_PhyObj_impact_metal_L2_Cue",
         heavySound = "/Game/Sound/World/SE/SE_Metal_Impact_L_Cue.SE_Metal_Impact_L_Cue",
-        cloud = "/Game/Art/FX/Enviroment/Beach/Cinematic/EnvObj_SD10_GuardnerAttack/NS_B_RockSmoke_01.NS_B_RockSmoke_01", cloudScale = 0.35, cloudS = 0.6,
+        cloud = "/Game/Art/FX/Enviroment/Beach/Cinematic/EnvObj_SD10_GuardnerAttack/NS_B_RockSmoke_01.NS_B_RockSmoke_01", cloudScale = 0.25, cloudS = 0.6,
         deep = 95, first = 1.3, leap = 350,          -- 0.7 s in the air
         -- SB's drop pod: 5.3 m high, its foot 24 cm over its origin, its opening at the mesh's +Y, no collision here.
         -- It falls up cm at speed cm/s to land at hit s. The ceiling over the gates is 19.7 m up.
