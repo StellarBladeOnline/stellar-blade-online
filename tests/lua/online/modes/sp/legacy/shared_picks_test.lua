@@ -8,6 +8,7 @@
 local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','r'))
 local s=f:read('a')
 f:close()
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local GEN=dofile('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/generated.lua')
 -- A function of the source as a global of env, also one that is local there. Each text is searched once.
 local found={}
@@ -59,7 +60,7 @@ local function game(o)
         part('\n(RL_WAVE1_SIZE, RL_ARENA_MAX, RL_EXTRAS_WAIT_TRIES = [^\n]+)')}) do
         assert(load(text,text,'t',g))()
     end
-    for _,name in ipairs({'rlRunId','rlRunRandom','rlModSlowsGroup','rlModsCompatible','rlTeamMods','rlModFits','rlModPick','rlAddModifier','rlEveRows','rlDownClear','rlDownRespawn','rlRevived','rollModifier','rlCardRun','rlCardFits',
+    for _,name in ipairs({'rlRunId','rlRunRandom','rlModSlowsGroup','rlMobSpeedSet','rlModInstead','rlModsCompatible','rlTeamMods','rlModFits','rlModPick','rlAddModifier','rlEveRows','rlDownClear','rlDownRespawn','rlRevived','rollModifier','rlCardRun','rlCardFits',
         'rlTakeCard','rlHostCard','rlTeamCardDue','rlModMobKnobs',
         'rlArriveKeys','rlArriveOrder','rlArriveLive','rlBodyKeys','rlBodyRandom','tierRange','shuffle','promoteWave',
         'rlHzTierUp','rlOmegaSpeed','rlJoinCatchUp','onWaveCounted','rlJoinedNow','rlJoinAtWave','rlPh','taSplit','rlExtraCount','rlWaveSize','rlWaveExtras','rlWaveTopUp'}) do
@@ -241,8 +242,9 @@ for _,joined in ipairs({2,5,7,16,19}) do
     for run=1,20 do
         local a=game({run='sp-'..run,players=1,noise=run,omega=true})
         local b=game({run='sp-'..run,players=2,noise=99,omega=true})
+        a.rlSbo.role='host'
         a.rlOmegaSpeed()
-        for w=1,joined do a.onWaveCounted(w) end -- The host was alone: he may have a modifier no group rolls.
+        for w=1,joined do a.onWaveCounted(w) end -- The host was alone.
         b.rlCoop={hostMod=function(w) return a.rlModRolled[w] end}
         local lives=0
         b.rlRunZoneEvent=function(_,row) if row=='RL_AE_NoRevive' then lives=lives+1 end return true end
@@ -385,6 +387,50 @@ for players=1,2 do
     local g=game({run='sp-1',players=players,noise=1})
     g.wave=10
     assert(g.rlCardFits(true)(PLACE['Time Dilation'])==(players==1),players..' players')
+    g.rlSbo.role='host'
+    assert(not g.rlCardFits(true)(PLACE['Time Dilation']),'a host alone: a friend may join his run')
+end
+-- One who has it all the same: it slows no enemy from the wave on at which another player is there. Omega's speed stays.
+do
+    local o={run='sp-1',players=1,noise=1,omega=true}
+    local g=game(o)
+    g.rlOmegaSpeed()
+    g.rlAddModifier(PLACE['Time Dilation'],5,true)
+    assert(math.abs(g.rlMobSpeedMul-1.02)<1e-9)
+    o.players=2 g.onWaveCounted(6)
+    assert(g.rlMobSpeedMul==1.2,'two players with slowed enemies: '..g.rlMobSpeedMul)
+end
+-- The shared roll gives her own card: she gets another own modifier with its splash, none she was offered. Her partner
+-- gets the rolled one. Both still agree on the shared modifiers.
+do
+    local swaps=0
+    for run=1,40 do
+        local a,b=game({run='sp-'..run,players=2,noise=1}),game({run='own',party='sp-'..run,players=2,noise=2})
+        a.wave=14
+        local rolled=a.rlModPick(15)
+        local C=require('online.modes.sp.cards.cards')
+        if C.kind(GEN.MODS[rolled])=='own' then
+            swaps=swaps+1
+            assert(b.rlTakeCard(rolled,4,false))
+            local splashes,offered={},{}
+            b.ann={splash=function(big) splashes[#splashes+1]=big end,setMods=function() end}
+            b.ExecuteWithDelay=function(_,fn) fn() end
+            for i,d in ipairs(GEN.MODS) do if C.kind(d)=='own' and i%2==0 then offered[i]=true end end
+            b.RL_SBO_CARD_OFFERED=function(i) return offered[i]==true end
+            a.onWaveCounted(15) b.onWaveCounted(15)
+            assert(#a.rlMods==1 and #b.rlMods==2,'run '..run..': she has '..#b.rlMods..' modifiers')
+            local new=b.rlMods[2]
+            assert(new~=b.rlMods[1] and C.kind(new)=='own' and not offered[PLACE[new.name]],new.name)
+            assert(splashes[1]==new.name:upper() and #b.rlTeamMods()==1 and b.rlTeamMods()[1]==a.rlMods[1])
+            -- None left: she still sees which one it was.
+            local c=game({run='own',party='sp-'..run,players=2,noise=3})
+            c.rlTakeCard(rolled,4,false)
+            c.ann,c.RL_SBO_CARD_OFFERED=b.ann,function() return true end
+            splashes[1]=nil c.onWaveCounted(15)
+            assert(#c.rlMods==1 and splashes[1]==GEN.MODS[rolled].name:upper())
+        end
+    end
+    assert(swaps>=5,swaps..' runs with an own card')
 end
 -- Cards belong to a wave run she plays: none at the title, in a raid, while she waits, once it is won or lost, in a load.
 do

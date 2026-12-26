@@ -262,7 +262,11 @@ Right held 1 s the function wheel. The row hides and reads no key under a menu, 
 mode. Its time goes on then, except in the pause menu of a player alone.
 
 Her own three are picked from the run id, her SteamID and the wave (`cards/cards.lua`). No line is sent. Her own cards are
-left out when a shared run picks its random modifiers, so every game still rolls the same ones (`rlTeamMods`).
+left out when a shared run picks its random modifiers, so every game still rolls the same ones (`rlTeamMods`). A player who
+has the rolled one as her own card gets another own modifier in its place (`rlModInstead`).
+
+Time Dilation slows the enemies. It is offered and rolled only in the run of a player alone (role `solo`). Should another
+player come in anyway, it no longer slows them from the next wave on (`rlMobSpeedSet`).
 
 The team vote (`cards/vote.lua`) uses three mode words:
 

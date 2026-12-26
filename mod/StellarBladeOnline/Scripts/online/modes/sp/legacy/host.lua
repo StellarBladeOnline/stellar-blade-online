@@ -318,6 +318,8 @@ function Host.start(o)
     env.RL_SBO_FOES=o.foes
     -- SP's arrivals give their digging-out shows by GUID (main.lua's rlArriveBody). Without it no enemy digs itself out.
     env.RL_SBO_ARRIVE=o.arrive
+    -- True for the place in GEN.MODS of an upgrade card she was offered in this run (main.lua's rlModInstead).
+    env.RL_SBO_CARD_OFFERED=o.card_offered
     -- SP's load calls math.randomseed(os.time()): that would reseed the generator every module shares. Lua 5.4 seeds it
     -- at random when it starts, so SP's numbers stay random.
     env.math=setmetatable({randomseed=function() end},{__index=math})

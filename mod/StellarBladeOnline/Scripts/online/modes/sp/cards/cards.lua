@@ -81,7 +81,8 @@ function Cards.new(o)
         o.log(('cards after wave %d: %s, %s, %s'):format(wave,o.mods[places[1]].name,o.mods[places[2]].name,
             o.mods[places[3]].name))
     end
-    local function offered_before(place)
+    -- True for a card she was offered in this run.
+    function self.offered(place)
         for _,t in pairs(offers) do for _,p in ipairs(t) do if p==place then return true end end end
         return false
     end
@@ -179,7 +180,7 @@ function Cards.new(o)
                 local fits=o.fits(team)
                 local places=offers[wave] or Cards.offer(o.mods,Cards.WAVES[wave],
                     r.id..'|'..(team and 'team' or me(r))..'|'..wave,
-                    function(place) return not offered_before(place) and fits(place) end)
+                    function(place) return not self.offered(place) and fits(place) end)
                 if places then
                     open(wave,team,places,me(r))
                 else done[wave]=true end

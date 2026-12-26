@@ -432,6 +432,8 @@ legacy=require('online.modes.sp.legacy.host').start({folder=M.folder,log=log,wor
     foes=function() return rows.strains_ready() and living or nil end,
     -- The same enemies for the arrivals, nil without the arrivals' rows.
     arrive=function() return rows.arrive_ready() and living or nil end,
+    -- The upgrade cards she was offered: SP gives her none of them by itself.
+    card_offered=function(place) return cards~=nil and cards.offered(place) end,
     -- SP's show events (the native online/modes/sp/show.h): the next byte of their lines out of sbo_sp_show, 0 once
     -- none waits. The DLL links no Lua: the byte is how many of 127 arguments it hands back. nil without the DLL or
     -- with an older one.

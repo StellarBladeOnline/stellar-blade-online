@@ -80,6 +80,11 @@ assert(g.cards.shown()==nil,'cards while wave 4 is fought')
 for _,x in ipairs(games) do x.run.cleared=true end
 pass()
 local s,t,m=g.cards.shown(),twin.cards.shown(),mate.cards.shown()
+do
+    local k=0
+    for i in ipairs(MODS) do if g.cards.offered(i) then k=k+1 end end
+    assert(k==3 and g.cards.offered(at[s.cards[2].name]))
+end
 assert(s and s.wave==4 and not s.team and s.left==12 and s.mark==1 and not s.votes)
 local others=0
 for i=1,3 do

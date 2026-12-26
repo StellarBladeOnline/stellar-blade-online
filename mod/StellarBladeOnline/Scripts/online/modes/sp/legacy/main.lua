@@ -2755,8 +2755,15 @@ end
 -- (lua216, active test 10-18: Tachy Unbound made Eve immortal): out of the roll until it
 -- is reworked (a timed Tachy burst per wave instead of a gauge that never runs out needs a data build)
 local MOD_OFF = { ["Tachy Unbound"] = true }
--- (online) a modifier that slows the enemies is not rolled while two or more players share the run (as hazards' slow = true)
-function rlModSlowsGroup(d) return (d.mobSpeed or 1.0) < 1.0 and rlRunShared() end
+-- (online) a modifier that slows the enemies is not rolled and is no card while two or more players share the run (as
+-- hazards' slow = true). Nor in a host's run: a player may join it later.
+function rlModSlowsGroup(d) return (d.mobSpeed or 1.0) < 1.0 and (rlRunShared() or rlSbo ~= nil and rlSbo.role == "host") end
+-- The enemies' speed from Omega and the modifiers. One that slows them does nothing while the run is shared.
+function rlMobSpeedSet()
+    local m = rlFinalChallenge and 1.2 or 1.0
+    for _, d in ipairs(rlMods) do if not rlModSlowsGroup(d) then m = math.min(RL_MODSPEED_MAX, m * (d.mobSpeed or 1.0)) end end
+    rlMobSpeedMul = m
+end
 -- (online) the modifiers every player of the run has. Her own cards are left out of a shared run's picks: they differ
 -- from game to game.
 function rlTeamMods()
@@ -2787,14 +2794,33 @@ local function rollModifier(w)
     local place = rlModPick(w)
     if not place then return end
     rlModRolled[w] = place
+    local mine = rlOwnMods[GEN.MODS[place].name]
     rlAddModifier(place, w, true)
+    if mine then rlModInstead(place, w) end
+end
+-- (online) the players of a run roll one modifier. One who has it already as her own card gets another own one in its place,
+-- for her game only: never a card she was offered. With none left the splash names the rolled one.
+function rlModInstead(place, w)
+    local kind, pool = require("online.modes.sp.cards.cards").kind, {}
+    for i, d in ipairs(GEN.MODS) do
+        if kind(d) == "own" and rlModFits(d, rlMods) and not (RL_SBO_CARD_OFFERED and RL_SBO_CARD_OFFERED(i)) then pool[#pool + 1] = i end
+    end
+    local other = pool[1 + math.floor(rlRunRandom("modifier instead", w) * #pool)]
+    log(string.format("MODIFIER on wave %d: %s is her own card already, %s in its place", w, GEN.MODS[place].name, other and GEN.MODS[other].name or "nothing"))
+    if other then
+        rlOwnMods[GEN.MODS[other].name] = true
+        rlAddModifier(other, w, true)
+    elseif ann then
+        local d = GEN.MODS[place]
+        safe("mod splash", function() ann.splash(d.name:upper(), "+ " .. d.up .. "    - " .. d.down, { 1.0, 0.78, 0.2 }, 3.2) end)
+    end
 end
 -- Puts a modifier on for the rest of the run. One she has already is not put on twice. splash: also shown big.
 function rlAddModifier(place, w, splash)
     local d = GEN.MODS[place]
     for _, a in ipairs(rlMods) do if a == d then rlOwnMods[d.name] = nil; return end end   -- her own card is the team's now
     rlMods[#rlMods + 1] = d
-    rlMobSpeedMul = math.min(RL_MODSPEED_MAX, rlMobSpeedMul * (d.mobSpeed or 1.0))
+    rlMobSpeedSet()
     local n = 0
     -- (online) not to a down player: she gets them as she stands up (rlEveRows)
     if not rlDown then for _, row in ipairs(d.eve) do if rlRunZoneEvent(2, row) then n = n + 1 end end end
@@ -2912,7 +2938,7 @@ function onWaveCounted(w)
             end) end) end)
         end
     end
-    if #rlMods > 0 then applyEveSpeed() end
+    if #rlMods > 0 then rlMobSpeedSet(); applyEveSpeed() end   -- (online) the speed again: a player may have joined
     -- (lua126) knobs fired at each wave start: pulses (short buffs / costs) and one heal per enemy of the last wave
     local killed = rlPrevWaveN or 0
     rlPrevWaveN = #(rlWaveBodies or {})
