@@ -390,8 +390,9 @@ function C.new(o)
         end
         opening.left=opening.left-1
         if s.mode=='none' and opening.left>0 and not opening.there then return end
-        local tier,ok,why=opening.tier,false,'no session in '..C.OPENING//4 ..' s'
+        local tier,there,ok,why=opening.tier,opening.there,false,'no session in '..C.OPENING//4 ..' s'
         opening=nil
+        if there and s.mode=='none' then return log('the run that waited for a guest ended with its session') end
         if s.mode=='host' then ok,why=begin(tier,'host',open_to)
         elseif s.mode=='guest' then why='EVE is a guest of another session' end
         if ok then return end
