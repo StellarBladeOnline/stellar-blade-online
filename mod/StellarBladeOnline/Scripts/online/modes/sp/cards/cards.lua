@@ -44,7 +44,8 @@ end
 -- o: mods (MODS), run() (nil outside a wave run she plays, else {id (the run id its players share), me (her SteamID or
 -- nil), role ('solo', 'host' or 'guest'), wave, cleared (true once that wave is won), joined (the first wave she
 -- plays), frozen (true while the game is paused for her alone)}), fits(team) (gives
--- fits(place) for Cards.offer), take(place, wave, team), caught()
+-- fits(place) for Cards.offer), take(place, wave, team, on) (on: the wave whose count puts the team's card on, from the
+-- host's line. It gives that wave for the team's card), caught()
 -- (takes the enemy card of the host's state line), voters() (the SteamIDs of the other players who may vote), may(id),
 -- send(word, text) (false: not sent), clock() in seconds, log(m).
 function Cards.new(o)
@@ -52,19 +53,31 @@ function Cards.new(o)
     local id=nil -- The run the tables below belong to.
     local offers,done={},{} -- By wave: the three places offered, and true once that wave's card is settled.
     local now=nil -- The cards on screen: {wave, team, places, left, mark, moved, picked, vote,
-    -- shared (others vote too), offer and unsent (lines to send)}.
+    -- shared (others vote too), offer (true: to send), unsent (a line to send), known (the voters of the last pass),
+    -- met (every voter there was)}.
+    local kept=nil -- A guest's team vote while she is held after a lost link: its time goes on.
+    local votes={} -- By wave: the team's votes. They count before her row is there too.
     local last=nil
 
+    -- Gives take's answer.
     local function settle(place)
-        done[now.wave]=true
-        o.log(('card after wave %d: %s%s'):format(now.wave,o.mods[place].name,now.team and ' (team)' or ''))
-        o.take(place,now.wave,now.team)
-        now=nil
+        local wave,team=now.wave,now.team
+        done[wave],now=true,nil
+        o.log(('card after wave %d: %s%s'):format(wave,o.mods[place].name,team and ' (team)' or ''))
+        return o.take(place,wave,team)
+    end
+    local function vote_of(wave,mine)
+        votes[wave]=votes[wave] or Vote.new(function(who) return who==mine or o.may(who) end)
+        return votes[wave]
     end
     local function open(wave,team,places,mine)
         offers[wave]=places
         now={wave=wave,team=team,places=places,left=Cards.SECONDS,mark=1}
-        if team then now.vote=Vote.new(function(who) return who==mine or o.may(who) end) end
+        if team then
+            now.vote,now.known,now.met=vote_of(wave,mine),{},{}
+            now.picked=now.vote.of(mine) -- She voted before a lost link.
+            now.mark=now.picked or 1
+        end
         o.log(('cards after wave %d: %s, %s, %s'):format(wave,o.mods[places[1]].name,o.mods[places[2]].name,
             o.mods[places[3]].name))
     end
@@ -83,7 +96,7 @@ function Cards.new(o)
     local function current()
         local r=o.run()
         if not r then return nil end
-        if r.id~=id then id,offers,done,now=r.id,{},{},nil end
+        if r.id~=id then id,offers,done,now,kept,votes=r.id,{},{},nil,nil,{} end
         return r
     end
     local function me(r) return r.me or 'me' end
@@ -118,13 +131,41 @@ function Cards.new(o)
     function self.marked()
         if now then return now.mark,now.picked end
     end
+    -- A player who becomes a voter while the vote is open (she was held, or her link was gone) gets the host's offer with
+    -- the time left. She also gets the vote of each player who has voted.
+    local function greet(r,others)
+        local known={}
+        for _,who in ipairs(others) do
+            if not now.known[who] then
+                if r.role=='host' then now.offer=true end
+                if now.picked then now.unsent=Vote.cast_text(r.id,now.wave,now.picked) end
+            end
+            known[who],now.met[who]=true,true
+        end
+        now.known=known
+    end
+    -- True once she and every voter there was have voted. One whose link is gone may be back: the time goes on for her.
+    local function all_voted(r)
+        if not now.vote.of(me(r)) then return false end
+        for who in pairs(now.met) do if not now.vote.of(who) then return false end end
+        return true
+    end
     -- Every 250 ms.
     function self.tick()
         local t=o.clock()
         local passed=t-(last or t)
         last=t
         local r=current()
-        if not r then now=nil return end -- The run is over, its map loads or she waits for the next wave.
+        if not r then -- The run is over, its map loads or she waits for the next wave.
+            if now and now.team and now.guest then kept=now end
+            now=nil
+            if kept then kept.left=kept.left-passed end
+            return
+        end
+        if kept then
+            if not now and not done[kept.wave] and kept.left>passed then now=kept end
+            kept=nil
+        end
         if o.caught() then
             for wave,kind in pairs(Cards.WAVES) do if kind=='team' then done[wave]=true end end
             if now and now.team then now=nil end
@@ -141,7 +182,6 @@ function Cards.new(o)
                     function(place) return not offered_before(place) and fits(place) end)
                 if places then
                     open(wave,team,places,me(r))
-                    if team and r.role=='host' then now.offer=Vote.offer_text(r.id,wave,places) end
                 else done[wave]=true end
                 passed=0
             end
@@ -158,18 +198,21 @@ function Cards.new(o)
         end
         local others=r.role~='solo' and o.voters() or {}
         now.shared=r.role=='guest' or #others>0
+        greet(r,others)
         -- A line the link did not take is tried again at the next pass.
-        if now.offer and (#others==0 or o.send(Vote.OFFER,now.offer)~=false) then now.offer=nil end
+        if now.offer and now.left>0 and (#others==0
+            or o.send(Vote.OFFER,Vote.offer_text(r.id,now.wave,now.places,math.ceil(now.left)))~=false) then
+            now.offer=nil
+        end
         if now.unsent and not now.offer and (not now.shared or o.send(Vote.CAST,now.unsent)~=false) then now.unsent=nil end
         if r.role=='guest' then
             if now.left<=0 then now=nil end -- The card comes with spchosen, else with the host's state line.
             return
         end
-        local _,all=now.vote.counts()
-        if now.left<=0 or all>#others then
-            local place=now.places[now.vote.winner()]
-            if #others>0 then o.send(Vote.CHOSEN,Vote.cast_text(r.id,now.wave,place)) end
-            settle(place)
+        if now.left<=0 or all_voted(r) then
+            local wave,place=now.wave,now.places[now.vote.winner()]
+            local on=settle(place)
+            if #others>0 and on then o.send(Vote.CHOSEN,Vote.chosen_text(r.id,wave,place,on)) end
         end
     end
     -- A line of the vote. The relay (coop.lua) lets spvote and spchosen through from the host only.
@@ -177,21 +220,26 @@ function Cards.new(o)
         local l,r=Vote.read(word,text),current()
         if not (l and r) or l.run~=r.id or Cards.WAVES[l.id]~='team' then return end
         if word==Vote.CAST then
-            if now and now.wave==l.id then now.vote.cast(from,l.n) end
+            if not done[l.id] then vote_of(l.id,me(r)).cast(from,l.n) end
             return
         end
         if r.role~='guest' or done[l.id] then return end
         local function team(place) return o.mods[place]~=nil and Cards.kind(o.mods[place])=='team' end
         if word==Vote.OFFER then
-            if offers[l.id] or not (team(l.places[1]) and team(l.places[2]) and team(l.places[3])) then return end
+            if now and now.team then -- The host has just counted her as a voter: a vote from before that may be lost.
+                if now.picked then now.unsent=Vote.cast_text(r.id,now.wave,now.picked) end
+                return
+            end
+            if not (team(l.places[1]) and team(l.places[2]) and team(l.places[3])) then return end
             if now then settle(now.places[now.picked or now.mark]) end
+            kept=nil
             open(l.id,true,l.places,me(r))
-            now.shared=true
+            now.shared,now.guest,now.left=true,true,math.min(Cards.SECONDS,l.left)
         elseif word==Vote.CHOSEN and team(l.n) then
             done[l.id]=true
             if now and now.team then now=nil end
             o.log(('card after wave %d: %s (team)'):format(l.id,o.mods[l.n].name))
-            o.take(l.n,l.id,true)
+            o.take(l.n,l.id,true,l.on)
         end
     end
     return self

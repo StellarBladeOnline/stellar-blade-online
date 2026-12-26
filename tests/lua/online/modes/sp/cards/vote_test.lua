@@ -5,13 +5,14 @@
 -- lower number at a tie, the first card with no vote, one who left counts no more.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local V=require('online.modes.sp.cards.vote')
-local l=V.read('spvote',V.offer_text('sp-1',10,{3,14,50}))
-assert(l.run=='sp-1' and l.id==10 and l.places[1]==3 and l.places[2]==14 and l.places[3]==50)
+local l=V.read('spvote',V.offer_text('sp-1',10,{3,14,50},12))
+assert(l.run=='sp-1' and l.id==10 and l.places[1]==3 and l.places[2]==14 and l.places[3]==50 and l.left==12)
 l=V.read('spvoted',V.cast_text('sp-1',10,3))
 assert(l.run=='sp-1' and l.id==10 and l.n==3)
-assert(V.read('spchosen',V.cast_text('sp-1',10,42)).n==42)
-for _,bad in ipairs({{'spvote','sp-1 10 3 14'},{'spvote','sp-1 10 3 3 14'},{'spvote','sp-1 10 3 14 50 2'},{'spvote',''},
-    {'spvoted','sp-1 10 4'},{'spvoted','sp-1 10 0'},{'spvoted','sp-1 10 1 2'},{'spchosen','sp-1 x 4'},{'spchosen','10 4'}}) do
+l=V.read('spchosen',V.chosen_text('sp-1',10,42,12))
+assert(l.n==42 and l.id==10 and l.on==12)
+for _,bad in ipairs({{'spvote','sp-1 10 3 14 12'},{'spvote','sp-1 10 3 3 14 12'},{'spvote','sp-1 10 3 14 50 2 12'},{'spvote','sp-1 10 3 14 50'},{'spvote',''},
+    {'spvoted','sp-1 10 4'},{'spvoted','sp-1 10 0'},{'spvoted','sp-1 10 1 2'},{'spchosen','sp-1 x 4 12'},{'spchosen','10 4 12'},{'spchosen','sp-1 10 4'},{'spchosen','sp-1 10 4 10'}}) do
     assert(V.read(bad[1],bad[2])==nil,bad[1]..' '..bad[2])
 end
 local may={a=true,b=true,c=true,d=true} -- 'held' waits for the next wave, 'x' is no member.

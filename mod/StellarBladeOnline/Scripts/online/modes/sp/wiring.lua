@@ -460,7 +460,7 @@ cards=require('online.modes.sp.cards.cards').new({
         return r
     end,
     fits=function(team) return sp_call('rlCardFits',team) end,
-    take=function(place,wave,team) sp_call('rlTakeCard',place,wave,team==true) end,
+    take=function(place,wave,team,on) return sp_call('rlTakeCard',place,wave,team==true,on) end,
     caught=function() return sp_call('rlHostCard')==true end,
     voters=function() return M.sp.voters() end,
     may=function(id)

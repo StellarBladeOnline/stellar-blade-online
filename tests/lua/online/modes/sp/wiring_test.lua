@@ -257,7 +257,7 @@ do
     local at,took={wave=4,cleared=true},{}
     rawset(env,'rlCardRun',function() return at and {id='R1',wave=at.wave,cleared=at.cleared,joined=1} end)
     rawset(env,'rlCardFits',function() return function() return true end end)
-    rawset(env,'rlTakeCard',function(place,wave,team) took[#took+1]=place..' '..wave..' '..tostring(team) end)
+    rawset(env,'rlTakeCard',function(place,wave,team,on) took[#took+1]=place..' '..wave..' '..tostring(team) return on end)
     rawset(env,'rlHostCard',function() return false end)
     M.sp.tick()
     local s=cards.shown()
@@ -268,6 +268,7 @@ do
     assert(cards.pick(2) and took[1]:find('^%d+ 4 false$'),tostring(took[1]))
     at={wave=10,cleared=true}; M.sp.tick()
     assert(cards.shown().team)
+    assert(cards_o.take(3,10,true,12)==12,'the wave of the enemy card does not come through')
     trip.state=function() return {phase='idle'} end; M.sp.tick()
     assert(cards.shown()==nil,'the cards stay after the run')
     rawset(env,'rlCardRun',function() error('boom') end)
@@ -302,7 +303,7 @@ end
 do
     local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','r'))
     local text=f:read('a') f:close()
-    for _,k in ipairs({'rlCardRun()','rlCardFits(team)','rlTakeCard(place, w, team)','rlHostCard()'}) do
+    for _,k in ipairs({'rlCardRun()','rlCardFits(team)','rlTakeCard(place, w, team, on)','rlHostCard()'}) do
         assert(text:find('\nfunction '..k,1,true),k)
     end
 end

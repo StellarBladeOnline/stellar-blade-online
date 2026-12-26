@@ -2524,7 +2524,7 @@ local function resetRun(reason)
     bossBodies = {}
     rlBossWaveAt = nil   -- (lua470)
     rlRefilled = false
-    rlMods, rlModRolled, rlOwnMods, rlMobSpeedMul = {}, {}, {}, 1.0
+    rlMods, rlModRolled, rlOwnMods, rlMobSpeedMul, rlTeamCard = {}, {}, {}, 1.0, nil
     rlRetired, rlRetiredPooled, rlRetiredLoc = {}, {}, {}      -- (lua163) per run: addresses are reused by new bodies
     rlBlinkers = {}; rlWaveSet = nil
     -- (lua70) only inside a run (a run modifier may have changed Eve's speed); never touch her in story play
@@ -2823,22 +2823,47 @@ function rlCardFits(team)
     if MOD_WAVES[wave + 1] and not rlModRolled[wave + 1] then list[#list + 1] = GEN.MODS[rlModPick(wave + 1)] end
     return function(place) return rlModFits(GEN.MODS[place], list) end
 end
--- The card after wave w. The team's goes on the host's state line with the random modifiers, for one who joins later.
-function rlTakeCard(place, w, team)
+-- The card after wave w. Her own is on at once. The team's is on from the count of wave `on` in every game
+-- (rlTeamCardDue): enemy speed, size and strains are set as a wave's bodies are promoted. The host picks that wave. It is
+-- the next one, or the one after it when the count of the next one is close: a guest's result line comes up to a second
+-- later. It goes on his state line with the random modifiers, for one who joins later or missed the result.
+-- Gives true for her own card and `on` for the team's. false: not taken.
+function rlTakeCard(place, w, team, on)
     local d = GEN.MODS[place]
-    if not d or not rlRunActive or rlRunOver or team and rlModRolled[w] then return false end
-    if team then rlModRolled[w] = place
-    else
+    if not d or not rlRunActive or rlRunOver or team and rlTeamCard then return false end
+    if not team then
         for _, a in ipairs(rlMods) do if a == d then return false end end
         rlOwnMods[d.name] = true
+        rlAddModifier(place, w, false)
+        return true
     end
-    rlAddModifier(place, w, team)
-    return true
+    local close = rlRunShared() and RL_NATIVE_CLEARED ~= nil and RL_NATIVE_CLEARED[wave] == true
+    on = math.min(RL_TEAM_CARD_LAST, on or wave + (close and 2 or 1))
+    rlTeamCard = { place = place, on = on }
+    rlModRolled[on] = place
+    log(string.format("TEAM CARD: %s, on from wave %d", d.name, on))
+    if ann then safe("team card splash", function()
+        ann.splash(d.name:upper(), string.format("From wave %d:  + %s    - %s", on, d.up, d.down), { 1.0, 0.78, 0.2 }, 3.2)
+    end) end
+    return on
 end
--- On a guest: the enemy card on the host's state line, once.
+RL_TEAM_CARD_LAST = 14    -- the enemy card is on before wave 15's random modifier, which counts it
+-- On a guest: the enemy card on the host's state line, once. Waves 11 to 14 of that line are its own.
 function rlHostCard()
-    local place = not rlModRolled[10] and rlCoop and rlCoop.hostMod and rlCoop.hostMod(10)
-    return place ~= nil and place ~= false and rlTakeCard(place, 10, true)
+    if rlTeamCard or not (rlCoop and rlCoop.hostMod) then return false end
+    for on = 11, RL_TEAM_CARD_LAST do
+        local place = rlCoop.hostMod(on)
+        if place then return rlTakeCard(place, 10, true, on) ~= false end
+    end
+    return false
+end
+-- At the count of wave w, before its random modifier and its enemy rows.
+function rlTeamCardDue(w)
+    if w > 10 then rlHostCard() end
+    local t = rlTeamCard
+    if not t or t.worn or w < t.on then return end
+    t.worn = true
+    rlAddModifier(t.place, w, false)
 end
 function rlOmegaSpeed()
     if rlFinalChallenge then rlMobSpeedMul = math.min(RL_MODSPEED_MAX, (rlMobSpeedMul or 1.0) * 1.2); log("FINAL CHALLENGE: enemies x1.2 speed") end
@@ -2849,8 +2874,8 @@ function rlJoinCatchUp(w)
     log(string.format("JOIN: one life before wave %d (%s)", w, tostring(rlRunZoneEvent(2, "RL_AE_NoRevive"))))
     rlOmegaSpeed()
     for m = 1, w - 1 do
+        rlTeamCardDue(m)
         if MOD_WAVES[m] and not rlModRolled[m] then rlModRolled[m] = true; rollModifier(m) end
-        if m == 10 then rlHostCard() end   -- before wave 15's: that roll counts the enemy card
     end
 end
 function onWaveCounted(w)
@@ -2858,6 +2883,7 @@ function onWaveCounted(w)
         local ok = rlRunZoneEvent(2, "RL_AE_NoRevive")
         log("one life: revive blocked (" .. tostring(ok) .. ")")
     end
+    rlTeamCardDue(w)
     if MOD_WAVES[w] and not rlModRolled[w] then rlModRolled[w] = true; rollModifier(w) end
     -- enemy-side modifier effects only reach enemies that exist, so re-send them each wave
     local rows = {}

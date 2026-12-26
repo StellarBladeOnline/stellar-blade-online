@@ -47,7 +47,10 @@ local function game(id,role,run)
     g.run={id=run or 'sp-1',me=id,role=role,wave=1,cleared=false,joined=1,frozen=false}
     g.cards=C.new({mods=MODS,run=function() return g.run end,
         fits=function() return function(p) return not g.held or not g.held[p] end end,
-        take=function(place,wave,team) g.taken[#g.taken+1]={place=place,wave=wave,team=team} end,
+        take=function(place,wave,team,on)
+            g.taken[#g.taken+1]={place=place,wave=wave,team=team,on=on}
+            return team and (on or 12) or true
+        end,
         caught=function()
             if not g.line then return false end
             g.taken[#g.taken+1]={place=g.line,wave=10,team=true}
@@ -152,7 +155,7 @@ ada.cards.tick()
 assert(ada.cards.shown()==nil,'a guest makes the enemy offer herself')
 pass()
 s=host.cards.shown()
-assert(s.team and #host.sent==1 and host.sent[1]:find('^spvote sp%-1 10 '))
+assert(s.team and #host.sent==1 and host.sent[1]:find('^spvote sp%-1 10 .* 12$'))
 for _,x in ipairs({ada,bea,cid}) do for i=1,3 do assert(x.cards.shown().cards[i]==s.cards[i]) end end
 ada.cards.pick(3); ada.cards.pick(2); bea.cards.pick(2); pass()
 for _,x in ipairs(games) do
@@ -169,6 +172,7 @@ end
 host,ada=team({'1','2'})
 pass(); ada.cards.pick(3); host.cards.pick(3); pass(2)
 assert(#host.taken==1 and #ada.taken==1 and host.taken[1].place==ada.taken[1].place)
+assert(ada.taken[1].on==12,'the wave the card goes on is not the host\'s')
 -- No vote: the first card.
 host,ada=team({'1','2'})
 pass(); s=host.cards.shown(); pass(50)
@@ -177,13 +181,13 @@ assert(MODS[host.taken[1].place]==s.cards[1] and MODS[ada.taken[1].place]==s.car
 host,ada=team({'1','2'})
 pass(); s=host.cards.shown()
 host.cards.line('spvoted','99','sp-1 10 3'); host.cards.line('spvoted','2','sp-1 10 2'); host.cards.line('spvoted','2','sp-1 10 3')
-host.cards.line('spvoted','2','sp-9 10 3'); host.cards.line('spchosen','2','sp-1 10 '..at['Bullet Hell'])
+host.cards.line('spvoted','2','sp-9 10 3'); host.cards.line('spchosen','2','sp-1 10 '..at['Bullet Hell']..' 12')
 assert(#host.taken==0 and host.cards.shown().votes[3]==0 and host.cards.shown().votes[2]==1)
 -- A guest takes no card of another run, no own card and nothing unknown as the team's.
 host,ada=team({'1','2'})
 for _,text in ipairs({'sp-9 10 '..at['Bullet Hell'],'sp-1 10 '..at['Glass Cannon'],'sp-1 10 '..at['Tachy Unbound'],
-    'sp-1 10 999','sp-1 4 '..at['Bullet Hell'],'x'}) do ada.cards.line('spchosen','1',text) end
-ada.cards.line('spvote','1',('sp-1 10 %d %d %d'):format(at['Glass Cannon'],at['Bullet Hell'],at['Iron Foes']))
+    'sp-1 10 999','sp-1 4 '..at['Bullet Hell'],'x'}) do ada.cards.line('spchosen','1',text..' 12') end
+ada.cards.line('spvote','1',('sp-1 10 %d %d %d 12'):format(at['Glass Cannon'],at['Bullet Hell'],at['Iron Foes']))
 assert(#ada.taken==0 and ada.cards.shown()==nil)
 -- The link refuses a line: the offer and the vote go at a later pass.
 host,ada=team({'1','2'})
@@ -195,11 +199,69 @@ ada.ok=false; ada.cards.pick(3); pass(2)
 assert(host.cards.shown().votes[3]==0)
 ada.ok=true; pass(2)
 assert(host.cards.shown()==nil or host.cards.shown().votes[3]==1)
+-- Her link drops for a second while the vote is open. The row is back with the time left. Her vote still counts. The vote
+-- does not end while she is gone. held: the host sees her gone too.
+for _,held in ipairs({false,true}) do
+    host,ada=team({'1','2'})
+    pass(8); s=ada.cards.shown()
+    local run=ada.run
+    ada.run,ada.ok=nil,false
+    if held then host.voters={} end
+    host.cards.pick(1); pass(4)
+    assert(ada.cards.shown()==nil and #host.taken==0,'the host alone decides while she is gone for a second')
+    ada.run,ada.ok=run,true
+    host.voters={'2'}; pass(2)
+    t=ada.cards.shown()
+    assert(t and t.cards[1]==s.cards[1] and t.left<=9 and t.left>=8 and not t.picked,'the vote does not come back')
+    assert(ada.cards.pick(2) and host.cards.shown().votes[2]==0); pass(2)
+    assert(#host.taken==1 and #ada.taken==1 and MODS[ada.taken[1].place]==s.cards[1])
+end
+-- Gone for longer than the vote: it does not come back.
+host,ada=team({'1','2'})
+pass(2)
+do local run=ada.run; ada.run=nil; pass(60); ada.run=run; pass() end
+assert(ada.cards.shown()==nil and #host.taken==1)
+-- Three players. One votes, the others see it. She who voted and lost the link keeps her vote and gives no second one.
+host,ada,bea=team({'1','2','3'})
+pass(); bea.cards.pick(3); pass(); s=host.cards.shown()
+do
+    local run=bea.run
+    bea.run,host.voters,ada.voters=nil,{'2'},{'1'}; pass(2)
+    assert(host.cards.shown().votes[3]==0)
+    bea.run,host.voters,ada.voters=run,{'2','3'},{'1','3'}; pass(2)
+    assert(bea.cards.shown().picked==3 and not bea.cards.pick(1) and host.cards.shown().votes[3]==1)
+end
+ada.cards.pick(3); host.cards.pick(1); pass(2)
+assert(MODS[host.taken[1].place]==s.cards[3])
+-- One who becomes a voter while the vote is open gets the cards with the time left and the votes so far. At first the
+-- host is alone with his cards, then she comes out of her wait.
+for _,names in ipairs({{'1','2'},{'1','2','3'}}) do
+    host,ada,bea=team(names)
+    local run=ada.run
+    ada.run,host.voters=nil,bea and {'3'} or {}
+    if bea then bea.voters={'1'} end
+    pass(8)
+    if bea then bea.cards.pick(2) end
+    pass()
+    assert(host.cards.shown() and ada.cards.shown()==nil)
+    ada.run,host.voters=run,bea and {'2','3'} or {'2'}
+    if bea then bea.voters={'1','2'} end
+    pass(2)
+    s=ada.cards.shown()
+    assert(s and s.cards[1]==host.cards.shown().cards[1] and s.left<=10 and s.left>=9,#names..' players: she waits out the vote')
+    assert(s.votes[2]==(bea and 1 or 0),'she does not see the vote of the third player')
+    ada.cards.pick(3); host.cards.pick(3); pass(2)
+    assert(#host.taken==1 and #ada.taken==1 and MODS[ada.taken[1].place]==s.cards[3],'the vote does not end early')
+end
+-- One who left the run for good does not stop the vote's end.
+host,ada=team({'1','2'})
+pass(); host.voters={}; ada.run=nil; host.cards.pick(2); pass(50)
+assert(#host.taken==1)
 -- The result was lost, or she joined after the vote: the host's state line has the card. She takes it once.
 host,ada=team({'1','2'})
 pass(); ada.line=at['Bullet Hell']; pass()
 assert(#ada.taken==1 and ada.cards.shown()==nil)
-ada.cards.line('spchosen','1','sp-1 10 '..at['Bullet Hell'])
+ada.cards.line('spchosen','1','sp-1 10 '..at['Bullet Hell']..' 12')
 assert(#ada.taken==1,'the state line and the result give it twice')
 games={}
 local late=game('5','guest'); late.run.wave,late.run.joined=12,12

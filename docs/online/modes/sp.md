@@ -240,7 +240,9 @@ not report the row comes with the count of the next wave.
 
 A card is one of SP's run modifiers (`legacy/generated.lua`). It shows the modifier's name, its full upside and its full
 downside, so a card that takes jumping, sprinting or dash attacks away says so. The random modifiers of waves 5 and 15
-stay. A card is on for the rest of the run and gets a chip. No card comes twice in a run and none is a modifier she has.
+stay. A card is on for the rest of the run and gets a chip. Her own card is on at once. The enemy card is on from the count
+of the next wave in every game, so each enemy has the same speed, size and strain for every player. A splash names the
+card and that wave as the vote ends. No card comes twice in a run and none is a modifier she has.
 Tachy Unbound is no card.
 
 | After wave | Cards | Who picks |
@@ -264,18 +266,21 @@ left out when a shared run picks its random modifiers, so every game still rolls
 
 The team vote (`cards/vote.lua`) uses three mode words:
 
-- `spvote <run> <id> <a> <b> <c>`, the host's offer: `id` is the wave, the cards are places in `GEN.MODS`. Every game
-  shows these three.
+- `spvote <run> <id> <a> <b> <c> <left>`, the host's offer: `id` is the wave, the cards are places in `GEN.MODS`, `left`
+  the seconds left. Every game shows these three. The host sends it again to a player who becomes a voter while the vote
+  is open: she was held for the next wave, or her link was gone.
 - `spvoted <run> <id> <1-3>`, a player's vote, to everyone. The first one of each player counts. A down player votes. One
-  who waits for the next wave or is on her way does not.
-- `spchosen <run> <id> <place>`, the host's result: the card with the most votes, the lower number at a tie. It comes once
-  everyone has voted or the time is over.
+  who waits for the next wave or is on her way does not. A game that has voted says it again to a new voter.
+- `spchosen <run> <id> <place> <on>`, the host's result: the card with the most votes, the lower number at a tie. It comes
+  once everyone has voted or the time is over. One whose link went during the vote is waited for. `on` is the wave whose
+  count puts the card on: the next one, or the one after it when the wave is already won, since the line takes up to a
+  second (`rlTakeCard`).
 
 `spvote` and `spchosen` count from the host of the Coop session only. The enemy card also goes on the host's state line
-as `10:<place>`. A guest who missed the result or joins later takes it from there. Alone the vote is her pick.
+as `<on>:<place>`, waves 11 to 14. A guest who missed the result or joins later takes it from there. Alone the vote is her pick.
 
-The cards end with the run, a map load, `sbo off` and a Lua reload. EVE's death ends them in a run alone. A guest who has
-to wait for the next wave after a lost link gets her open cards again.
+The cards end with the run, a map load, `sbo off` and a Lua reload. EVE's death ends them in a run alone. A guest who
+lost the link gets her open cards again. A team vote comes back with the time that is left.
 
 ### The end page
 
@@ -486,7 +491,7 @@ before the search. Two players who press Quick join together both host.
   It is not repeated. The host line names only the newest event: a guest who missed one between two reads takes it from
   the state line and runs both in order.
 - A guest who joins past wave 1 gets what the earlier waves set for the whole run (`rlJoinCatchUp`): one life, the
-  modifiers of waves 5 and 15, the enemy card of wave 10 and Omega's faster enemies. The state line names the modifiers
+  modifiers of waves 5 and 15, the enemy card after wave 10 and Omega's faster enemies. The state line names the modifiers
   and the card. Without it she picks the modifiers from the run id.
 
 The relay's files:

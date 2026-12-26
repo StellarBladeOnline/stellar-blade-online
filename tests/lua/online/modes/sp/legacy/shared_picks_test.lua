@@ -55,12 +55,12 @@ local function game(o)
     local foes={}
     g.RL_SBO_ARRIVE=function() return {foes=foes} end
     for _,text in ipairs({part('\n(RL_ARRIVE_KEYS_S = [%d.]+)'),part('\n(local MOD_OFF = [^\n]+)'),part('\n(local MOD_WAVES = [^\n]+)'),
-        part('\n(local RL_HURT_ROWS = {.-\n})'),part('\n(local RL_HURT_MAX = %d+)'),part('\n(rlBodyKey = {})'),
+        part('\n(local RL_HURT_ROWS = {.-\n})'),part('\n(local RL_HURT_MAX = %d+)'),part('\n(rlBodyKey = {})'),part('\n(RL_TEAM_CARD_LAST = %d+)'),
         part('\n(RL_WAVE1_SIZE, RL_ARENA_MAX, RL_EXTRAS_WAIT_TRIES = [^\n]+)')}) do
         assert(load(text,text,'t',g))()
     end
     for _,name in ipairs({'rlRunId','rlRunRandom','rlModSlowsGroup','rlModsCompatible','rlTeamMods','rlModFits','rlModPick','rlAddModifier','rollModifier','rlCardRun','rlCardFits',
-        'rlTakeCard','rlHostCard','rlModMobKnobs',
+        'rlTakeCard','rlHostCard','rlTeamCardDue','rlModMobKnobs',
         'rlArriveKeys','rlArriveOrder','rlArriveLive','rlBodyKeys','rlBodyRandom','tierRange','shuffle','promoteWave',
         'rlHzTierUp','rlOmegaSpeed','rlJoinCatchUp','onWaveCounted','rlJoinedNow','rlJoinAtWave','rlPh','taSplit','rlExtraCount','rlWaveSize','rlWaveExtras','rlWaveTopUp'}) do
         assert(load(fn(name),name,'t',g))()
@@ -287,14 +287,14 @@ do
         assert(a.rlModRolled[5]==b.rlModRolled[5],'run '..run..': wave 5 differs with the own cards')
         local team=PLACE['Bullet Hell']
         if a.rlModRolled[5]~=team then
-            for _,x in ipairs(both) do assert(x.rlTakeCard(team,10,true) and not x.rlTakeCard(team,10,true)) end
+            for _,x in ipairs(both) do x.wave=11 assert(x.rlTakeCard(team,10,true)==12 and not x.rlTakeCard(team,10,true)) end
         end
         for _,x in ipairs(both) do x.onWaveCounted(15) end
         assert(a.rlModRolled[15]==b.rlModRolled[15],'run '..run..': wave 15 differs with the own cards')
         local late=game({run='late',party='sp-'..run,players=2,noise=3})
-        late.rlCoop={hostMod=function(w) return w==10 and a.rlModRolled[10] or nil end}
+        late.rlCoop={hostMod=function(w) return w~=5 and w~=15 and a.rlModRolled[w] or nil end}
         late.rlJoinAtWave(16)
-        assert(late.rlModRolled[10]==a.rlModRolled[10] and late.rlModRolled[15]==a.rlModRolled[15],'run '..run..': late')
+        assert(late.rlModRolled[12]==a.rlModRolled[12] and late.rlModRolled[15]==a.rlModRolled[15],'run '..run..': late')
         local held=#late.rlMods
         assert(not late.rlHostCard() and #late.rlMods==held)
         for _,x in ipairs({a,b,late}) do
@@ -302,6 +302,48 @@ do
             for _,d in ipairs(x.rlMods) do assert(not names[d.name],d.name..' twice'); names[d.name]=true end
         end
     end
+end
+-- The enemy card goes on at the count of one wave in every game, whenever the result comes in the wave before. The bodies
+-- of the wave the vote ended in get nothing of it in any game: no speed, size, strain or effect.
+do
+    local place=PLACE['Beta Overflow']
+    local function player(role)
+        local g=game({run=role,party='sp-1',players=2,noise=1})
+        g.rows,g.wave={},11
+        g.rlRunZoneEvent=function(_,row) g.rows[#g.rows+1]=row return true end
+        return g
+    end
+    local host,near,lost,late=player('a'),player('b'),player('c'),player('d')
+    local splash
+    host.ann={splash=function(big,small) splash=big..' '..small end,setMods=function() end}
+    local on=host.rlTakeCard(place,10,true)
+    assert(on==12 and splash:find('^BETA OVERFLOW From wave 12: '),splash)
+    assert(near.rlTakeCard(place,10,true,on)==12)
+    for _,g in ipairs({host,near}) do
+        assert(#g.rlMods==0 and g.rlMobSpeedMul==1 and #g.rows==0,'the card is on in the middle of a wave')
+    end
+    -- lost: her result line never came. late: she joins at that wave. Both have the host's state line.
+    for _,g in ipairs({lost,late}) do g.rlCoop={hostMod=function(w) return host.rlModRolled[w] end} end
+    late.rlJoinAtWave(12)
+    assert(#late.rlMods==(late.rlModRolled[5] and 1 or 0),'a late joiner has the card before its wave')
+    for i,g in ipairs({host,near,lost,late}) do
+        g.onWaveCounted(12)
+        local n=0
+        for _,d in ipairs(g.rlMods) do if d==GEN.MODS[place] then n=n+1 end end
+        assert(n==1 and g.rlMobSpeedMul>=1.25,'player '..i..' has no card at the count of wave 12')
+        local rows=#g.rows
+        g.onWaveCounted(13)
+        assert(#g.rlMods==(g==late and late.rlModRolled[5] and 2 or 1) and #g.rows==rows,'twice')
+    end
+    -- The next count is close: the wave is won. A guest may hear the result after it, so the card waits one more wave.
+    host=player('a'); host.RL_NATIVE_CLEARED={[11]=true}
+    assert(host.rlTakeCard(place,10,true)==13)
+    host.onWaveCounted(12) assert(#host.rlMods==0)
+    host.onWaveCounted(13) assert(#host.rlMods==1)
+    -- It is on before wave 15's random modifier.
+    host=player('a'); host.wave,host.RL_NATIVE_CLEARED=14,{[14]=true}
+    assert(host.rlTakeCard(place,10,true)==14)
+    host.onWaveCounted(15) assert(host.rlMods[1]==GEN.MODS[place] and #host.rlMods==2)
 end
 -- A random modifier that is already her own card is the team's from then on and works once.
 do
@@ -337,7 +379,7 @@ do
     g.rlRunActive=false assert(g.rlCardRun()==nil and not g.rlTakeCard(1,14,false))
 end
 -- A new run starts with no card of the last one.
-assert(s:find('rlMods, rlModRolled, rlOwnMods, rlMobSpeedMul = {}, {}, {}, 1.0',1,true))
+assert(s:find('rlMods, rlModRolled, rlOwnMods, rlMobSpeedMul, rlTeamCard = {}, {}, {}, 1.0, nil',1,true))
 
 -- 9. The picks main.lua makes inline: Omega's sub-boss colour and the split go through the run's dice.
 assert(s:find('or 1 + math.floor(rlRunRandom("boss tier", boss.def.wave) * 6)',1,true))
