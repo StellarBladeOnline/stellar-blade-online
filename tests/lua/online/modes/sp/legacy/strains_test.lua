@@ -42,7 +42,8 @@ env.runZoneEvent=function(kind,row) assert(kind==2) rows[#rows+1]={row=row,at=no
 env.hz={BLINK_FX='shimmer',
     fxAt=function(path,at,scale)
         if env.nofx then return nil end
-        fx[#fx+1]={path=path,at=at,scale=scale,t=now}
+        fx[#fx+1]={path=path,at=at,scale=scale,t=now,K2_SetWorldLocation=function(f,l) f.at=l end,
+            SetNiagaraVariableVec3=function(f,k,l) assert(k=='EndPos') f.to=l end}
         return fx[#fx]
     end,
     fxStop=function(c) c.off=now stopped[#stopped+1]=c end}
@@ -65,7 +66,7 @@ assert(load((s:sub(at+1,stop):gsub('\nlocal TA = ','\nTA = ')),'strains','t',env
 assert(load(fn('taDist','local function ')..'\nreturn taDist','taDist','t',env))
 env.taDist=load(fn('taDist','local function ')..'\nreturn taDist','taDist','t',env)()
 for _,name in ipairs({'rlSplitIncoming','rlStrainFx','rlStrainLater','rlStrainFoot','rlStrainPoolEnd','rlStrainPool',
-    'rlStrainGreen','rlStrainRead','rlStrainFrost','rlStrainGive','rlStrainRage','rlStrainGuard','rlStrainGold','rlStrainEach',
+    'rlStrainGreen','rlStrainRead','rlStrainFrost','rlStrainGive','rlStrainRage','rlStrainGuard','rlStrainLinks','rlStrainUnlink','rlStrainGold','rlStrainEach',
     'rlStrainForget','rlStrainClear','rlStrainSplitter','rlStrainCopies','rlStrainIsCopy','rlStrainCopyJob',
     'rlStrainCopyClaim','rlStrainCopyTick','rlStrainCopyEnd','rlStrainCopiesEnd','rlSplitPending','rlTierSplitChild'}) do
     assert(load(fn(name),name,'t',env))()
@@ -452,11 +453,9 @@ end
 do
     local tint={}
     env.rlTint={apply=function(c,_,col) tint[c]=col end,reset=function(c) tint[c]='reset' end}
-    local dots
-    env.hz.warnFx=function(l,scale,_,p) assert(p==env.RL_STRAIN_FX.link[1] and scale==0.4) dots[#dots+1]=l end
     local function count(guid) local n=0 for _,r in ipairs(asks) do if r.guid==guid then n=n+1 end end return n end
     local function start(n)
-        tint,dots={}, {}
+        tint={}
         local g=fresh(1,n)
         held[env.RL_STRAIN_FX.link[1]]=true
         foes(g)
@@ -471,24 +470,28 @@ do
     look()
     assert(#asks==2 and asks[1].guid==2 and asks[1].id==9104004 and asks[2].id==9104005,'asks '..#asks)
     assert(math.abs(tint[g[2]][1]-0.55)<1e-9 and math.abs(tint[g[2]][2]-0.85)<1e-9 and not tint[g[1]] and not tint[g[3]])
-    run(now+0.41)
-    assert(#dots==3 and dots[1].X==125*1 and dots[3].X==175,'the link')
+    -- One beam, from the nearer Juggernaut to g[2]. Both ends follow each frame.
+    assert(#fx==1 and fx[1].path==env.RL_STRAIN_FX.link[1] and fx[1].scale==0.3,'beams '..#fx)
+    assert(fx[1].at==g[1].at and fx[1].to==g[2].at)
+    g[1].at,g[2].at={X=150,Y=0,Z=90},{X=250,Y=0,Z=90}
+    env.rlStrainLinks()
+    assert(fx[1].at==g[1].at and fx[1].to==g[2].at)
     look()
-    run(now+0.1)
-    assert(#asks==2 and #dots==3)
-    now=now+1.2 look()
+    assert(#asks==2 and #fx==1)
+    fx[1].gone=true look()
+    assert(#fx==2,'SB ended the beam: a new one')
+    now=now+1.6 look()
     assert(count(2)==4)
     -- it takes its strain only now: gold again
     env.lastTier[g[2].addr],tint[g[2]]=3,nil
     look()
     assert(tint[g[2]] and math.abs(tint[g[2]][1]-1)<1e-9)
-    -- both Juggernauts die: no more renewals or dots, its own colour back
+    -- both Juggernauts die: no more renewals, no beam, its own colour back
     local before=#asks
     g[1].dead,g[5].dead=true,true
-    dots={}
     now=now+3 look()
     run(now+1)
-    assert(#asks==before and #dots==0 and tint[g[2]]==env.TIERS[3].color and next(env.TA.guard)==nil)
+    assert(#asks==before and fx[2].off and next(env.RL_LINKS)==nil and tint[g[2]]==env.TIERS[3].color and next(env.TA.guard)==nil)
     -- an enemy with no strain is reset
     g=start(2)
     env.lastTier[g[2].addr]=nil
@@ -513,8 +516,9 @@ do
     assert(n==6,'protected '..n)
     -- a reused body is forgotten without a tint
     tint={}
+    local beam=env.RL_LINKS[first[1]].fx
     env.rlStrainForget(first[1])
-    assert(env.TA.guard[first[1]]==nil and next(tint)==nil)
+    assert(env.TA.guard[first[1]]==nil and next(tint)==nil and beam.off)
     -- sbo off gives the protected bodies their own look back; a map load or a run's end takes the bodies anyway
     for _,off in ipairs({false,true}) do
         g=start(2)
@@ -522,7 +526,9 @@ do
         look()
         assert(env.TA.guard[g[2].addr])
         tint={}
+        local last=fx[#fx]
         env.rlStrainClear(off)
+        assert(last.off and next(env.RL_LINKS)==nil)
         assert(tint[g[2]]==(off and env.TIERS[3].color or nil) and next(env.TA.guard)==nil)
     end
 end

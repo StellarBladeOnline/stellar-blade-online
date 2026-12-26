@@ -145,6 +145,7 @@ if RL_ONELOOP then
             if not ok then rlBossCameraFrame = nil end
         end
         if RL_HIDE and RL_HIDE.n > 0 then pcall(rlHideTick) end   -- (sp-coop-fixes) spawn hide: every frame while it holds a body
+        if RL_LINKS and next(RL_LINKS) then pcall(rlStrainLinks) end   -- a Juggernaut's beams follow every frame
         if clock() < RL_TQ_NEXT then return end
         local t0 = clock()
         local now = t0
@@ -3153,7 +3154,8 @@ RL_POOL_R_M, RL_POOL_Z_M = 2, 1.5                -- it reaches this far around i
 RL_STRAIN_ROWS = { frost = { 9104002 }, rage = { 9104003, 9104007 }, guard = { 9104004, 9104005 }, third = { 9104006 },
     dead = { 240 } }
 RL_STRAIN_RENEW_S, RL_STRAIN_ASKS = 1.5, 8
-RL_GUARD_M, RL_GUARD_MOST, RL_GUARD_LINK_S = 12, 6, 0.8   -- a Juggernaut's reach, the bodies protected at once, the link's beat
+RL_GUARD_M, RL_GUARD_MOST = 12, 6                -- a Juggernaut's reach, the bodies protected at once
+RL_LINKS = {}                                    -- its beams by the protected body: { fx, c, gold, load }
 -- The strains' effects, best first. The keep loads them off the frame and holds them (core/keep.lua).
 RL_STRAIN_FX = {
     poison = { "/Game/Art/FX/Char/Common/Status/NS_A_PoisonFloor_01.NS_A_PoisonFloor_01",
@@ -3162,13 +3164,14 @@ RL_STRAIN_FX = {
     stomp = { "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Default_LX_01.NS_Radial_Default_LX_01" },
     -- a ring of light that grows: the shimmer of SB's training room flashes six times a second
     warn = { "/Game/Art/FX/Char/Monster/Crawler/NS_A_Crawler_warp_01.NS_A_Crawler_warp_01" },
-    link = { "/Game/Art/FX/Char/Monster/Crawler/NS_A_Crawler_warp_particles_01_fast.NS_A_Crawler_warp_particles_01_fast" },   -- motes with no light: the ring's would flood the floor at each beat
+    -- a thin beam between two places with no light on the floor. Its end is User.EndPos, read in SB's own asset.
+    link = { "/Game/Art/FX/Char/Monster/DroidTurret/NS_E_DT_Beam_02.NS_E_DT_Beam_02" },
     strike = { "/Game/Art/FX/Char/Monster/Common/Warp/NS_monsterWarp_Small.NS_monsterWarp_Small" },   -- one flash
     roarSound = { "/Game/Sound/Voice/Monster/GorillaB/mon_GorillaB_voice_roar_L_Cue.mon_GorillaB_voice_roar_L_Cue" },
 }
 for _, paths in pairs(RL_STRAIN_FX) do require("core.keep").want(paths) end
 local TA = { gen = 0, next = {}, aliveSeen = {}, childSeen = {}, pending = {}, splitIdx = 0, green = {}, pools = {},
-    foe = {}, frost = false, rage = {}, given = {}, asks = 0, guard = {}, linkAt = 0, self = {}, copy = {} }
+    foe = {}, frost = false, rage = {}, given = {}, asks = 0, guard = {}, self = {}, copy = {} }
 local function taEve() local p = getPawn(); if p and valid(p) then return p:K2_GetActorLocation(), p end end
 local function taDist(a, b) return math.sqrt((a.X - b.X) ^ 2 + (a.Y - b.Y) ^ 2) / 100 end
 local function taSfx(n) if ann and ann.sfx then ann.sfx(n) end end
@@ -3538,17 +3541,17 @@ function rlStrainGuard(on, now)
         return TA.foe[a] and valid(c) and not bossBodies[a] and not rlBodyGone(c) and (not copy or copy.done)
     end
     for a, c in pairs(on and rlRegistry or {}) do
-        if lastTier[a] == 5 and living(a, c) then golds[#golds + 1] = c:K2_GetActorLocation() end
+        if lastTier[a] == 5 and living(a, c) then golds[#golds + 1] = { c = c, at = c:K2_GetActorLocation() } end
     end
     for pass = 1, golds[1] and 2 or 0 do
         for a, c in pairs(rlRegistry) do
             if n < RL_GUARD_MOST and not is[a] and (pass == 2 or was[a]) and lastTier[a] ~= 5 and living(a, c) then
                 local at, near, from = c:K2_GetActorLocation(), RL_GUARD_M, nil
                 for _, g in ipairs(golds) do
-                    local d = taDist(g, at)
-                    if d <= near then near, from = d, g end
+                    local d = taDist(g.at, at)
+                    if d <= near then near, from = d, g.c end
                 end
-                if from then is[a], n = { c = c, from = from, at = at, tier = lastTier[a] }, n + 1 end
+                if from then is[a], n = { c = c, from = from, tier = lastTier[a] }, n + 1 end
             end
         end
     end
@@ -3557,19 +3560,31 @@ function rlStrainGuard(on, now)
     for a, g in pairs(is) do   -- again when it got its strain only now
         if not was[a] or was[a].tier ~= g.tier then rlStrainGold(g.c, a, true) end
     end
-    if n == 0 or now < TA.linkAt then return end
-    -- the link: three small shimmers one after the other, from the Juggernaut to the body
-    TA.linkAt = now + RL_GUARD_LINK_S
-    for i = 1, 3 do
-        rlStrainLater(200 * (i - 1), "strain link", function()
-            local fx = rlStrainFx("link")
-            for _, g in pairs(TA.guard) do
-                local k = i / 4
-                hz.warnFx({ X = g.from.X + (g.at.X - g.from.X) * k, Y = g.from.Y + (g.at.Y - g.from.Y) * k,
-                    Z = g.from.Z + (g.at.Z - g.from.Z) * k }, fx and RL_LINK_SCALE or 0.5, 500, fx)
-            end
-        end)
+    for a in pairs(RL_LINKS) do if not is[a] then rlStrainUnlink(a) end end
+    local path = n > 0 and hz and hz.fxAt and rlStrainFx("link")
+    for a, g in pairs(path and is or {}) do
+        local l = RL_LINKS[a]
+        if l and valid(l.fx) then l.c, l.gold = g.c, g.from
+        else   -- none yet, or SB ended it
+            local fx = hz.fxAt(path, g.from:K2_GetActorLocation(), RL_LINK_SCALE)
+            RL_LINKS[a] = fx and { fx = fx, c = g.c, gold = g.from, load = rlLoadCount } or nil
+        end
     end
+    rlStrainLinks()
+end
+-- both ends of each beam at their bodies
+function rlStrainLinks()
+    for _, l in pairs(RL_LINKS) do
+        if l.load == rlLoadCount and valid(l.fx) and valid(l.c) and valid(l.gold) then
+            l.fx:K2_SetWorldLocation(l.gold:K2_GetActorLocation(), false, {}, true)
+            l.fx:SetNiagaraVariableVec3("EndPos", l.c:K2_GetActorLocation())
+        end
+    end
+end
+function rlStrainUnlink(a)
+    local l = RL_LINKS[a]
+    RL_LINKS[a] = nil
+    if l and l.load == rlLoadCount then hz.fxStop(l.fx) end   -- a map load took the others with it
 end
 -- a protected body is half way to gold, so its own strain still shows
 function rlStrainGold(c, a, on)
@@ -3746,6 +3761,7 @@ end
 function rlStrainCopiesEnd() for a in pairs(TA.copy) do rlStrainCopyEnd(a) end end
 -- a body address is about to carry another enemy
 function rlStrainForget(a)
+    rlStrainUnlink(a)
     TA.green[a], TA.rage[a], TA.given[a], TA.foe[a], TA.guard[a], TA.self[a], TA.copy[a] = nil, nil, nil, nil, nil, nil, nil
 end
 -- every strain effect ends: a run's start and end, a map load, sbo off (legacy/host.lua's halt). TA.copy stays: a copy
@@ -3757,7 +3773,8 @@ function rlStrainClear(off)
         end
     end
     while TA.pools[1] do rlStrainPoolEnd(TA.pools[1]) end
-    TA.green, TA.foe, TA.rage, TA.given, TA.guard, TA.linkAt, TA.self = {}, {}, {}, {}, {}, 0, {}
+    for a in pairs(RL_LINKS) do rlStrainUnlink(a) end
+    TA.green, TA.foe, TA.rage, TA.given, TA.guard, TA.self = {}, {}, {}, {}, {}, {}
     TA.frost = false
     if hz and hz.frost then safe("strain frost", function() hz.frost(false, 0) end) end   -- also when it is still fading
 end
@@ -3823,7 +3840,7 @@ function rlTierAbilitiesStop() TA.gen = TA.gen + 1; rlStrainClear() end
 -- (v26) Revenant behaviour: every 5-8 s each one shimmers and appears behind Eve, facing her
 rlBlinkers = {}
 RL_BLINK_BACK, RL_BLINK_SIDE = 180, 40           -- cm behind Eve and to each side: most melee skills find a target up to 2 m
-RL_WARN_SCALE, RL_LINK_SCALE = 0.4, 0.4          -- the ring's size at a Revenant, the motes' on a Juggernaut's link
+RL_WARN_SCALE, RL_LINK_SCALE = 0.4, 0.3          -- the ring's size at a Revenant, the spark's at a beam's end
 RL_WARN_MS, RL_WARN_SLIP_M = 500, 3              -- the warning before it comes; Eve this far from where she stood: it does not
 rlWarnUntil, rlStrikes, rlStrikeCancels = -100, 0, {}
 -- ORANGE: a shimmer where it stands and one at the spot behind Eve, with a sound. One Revenant warns at a time.

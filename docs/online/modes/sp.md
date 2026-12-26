@@ -833,7 +833,7 @@ and held by `core/keep.lua`. `rlStrainClear` ends everything at a run's start an
   It stays enraged when healed.
 - **Yellow, Juggernaut** (`rlStrainGuard`): while one lives, up to 6 other enemies within 12 m of it lose 60 % less HP
   and shield (`SBOStrain_GuardHP`, `SBOStrain_GuardShield`). Never a boss or another Juggernaut. Two Juggernauts in
-  reach count once. A protected body turns half gold. Every 0.8 s three puffs of blue motes run from the Juggernaut to it. It
+  reach count once. A protected body turns half gold. A thin beam (`NS_E_DT_Beam_02`) runs from the Juggernaut to it. Both ends follow each frame (`rlStrainLinks`). It
   gets its own colour back when the shield ends, at most 2.5 s before the rows run out. The shockwave is gone.
 - **Purple, Splitter** (`rlStrainSplitter`, `rlStrainCopies`): one in five that dies leaves two smaller copies of itself
   (`RL_SPLIT_CHANCE`). Not tested in the game yet. See the next part.
