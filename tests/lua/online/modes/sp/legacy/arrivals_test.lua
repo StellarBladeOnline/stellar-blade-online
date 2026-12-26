@@ -82,7 +82,7 @@ for _,pat in ipairs({'\n(RL_HIDE = {[^\n]+)','\n(RL_ARRIVE_SHOWS = {.-\n})\n','\
 end
 for _,name in ipairs({'rlSeededPick','rlHideHas','rlHideHold','rlHidePlaced','rlHideReveal','rlHideInView','rlHideOrder',
     'rlHidePooled','rlHideTick','rlHideClear','rlGateCheck','rlArrivalOf','rlArriveLater','rlArriveTurn','rlArriveFx',
-    'rlArriveSound','rlArriveClear','rlArriveLive','rlArriveHow','rlArriveKeys','rlArriveOrder','rlArriveBody','rlArrive','rlD2Outside',
+    'rlArriveCloud','rlArriveSound','rlArriveClear','rlArriveLive','rlArriveHow','rlArriveKeys','rlArriveOrder','rlArriveBody','rlArrive','rlD2Outside',
     'rlArriveFxFor','rlArriveEach','rlArriveFrame','rlArriveGrow','rlArriveGround','rlArrivePod'}) do
     assert(load(fn(name),name,'t',env))()
 end
@@ -521,7 +521,7 @@ for _,key in ipairs({'e04','m11','s04','n05','nk'}) do
         -- small ones first, the heavy one last, all in time
         local before=0
         for i,c in ipairs(list) do
-            assert(c.shown and c.shown>=before and c.shown<100+(A.first or 0.55)+0.5+0.6,key..': body '..i..' at '..tostring(c.shown))
+            assert(c.shown and c.shown>=before and c.shown<100+(A.first or 0.55)+(A.cloud and A.cloudS or 0)+0.5+0.6,key..': body '..i..' at '..tostring(c.shown))
             before=c.shown
             assert(first(c) and first(c)>=c.shown,key..': no order')
             -- on the ground, at the place both PCs reckon
@@ -529,6 +529,18 @@ for _,key in ipairs({'e04','m11','s04','n05','nk'}) do
             assert(math.abs(l.Z-c.rest)<1e-6,key..': it hangs')
             for _,d in ipairs(all('teleport')) do if d.c==c then places[#places+1]=d.to end end
             assert(math.abs(l.X-places[1].X)<5 and math.abs(l.Y-places[1].Y)<5,key..': it lands off its place')
+        end
+        -- in the air or at the hatch it shows inside smoke that had time to get thick
+        if A.cloud then
+            for i,c in ipairs(list) do
+                local at,thick
+                for _,d in ipairs(all('teleport')) do if d.c==c and d.at<=c.shown then at=d.to end end
+                for _,d in ipairs(all('fx',A.cloud)) do
+                    thick=thick or c.shown-d.at>=A.cloudS-0.1 and c.shown-d.at<1
+                        and math.abs(d.loc.X-at.X)+math.abs(d.loc.Y-at.Y)<150 and math.abs(d.loc.Z-(A.up and at.Z-c.half or GROUND))<20
+                end
+                assert(thick,key..': body '..i..' of '..n..' shows in the open')
+            end
         end
         -- the first one lands once the wave's name is gone
         local lands=all('fx',A.land)
@@ -560,6 +572,9 @@ for _,key in ipairs({'e04','m11','s04','n05','nk'}) do
             local shut,open=pods[1],pods[2]
             assert(shut.at.Z==GROUND+1400 and shut.seen>100.6 and shut.moves>15,'the capsule does not fall')
             local hit=all('sound',A.heavySound)[1].at
+            local around=0
+            for _,d in ipairs(all('fx',A.cloud)) do if d.at<hit+0.2 and d.loc.Z==GROUND then around=around+1 end end
+            assert(around>=4,'no smoke all around the capsule: '..around)
             assert(math.abs(hit-101.05)<0.05 and open.seen>hit and open.seen<list[1].shown and shut.gone>=open.seen,'the hit is off')
             assert(open.gone>106 and open.gone<109,'the capsule stays')
             for _,c in ipairs(list) do
@@ -650,7 +665,7 @@ for _,key in ipairs({'e04','m11','s04','n05','nk'}) do
     arena(key)
     list=crowd(1)
     spread(list)
-    run(100+(A.first or 0.55)+0.3)
+    run(100+(A.first or 0.55)+(A.cloud and A.cloudS or 0)+0.3)
     env.rlRetired={[list[1].addr]=true}
     run(112)
     whole(list,key..' retired')

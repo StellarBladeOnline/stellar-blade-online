@@ -4744,6 +4744,8 @@ end
 --     speed upwards there, below 0 downwards. burst goes off where it starts.
 --   grow, growS: "rise" lifts the body's mesh out of the ground, "light" lets it appear (RL_ARRIVE_GROW), in growS seconds.
 --     burstSound plays as it starts. burstMs ends a burst that would loop.
+--   cloud: thick smoke where a body starts in the air or at the capsule's hatch, cloudS seconds before it shows. cloudScale
+--     is for a body as tall as EVE, a taller one gets more. The capsule gets it all around its foot and at its hatch too.
 --   pod: one capsule for all bodies of the spread (rlArrivePod). They leap out of it.
 -- The effects and sounds were read from the paks of build 26123051. shortcut: every height, speed and time below is
 -- calculated, not seen in game. Tune them after the first film.
@@ -4774,6 +4776,7 @@ RL_ARRIVALS = {
         heavyLand = "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Rock_L_01.NS_Radial_Rock_L_01",
         landSound = "/Game/Sound/World/SE/Earthquake/SE_Earth_impact_S_Cue.SE_Earth_impact_S_Cue",
         heavySound = "/Game/Sound/World/SE/Earthquake/SE_Rock_Impact_M_Cue.SE_Rock_Impact_M_Cue",
+        cloud = "/Game/Art/FX/Enviroment/OrbitElev/Cinematic/MV_SE04_WeaponMaster_RunAway/NS_D_ImpactSmoke_01.NS_D_ImpactSmoke_01", cloudScale = 1.0, cloudS = 0.3,
         deep = 95, up = 300, out = 250, leap = 0,   -- 0.8 s in the air
     },
     -- The cranes' lowest beam is 8.3 m over the gates.
@@ -4785,6 +4788,7 @@ RL_ARRIVALS = {
         heavyLand = "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Metal_L_01.NS_Radial_Metal_L_01",
         landSound = "/Game/Sound/World/PhysicObjs/Impact/Metal/SE_PhyObj_impact_metal_L2_Cue.SE_PhyObj_impact_metal_L2_Cue",
         heavySound = "/Game/Sound/World/SE/SE_Metal_Impact_L_Cue.SE_Metal_Impact_L_Cue",
+        cloud = "/Game/Art/FX/Enviroment/OrbitElev/Cinematic/MV_SE04_WeaponMaster_RunAway/NS_D_ImpactSmoke_01.NS_D_ImpactSmoke_01", cloudScale = 1.0, cloudS = 0.3,
         deep = 95, up = 300, leap = -400,            -- as if it already fell the first metres: 0.5 s
     },
     s04 = {   -- Spire 4: a supply capsule slams down and they come out
@@ -4795,6 +4799,7 @@ RL_ARRIVALS = {
         heavyLand = "/Game/Art/FX/Char/Common/Impact/Radial/NS_Radial_Metal_L_01.NS_Radial_Metal_L_01",
         landSound = "/Game/Sound/World/PhysicObjs/Impact/Metal/SE_PhyObj_impact_metal_L2_Cue.SE_PhyObj_impact_metal_L2_Cue",
         heavySound = "/Game/Sound/World/SE/SE_Metal_Impact_L_Cue.SE_Metal_Impact_L_Cue",
+        cloud = "/Game/Art/FX/Enviroment/OrbitElev/Cinematic/MV_SE04_WeaponMaster_RunAway/NS_D_ImpactSmoke_01.NS_D_ImpactSmoke_01", cloudScale = 1.0, cloudS = 0.3,
         deep = 95, first = 1.3, leap = 350,          -- 0.7 s in the air
         -- SB's drop pod: 5.3 m high, its foot 24 cm over its origin, its opening at the mesh's +Y, no collision here.
         -- It falls up cm at speed cm/s to land at hit s. The ceiling over the gates is 19.7 m up.
@@ -4835,10 +4840,10 @@ RL_ARRIVE_ROW_S = 1.1                                    -- the rows' LifeTime
 RL_ARRIVE_BACK_S = 1.0                                   -- a re-used body is moved this long after it came back (lua138)
 RL_ARRIVE_KEYS_S = 0.3                                   -- how long the order waits for spawn keys (rlArriveKeys)
 RL_ARRIVE_BANNER_S = 1.0                                 -- the wave's name fades in its last 0.45 s: from the first reveal on
-RL_ARRIVE = { gen = 0, at = -100, n = 0, marks = {}, grow = {}, pods = {}, frame = {} }
+RL_ARRIVE = { gen = 0, at = -100, n = 0, marks = {}, clouds = {}, grow = {}, pods = {}, frame = {} }
 for _, key in ipairs({ "e05", "e04", "m11", "s04", "n05", "nk" }) do
     local A = RL_ARRIVALS[key] or {}
-    for _, f in ipairs({ "mark", "markSound", "burst", "land", "landSound", "burstSound", "heavyLand", "heavySound" }) do
+    for _, f in ipairs({ "mark", "markSound", "burst", "cloud", "land", "landSound", "burstSound", "heavyLand", "heavySound" }) do
         require("core.keep").want({ A[f] })
     end
     if A.pod then require("core.keep").want({ A.pod.shutMesh, A.pod.openMesh, A.pod.fx, A.pod.openSound }) end
@@ -4894,6 +4899,22 @@ function rlArriveFxFor(path, at, scale, ms)
     RL_ARRIVE.marks[fx] = fx
     rlArriveLater(ms, "arrive fx end", function() RL_ARRIVE.marks[fx] = nil; hz.fxStop(fx) end)
 end
+-- the arena's cloud with its foot at at, for a body whose half height is half. Bodies that start side by side share one.
+-- false without it in memory
+function rlArriveCloud(A, at, half)
+    if not (A.cloud and require("core.keep").get(A.cloud)) then return false end
+    local now, near = os.clock(), {}
+    for _, c in ipairs(RL_ARRIVE.clouds) do if now - c.t < 0.4 then near[#near + 1] = c end end
+    RL_ARRIVE.clouds = near
+    for _, c in ipairs(near) do
+        if math.abs(c.X - at.X) + math.abs(c.Y - at.Y) < 150 and c.half >= half then return true end
+    end
+    near[#near + 1] = { X = at.X, Y = at.Y, t = now, half = half }
+    rlArriveTurn(1, "arrive cloud", function()
+        rlArriveFxFor(A.cloud, { X = at.X, Y = at.Y, Z = at.Z + (A.cloudUp or 0) }, A.cloudScale * math.min(2.2, math.max(1, half / 95)), 3000)
+    end)
+    return true
+end
 function rlArriveSound(path, volume)
     local cue, eve = require("core.keep").get(path), getPawn()
     if cue and eve then
@@ -4905,7 +4926,7 @@ end
 function rlArriveClear(show)
     local S = RL_ARRIVE
     local marks, grow, pods = S.marks, S.grow, S.pods
-    S.gen, S.key, S.n, S.marks, S.grow, S.pods, S.frame = S.gen + 1, nil, 0, {}, {}, {}, {}
+    S.gen, S.key, S.n, S.marks, S.grow, S.pods, S.frame, S.clouds = S.gen + 1, nil, 0, {}, {}, {}, {}, {}
     if not show then return end
     for _, stop in pairs(grow) do stop() end
     for _, d in pairs(pods) do pcall(require("core.actors").remove, d) end
@@ -5064,6 +5085,11 @@ function rlArrivePod(A, gate)
             hz.shakeCam(0.35)                                       -- today's boom
             rlArriveTurn(1, "arrive pod hit", function() rlArriveFx(P.fx, floor, 1.0) end)
             rlArriveTurn(17, "arrive pod dust", function() rlArriveFx(A.heavyLand, floor, 1.4) end)
+            -- smoke all around its foot, the hatch's side first
+            for i = 0, 3 do
+                local a, far = dir + i * math.pi / 2, i == 0 and 260 or 200
+                rlArriveCloud(A, { X = gate.X + math.cos(a) * far, Y = gate.Y + math.sin(a) * far, Z = ground }, 150)
+            end
         end)
     end)
     rlArriveLater(P.open * 1000, "arrive pod opens", function()
@@ -5123,8 +5149,9 @@ function rlArriveBody(m, A, at, floor, heavy, from)
         return
     end
     if how == "plain" then
-        if rlHideReveal(m, "arrive") then done() end
-        return rlArriveTurn(17, "arrive sand", function() rlArriveFx(A.land, floor, 1.0) end)
+        -- the dust first, the body inside it
+        rlArriveTurn(1, "arrive sand", function() rlArriveFx(A.land, floor, 1.4) end)
+        return rlArriveLater(120, "arrive reveal", function() if rlHideReveal(m, "arrive") then done() end end)
     end
     -- it is there: the thud and the dust by its weight. It goes for EVE
     local function landed(l)
@@ -5144,13 +5171,16 @@ function rlArriveBody(m, A, at, floor, heavy, from)
     end
     -- the body shows on the ground inside the sand and leaps up out of it. One from above or out of the capsule has only
     -- its burst, where it starts.
+    -- With a cloud it shows only once that is thick.
+    local veil = from ~= at and rlArriveCloud(A, { X = from.X, Y = from.Y, Z = A.up and from.Z - half or floor.Z }, half)
+    local wait = veil and A.cloudS * 1000 or 80
     if A.up then
-        rlArriveTurn(1, "arrive burst", function() burst(from) end)
+        rlArriveTurn(math.max(1, wait - 80), "arrive burst", function() burst(from) end)
     else
         if from == at then rlArriveTurn(1, "arrive cover", function() rlArriveFx(A.land, floor, A.coverScale) end) end
-        rlArriveTurn(17, "arrive burst", function() burst({ X = from.X, Y = from.Y, Z = floor.Z }) end)
+        rlArriveTurn(math.max(17, wait - 80), "arrive burst", function() burst({ X = from.X, Y = from.Y, Z = floor.Z }) end)
     end
-    rlArriveLater(80, "arrive reveal", function()
+    local function reveal()
         if not rlHideReveal(m, "arrive") then return end
         try(function()
             -- sideways it covers the way to its place in the time it is in the air (980 cm/s2)
@@ -5167,6 +5197,12 @@ function rlArriveBody(m, A, at, floor, heavy, from)
             landed(l)
         end
         rlArriveLater(300, "arrive land", land)
+    end
+    if not veil then return rlArriveLater(wait, "arrive reveal", reveal) end
+    -- hidden, it falls too: back up there a frame before it shows
+    rlArriveTurn(wait - 17, "arrive place", function()
+        if rlHideHas(m) and rlArriveLive(m) then try(function() put(from) end) end
+        rlArriveLater(17, "arrive reveal", reveal)
     end)
 end
 -- the bodies of one spread through the gates (each {X, Y, Z}, r cm around the arena's centre). The first gate comes from
@@ -5194,6 +5230,7 @@ function rlArrive(newMobs, A, gates, r, center)
     local step = #list > 1 and math.min(RL_ARRIVE_STEP_S, RL_ARRIVE_SPAN_S / (#list - 1)) or 0
     local first = A.first or RL_ARRIVE_FIRST_S
     local last, ends = first + (#list - 1) * step, {}
+    local veil = A.cloud and A.cloudS or 0                              -- how much later than its turn a body shows
     local function gateOf(i) return (pick + n0 + i - 1) % #gates + 1 end
     -- a body moved late shows 0.1 s after its move
     local wait = back and back - t0 + 0.1 or 0
@@ -5205,7 +5242,7 @@ function rlArrive(newMobs, A, gates, r, center)
     rlArriveSound(A.markSound, 1.0)
     local function mark(n, at, due)
         rlArriveTurn(20 * (n - 1) + 1, "arrive mark", function()
-            rlArriveFxFor(A.mark, { X = at.X, Y = at.Y, Z = rlArriveGround(A) + (A.markUp or 0) }, A.markScale, due * 1000 + 250)
+            rlArriveFxFor(A.mark, { X = at.X, Y = at.Y, Z = rlArriveGround(A) + (A.markUp or 0) }, A.markScale, (due + veil) * 1000 + 250)
         end)
     end
     -- the gates' marks need only the number of bodies
@@ -5225,7 +5262,7 @@ function rlArrive(newMobs, A, gates, r, center)
                 e.spawn and e.spawn .. "." .. e.index or "no key", e.back and g .. " re-used" or g)
             local moved = math.max(0, (e.back or 0) - os.clock())
             if e.back then due = math.max(due, moved + 0.1) end
-            rlHidePlaced(m, due)
+            rlHidePlaced(m, due + veil)
             rlArriveTurn(math.max(20 * (#gates + i), moved * 1000), "arrive place", function()
                 if rlArriveLive(m) and rlHideHas(m) then
                     m:K2_TeleportTo(at, { Pitch = 0.0, Yaw = math.deg(math.atan(ARENA.Y - at.Y, ARENA.X - at.X)), Roll = 0.0 })
@@ -5246,7 +5283,7 @@ function rlArrive(newMobs, A, gates, r, center)
             if heavy and A.deep then rlArriveLater(due * 1000, "arrive body", afterAll)
             else rlArriveTurn(due * 1000, "arrive body", body) end
             -- whatever went wrong on the way: shown 0.6 s after its turn. Outside the desert a big batch needs longer
-            rlArriveLater(due * 1000 + (A.deep and 1500 or 600), "arrive late", function()
+            rlArriveLater((due + veil) * 1000 + (A.deep and 1500 or 600), "arrive late", function()
                 if rlHideHas(m) and rlHideReveal(m, "arrive late") then
                     log("ARRIVE: " .. (className(m) or "?") .. " shown late"); rlAggro(m)
                 end
@@ -5261,7 +5298,7 @@ function rlArrive(newMobs, A, gates, r, center)
         place(missing)
     end
     order()
-    local over = last + RL_ARRIVE_ROW_S
+    local over = last + veil + RL_ARRIVE_ROW_S
     rlArriveLater(over * 1000 + 400, "arrive over", function() rlAggroOrder("last reveal") end)
     rlAggroMeasure(over)
 end
