@@ -279,7 +279,7 @@ do
     M.off=was
 end
 -- card_keys: the cards' key read keeps one controller and one function. It takes a new controller after a map load or once
--- the old one is gone, and reads nothing without one.
+-- the old one is gone. It reads nothing without one.
 do
     local UE,env,was_name=require('UEHelpers'),legacy.env,rawget(_G,'FName')
     local get,load,names,asked=UE.GetPlayerController,rawget(env,'rlLoadCount'),0,0
