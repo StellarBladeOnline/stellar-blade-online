@@ -4841,7 +4841,7 @@ RL_ARRIVE_ROW_S = 1.1                                    -- the rows' LifeTime
 RL_ARRIVE_BACK_S = 1.0                                   -- a re-used body is moved this long after it came back (lua138)
 RL_ARRIVE_KEYS_S = 0.3                                   -- how long the order waits for spawn keys (rlArriveKeys)
 RL_ARRIVE_BANNER_S = 1.0                                 -- the wave's name fades in its last 0.45 s: from the first reveal on
-RL_ARRIVE = { gen = 0, at = -100, n = 0, marks = {}, clouds = {}, grow = {}, pods = {}, frame = {} }
+RL_ARRIVE = { gen = 0, at = -100, n = 0, marks = {}, clouds = {}, grow = {}, pods = {}, frame = {}, newest = {} }
 for _, key in ipairs({ "e05", "e04", "m11", "s04", "n05", "nk" }) do
     local A = RL_ARRIVALS[key] or {}
     for _, f in ipairs({ "mark", "markSound", "burst", "cloud", "land", "landSound", "burstSound", "heavyLand", "heavySound" }) do
@@ -4929,7 +4929,7 @@ end
 function rlArriveClear(show)
     local S = RL_ARRIVE
     local marks, grow, pods = S.marks, S.grow, S.pods
-    S.gen, S.key, S.n, S.marks, S.grow, S.pods, S.frame, S.clouds = S.gen + 1, nil, 0, {}, {}, {}, {}, {}
+    S.gen, S.key, S.n, S.marks, S.grow, S.pods, S.frame, S.clouds, S.newest = S.gen + 1, nil, 0, {}, {}, {}, {}, {}, {}
     if not show then return end
     for _, stop in pairs(grow) do stop() end
     for _, d in pairs(pods) do pcall(require("core.actors").remove, d) end
@@ -5091,7 +5091,7 @@ function rlArrivePod(A, gate)
             -- smoke all around its foot, the hatch's side first
             for i = 0, 3 do
                 local a, far = dir + i * math.pi / 2, i == 0 and 260 or 200
-                rlArriveCloud(A, { X = gate.X + math.cos(a) * far, Y = gate.Y + math.sin(a) * far, Z = ground }, 150)
+                rlArriveCloud(A, { X = gate.X + math.cos(a) * far, Y = gate.Y + math.sin(a) * far, Z = ground }, 95)
             end
         end)
     end)
@@ -5286,7 +5286,10 @@ function rlArrive(newMobs, A, gates, r, center)
             if heavy and A.deep then rlArriveLater(due * 1000, "arrive body", afterAll)
             else rlArriveTurn(due * 1000, "arrive body", body) end
             -- whatever went wrong on the way: shown 0.6 s after its turn. Outside the desert a big batch needs longer
+            -- a body the game put back on its spawn point comes in again: only its newest arrival counts
+            if e.addr then S.newest[e.addr] = e end
             rlArriveLater((due + veil) * 1000 + (A.deep and 1500 or 600), "arrive late", function()
+                if e.addr and S.newest[e.addr] ~= e then return end
                 if rlHideHas(m) and rlHideReveal(m, "arrive late") then
                     log("ARRIVE: " .. (className(m) or "?") .. " shown late"); rlAggro(m)
                 end

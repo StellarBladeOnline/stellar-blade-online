@@ -730,6 +730,21 @@ do
         assert(math.abs(x.at.X-y.at.X)+math.abs(x.at.Y-y.at.Y)>100,'without a capsule two bodies share a place')
     end end
 end
+-- the game puts a body back on its spawn point 1.85 s after its wave: it comes in again. The first arrival's late show
+-- stays away from the second one, which shows inside its own smoke
+arena('e04')
+local twice=man(HOG,95,1)
+spread({twice})
+run(101.85)
+assert(twice.shown,'the first arrival never showed')
+twice.shown=nil
+spread({twice})
+run(106)
+do
+    local clouds=all('fx',env.RL_ARRIVALS.e04.cloud)
+    assert(twice.shown and not logged('shown late') and twice.shown-clouds[#clouds].at>=env.RL_ARRIVALS.e04.cloudS-0.1,
+        'the first arrival shows the second one too early')
+end
 -- the Nest's diggers keep the desert's shows, standing where they are shown
 arena('n05')
 local digger=man(ANT,60,1)
